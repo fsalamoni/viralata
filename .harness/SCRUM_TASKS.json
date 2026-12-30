@@ -19251,6 +19251,86 @@
       "description": "Os testes das Cloud Functions falham em main há tempo sem ninguém ver porque deploy.yml roda \"Run Functions tests\" com continue-on-error. Corrigir os 4 arquivos (alinhar código ou teste: escape ICS, sendPushCore sem Firestore em dryRun, exports de volunteerTriggers, init do admin app em createContractCore) e então remover o continue-on-error do step. Critério: npm test em functions/ 100% verde; step de CI bloqueante.",
       "createdAt": "2026-10-11",
       "updatedAt": "2026-10-11"
+    },
+    {
+      "type": "bug",
+      "category": "infra",
+      "status": "ready",
+      "owner": "human",
+      "branch": null,
+      "flag": null,
+      "worktree": null,
+      "pr": null,
+      "blockedBy": [],
+      "createdAt": "2026-12-30",
+      "updatedAt": "2026-12-30",
+      "tags": [
+        "projeto-2026-q4",
+        "E3",
+        "functions"
+      ],
+      "id": "TASK-980",
+      "priority": "critical",
+      "title": "E3: Deploy de Cloud Functions falha em produção sem o CI acusar (Cloud Scheduler + Node 20)",
+      "relatedTasks": [
+        "TASK-952",
+        "TASK-979"
+      ],
+      "evidence": "Run 38179168437 (2026-10-11): \"Permissions denied enabling cloudscheduler.googleapis.com\"; aviso de desativação do runtime nodejs20 em 2026-10-30",
+      "description": "Dono: ativar a API Cloud Scheduler no projeto viralata-4cf0b. Agente: migrar functions para Node 22 (firebase.json, functions/package.json, workflows) e tornar o passo de deploy bloqueante. Critério: deploy de functions verde e /healthz respondendo 200."
+    },
+    {
+      "type": "bug",
+      "category": "infra",
+      "status": "ready",
+      "owner": "unassigned",
+      "branch": null,
+      "flag": null,
+      "worktree": null,
+      "pr": null,
+      "blockedBy": [],
+      "createdAt": "2026-12-30",
+      "updatedAt": "2026-12-30",
+      "tags": [
+        "projeto-2026-q4",
+        "E3",
+        "functions"
+      ],
+      "id": "TASK-981",
+      "priority": "critical",
+      "title": "E3: Backup do Firestore não roda e aponta para o banco errado",
+      "relatedTasks": [
+        "TASK-240",
+        "TASK-980"
+      ],
+      "evidence": "functions/index.js não exporta scheduledFirestoreBackup; functions/backupCronCore.js usa databases/(default) em vez de databases/viralata",
+      "description": "Ativar backup do banco viralata (agendamento nativo do Firestore ou corrigir e exportar o cron) e testar uma restauração em banco separado. Critério: backup recente listado e restauração validada. Atualizar docs/DR_PLAN.md."
+    },
+    {
+      "type": "bug",
+      "category": "infra",
+      "status": "ready",
+      "owner": "unassigned",
+      "branch": null,
+      "flag": null,
+      "worktree": null,
+      "pr": null,
+      "blockedBy": [],
+      "createdAt": "2026-12-30",
+      "updatedAt": "2026-12-30",
+      "tags": [
+        "projeto-2026-q4",
+        "E3",
+        "functions"
+      ],
+      "id": "TASK-982",
+      "priority": "high",
+      "title": "E3: getFirestore() sem id do banco em functions, scripts e cliente",
+      "relatedTasks": [
+        "TASK-980"
+      ],
+      "evidence": "volunteerTriggers.js, volunteerPrivacyCore.js, src/core/services/legalDocsService.jsx, src/core/ads/useAdProvider.js, scripts/seed-legal-docs.mjs, scripts/backfill-search-keywords.mjs",
+      "description": "Essas chamadas usam o banco (default), não viralata: notificações de voluntário, exclusão LGPD de voluntário e CMS de textos legais. Passar o id explícito e cobrir com teste. Critério: nenhuma chamada getFirestore() sem id fora de testes."
     }
   ],
   "definitionOfDone": [
@@ -19525,12 +19605,12 @@
     ],
     "openTODOs": 5,
     "openLegalReviews": 3,
-    "totalTasks": 783,
+    "totalTasks": 786,
     "done": 711,
     "inProgress": 0,
     "inReview": 9,
     "blocked": 1,
-    "ready": 45,
+    "ready": 48,
     "backlog": 0,
     "risksTotal": 8,
     "sessionNote": "Sessao mvs_311d078987d0414a90f57ef28b789b18 em wt-e79e15ca. 122 tasks: 35 done, 2 in_progress, 3 in_review, 75 ready. 5 commits ahead of main (5da437b). sync.cjs + protocolo + JSON commitados (67a4c7a).",
@@ -19631,9 +19711,9 @@
     "dsV2EndDate": "2026-07-16",
     "dsV2DurationDays": 0,
     "counts": {
-      "total": 782,
+      "total": 786,
       "done": 711,
-      "ready": 53,
+      "ready": 48,
       "inProgress": 0,
       "inReview": 0,
       "blocked": 1,
