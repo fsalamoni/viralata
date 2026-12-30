@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import ClubPublicChatDialog from './ClubPublicChatDialog';
 import { parseTimestamp } from '@/core/utils/timestamp';
+import { safeHttpUrl } from '@/core/lib/externalUrl';
 
 /**
  * Aba pública "Geral" da ONG — segue o padrão visual da imagem de
@@ -29,6 +30,7 @@ export default function ClubGeneralTab({ club, stats }) {
   const location = [club.city, club.state].filter(Boolean).join(' / ');
   const whatsappClean = String(club.whatsapp_number || '').replace(/\D/g, '');
   const phoneClean = String(club.contact_phone || '').replace(/\D/g, '');
+  const donationUrl = safeHttpUrl(club.donation_link);
   const hasHistory = !!String(club.history || '').trim();
   const hasDescription = !!String(club.description || '').trim();
   const hasContactEmail = !!club.contact_email;
@@ -95,11 +97,16 @@ export default function ClubGeneralTab({ club, stats }) {
               Sua contribuição ajuda a ONG a manter e ampliar o cuidado com os animais.
             </p>
           </div>
-          <Button asChild size="lg" className="bg-foreground text-background hover:bg-foreground/90">
-            <a href={club.donation_link} target="_blank" rel="noreferrer">
-              Doar agora <ArrowUpRight className="ml-1.5 h-4 w-4" />
-            </a>
-          </Button>
+          {donationUrl ? (
+            <Button asChild size="lg" className="bg-foreground text-background hover:bg-foreground/90">
+              <a href={donationUrl} target="_blank" rel="noopener noreferrer">
+                Doar agora <ArrowUpRight className="ml-1.5 h-4 w-4" />
+              </a>
+            </Button>
+          ) : (
+            // O campo aceita "Pix, vaquinha…": o que não é endereço vira texto.
+            <p className="select-all break-all text-sm font-semibold text-foreground">{club.donation_link}</p>
+          )}
         </div>
       )}
 

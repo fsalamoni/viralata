@@ -20,6 +20,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
 import { cn } from '@/core/lib/utils';
+import PixQr from '@/components/PixQr';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import {
@@ -186,6 +187,7 @@ export default function PublicProductDialog({ open, onOpenChange, clubId, produc
                     {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   </Button>
                 </div>
+                <PixQr pixKey={settings.pix_key} name={settings.pix_name || clubName} amountCents={product.price_cents} />
               </div>
             )}
             {order.payment === PAYMENT_METHOD.EXTERNAL_LINK && settings?.external_checkout_url && (

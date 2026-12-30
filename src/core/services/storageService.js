@@ -4,14 +4,15 @@
  * Convenções:
  *  - Todo upload fica em `uploads/{uid}/{folder}/...`, de modo que as regras de
  *    segurança possam restringir a escrita ao próprio usuário autenticado.
- *  - As imagens são enviadas sem reprocessamento (preservando a qualidade
- *    original); apenas validamos tipo e tamanho.
+ *  - As imagens são enviadas sem recompressão (preservando a qualidade
+ *    original); validamos tipo e tamanho e removemos EXIF/GPS dos JPEG.
  *  - Retorna a URL pública de download (com token) usada nas <img> e nos docs.
  */
 
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 import { storage } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
+import { stripImageMetadata } from '@/core/lib/imageMetadata';
 
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB
 export const ACCEPTED_IMAGE_ATTR = 'image/*';
@@ -88,7 +89,8 @@ export function validateImageFile(file) {
  * Faz upload de uma imagem e resolve com metadados + URL de download.
  * @returns {Promise<{url:string, path:string, name:string, size:number, contentType:string}>}
  */
-export function uploadImage(file, { uid, folder = 'misc', onProgress } = {}) {
+export async function uploadImage(rawFile, { uid, folder = 'misc', onProgress } = {}) {
+  const file = await stripImageMetadata(rawFile);
   return new Promise((resolve, reject) => {
     if (!storage) {
       reject(new Error('Armazenamento de imagens indisponível neste ambiente.'));
@@ -142,7 +144,8 @@ const ACCEPTED_ATTACHMENT_RE = /^(image\/|application\/pdf)/;
  * Usado nos anexos de tarefas do abrigo (documentos/imagens). Retorna
  * `{ url, path, name, size, content_type }`.
  */
-export function uploadFile(file, { uid, folder = 'attachments', onProgress } = {}) {
+export async function uploadFile(rawFile, { uid, folder = 'attachments', onProgress } = {}) {
+  const file = await stripImageMetadata(rawFile);
   return new Promise((resolve, reject) => {
     if (!storage) { reject(new Error('Armazenamento indisponível neste ambiente.')); return; }
     if (!uid) { reject(new Error('Usuário não autenticado.')); return; }
@@ -191,7 +194,8 @@ const ACCEPTED_MEDIA_RE = /^(image\/|video\/)/;
  * produtos). Retorna `{ url, path, name, size, content_type, type }` onde
  * `type` é 'image' | 'video'.
  */
-export function uploadMedia(file, { uid, folder = 'store', onProgress } = {}) {
+export async function uploadMedia(rawFile, { uid, folder = 'store', onProgress } = {}) {
+  const file = await stripImageMetadata(rawFile);
   return new Promise((resolve, reject) => {
     if (!storage) { reject(new Error('Armazenamento indisponível neste ambiente.')); return; }
     if (!uid) { reject(new Error('Usuário não autenticado.')); return; }
@@ -306,7 +310,8 @@ export function validateUploadFile(file) {
  * metadados. Imagens são marcadas com `kind: 'image'` para exibição inline.
  * @returns {Promise<{url:string, path:string, name:string, size:number, content_type:string, kind:'image'|'file'}>}
  */
-export function uploadAttachment(file, { uid, folder = 'attachments', onProgress } = {}) {
+export async function uploadAttachment(rawFile, { uid, folder = 'attachments', onProgress } = {}) {
+  const file = await stripImageMetadata(rawFile);
   return new Promise((resolve, reject) => {
     if (!storage) {
       reject(new Error('Armazenamento de arquivos indisponível neste ambiente.'));

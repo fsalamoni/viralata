@@ -268,6 +268,12 @@ service cloud.firestore {
         allow delete: if isOwner(userId) || isPlatformAdmin();
       }
 
+      // Preferências de notificação (notificationPrefsService). Sem esta
+      // regra o Firestore negava por padrão e a escolha não era salva.
+      match /prefs/{prefId} {
+        allow read, write: if isOwner(userId);
+      }
+
       // ─── V4 PERSONAS: Subcoleção `donor_profile` (perfil do doador) ──
       // Perfil específico da persona Doador, gravado no onboarding
       // (DonorOnboarding). É do próprio dono; sem esta regra o Firestore
@@ -793,8 +799,21 @@ service cloud.firestore {
     // ─── Notificações ─────────────────────────────────────────────────────────
     match /notifications/{notificationId} {
       allow read: if isOwner(resource.data.user_id) || isPlatformAdmin();
-      allow create: if isAuth();
-      allow update: if isOwner(resource.data.user_id);
+      // Espelha `buildPayload` (notificationService.js): sem isto qualquer
+      // conta gravava aviso em nome de outra pessoa ou com link externo (phishing).
+      allow create: if isAuth() && (
+        (request.resource.data.user_id is string && request.resource.data.user_id.size() > 0
+          && request.resource.data.title is string && request.resource.data.title.size() <= 200
+          && request.resource.data.message is string && request.resource.data.message.size() <= 600
+          && (request.resource.data.get('actor_id', null) == null
+            || request.resource.data.actor_id == request.auth.uid)
+          && (request.resource.data.get('link', null) == null
+            || request.resource.data.link.matches('^/([^/\\\\].*)?$'))
+          && request.resource.data.read == false)
+        || isPlatformAdmin()
+      );
+      allow update: if isOwner(resource.data.user_id)
+        && request.resource.data.user_id == resource.data.user_id;
       allow delete: if isOwner(resource.data.user_id) || isPlatformAdmin();
     }
 
@@ -896,7 +915,13 @@ service cloud.firestore {
           || resource.data.user_id == request.auth.uid
         )
       );
-      allow create: if isAuth();
+      // O autor gravado é quem está logado: um log imutável com autor falso
+      // vira prova contra outra pessoa. Os três rótulos fixos são usados pelo
+      // próprio app (adminAlerts, postAdoption, reportShare) e não são de ninguém.
+      allow create: if isAuth() && (
+        request.resource.data.actor_id in [request.auth.uid, 'anonymous', 'system', 'system-cron']
+        || isPlatformAdmin()
+      );
       allow update, delete: if false; // Imutável
     }
 

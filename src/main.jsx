@@ -8,8 +8,10 @@ import './index.css';
 import { initErrorTracker } from '@/core/services/errorTracker';
 import { recordClientError } from '@/core/services/observabilityService';
 import { captureError } from '@/core/services/errorTracker';
+import { blockScriptLinks } from '@/core/lib/externalUrl';
 
 initErrorTracker().catch(() => {});
+blockScriptLinks();
 
 // HOTFIX-003: limpar caches stale ANTES de qualquer coisa. Idempotente.
 // Se o user tem PWA cacheado de versão bugada (sw-v5.js = index.html

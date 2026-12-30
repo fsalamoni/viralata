@@ -40,6 +40,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import Seo from '@/components/Seo';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { cn } from '@/core/lib/utils';
+import { isInAppBrowser } from '@/core/lib/inAppBrowser';
 
 const ANIM = {
   hidden: { opacity: 0, y: 12 },
@@ -341,6 +342,20 @@ export default function LoginV3() {
                 return <TrustBadge key={b.label} icon={Icon} label={b.label} reduce={reduce} />;
               })}
             </div>
+
+            {/* Navegador embutido (Instagram, Facebook…): o Google recusa o login ali */}
+            {isInAppBrowser() && (
+              <div
+                role="note"
+                className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left dark:border-amber-900/50 dark:bg-amber-950/30"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                <p className="text-xs text-amber-900 dark:text-amber-200">
+                  Você abriu o Viralata dentro de outro aplicativo, e o Google não permite entrar por aqui.
+                  Toque no menu (⋯) e escolha “Abrir no navegador” para continuar.
+                </p>
+              </div>
+            )}
 
             {/* Google button */}
             <div className="mt-6">

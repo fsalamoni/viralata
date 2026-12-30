@@ -59,6 +59,7 @@ import {
   useRequestToJoinClub,
   useMyJoinRequests,
 } from '../hooks/useClubs';
+import { safeHttpUrl } from '@/core/lib/externalUrl';
 
 const ANIM = {
   hidden: { opacity: 0, y: 12 },
@@ -948,7 +949,7 @@ export default function ClubDetailV3() {
                       icon={Globe}
                       label="Website"
                       value={club.website.replace(/^https?:\/\//, '')}
-                      href={club.website}
+                      href={safeHttpUrl(club.website) || undefined}
                     />
                   )}
                   {club.instagram && (
@@ -964,7 +965,7 @@ export default function ClubDetailV3() {
                       icon={Facebook}
                       label="Facebook"
                       value={club.facebook}
-                      href={club.facebook}
+                      href={safeHttpUrl(club.facebook) || undefined}
                     />
                   )}
                 </div>

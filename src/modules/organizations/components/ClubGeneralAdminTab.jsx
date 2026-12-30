@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/core/lib/utils';
 import { useUpdateClub } from '../hooks/useClubs';
 import { normalizeClubInput } from '../domain/validators';
+import { formatCnpj, isValidCnpj } from '@/core/lib/cnpjUtils';
 
 /**
  * Aba "Geral" do painel admin da ONG.
@@ -74,16 +75,6 @@ function isDirty(initial, current) {
   return Object.keys(EMPTY_FORM).some((k) => initial[k] !== current[k]);
 }
 
-function formatCNPJ(v) {
-  // Strip non-digits, then apply mask 00.000.000/0000-00
-  const digits = String(v || '').replace(/\D/g, '').slice(0, 14);
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 5) return `${digits.slice(0, 2)}.${digits.slice(2)}`;
-  if (digits.length <= 8) return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5)}`;
-  if (digits.length <= 12) return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8)}`;
-  return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
-}
-
 export default function ClubGeneralAdminTab({ club }) {
   const updateClub = useUpdateClub(club.id);
 
@@ -93,6 +84,7 @@ export default function ClubGeneralAdminTab({ club }) {
   const [lastSavedAt, setLastSavedAt] = useState(null);
 
   const dirty = isDirty(initialRef.current, form);
+  const cnpjInvalid = form.cnpj.length === 18 && !isValidCnpj(form.cnpj);
 
   // Reset form if club prop changes (e.g., navigation between abrigos)
   useEffect(() => {
@@ -312,10 +304,17 @@ export default function ClubGeneralAdminTab({ club }) {
           <Field label="CNPJ" hint="Opcional — exibido na página institucional." icon={Building2}>
             <Input
               value={form.cnpj}
-              onChange={(e) => setField('cnpj')({ target: { value: formatCNPJ(e.target.value) } })}
+              onChange={(e) => setField('cnpj')({ target: { value: formatCnpj(e.target.value) } })}
               placeholder="00.000.000/0000-00"
               maxLength={18}
+              aria-invalid={cnpjInvalid || undefined}
+              aria-describedby={cnpjInvalid ? 'cnpj-error' : undefined}
             />
+            {cnpjInvalid && (
+              <p id="cnpj-error" className="mt-1 text-xs text-destructive">
+                Confira o CNPJ: os dígitos verificadores não batem.
+              </p>
+            )}
           </Field>
         </div>
       </section>

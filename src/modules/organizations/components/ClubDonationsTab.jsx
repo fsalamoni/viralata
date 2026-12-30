@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ImageUpload } from '@/components/ui/image-upload';
 import { useClipboard } from '@/core/lib/useClipboard';
+import PixQr from '@/components/PixQr';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
@@ -118,6 +119,7 @@ export default function ClubDonationsTab({ clubId, canManage = false, club = nul
           {donations.map((d) => (
             <DonationCard
               key={d.id}
+              club={club}
               donation={d}
               canManage={canManage}
               onEdit={() => { setEditing(d); setCreateOpen(true); }}
@@ -168,7 +170,7 @@ export default function ClubDonationsTab({ clubId, canManage = false, club = nul
 
 /* ============================== Card de doação ============================== */
 
-function DonationCard({ donation, canManage, onEdit, onDelete, onAddFunds }) {
+function DonationCard({ donation, club, canManage, onEdit, onDelete, onAddFunds }) {
   const [receiptOpen, setReceiptOpen] = useState(false);
   const pct = donation.goal > 0 ? Math.min(100, (Number(donation.raised || 0) / donation.goal) * 100) : 0;
   const concluded = donation.status === CAMPAIGN_STATUS.CONCLUDED;
@@ -234,6 +236,8 @@ function DonationCard({ donation, canManage, onEdit, onDelete, onAddFunds }) {
           <div className="rounded-xl border border-border bg-secondary/30 p-5 space-y-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Como contribuir</p>
             {donation.pix_key && <PixKeyBlock pixKey={donation.pix_key} />}
+            {/* A ONG que já enviou o próprio QR continua mostrando o dela. */}
+            {!donation.pix_qr_url && <PixQr pixKey={donation.pix_key} name={club?.name} city={club?.city} />}
             {donation.pix_qr_url && (
               <div className="flex items-center gap-2">
                 <a href={donation.pix_qr_url} target="_blank" rel="noreferrer" className="shrink-0">
