@@ -21,7 +21,7 @@ const admin = require('firebase-admin');
 let _db = null;
 function getDb() {
   if (_db) return _db;
-  _db = admin.firestore();
+  _db = require('firebase-admin/firestore').getFirestore('viralata');
   return _db;
 }
 

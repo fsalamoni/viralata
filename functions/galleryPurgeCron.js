@@ -28,7 +28,7 @@ exports.galleryPurgeCron = functions.pubsub
   .schedule('0 7 * * *')
   .timeZone('America/Sao_Paulo')
   .onRun(async (context) => {
-    const db = admin.firestore();
+    const db = require('firebase-admin/firestore').getFirestore('viralata');
     const storage = admin.storage();
 
     const cutoffIso = new Date(Date.now() - PURGE_DAYS * 24 * 3600 * 1000).toISOString();

@@ -22,8 +22,9 @@
  *     publishedAt: timestamp
  *     active: boolean
  */
-import { doc, getDoc, getFirestore } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
+import { db } from '@/core/config/firebase';
 
 export const LEGAL_DOCS = Object.freeze({
   PRIVACY_POLICY: 'privacy_policy_v2',
@@ -47,7 +48,7 @@ export async function fetchLegalDoc(docKey, { signal } = {}) {
   if (!Object.values(LEGAL_DOCS).includes(docKey)) {
     throw new Error(`docKey inválido: ${docKey}`);
   }
-  const db = getFirestore();
+  if (!db) return null;
   const ref = doc(db, 'legal_docs', docKey);
   const snap = await getDoc(ref);
   if (signal?.aborted) return null;

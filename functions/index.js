@@ -199,7 +199,7 @@ exports.softDeleteVolunteer = onCall(
     }
 
     const result = await runSoftDeleteVolunteer({
-      clubId, volunteerUid, actorUid: callerUid, logger,
+      clubId, volunteerUid, actorUid: callerUid, includeGlobal: admin, logger,
     });
     return result;
   },

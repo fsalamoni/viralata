@@ -17,7 +17,7 @@ if (!global.__viralataInitialized) {
   initializeApp();
   global.__viralataInitialized = true;
 }
-const db = getFirestore();
+const db = getFirestore('viralata');
 
 /**
  * Cloud Function agendada. Roda todo dia às 03:00 (BRT = UTC-3, então

@@ -28,7 +28,7 @@ if (!global.__viralataInitialized) {
   global.__viralataInitialized = true;
 }
 
-const db = getFirestore();
+const db = getFirestore('viralata');
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * ONE_HOUR_MS;

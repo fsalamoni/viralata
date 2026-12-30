@@ -32,7 +32,7 @@ exports.auditLogPurgeCron = functions.pubsub
   .schedule('0 6 * * *')
   .timeZone('UTC')
   .onRun(async (context) => {
-    const db = admin.firestore();
+    const db = require('firebase-admin/firestore').getFirestore('viralata');
 
     functions.logger.info('auditLogPurgeCron: starting');
 

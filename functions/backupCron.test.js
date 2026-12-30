@@ -148,7 +148,7 @@ describe('backupCronCore — runScheduledBackup', () => {
     });
 
     expect(mockExportDocuments).toHaveBeenCalledWith({
-      name: 'projects/viralata-prod/databases/(default)',
+      name: 'projects/viralata-prod/databases/viralata',
       outputUriPrefix: 'gs://viralata-backups/2026-07-12/',
       collectionIds: [],
     });

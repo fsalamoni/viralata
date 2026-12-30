@@ -62,7 +62,7 @@ exports.generateEventIcs = onCall(
 
     let event;
     try {
-      const db = getFirestore();
+      const db = getFirestore('viralata');
       const eventSnap = await db.collection('club_events').doc(eventId).get();
       if (!eventSnap.exists) {
         logger.warn(`generateEventIcs: event ${eventId} not found`);
@@ -78,7 +78,7 @@ exports.generateEventIcs = onCall(
     // Optionally load individual dates
     let dates = [];
     try {
-      const db = getFirestore();
+      const db = getFirestore('viralata');
       const datesSnap = await db
         .collection('club_events')
         .doc(eventId)

@@ -49,7 +49,7 @@ if (!global.__viralataInitialized) {
   initializeApp();
   global.__viralataInitialized = true;
 }
-const db = getFirestore();
+const db = getFirestore('viralata');
 
 /**
  * Cloud Function onCall exportada.

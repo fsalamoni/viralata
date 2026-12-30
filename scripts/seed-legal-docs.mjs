@@ -22,7 +22,7 @@ import { getFirestore, doc, setDoc, Timestamp } from 'firebase/firestore';
 const PROJECT_ID = process.argv.find((a) => a.startsWith('--project='))?.split('=')[1] || 'viralata-4cf0b';
 
 const app = initializeApp({ projectId: PROJECT_ID });
-const db = getFirestore();
+const db = getFirestore(app, 'viralata');
 
 const DOCS = [
   {

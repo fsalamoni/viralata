@@ -76,7 +76,7 @@ function validateAlertPayload(data) {
  */
 async function createSecurityAlertRecord({ callerUid, alert, db, idGenerator }) {
   if (!callerUid) throw new Error('callerUid obrigatório');
-  const firestore = db || getFirestore();
+  const firestore = db || getFirestore('viralata');
   const alertsCol = firestore.collection('platform_security_alerts');
   const newId = idGenerator ? idGenerator('sec_alert') : alertsCol.doc().id;
 

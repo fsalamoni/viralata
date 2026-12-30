@@ -29,7 +29,7 @@ if (!global.__viralataInitialized) {
   global.__viralataInitialized = true;
 }
 
-const db = admin.firestore();
+const db = require('firebase-admin/firestore').getFirestore('viralata');
 
 /**
  * Cloud Function agendada — export semanal do Firestore para GCS.

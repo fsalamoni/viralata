@@ -17,7 +17,7 @@ exports.accountPurgeCron = functions.pubsub
   .schedule('30 7 * * *')
   .timeZone('America/Sao_Paulo')
   .onRun(async () => {
-    const db = admin.firestore();
+    const db = require('firebase-admin/firestore').getFirestore('viralata');
     const cutoff = new Date(Date.now() - PURGE_DAYS * 24 * 3600 * 1000);
 
     functions.logger.info('accountPurgeCron: starting', { cutoff: cutoff.toISOString() });

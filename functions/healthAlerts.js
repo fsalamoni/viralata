@@ -14,7 +14,7 @@ exports.healthAlertsCron = functions.pubsub
   .schedule('0 8 * * *')
   .timeZone('America/Sao_Paulo')
   .onRun(async () => {
-    const db = admin.firestore();
+    const db = require('firebase-admin/firestore').getFirestore('viralata');
     const now = Date.now();
     const endIso = new Date(now + ALERT_WINDOW_DAYS * 24 * 3600 * 1000).toISOString();
     const nowIso = new Date(now).toISOString();
