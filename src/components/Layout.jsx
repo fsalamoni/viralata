@@ -10,6 +10,8 @@ import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import NotificationsMenu from '@/modules/notifications/components/NotificationsMenu';
 import { Button } from '@/components/ui/button';
 import SwUpdateBanner from '@/components/SwUpdateBanner';
+import OfflineBanner from '@/components/OfflineBanner';
+import RouteErrorBoundary from '@/components/RouteErrorBoundary';
 import LegalFooter, { useLegalFooterHeight } from '@/components/LegalFooter';
 import BottomTabBar, { useBottomTabBarHeight } from '@/components/BottomTabBar';
 import PersonaBottomTabBar, { useBottomTabBarHeight as usePersonaBottomTabBarHeight } from '@/components/PersonaBottomTabBar';
@@ -393,7 +395,8 @@ export default function Layout({ children, currentPageName }) {
             : '0px',
         }}
       >
-        {children}
+        <OfflineBanner />
+        <RouteErrorBoundary path={location.pathname}>{children}</RouteErrorBoundary>
       </main>
 
       {/* Banner de nova versão disponível — avisa o usuário quando o PWA

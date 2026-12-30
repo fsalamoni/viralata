@@ -1,6 +1,6 @@
 # Feature Flags — Viralata
 
-> **Gerado automaticamente** por `scripts/generate-feature-flags-doc.cjs` em 2026-10-11.
+> **Gerado automaticamente** por `scripts/generate-feature-flags-doc.cjs` em 2026-12-30.
 > Não edite à mão: rode o script e commite. Validação: `node scripts/audit-feature-flags.cjs`.
 >
 > Fonte de verdade: `DEFAULT_FEATURE_FLAGS` em `src/core/featureFlags.js` e
@@ -21,7 +21,7 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_KANBAN);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 102 | 71 | 31 |
+| 105 | 71 | 34 |
 
 Marcos: cutover V3 + abrigo em 2026-08-30 (PR #253) ligou as 19 `v3_page_*` e
 as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
@@ -29,7 +29,7 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 `HOME_STATS_V1` e as flags de layout seguem OFF — rollout em
 `docs/AI_GUIDE/29-PROJETO-CONTINUIDADE-2026-Q4.md` (E4, E7, E8).
 
-## Flags OFF por default (31)
+## Flags OFF por default (34)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -48,8 +48,11 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 | `DS_V2_PAGES_ORG` | `ds_v2_pages_org` | OFF | DS_V2 · Organizações (audit only) | ClubsDirectory, ClubDetail, EventDetail, OrganizationsHub, OrganizationAdminPanel validados. Audit only — 30+ arquivos já usam arena-* (panel, admin-tabs, stats-grid, chip, heading). | 1 |
 | `DS_V2_PAGES_PETS` | `ds_v2_pages_pets` | OFF | DS_V2 · Pets (PetCard + PetDetail) | PetCard (referência spec §3.3) com aspect-ratio 1.3, Card size="pet", Icon Material Symbols para espécie, hover-lift. PetDetail com Avatar component no bloco do responsável. PetFeed grid 1/2/3/4 já alinhado. | 1 |
 | `DS_V2_TOKENS` | `ds_v2_tokens` | OFF | DS_V2 · Tokens + Material Symbols | Adiciona a fonte variável Material Symbols Outlined (var font, FILL 0-1, wght 500) e o componente <Icon> canônico. Coexistência com lucide-react. Aditivo — desligada, lucide continua sendo o ícone padrão. | 1 |
+| `EVENT_ACTIONS_V1` | `event_actions_v1` | OFF | Eventos · Como chegar e adicionar à agenda | Mostra nos eventos e vitrines a rota no Google Maps e o arquivo de agenda (.ics). Sem custo, sem chave e sem gravar nada. Default OFF. | 1 |
 | `HOME_STATS_V1` | `home_stats_v1` | OFF | Home · Viralata em números | Exibe na Home os contadores agregados da plataforma (pets cadastrados, adoções concretizadas, abrigos ativos). Contagem via aggregate query do Firestore. Desligado, o bloco não aparece. | 4 |
+| `OFFLINE_BANNER_V1` | `offline_banner_v1` | OFF | Aviso de falta de conexão | Faixa no topo da tela quando o aparelho fica sem internet. Default OFF. | 1 |
 | `PAGE_HERO_ENABLED` | `page_hero_enabled` | OFF | Cabeçalho-padrão das páginas (PageHero) | Quando ligada, as páginas que usam `<PageHero>` passam a renderizar o card gradiente laranja→rosa (a cor-padrão da plataforma) com o título da página dentro do card. A Home, a capa da ONG (`ClubDetail`) e a capa de comunidade têm padrões visuais próprios e não são afetadas. Desligada, cada `<PageHero>` | 1 |
+| `PIX_QR_V1` | `pix_qr_v1` | OFF | PIX · QR Code e copia e cola | Gera o QR Code e o código copia e cola a partir da chave PIX já cadastrada, nas doações e na loja. Não processa pagamento: o dinheiro vai direto para a chave da ONG. Default OFF. | 1 |
 | `PLATFORM_MARKETPLACE_V1` | `platform_marketplace_v1` | OFF | Plataforma · Marketplace geral (/mercado) | Compila os produtos públicos de todas as lojas dos abrigos numa vitrine única em /mercado, com filtros e ordenação (abrigo, cidade, estado, categoria, preço). Aparece na navegação de todas as personas exceto o acesso de abrigo. Requer `shelter_store_v1` para haver produtos a agregar. Aditivo — desligada, a rota e o item de menu | 1 |
 | `SHELTER_CUTOVER` | `shelter_cutover` | OFF | Abrigos · cutover final | Migração final: clubs → shelters, remoção de feature flags, validação completa em produção. Liga só no final, depois de todas as outras fases validadas. | 5 |
 | `STANDARDIZED_PAGE_LAYOUT` | `standardized_page_layout` | OFF | Layout-padrão das páginas (largura + espaçamento) | Quando ligada, todas as páginas autenticadas passam a usar o mesmo wrapper raiz (`arena-page mx-auto max-w-6xl px-5 py-6 pb-12 space-y-6`) — 1152px de largura, 24px de padding lateral e vertical, 24px de gap entre seções. Resolve a inconsistência histórica entre páginas com max-w-3xl/4xl/5xl/6xl, | 2 |

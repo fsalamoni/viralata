@@ -26,8 +26,9 @@ import { buildCheckoutView } from '@/modules/shelter/domain/store/storeOpsView';
 import { resolvePaymentInstructions } from '@/modules/shelter/domain/store/storeCart';
 import { getStoreSettings } from '@/modules/shelter/services/shelterStoreService';
 import { useCart, useCheckoutMutation } from '@/modules/shelter/hooks/useShelterStoreV2';
+import PixQr from '@/components/PixQr';
 
-function PaymentInstructions({ settings, methodId }) {
+function PaymentInstructions({ settings, methodId, amountCents, clubName }) {
   const [copied, setCopied] = useState(false);
   const ins = resolvePaymentInstructions(settings, methodId);
   function copy() {
@@ -48,6 +49,7 @@ function PaymentInstructions({ settings, methodId }) {
           </button>
         </div>
       )}
+      {ins.pix_key && <PixQr pixKey={ins.pix_key} name={settings?.pix_name || clubName} amountCents={amountCents} />}
       {ins.url && (
         <a href={ins.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-primary">
           <ExternalLink className="h-3 w-3" /> Abrir link de pagamento
@@ -102,7 +104,13 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
     if (buyer.name.trim().length < 2) { toast.error('Informe seu nome.'); return; }
     if (buyer.contact.trim().length < 3) { toast.error('Informe um contato (WhatsApp/e-mail).'); return; }
     const perShelter = {};
-    for (const g of view.groups) perShelter[g.club_id] = { payment_method: payFor(g) };
+    // Limpar o carrinho (abaixo) desmonta `view` e as settings: sem esta cópia a
+    // tela de sucesso perdia a chave PIX e caía em "a combinar".
+    const paid = {};
+    for (const g of view.groups) {
+      perShelter[g.club_id] = { payment_method: payFor(g) };
+      paid[g.club_id] = { settings: g.settings, methodId: payFor(g), amountCents: g.subtotal_cents, clubName: g.club_name };
+    }
     try {
       const res = await checkout.mutateAsync({
         actor,
@@ -111,7 +119,7 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
       });
       // Limpa do carrinho os abrigos cujo pedido foi criado.
       res.filter((r) => r.ok).forEach((r) => clearShelter(r.club_id));
-      setResults(res);
+      setResults(res.map((r) => ({ ...r, payment: paid[r.club_id] })));
       const okCount = res.filter((r) => r.ok).length;
       if (okCount > 0) toast.success(`${okCount} pedido(s) enviados ao(s) abrigo(s).`);
       if (res.some((r) => !r.ok)) toast.error('Alguns pedidos falharam. Tente novamente.');
@@ -139,7 +147,7 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
                     <>
                       <p className="text-xs text-muted-foreground">Pedido #{String(r.order_id).slice(0, 8)} enviado.</p>
                       <div className="mt-1.5">
-                        <PaymentInstructions settings={settingsByClub[r.club_id]} methodId={payByClub[r.club_id]} />
+                        <PaymentInstructions {...r.payment} />
                       </div>
                     </>
                   ) : (

@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/ui/empty-state';
+import EventActions from '@/components/EventActions';
 import { useMyCommunityMembership, useCommunityEvent } from '@/modules/communities/hooks/useCommunities';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import CommunityEventParticipantsPanel from '../components/CommunityEventParticipantsPanel';
@@ -120,6 +121,14 @@ export default function CommunityEventDetail() {
             </div>
           </div>
         </div>
+        <EventActions
+          className="mt-4"
+          id={event.id || eventId}
+          title={event.title}
+          description={event.description}
+          location={event.location}
+          start={event.starts_at}
+        />
         {event.description && (
           <p className="mt-4 max-w-2xl whitespace-pre-wrap text-sm leading-7 text-orange-50/85">
             {event.description}

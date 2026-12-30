@@ -1046,3 +1046,32 @@ if (isScopedPersona(type) && !scopeId) {
 b5d815f6 fix(v4): hardening completo pós-varredura — 11 correções
 11 files changed, 81 insertions(+), 19 deletions(-)
 ```
+
+---
+
+## §13. Reaproveitado de pickleball e caocipp (2026-12-30)
+
+Nada muda na estrutura do banco. Os outros repositórios foram só lidos.
+
+| O quê | Onde | Origem | Flag |
+|---|---|---|---|
+| Remove EXIF/GPS dos JPEG antes do upload (mantém a orientação) | `core/lib/imageMetadata.js`, `storageService.js`, `bannerStorageService.js` | pickleball | — |
+| Erro isolado por tela; chunk de deploy antigo pede para recarregar | `components/RouteErrorBoundary.jsx`, `Layout.jsx` | pickleball | — |
+| Aviso no login aberto dentro do Instagram/Facebook | `core/lib/inAppBrowser.js`, `Login.v3.jsx` | pickleball | — |
+| Links externos: `safeHttpUrl` e bloqueio global de `javascript:` | `core/lib/externalUrl.js`, `main.jsx` | pickleball/caocipp | — |
+| CNPJ alfanumérico: máscara, dígitos verificadores, termo de adesão | `core/lib/cnpjUtils.js` | caocipp | — |
+| "Como chegar" e "Adicionar à agenda" em eventos e vitrines | `components/EventActions.jsx`, `core/lib/ics.js` | pickleball/caocipp | `EVENT_ACTIONS_V1` OFF |
+| QR e copia e cola do PIX (doações e loja) | `components/PixQr.jsx`, `core/lib/pix.js` | pickleball | `PIX_QR_V1` OFF |
+| Faixa "sem conexão" | `components/OfflineBanner.jsx` | pickleball | `OFFLINE_BANNER_V1` OFF |
+
+**Regras do Firestore** (conferidas no emulador, antes e depois):
+- `audit_logs`: criava com qualquer `actor_id`; agora só com o próprio uid.
+- `notifications`: aceitava link externo e autor falso; agora espelha `buildPayload`.
+- `users/{uid}/prefs`: não tinha regra, então as preferências de notificação
+  nunca eram salvas; agora o dono lê e grava.
+
+**Checkout da loja (v2)**: a tela de sucesso perdia a chave PIX porque limpar o
+carrinho desmontava as settings do abrigo. Agora guarda uma cópia (TASK-943).
+
+**Não coberto**: PNG, WebP, HEIC e vídeo seguem com os metadados; fotos já
+enviadas não foram reprocessadas.

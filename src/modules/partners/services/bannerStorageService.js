@@ -12,6 +12,7 @@ import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage
 import { storage } from '@/core/config/firebase';
 import { BANNER_LIMITS } from '../domain/constants.js';
 import { logger } from '@/core/lib/logger';
+import { stripImageMetadata } from '@/core/lib/imageMetadata';
 
 const ACCEPTED_TYPES = BANNER_LIMITS.ALLOWED_TYPES;
 const MAX_SIZE = BANNER_LIMITS.MAX_SIZE_BYTES;
@@ -119,7 +120,7 @@ export async function uploadBannerImage({ file, partnerId, bannerId, slot, filen
   const storageRef = ref(storage, path);
 
   // Upload
-  await uploadBytes(storageRef, file, {
+  await uploadBytes(storageRef, await stripImageMetadata(file), {
     contentType: file.type || 'image/webp',
     cacheControl: 'public, max-age=86400',
   });

@@ -141,3 +141,27 @@ describe('firestore.rules — TASK-939/949 (espelhos públicos)', () => {
     });
   }
 });
+
+describe('firestore.rules — autoria e preferências', () => {
+  const block = (match, size) => {
+    const i = RULES.indexOf(match);
+    expect(i).toBeGreaterThan(-1);
+    return RULES.substring(i, i + size);
+  };
+
+  it('audit_logs: o autor gravado é quem está logado', () => {
+    const b = block('match /audit_logs/{logId}', 1400);
+    expect(b).toMatch(/actor_id in \[request\.auth\.uid,/);
+    expect(b).not.toMatch(/allow create: if isAuth\(\);/);
+  });
+
+  it('notifications: autor próprio e link interno', () => {
+    const b = block('match /notifications/{notificationId}', 1700);
+    expect(b).toMatch(/actor_id == request\.auth\.uid/);
+    expect(b).toMatch(/link\.matches\(/);
+  });
+
+  it('users/{uid}/prefs: só o dono', () => {
+    expect(block('match /prefs/{prefId}', 120)).toMatch(/allow read, write: if isOwner\(userId\)/);
+  });
+});
