@@ -24,6 +24,7 @@ import { EventFormDialog } from '@/modules/organizations/components/ClubEventsTa
 import EventDatesPanel from '@/modules/organizations/components/EventDatesPanel';
 import EventParticipantsPanel from '@/modules/organizations/components/EventParticipantsPanel';
 import EventChat from '@/modules/organizations/components/EventChat';
+import EventActions from '@/components/EventActions';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 
 function formatDateTime(value) {
@@ -120,6 +121,14 @@ export default function EventDetail() {
             <Pencil className="mr-1.5 h-4 w-4" /> Editar evento
           </Button>
         </div>
+        <EventActions
+          className="mt-4"
+          id={event.id || eventId}
+          title={event.title}
+          description={event.description}
+          location={event.location}
+          start={event.starts_at}
+        />
         {event.description && (
           <p className="mt-4 max-w-2xl whitespace-pre-wrap text-sm leading-7 text-orange-50/85">{event.description}</p>
         )}

@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
+import EventActions from '@/components/EventActions';
 import {
   EXHIBITION_STATUS_LABELS,
 } from '@/modules/shelter/domain/operational/exhibition';
@@ -235,6 +236,16 @@ export default function PublicExhibitionDetail() {
               </div>
             )}
           </div>
+          {!isPast && (
+            <EventActions
+              id={exhibition.id}
+              title={exhibition.title}
+              description={exhibition.description}
+              location={exhibition.location || exhibition.venue?.address}
+              start={exhibition.datetime_start}
+              end={exhibition.datetime_end}
+            />
+          )}
         </div>
       </section>
 

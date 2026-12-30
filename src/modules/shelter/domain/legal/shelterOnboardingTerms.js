@@ -29,6 +29,7 @@
  */
 
 import { SHELTER_ONBOARDING_TERMS_TEXT_V1 } from '@/modules/shelter/domain/legal/texts/shelterOnboardingTerms.v1';
+import { cleanCnpj } from '@/core/lib/cnpjUtils';
 
 export const SHELTER_ONBOARDING_TERMS_VERSION = '2026-07-10';
 
@@ -78,6 +79,6 @@ export function buildShelterOnboardingAcceptance({
     signature_text: legal_rep_name.trim(),
     signature_cpf: legal_rep_cpf.replace(/\D/g, ''),
     signature_role: legal_rep_role.trim(),
-    cnpj: cnpj ? cnpj.replace(/\D/g, '') : null,
+    cnpj: cnpj ? cleanCnpj(cnpj) : null,
   };
 }

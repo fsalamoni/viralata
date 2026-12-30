@@ -272,6 +272,11 @@ export const FEATURE_FLAG = Object.freeze({
    */
   PLATFORM_MARKETPLACE_V1: 'platform_marketplace_v1',
 
+  // ─── Reaproveitado de pickleball/caocipp (2026-12-30) — default OFF ───
+  EVENT_ACTIONS_V1: 'event_actions_v1',   // "Como chegar" + "Adicionar à agenda"
+  PIX_QR_V1: 'pix_qr_v1',                 // QR e copia-e-cola a partir da chave PIX
+  OFFLINE_BANNER_V1: 'offline_banner_v1', // faixa "sem conexão"
+
   // ─── V4 · PERSONAS (separa plataforma em 6 acessos dedicados) ─────────
   // D-PERSONA-FLAG-GRADUAL (2026-08-03): cada flag = 1 sub-fase.
   // Default OFF em todas — owner liga quando estiver pronto.
@@ -714,6 +719,23 @@ export const FEATURE_FLAG_META = Object.freeze({
       + 'produtos a agregar. Aditivo — desligada, a rota e o item de menu '
       + 'somem. Default OFF.',
   },
+  [FEATURE_FLAG.EVENT_ACTIONS_V1]: {
+    label: 'Eventos · Como chegar e adicionar à agenda',
+    description:
+      'Mostra nos eventos e vitrines a rota no Google Maps e o arquivo de '
+      + 'agenda (.ics). Sem custo, sem chave e sem gravar nada. Default OFF.',
+  },
+  [FEATURE_FLAG.PIX_QR_V1]: {
+    label: 'PIX · QR Code e copia e cola',
+    description:
+      'Gera o QR Code e o código copia e cola a partir da chave PIX já '
+      + 'cadastrada, nas doações e na loja. Não processa pagamento: o dinheiro '
+      + 'vai direto para a chave da ONG. Default OFF.',
+  },
+  [FEATURE_FLAG.OFFLINE_BANNER_V1]: {
+    label: 'Aviso de falta de conexão',
+    description: 'Faixa no topo da tela quando o aparelho fica sem internet. Default OFF.',
+  },
 });
 
 /**
@@ -868,6 +890,10 @@ export const DEFAULT_FEATURE_FLAGS = Object.freeze({
   // nova, puramente aditiva). O abrigo ainda precisa ligar a própria loja
   // nas Configurações da loja para expô-la.
   [FEATURE_FLAG.PLATFORM_MARKETPLACE_V1]: false,
+
+  [FEATURE_FLAG.EVENT_ACTIONS_V1]: false,
+  [FEATURE_FLAG.PIX_QR_V1]: false,
+  [FEATURE_FLAG.OFFLINE_BANNER_V1]: false,
 
   // ─── V4 PERSONAS — TODAS default OFF (D-PERSONA-FLAG-GRADUAL) ────────
   [FEATURE_FLAG.V4_PERSONA_ENABLED]: false,

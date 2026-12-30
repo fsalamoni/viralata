@@ -53,6 +53,7 @@ import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { cn } from '@/core/lib/utils';
 import { parseTimestamp } from '@/core/utils/timestamp';
 import { toast } from 'sonner';
+import { safeHttpUrl } from '@/core/lib/externalUrl';
 
 // ─── Data fetchers ─────────────────────────────────────────────────────
 
@@ -920,7 +921,7 @@ export default function ShelterPublic() {
                 )}
                 {club.website && (
                   <a
-                    href={club.website}
+                    href={safeHttpUrl(club.website) || undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 rounded-lg border border-border p-3 transition hover:border-primary/40"
