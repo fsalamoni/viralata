@@ -12,7 +12,8 @@
  */
 import { useEffect, useState } from 'react';
 import { getProvider, PROVIDERS, DEFAULT_PROVIDER } from './providers';
-import { doc, getDoc, getFirestore } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/core/config/firebase';
 
 const DEFAULT_CONFIG = {
   adProvider: DEFAULT_PROVIDER,
@@ -25,10 +26,13 @@ export function useAdProvider() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (!db) {
+      setLoading(false);
+      return undefined;
+    }
     let cancelled = false;
     setLoading(true);
     setError(null);
-    const db = getFirestore();
     const ref = doc(db, 'platform_settings', 'global');
     getDoc(ref)
       .then((snap) => {

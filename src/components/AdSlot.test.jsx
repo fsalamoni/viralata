@@ -18,8 +18,8 @@ const mockGetDoc = vi.fn();
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn(),
   getDoc: (...args) => mockGetDoc(...args),
-  getFirestore: () => ({}),
 }));
+vi.mock('@/core/config/firebase', () => ({ db: {} }));
 
 // Mock do feature flag
 const mockUseFeatureFlag = vi.fn();

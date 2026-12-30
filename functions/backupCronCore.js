@@ -113,7 +113,7 @@ async function runScheduledBackup(deps) {
   let operationName = null;
   try {
     const [op] = await client.exportDocuments({
-      name: `projects/${projectId}/databases/(default)`,
+      name: `projects/${projectId}/databases/viralata`,
       outputUriPrefix: outputUri,
       collectionIds: [],
     });

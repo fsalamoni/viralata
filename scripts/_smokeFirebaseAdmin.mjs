@@ -83,7 +83,7 @@ export async function getAdminApp() {
       // Conecta ao emulador via FIRESTORE_EMULATOR_HOST env
       try {
         const host = process.env.FIRESTORE_EMULATOR_HOST || `127.0.0.1:${FIRESTORE_PORT}`;
-        const db = admin.firestore();
+        const db = require('firebase-admin/firestore').getFirestore('viralata');
         db.settings({
           host: `http://${host}`,
           port: parseInt(FIRESTORE_PORT, 10),

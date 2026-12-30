@@ -11,8 +11,8 @@ const mockDoc = vi.fn();
 vi.mock('firebase/firestore', () => ({
   doc: (...args) => mockDoc(...args),
   getDoc: (...args) => mockGetDoc(...args),
-  getFirestore: () => ({}),
 }));
+vi.mock('@/core/config/firebase', () => ({ db: {} }));
 
 import { fetchLegalDoc, useLegalDoc, LEGAL_DOCS, LEGAL_DOC_META } from './legalDocsService';
 import { renderHook, waitFor, act } from '@testing-library/react';

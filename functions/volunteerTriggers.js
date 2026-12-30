@@ -54,7 +54,7 @@ if (!global.__viralataInitialized) {
   initializeApp();
   global.__viralataInitialized = true;
 }
-const db = getFirestore();
+const db = getFirestore('viralata');
 
 let _logger = {
   info: () => {},
@@ -182,17 +182,15 @@ async function createNotificationForRecipients(dedupKey, payload, recipientUids)
 }
 
 /**
- * Busca os uids de admin/owner do abrigo. Coleção `members` é onde o
- * abrigo gerencia seu time (papéis: owner, admin, member, etc).
+ * Busca os uids de admin do abrigo em `club_members` (id `{clubId}_{uid}`).
  */
 async function getShelterAdminUids(clubId) {
   const snap = await db
-    .collection('clubs')
-    .doc(clubId)
-    .collection('members')
+    .collection('club_members')
+    .where('club_id', '==', clubId)
     .where('role', 'in', ['admin', 'owner'])
     .get();
-  return snap.docs.map((d) => d.id);
+  return snap.docs.map((d) => d.data().user_id).filter(Boolean);
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -291,8 +289,8 @@ async function runNotifyAdminOnNewVolunteer(event) {
       type: 'volunteer_new_roster',
       club_id: clubId,
       title: 'Novo voluntário no abrigo',
-      body: `${data.volunteer_name || 'Um voluntário'} entrou na rostagem.`,
-      link: `/abrigo/${clubId}/voluntarios`,
+      body: `${data.volunteer_name || 'Um voluntário'} entrou na equipe de voluntários.`,
+      link: `/organizacoes/${clubId}/admin?tab=people:volunteers`,
       actor_id: volunteerUid,
       actor_name: data.volunteer_name || null,
     },
@@ -334,7 +332,7 @@ async function runNotifyVolunteerOnStatusChange(event) {
       club_id: clubId,
       title: 'Seu status no abrigo foi atualizado',
       body: `Status: ${before.status} → ${after.status}.`,
-      link: `/abrigo/${clubId}/voluntarios`,
+      link: '/perfil/voluntario',
       actor_id: null,
     },
     [volunteerUid],
@@ -379,7 +377,7 @@ async function runNotifyAdminOnNewParticipation(event) {
       club_id: clubId,
       title: 'Nova participação registrada',
       body: `${data.volunteer_name || 'Voluntário'} registrado para "${eventLabel}" em ${eventDate}.`,
-      link: `/abrigo/${clubId}/voluntarios/participacoes/${participationId}`,
+      link: `/organizacoes/${clubId}/admin?tab=people:volunteers`,
       actor_id: data.created_by || data.volunteer_uid || null,
       actor_name: data.volunteer_name || null,
     },
@@ -439,7 +437,8 @@ async function runNotifyOnCheckInOut(event) {
                 ? ` — ${after.hours_logged}h registradas`
                 : ''
             }.`,
-      link: `/abrigo/${clubId}/voluntarios/participacoes/${participationId}`,
+      // Admins e voluntário recebem o mesmo aviso: página que os dois abrem.
+      link: `/organizacoes/${clubId}`,
       actor_id: volunteerUid || null,
       actor_name: after.volunteer_name || null,
     },

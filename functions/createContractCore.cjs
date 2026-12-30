@@ -21,7 +21,7 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
 const crypto = require('crypto');
 
-const db = getFirestore();
+const db = getFirestore('viralata');
 const storage = getStorage();
 const BUCKET = process.env.GCLOUD_PROJECT
   ? `${process.env.GCLOUD_PROJECT}.appspot.com`

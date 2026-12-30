@@ -138,15 +138,32 @@ jobs:
       # Requer papéis de IAM adicionais na service account (além dos já usados
       # por Hosting/Firestore/Storage): Cloud Functions Admin, Cloud Build
       # Editor, Artifact Registry Administrator e Service Account User — e as
-      # APIs Cloud Functions, Cloud Build, Artifact Registry e Eventarc
-      # habilitadas no projeto. Isolado com `continue-on-error` para não
-      # travar o restante do deploy caso essas permissões ainda não existam.
+      # APIs Cloud Functions, Cloud Build, Artifact Registry, Eventarc e Cloud
+      # Scheduler habilitadas no projeto. Falha aqui deixa o run vermelho
+      # (TASK-980), sem impedir os outros passos.
       - name: Deploy Cloud Functions (Production — main or dispatch)
         if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true'))
-        continue-on-error: true
         run: |
           echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
           npx firebase-tools@latest deploy --only functions --project viralata-4cf0b --non-interactive
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
+
+      # TASK-981: backup nativo do Firestore. Só cria o que falta; nunca altera
+      # nem apaga um agendamento existente. Ver docs/DR_PLAN.md §1.
+      - name: Garantir backup agendado do Firestore (Production — main or dispatch)
+        if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true'))
+        run: |
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+          fb() { npx firebase-tools@latest "$@" --database viralata --project viralata-4cf0b --non-interactive; }
+          atual=$(fb firestore:backups:schedules:list --json)
+          echo "$atual"
+          echo "$atual" | jq -e '.status == "success"' > /dev/null
+          echo "$atual" | jq -e 'any(.result[]?; .dailyRecurrence)' > /dev/null \
+            || fb firestore:backups:schedules:create --recurrence DAILY --retention 7d
+          echo "$atual" | jq -e 'any(.result[]?; .weeklyRecurrence)' > /dev/null \
+            || fb firestore:backups:schedules:create --recurrence WEEKLY --day-of-week SUNDAY --retention 98d
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json

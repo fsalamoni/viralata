@@ -323,6 +323,8 @@ describe('runEraseMyVolunteerData', () => {
     expect(setData.terms_ip).toBe('1.2.3.4');
     expect(setData.terms_user_agent).toBe('Mozilla/5.0');
     expect(setData.terms_hash).toBe('abc123');
+    // Sem { merge: true }: com merge, o Firestore manteria os dados pessoais
+    expect(setMock.mock.calls[0]).toHaveLength(2);
     // PII removido
     expect(setData.full_name).toBeUndefined();
     expect(setData.notes).toBeUndefined();
@@ -460,5 +462,80 @@ describe('runHardDeleteVolunteerDocument', () => {
     });
     expect(result.ok).toBe(true);
     expect(calls.delete.length).toBeGreaterThan(0);
+  });
+});
+
+// ─── Permissões e escopo (TASK-982) ──────────────────────────────────────────
+
+/** Firestore mínimo em memória: `docs` é { 'colecao/id': dados }. */
+function docsDb(docs) {
+  return {
+    collection: (c) => ({
+      doc: (id) => ({
+        get: async () => ({ exists: `${c}/${id}` in docs, data: () => docs[`${c}/${id}`] }),
+      }),
+    }),
+  };
+}
+
+describe('permissões', () => {
+  const db = docsDb({
+    'users/master': { role: 'platform_admin' },
+    'users/comum': { role: 'user' },
+    'clubs/c1': { created_by: 'dono' },
+    'clubs/c2': { created_by: 'outro' },
+    'club_members/c1_adm': { role: 'admin' },
+    'club_members/c1_membro': { role: 'member' },
+  });
+
+  it('isPlatformAdmin segue users/{uid}.role', async () => {
+    expect(await mod.isPlatformAdmin('master', db)).toBe(true);
+    expect(await mod.isPlatformAdmin('comum', db)).toBe(false);
+    expect(await mod.isPlatformAdmin('inexistente', db)).toBe(false);
+  });
+
+  it('hasShelterPermission: só dono e admin do próprio abrigo', async () => {
+    expect(await mod.hasShelterPermission('dono', 'c1', db)).toBe(true);
+    expect(await mod.hasShelterPermission('adm', 'c1', db)).toBe(true);
+    expect(await mod.hasShelterPermission('membro', 'c1', db)).toBe(false);
+    expect(await mod.hasShelterPermission('adm', 'c2', db)).toBe(false);
+  });
+});
+
+describe('runSoftDeleteVolunteer: escopo', () => {
+  async function run(includeGlobal) {
+    const updated = [];
+    const queried = [];
+    const query = (label) => ({
+      where: () => ({ get: async () => { queried.push(label); return { empty: true, size: 0 }; } }),
+    });
+    const ref = (p) => ({ path: p, collection: (c) => ({ ...query(`${p}/${c}`), doc: (id) => ref(`${p}/${c}/${id}`) }) });
+    await mod.runSoftDeleteVolunteer({
+      clubId: 'c1', volunteerUid: 'v1', actorUid: 'a', includeGlobal, logger: NOOP_LOGGER,
+      targetDb: {
+        collection: (c) => ({ doc: (id) => ref(`${c}/${id}`) }),
+        collectionGroup: (c) => query(`group:${c}`),
+        runTransaction: (fn) => fn({
+          get: async () => ({ exists: true, data: () => ({}) }),
+          update: (r) => updated.push(r.path),
+          set: () => {},
+        }),
+      },
+    });
+    return { updated, queried };
+  }
+
+  it('admin de abrigo não alcança o perfil global nem outros abrigos', async () => {
+    expect(await run(false)).toEqual({
+      updated: ['clubs/c1/volunteers/v1'],
+      queried: ['clubs/c1/volunteer_participations'],
+    });
+  });
+
+  it('platform_admin alcança tudo', async () => {
+    expect(await run(true)).toEqual({
+      updated: ['clubs/c1/volunteers/v1', 'users/v1/volunteer_profile/main'],
+      queried: ['group:volunteer_participations'],
+    });
   });
 });

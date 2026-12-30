@@ -58,7 +58,7 @@ function eventTypeLabel(type) {
 }
 
 async function getClubAdmins(clubId) {
-  const db = getFirestore();
+  const db = getFirestore('viralata');
   const snap = await db
     .collection('club_members')
     .where('club_id', '==', clubId)
@@ -68,13 +68,13 @@ async function getClubAdmins(clubId) {
 }
 
 async function getUserProfile(uid) {
-  const db = getFirestore();
+  const db = getFirestore('viralata');
   const doc = await db.collection('users').doc(uid).get();
   return doc.exists ? doc.data() : null;
 }
 
 async function getEvent(eventId) {
-  const db = getFirestore();
+  const db = getFirestore('viralata');
   const doc = await db.collection('club_events').doc(eventId).get();
   return doc.exists ? { id: doc.id, ...doc.data() } : null;
 }
@@ -95,7 +95,7 @@ exports.generateEventCertificate = onCall(
       throw new HttpsError('invalid-argument', 'userId é obrigatório.');
     }
 
-    const db       = getFirestore();
+    const db       = getFirestore('viralata');
     const bucket   = getStorage().bucket();
 
     // ── 1. Fetch event ─────────────────────────────────────────────────────

@@ -1,9 +1,32 @@
 # Disaster Recovery Plan — Viralata
 
-> Runbook canônico de backup & restore. Última atualização: 2026-07-11.
-> Owner: platform admin master. SLA de RPO: 7 dias (semanal). RTO alvo: < 4h.
+> Runbook canônico de backup & restore. Última atualização: 2026-12-30.
+> Owner: platform admin master. SLA de RPO: 1 dia (diário). RTO alvo: < 4h.
 
-## 1. Backup strategy
+## 1. Backup ativo: agendamento nativo do Firestore
+
+O passo "Garantir backup agendado do Firestore" de `.github/workflows/deploy.yml`
+cria no banco `viralata` um backup diário (retenção 7 dias) e um semanal, aos
+domingos (retenção 98 dias), se ainda não existirem. Não usa Cloud Scheduler
+nem bucket.
+
+```bash
+gcloud firestore backups schedules list --database=viralata --project=viralata-4cf0b
+gcloud firestore backups list --project=viralata-4cf0b
+
+# Restaura SEMPRE em um banco novo; o banco viralata não é tocado.
+gcloud firestore databases restore \
+  --source-backup=projects/viralata-4cf0b/locations/<LOCAL>/backups/<ID> \
+  --destination-database=viralata-restore --project=viralata-4cf0b
+```
+
+Backup do Firestore não inclui o Storage (fotos e documentos) nem o Auth.
+
+## 1-B. Export para o GCS (não ativo)
+
+> Nunca foi publicado: `scheduledFirestoreBackup` não é exportado em
+> `functions/index.js`. As seções 1-B, 2, 5 e 6 descrevem esse desenho e só
+> valem se ele for ligado (é o que daria a imutabilidade WORM).
 
 | Item | Valor |
 |---|---|

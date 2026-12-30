@@ -42,7 +42,7 @@ function buildSearchKeywords(fields = {}) {
 }
 
 initializeApp({ credential: applicationDefault() });
-const db = getFirestore();
+const db = getFirestore('viralata');
 
 const snap = await db.collection('pets').get();
 console.log(`pets: ${snap.size} docs`);

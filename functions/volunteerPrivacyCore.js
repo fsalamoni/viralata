@@ -6,7 +6,8 @@
  *  1. softDeleteVolunteer (callable, Admin SDK)
  *     → Anonimiza PII + marca `deleted_at`/`anonymized_at` em
  *       `clubs/{clubId}/volunteers/{uid}` e perfil global.
- *     → Permissão: platform_admin OU shelter owner/admin/animals.
+ *     → Permissão: platform_admin OU dono/admin do abrigo (este só alcança
+ *       os dados do próprio abrigo, nunca o perfil global).
  *
  *  2. eraseMyVolunteerData (callable, self-service)
  *     → Apaga perfil `users/{uid}/volunteer_profile/main` +
@@ -34,7 +35,7 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const crypto = require('crypto');
 
 if (!getApps().length) initializeApp();
-const db = getFirestore();
+const db = getFirestore('viralata');
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -51,37 +52,26 @@ function anonymizedName(uid) {
 
 // ─── Permissão helpers (executam no Firestore Admin SDK) ────────────────────
 
-/**
- * Verifica se `actorUid` é platform_admin.
- * Lê `platform_config/master` para pegar a lista de admin UIDs.
- */
+/** `users/{uid}.role == 'platform_admin'`, igual a isPlatformAdmin() das rules. */
 async function isPlatformAdmin(actorUid, targetDb = db) {
   if (!actorUid) return false;
   try {
-    const snap = await targetDb.collection('platform_config').doc('master').get();
-    if (!snap.exists) return false;
-    const data = snap.data();
-    return Array.isArray(data.admin_uids) && data.admin_uids.includes(actorUid);
+    const snap = await targetDb.collection('users').doc(actorUid).get();
+    return snap.exists && snap.data().role === 'platform_admin';
   } catch {
     return false;
   }
 }
 
-/**
- * Verifica se `actorUid` tem permissão no abrigo (owner / admin / animals).
- */
+/** Dono (`clubs.created_by`) ou admin em `club_members`, igual a isClubOwnerOrAdmin() das rules. */
 async function hasShelterPermission(actorUid, clubId, targetDb = db) {
   if (!actorUid || !clubId) return false;
   try {
-    const snap = await targetDb.collection('clubs').doc(clubId).get();
-    if (!snap.exists) return false;
-    const club = snap.data();
-    if (club.created_by === actorUid) return true;
-    const perms = club.member_permissions || {};
-    return ['owner', 'admin', 'animals'].some(
-      (role) =>
-        Array.isArray(perms[role]) && perms[role].includes(actorUid),
-    );
+    const club = await targetDb.collection('clubs').doc(clubId).get();
+    if (!club.exists) return false;
+    if (club.data().created_by === actorUid) return true;
+    const member = await targetDb.collection('club_members').doc(`${clubId}_${actorUid}`).get();
+    return member.exists && member.data().role === 'admin';
   } catch {
     return false;
   }
@@ -99,11 +89,11 @@ async function hasShelterPermission(actorUid, clubId, targetDb = db) {
  *     - status = 'left', left_reason = 'lgpd_deletion'
  *     - FKs (volunteer_uid, shelter_club_id) PRESERVADOS (histórico).
  *
- * (b) users/{uid}/volunteer_profile/main:
+ * (b) users/{uid}/volunteer_profile/main (só com includeGlobal):
  *     - deleted_at, anonymized_at, pseudonym_uid ← set
  *     - notes, availability, radius_km, transport_* ← null
  *
- * (c) Participations (collectionGroup onde volunteer_uid == uid):
+ * (c) Participations do abrigo (de todos os abrigos com includeGlobal):
  *     - volunteer_name ← placeholder
  *
  * (d) Audit log.
@@ -114,11 +104,12 @@ async function hasShelterPermission(actorUid, clubId, targetDb = db) {
  * @param {string} opts.clubId
  * @param {string} opts.volunteerUid
  * @param {string} opts.actorUid  - quem chamou (para o audit log)
+ * @param {boolean} [opts.includeGlobal] - só platform_admin: alcança perfil global e outros abrigos
  * @param {object} [opts.targetDb] - Firestore db (default: global, para testes)
  * @param {object} [opts.logger]   - logger override (default: console)
  * @returns {{ ok: boolean, pseudonymUid: string, counts: object }}
  */
-async function runSoftDeleteVolunteer({ clubId, volunteerUid, actorUid, targetDb = db, logger: _logger = console } = {}) {
+async function runSoftDeleteVolunteer({ clubId, volunteerUid, actorUid, includeGlobal = false, targetDb = db, logger: _logger = console } = {}) {
   const log = (level, msg, data) => _logger[level]?.(`[volunteerPrivacy] ${msg}`, data);
   log('info', 'softDeleteVolunteer ini', { clubId, volunteerUid, actorUid });
 
@@ -160,7 +151,7 @@ async function runSoftDeleteVolunteer({ clubId, volunteerUid, actorUid, targetDb
 
   // ── (b) users/{uid}/volunteer_profile/main ─────────────────────────────────
   let profileOk = false;
-  try {
+  if (includeGlobal) try {
     const profileRef = targetDb.collection('users').doc(volunteerUid).collection('volunteer_profile').doc('main');
     await targetDb.runTransaction(async (tx) => {
       const snap = await tx.get(profileRef);
@@ -186,8 +177,10 @@ async function runSoftDeleteVolunteer({ clubId, volunteerUid, actorUid, targetDb
   // ── (c) Participations — anonimizar volunteer_name ─────────────────────────
   let partCount = 0;
   try {
-    const partSnap = await targetDb
-      .collectionGroup('volunteer_participations')
+    const participations = includeGlobal
+      ? targetDb.collectionGroup('volunteer_participations')
+      : targetDb.collection('clubs').doc(clubId).collection('volunteer_participations');
+    const partSnap = await participations
       .where('volunteer_uid', '==', volunteerUid)
       .get();
     if (!partSnap.empty) {
@@ -291,7 +284,8 @@ async function runEraseMyVolunteerData({ uid, actorUid, targetDb = db, logger: _
         erased_at: now,
         erased_by: uid,
       };
-      tx.set(profileRef, legalFields, { merge: true });
+      // Sem merge: substitui o doc, senão os dados pessoais continuariam lá.
+      tx.set(profileRef, legalFields);
       profileDeleted = true;
     });
     counts.profile = profileDeleted ? 1 : 0;
