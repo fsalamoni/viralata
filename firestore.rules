@@ -2408,27 +2408,93 @@ service cloud.firestore {
     // apenas por membros com permissão `finance` (ou admin/owner do abrigo).
     // BUGFIX: idem — path corrigido de /shelter_ledger para
     // clubs/{clubId}/shelter_ledger (clubId estava fora de escopo).
-    match /clubs/{clubId}/shelter_ledger/{entryId} {
-      // Leitura pública — transparência das finanças do abrigo
-      allow read: if true;
-      // Create: abrigo com permissão finance/owner/admin
-      allow create: if isAuth() && (
+    function canManageShelterFinance(clubId) {
+      return isAuth() && (
         isClubOwnerOrAdmin(clubId) ||
         hasClubPermission(clubId, 'finance') ||
         isPlatformAdmin()
       );
-      // Update: apenas admin/owner (nenhum campo pode ser alterado por um
-      // membro com só permissão finance —ledger entries são imutáveis
-      // após criação para evitar manipulação retroativa de prestação de contas)
-      allow update: if isAuth() && (
-        isClubOwnerOrAdmin(clubId) ||
-        isPlatformAdmin()
+    }
+    // Ano com relatório gravado está fechado: não entra, não muda e não sai nada.
+    function shelterYearOpen(clubId, date) {
+      return !exists(/databases/$(database)/documents/clubs/$(clubId)/shelter_finance_reports/$(date.split('-')[0]));
+    }
+    function shelterLedgerEntry(clubId, entryId) {
+      return get(/databases/$(database)/documents/clubs/$(clubId)/shelter_ledger/$(entryId)).data;
+    }
+    // Estorno: id fixo (um por lançamento) e valor exatamente oposto.
+    function isValidShelterReversal(clubId, entryId, data) {
+      return entryId == 'rev_' + data.reversal_of
+        && data.value < 0
+        && data.value == -shelterLedgerEntry(clubId, data.reversal_of).value
+        && data.type == shelterLedgerEntry(clubId, data.reversal_of).type
+        && data.category == shelterLedgerEntry(clubId, data.reversal_of).category;
+    }
+    match /clubs/{clubId}/shelter_ledger/{entryId} {
+      // Leitura pública — transparência das finanças do abrigo
+      allow read: if true;
+      // Create: abrigo com permissão finance/owner/admin, em ano aberto
+      allow create: if canManageShelterFinance(clubId)
+        && request.resource.data.club_id == clubId
+        && request.resource.data.created_by == request.auth.uid
+        && request.resource.data.type in ['revenue', 'expense']
+        && request.resource.data.value is number
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (('reversal_of' in request.resource.data)
+          ? isValidShelterReversal(clubId, entryId, request.resource.data)
+          : request.resource.data.value > 0)
+        && shelterYearOpen(clubId, request.resource.data.date);
+      // Lançamento é imutável: correção é estorno. O app nunca atualiza.
+      allow update: if isPlatformAdmin();
+      // Delete: apenas admin/owner, e só em ano aberto
+      allow delete: if isPlatformAdmin() || (
+        isClubOwnerOrAdmin(clubId)
+        && shelterYearOpen(clubId, resource.data.get('date', 'sem-data'))
       );
-      // Delete: apenas admin/owner (imutabilidade do ledger)
-      allow delete: if isAuth() && (
-        isClubOwnerOrAdmin(clubId) ||
-        isPlatformAdmin()
-      );
+    }
+
+    // Comprovantes: o lançamento é público, o documento não (nome, CPF, conta).
+    match /clubs/{clubId}/shelter_ledger_receipts/{entryId} {
+      allow read: if canManageShelterFinance(clubId);
+      allow create, update: if canManageShelterFinance(clubId)
+        && request.resource.data.club_id == clubId
+        && request.resource.data.entry_id == entryId
+        && request.resource.data.uploaded_by == request.auth.uid
+        && shelterYearOpen(clubId, shelterLedgerEntry(clubId, entryId).date);
+      allow delete: if isPlatformAdmin();
+    }
+
+    match /clubs/{clubId}/shelter_finance_budgets/{year} {
+      allow read: if isClubMember(clubId) || canManageShelterFinance(clubId);
+      allow create, update: if canManageShelterFinance(clubId)
+        && year.matches('^[0-9]{4}$')
+        && request.resource.data.club_id == clubId
+        && request.resource.data.year == year
+        && request.resource.data.updated_by == request.auth.uid
+        && shelterYearOpen(clubId, year);
+      allow delete: if isPlatformAdmin();
+    }
+
+    // Relatório anual: gravar fecha o ano. O parecer é de outra pessoa, uma
+    // vez só, e depois dele o abrigo não reabre mais.
+    match /clubs/{clubId}/shelter_finance_reports/{year} {
+      allow read: if isClubMember(clubId) || canManageShelterFinance(clubId);
+      allow create: if isClubOwnerOrAdmin(clubId)
+        && year.matches('^[0-9]{4}$')
+        && int(year) < request.time.year()
+        && request.resource.data.club_id == clubId
+        && request.resource.data.year == year
+        && request.resource.data.closed_by == request.auth.uid
+        && !('opinion' in request.resource.data);
+      allow update: if canManageShelterFinance(clubId)
+        && !('opinion' in resource.data)
+        && resource.data.closed_by != request.auth.uid
+        && request.resource.data.opinion in ['approved', 'approved_with_notes', 'rejected']
+        && request.resource.data.opinion_by == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+          ['opinion', 'opinion_text', 'opinion_by', 'opinion_by_name', 'opinion_at_ms']);
+      allow delete: if isPlatformAdmin()
+        || (isClubOwnerOrAdmin(clubId) && !('opinion' in resource.data));
     }
 
     // ─── TASK-791: shelter_ledger_categories (categorias customizadas) ─────────

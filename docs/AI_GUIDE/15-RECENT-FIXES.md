@@ -1075,3 +1075,27 @@ carrinho desmontava as settings do abrigo. Agora guarda uma cópia (TASK-943).
 
 **Não coberto**: PNG, WebP, HEIC e vídeo seguem com os metadados; fotos já
 enviadas não foram reprocessadas.
+
+## §14. Prestação de contas dos abrigos (2026-12-30)
+
+**Correções (sem flag)** na aba "Prestação" (`ShelterFinanceTab`):
+- Excluir lançamento e editar/excluir categoria mostravam sucesso sem gravar:
+  o service esperava o path completo, recebia só o id e engolia o erro. Agora
+  recebe `clubId` e o erro aparece. Falha ao listar também não vira lista vazia.
+- A aba seguia a permissão de doações, mas as rules exigem `finance`. Agora
+  interface e rules pedem `finance`; excluir é só de dono/admin.
+- `shelter_ledger`: create valida autor, tipo, valor e data; update só platform admin.
+
+**Novo, atrás de `SHELTER_ACCOUNTABILITY_V1` (OFF)**: comprovante, estorno no
+lugar da exclusão, orçamento anual, importação OFX/CSV e relatório anual fechado
+com parecer. Domínio em `modules/shelter/domain/finance/`.
+
+| Caminho novo | Conteúdo |
+|---|---|
+| `clubs/{id}/shelter_ledger_receipts/{lancamento}` | link do comprovante (só o financeiro lê) |
+| `clubs/{id}/shelter_finance_budgets/{AAAA}` | orçamento |
+| `clubs/{id}/shelter_finance_reports/{AAAA}` | relatório; existir significa ano fechado |
+| Storage `shelter_receipts/{uid}/{clubId}/` | arquivo, sem leitura pública |
+
+**Cuidado**: `shelter_ledger` tem leitura pública. O texto do banco (nome, CPF de
+quem doou) aparece só na tela de conferência e nunca é gravado.

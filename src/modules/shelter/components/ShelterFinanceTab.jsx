@@ -18,7 +18,7 @@
 import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Plus, Trash2, Edit2, Settings, X, Check, Download,
+  Plus, Trash2, Edit2, Settings, X, Check, Download, Paperclip, Undo2, Upload,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,7 +32,18 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { cn } from '@/core/lib/utils';
+import { safeHttpUrl } from '@/core/lib/externalUrl';
+import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
+import { SHELTER_FEATURE_FLAG } from '../domain/constants';
+import { csvCell, entryYear } from '../domain/finance/accountability';
+import {
+  useAttachReceipt, useBudget, useFinanceReports, useReceipts,
+} from '../hooks/useShelterAccountability';
+import {
+  AnnualReportCard, BankImportDialog, BudgetCard, ReverseDialog,
+} from './finance/AccountabilityPanels';
 import {
   useShelterLedger,
   useCreateShelterLedgerEntry,
@@ -116,11 +127,11 @@ function exportCSV(entries, clubName) {
     e.date || '',
     e.type === SHELTER_LEDGER_TYPE.REVENUE ? 'Receita' : 'Despesa',
     e.category || '',
-    String(Number(e.value || 0).toFixed(2)),
+    Number(e.value || 0).toFixed(2),
     e.note || '',
   ]);
   const csv = [header, ...rows]
-    .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    .map((row) => row.map((cell, i) => (i === 3 ? `"${cell}"` : csvCell(cell))).join(','))
     .join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -133,10 +144,19 @@ function exportCSV(entries, clubName) {
 
 /* ============================== Main tab ============================== */
 
-export function ShelterFinanceTab({ clubId, clubName = '', canManage = false }) {
-  const { data: entries = [], isLoading } = useShelterLedger(clubId);
+export function ShelterFinanceTab({ clubId, clubName = '', canManage = false, isAdmin = false }) {
+  const { data: entries = [], isLoading, isError, refetch } = useShelterLedger(clubId);
+  const confirm = useConfirm();
+  const accountability = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_ACCOUNTABILITY_V1);
+  const { data: receipts = [] } = useReceipts(clubId, accountability && canManage);
+  const reportsQuery = useFinanceReports(clubId, accountability);
+  const reports = reportsQuery.data || [];
+  const attachReceipt = useAttachReceipt(clubId);
+  const [importOpen, setImportOpen] = useState(false);
+  const [reversing, setReversing] = useState(null);
+  const [receiptFile, setReceiptFile] = useState(null);
   const createEntry = useCreateShelterLedgerEntry(clubId);
-  const deleteEntry = useDeleteShelterLedgerEntry();
+  const deleteEntry = useDeleteShelterLedgerEntry(clubId);
   const { data: customCategories = [] } = useShelterLedgerCategories(clubId);
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -147,6 +167,11 @@ export function ShelterFinanceTab({ clubId, clubName = '', canManage = false }) 
   const [createOpen, setCreateOpen] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const { data: budget, isError: budgetError } = useBudget(clubId, year, accountability);
+
+  const receiptByEntry = new Map(receipts.map((r) => [r.id, r]));
+  const reversedIds = new Set(entries.map((e) => e.reversal_of).filter(Boolean));
+  const closedYears = new Set(reports.map((r) => r.id));
 
   const setField = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
@@ -202,25 +227,52 @@ export function ShelterFinanceTab({ clubId, clubName = '', canManage = false }) 
     [availableCategories, form.type],
   );
 
+  const categoriesByType = Object.fromEntries(Object.values(SHELTER_LEDGER_TYPE).map((type) => [
+    type, availableCategories.filter((c) => c.type === type).map((c) => c.label),
+  ]));
+
+  const handleAttach = async (entryId, file) => {
+    if (!file) return;
+    try {
+      await attachReceipt.mutateAsync({ entryId, file });
+      toast.success('Comprovante anexado.');
+    } catch (err) {
+      toast.error(`O comprovante não foi anexado. ${err.message || ''}`);
+    }
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (closedYears.has(entryYear(form))) {
+      toast.error(`O ano de ${entryYear(form)} está fechado.`);
+      return;
+    }
     try {
-      await createEntry.mutateAsync(form);
+      const entryId = await createEntry.mutateAsync(form);
       toast.success('Lançamento registrado.');
+      const file = receiptFile;
       setForm({ ...EMPTY_FORM, type: form.type });
+      setReceiptFile(null);
       setCreateOpen(false);
+      await handleAttach(entryId, file);
     } catch (err) {
       toast.error(err.message || 'Não foi possível registrar.');
     }
   };
 
   const handleDelete = async (entry) => {
-    // entry.id is the full path for shelter ledger entries
+    if (!(await confirm({
+      title: 'Excluir lançamento?',
+      description: `${entry.category}, ${brl(entry.value)}. Esta ação não pode ser desfeita.`,
+      confirmLabel: 'Excluir',
+    }))) return;
     try {
       await deleteEntry.mutateAsync(entry.id);
       toast.success('Lançamento removido.');
     } catch (err) {
-      toast.error(err.message || 'Não foi possível remover.');
+      toast.error(err.code === 'permission-denied'
+        ? 'Só a administração do abrigo pode excluir, e apenas em ano aberto.'
+        : err.message || 'Não foi possível remover.');
     }
   };
 
@@ -235,6 +287,18 @@ export function ShelterFinanceTab({ clubId, clubName = '', canManage = false }) 
 
   if (isLoading) {
     return <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}</div>;
+  }
+
+  if (isError || reportsQuery.isError || budgetError) {
+    return (
+      <EmptyState
+        icon={X}
+        title="Não foi possível carregar a prestação de contas"
+        description="Verifique a conexão e tente de novo. Nada foi perdido."
+        action={<Button onClick={() => { refetch(); reportsQuery.refetch(); }}>Tentar de novo</Button>}
+        className="py-8"
+      />
+    );
   }
 
   return (
@@ -267,6 +331,11 @@ export function ShelterFinanceTab({ clubId, clubName = '', canManage = false }) 
               <Button size="sm" variant="outline" onClick={() => setShowCategories(true)}>
                 <Settings className="mr-1.5 h-4 w-4" /> Categorias
               </Button>
+              {accountability && (
+                <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+                  <Upload className="mr-1.5 h-4 w-4" /> Importar extrato
+                </Button>
+              )}
               <Button size="sm" onClick={() => setCreateOpen(true)}>
                 <Plus className="mr-1.5 h-4 w-4" /> Novo lançamento
               </Button>
@@ -353,6 +422,28 @@ export function ShelterFinanceTab({ clubId, clubName = '', canManage = false }) 
         />
       </div>
 
+      {accountability && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <BudgetCard
+            clubId={clubId}
+            year={year}
+            budget={budget}
+            entries={entries}
+            categories={categoriesByType}
+            canManage={canManage}
+            closed={closedYears.has(String(year))}
+          />
+          <AnnualReportCard
+            clubId={clubId}
+            clubName={clubName}
+            year={year}
+            report={reports.find((r) => r.id === String(year))}
+            canManage={canManage}
+            canClose={isAdmin}
+          />
+        </div>
+      )}
+
       {/* Lista de lançamentos */}
       {filtered.length > 0 ? (
         <section className="arena-section-card rounded-2xl">
@@ -378,23 +469,46 @@ export function ShelterFinanceTab({ clubId, clubName = '', canManage = false }) 
                     {entry.category}
                     {entry.note ? ` — ${entry.note}` : ''}
                   </div>
-                  <div className="text-xs text-muted-foreground">{entry.date}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {entry.date}
+                    {reversedIds.has(entry.id) && ' · Estornado'}
+                  </div>
                 </div>
+                {accountability && canManage && (
+                  <EntryReceipt
+                    receipt={receiptByEntry.get(entry.id)}
+                    canAttach={!entry.reversal_of && !closedYears.has(entryYear(entry))}
+                    pending={attachReceipt.isPending}
+                    onFile={(file) => handleAttach(entry.id, file)}
+                  />
+                )}
                 <span className={cn(
                   'shrink-0 text-sm font-semibold',
                   entry.type === SHELTER_LEDGER_TYPE.REVENUE
                     ? 'text-[hsl(150_38%_24%)]'
                     : 'text-[hsl(9_62%_36%)]',
                 )}>
-                  {entry.type === SHELTER_LEDGER_TYPE.REVENUE ? '+' : '-'}
-                  {brl(entry.value)}
+                  {(entry.type === SHELTER_LEDGER_TYPE.REVENUE) === (Number(entry.value) >= 0) ? '+' : '-'}
+                  {brl(Math.abs(entry.value))}
                 </span>
-                {canManage && (
+                {accountability && canManage && !entry.reversal_of && !reversedIds.has(entry.id) && (
+                  <button
+                    type="button"
+                    onClick={() => setReversing(entry)}
+                    className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+                    title="Estornar lançamento"
+                    aria-label="Estornar lançamento"
+                  >
+                    <Undo2 className="h-4 w-4" />
+                  </button>
+                )}
+                {!accountability && isAdmin && (
                   <button
                     type="button"
                     onClick={() => handleDelete(entry)}
                     className="shrink-0 text-muted-foreground transition-colors hover:text-destructive"
                     title="Remover lançamento"
+                    aria-label="Remover lançamento"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -483,6 +597,20 @@ export function ShelterFinanceTab({ clubId, clubName = '', canManage = false }) 
                 placeholder="Ex.: Doação da família Silva, Conta de luz"
               />
             </div>
+            {accountability && (
+              <div className="space-y-2">
+                <Label htmlFor="sf_receipt">Comprovante (imagem ou PDF)</Label>
+                <Input
+                  id="sf_receipt"
+                  type="file"
+                  accept="image/*,application/pdf"
+                  onChange={(e) => setReceiptFile(e.target.files?.[0] || null)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Visível só para a equipe financeira. O valor, a categoria e a observação são públicos.
+                </p>
+              </div>
+            )}
             <DialogFooter>
               <Button
                 type="submit"
@@ -495,6 +623,25 @@ export function ShelterFinanceTab({ clubId, clubName = '', canManage = false }) 
         </DialogContent>
       </Dialog>
 
+      {importOpen && (
+        <BankImportDialog
+          clubId={clubId}
+          entries={entries}
+          categories={categoriesByType}
+          closedYears={closedYears}
+          onClose={() => setImportOpen(false)}
+        />
+      )}
+      {reversing && (
+        <ReverseDialog
+          clubId={clubId}
+          entry={reversing}
+          // Ano fechado não muda: o estorno entra na data de hoje.
+          date={closedYears.has(entryYear(reversing)) ? toLocalISODate(new Date()) : reversing.date}
+          onClose={() => setReversing(null)}
+        />
+      )}
+
       {/* Dialog categorias */}
       {showCategories && (
         <ShelterCategoriesDialog
@@ -504,6 +651,31 @@ export function ShelterFinanceTab({ clubId, clubName = '', canManage = false }) 
         />
       )}
     </div>
+  );
+}
+
+function EntryReceipt({ receipt, canAttach, pending, onFile }) {
+  const url = safeHttpUrl(receipt?.url);
+  if (url) {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-medium underline">
+        Comprovante
+      </a>
+    );
+  }
+  if (!canAttach) return null;
+  return (
+    <label className="shrink-0 cursor-pointer text-muted-foreground hover:text-foreground focus-within:ring-2 focus-within:ring-ring" title="Anexar comprovante">
+      <Paperclip className="h-4 w-4" aria-hidden="true" />
+      <input
+        type="file"
+        className="sr-only"
+        aria-label="Anexar comprovante"
+        accept="image/*,application/pdf"
+        disabled={pending}
+        onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }}
+      />
+    </label>
   );
 }
 
@@ -656,8 +828,8 @@ function ShelterTimelineChart({ entries }) {
 
 function ShelterCategoriesDialog({ clubId, customCategories, onClose }) {
   const createCategory = useCreateShelterLedgerCategory(clubId);
-  const updateCategory = useUpdateShelterLedgerCategory();
-  const deleteCategory = useDeleteShelterLedgerCategory();
+  const updateCategory = useUpdateShelterLedgerCategory(clubId);
+  const deleteCategory = useDeleteShelterLedgerCategory(clubId);
   const [newCat, setNewCat] = useState({ type: SHELTER_LEDGER_TYPE.REVENUE, label: '' });
   const [editing, setEditing] = useState(null);
   const setNewField = (key) => (e) => setNewCat((p) => ({ ...p, [key]: e.target.value }));

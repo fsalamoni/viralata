@@ -103,6 +103,8 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_DONATIONS: 'shelter_donations',
   // TASK-791 — Prestação de Contas: lançamentos, saldo, exportação pública (LGPD)
   SHELTER_FINANCE: 'shelter_finance',
+  // Comprovante, estorno, orçamento, extrato e relatório anual. Default OFF.
+  SHELTER_ACCOUNTABILITY_V1: 'shelter_accountability_v1',
   // BUG-15 fix (2026-07-20): Dashboard pessoal do admin do abrigo
   // (rota /abrigos/:clubId/admin/dashboard). Lê tasks kanban (collectionGroup
   // kanban_cards), applications (adoption_workflow), pets cadastrados e
@@ -485,6 +487,14 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'período, gráfico de evolução temporal e exportação CSV '
       + 'pública (LGPD Art. 18 V — transparência financeira). '
       + 'Coleção `clubs/{clubId}/shelter_ledger`.',
+  },
+  [SHELTER_FEATURE_FLAG.SHELTER_ACCOUNTABILITY_V1]: {
+    label: 'Abrigos · prestação de contas completa',
+    description:
+      'Acrescenta à prestação de contas: comprovante por lançamento (privado), '
+      + 'estorno no lugar da exclusão, orçamento anual, importação de extrato '
+      + 'OFX/CSV e relatório anual fechado com parecer. Requer '
+      + 'SHELTER_FINANCE. Default OFF.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ADMIN_DASHBOARD_V1]: {
     label: 'Abrigos · dashboard pessoal do admin',
