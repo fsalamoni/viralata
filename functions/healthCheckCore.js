@@ -1,5 +1,5 @@
 /**
- * @fileoverview Pure health-check logic for the /healthz endpoint (TASK-239).
+ * @fileoverview Pure health-check logic for the /api/health endpoint (TASK-239).
  *
  * Testable without firebase-functions — receives db, auth, and storage
  * clients injected. Returns a structured health response.

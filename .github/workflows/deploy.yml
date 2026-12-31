@@ -16,6 +16,11 @@ on:
           - 'false'
           - 'true'
 
+# Um deploy de produção por vez: dois ao mesmo tempo disputam as functions.
+concurrency:
+  group: deploy-${{ github.event_name == 'pull_request' && github.ref || 'producao' }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
   checks: write
@@ -103,7 +108,7 @@ jobs:
       # APIs Cloud Functions, Cloud Build, Artifact Registry, Eventarc e Cloud
       # Scheduler habilitadas no projeto. Falha aqui deixa o run vermelho
       # (TASK-980), sem impedir os outros passos.
-      # Vem antes do Hosting: o rewrite /healthz exige que healthCheck exista,
+      # Vem antes do Hosting: o rewrite /api/health exige que healthCheck exista,
       # senão a publicação do site é recusada (HTTP 400).
       - name: Deploy Cloud Functions (Production — main or dispatch)
         if: ${{ !cancelled() && steps.build.outcome == 'success' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true')) }}
