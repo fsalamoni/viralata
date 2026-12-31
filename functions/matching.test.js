@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isCompatible } from './matching.js';
+import { isCompatible, matchesRadar } from './matching.js';
 
 const baseProfile = {
   housing_type: 'house_with_yard',
@@ -43,5 +43,20 @@ describe('functions/matching.isCompatible (cópia usada pelo Radar de Pets)', ()
   it('retorna false para perfil ou pet nulo', () => {
     expect(isCompatible(null, basePet)).toBe(false);
     expect(isCompatible(baseProfile, null)).toBe(false);
+  });
+});
+
+describe('radar de pets', () => {
+  const person = { ...baseProfile, profile_completed: true, state: 'RS' };
+
+  it('avisa só de pet do estado da pessoa', () => {
+    expect(matchesRadar(person, { ...basePet, state: 'rs ' })).toBe(true);
+    expect(matchesRadar(person, { ...basePet, state: 'SP' })).toBe(false);
+    expect(matchesRadar(person, basePet)).toBe(true); // pet antigo, sem estado
+  });
+
+  it('não avisa quem ainda não contou sobre a casa', () => {
+    expect(matchesRadar({ ...person, profile_completed: undefined }, basePet)).toBe(false);
+    expect(matchesRadar(null, basePet)).toBe(false);
   });
 });

@@ -45,4 +45,16 @@ function isCompatible(profile, pet) {
   return true;
 }
 
-module.exports = { isCompatible };
+const sameText = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+
+/**
+ * Só do servidor: o radar avisa de pet do estado da pessoa, e só depois das
+ * respostas sobre a casa (sem elas, quase todo pet combina).
+ */
+function matchesRadar(profile, pet) {
+  if (profile?.profile_completed !== true) return false;
+  if (profile.state && pet?.state && !sameText(profile.state, pet.state)) return false;
+  return isCompatible(profile, pet);
+}
+
+module.exports = { isCompatible, matchesRadar };

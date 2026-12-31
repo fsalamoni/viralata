@@ -7,6 +7,10 @@
       { "source": "/api/health", "function": { "functionId": "healthCheck", "region": "southamerica-east1" } },
       { "source": "/pet/*", "function": { "functionId": "pageMeta", "region": "southamerica-east1" } },
       { "source": "/organizacoes/*", "function": { "functionId": "pageMeta", "region": "southamerica-east1" } },
+      { "source": "/organizacoes/*/documentos/*", "function": { "functionId": "pageMeta", "region": "southamerica-east1" } },
+      { "source": "/vitrines/*", "function": { "functionId": "pageMeta", "region": "southamerica-east1" } },
+      { "source": "/comunidade/*", "function": { "functionId": "pageMeta", "region": "southamerica-east1" } },
+      { "source": "/comunidade/*/eventos/*", "function": { "functionId": "pageMeta", "region": "southamerica-east1" } },
       { "source": "/sitemap-pets.xml", "function": { "functionId": "pageMeta", "region": "southamerica-east1" } },
       { "source": "**", "destination": "/index.html" }
     ],

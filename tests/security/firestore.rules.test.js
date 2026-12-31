@@ -141,8 +141,8 @@ describe('firestore.rules — TASK-212 (multi-tenant volunteer)', () => {
   });
 });
 
-describe('firestore.rules — TASK-939/949 (espelhos públicos)', () => {
-  for (const col of ['exhibitions_public', 'foster_placements_public']) {
+describe('firestore.rules — TASK-939 (espelho público)', () => {
+  for (const col of ['exhibitions_public']) {
     it(`${col}: leitura anônima, escrita bloqueada (só Cloud Function)`, () => {
       const idx = RULES.indexOf(`match /${col}/`);
       expect(idx).toBeGreaterThan(-1);

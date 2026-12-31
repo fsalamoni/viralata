@@ -14,20 +14,19 @@ import { plural } from '@/core/utils/plural';
 import { eventWhen } from '@/core/utils/time';
 import PetCard from '@/modules/pets/components/PetCard';
 import { isAdoptable } from '@/modules/pets/domain/petSummary';
+import { usePetsById } from '@/modules/pets/hooks/useFavorites';
 import { useOtherPets } from '@/modules/pets/hooks/usePets';
 import { VolunteerCtaCard } from '@/modules/shelter/components/VolunteerCtaCard';
 import { exhibitionPhase } from '@/modules/shelter/domain/operational/exhibition';
 import { usePublicExhibition } from '@/modules/shelter/hooks/usePublicExhibitions';
 
-function ShelterPets({ clubId, hint }) {
-  const { data = [] } = useOtherPets(clubId);
-  const pets = data.filter(isAdoptable).slice(0, 6);
+function PetList({ title, hint, clubId, pets }) {
   if (!pets.length) return null;
   return (
     <section className="space-y-3" aria-labelledby="fair-pets">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 id="fair-pets" className="text-lg font-bold text-foreground">Animais do abrigo para adoção</h2>
+          <h2 id="fair-pets" className="text-lg font-bold text-foreground">{title}</h2>
           {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
         </div>
         <Link to={`/organizacoes/${clubId}`} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline">
@@ -39,6 +38,20 @@ function ShelterPets({ clubId, hint }) {
       </ul>
     </section>
   );
+}
+
+function ShelterPets({ clubId, hint }) {
+  const { data = [] } = useOtherPets(clubId);
+  return <PetList title="Animais do abrigo para adoção" hint={hint} clubId={clubId} pets={data.filter(isAdoptable).slice(0, 6)} />;
+}
+
+/** Os animais escolhidos para a feira. Sem lista, ou com todos já adotados, mostra os do abrigo. */
+function FairPets({ clubId, ids, hint }) {
+  const { petOf, isLoading } = usePetsById(ids.slice(0, 24));
+  const pets = ids.map(petOf).filter((p) => p && isAdoptable(p));
+  if (isLoading) return null;
+  if (!pets.length) return <ShelterPets clubId={clubId} hint={hint} />;
+  return <PetList title="Quem vai estar na feira" clubId={clubId} pets={pets} />;
 }
 
 export default function PublicExhibitionDetail() {
@@ -117,7 +130,7 @@ export default function PublicExhibitionDetail() {
       </section>
 
       {!isPast && fair.requires_volunteers && <VolunteerCtaCard clubId={fair.shelter_club_id} clubName={fair.shelter_name} />}
-      <ShelterPets clubId={fair.shelter_club_id} hint={!isPast && `Confirme com ${shelter} quais vão à feira.`} />
+      <FairPets clubId={fair.shelter_club_id} ids={(!isPast && fair.pet_ids) || []} hint={!isPast && `Confirme com ${shelter} quais vão à feira.`} />
     </div>
   );
 }

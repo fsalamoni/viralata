@@ -20046,6 +20046,31 @@
       "description": "Critério: quem bloqueia para de receber mensagens daquela pessoa, a regra do banco recusa a tentativa e desbloquear reabre a conversa. Nasce atrás da flag CHAT_BLOCK_V1, desligada."
     },
     {
+      "type": "fix",
+      "category": "backend",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "account_leftovers_v1",
+      "worktree": null,
+      "pr": 305,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T23:58:00",
+      "tags": [
+        "projeto-2026-q4",
+        "servidor"
+      ],
+      "id": "TASK-1012",
+      "priority": "medium",
+      "title": "Radar por estado, prévia de link, feira com os pets e exclusão de conta",
+      "relatedTasks": [
+        "TASK-949"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §54",
+      "description": "Critério: o radar só avisa do estado da pessoa, toda página pública tem prévia própria, a feira mostra os animais escolhidos e a rotina de exclusão de conta fica pronta e desligada."
+    },
+    {
       "type": "bug",
       "category": "security",
       "status": "in_review",

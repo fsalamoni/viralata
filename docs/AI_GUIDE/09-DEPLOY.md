@@ -216,6 +216,7 @@ autorização do Flavio. A troca vale na hora.
 | `reminder_events` | evento das próximas 24 horas, para quem confirmou | nada |
 | `reminder_shifts` | turno do voluntário no dia | nada |
 | `community_notices_v1` | publicação, comentário, curtida e evento de comunidade | nada |
+| `account_leftovers_v1` | tira nome e contato de quem excluiu a conta em pedido encerrado, avaliação, pergunta e comprovante de doação (`accountLeftovers.js`, 4h) | decisão de prazos (LGPD) |
 
 Os lembretes saem às 8h de Brasília (`dailyReminders.js`), dentro do agendamento
 horário que já existe. O lembrete de acompanhamento depois da adoção
