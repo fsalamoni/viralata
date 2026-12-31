@@ -9,7 +9,7 @@
  */
 
 import { useState } from 'react';
-import { Plus, Users, CalendarCheck } from 'lucide-react';
+import { Plus, QrCode, Users, CalendarCheck } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,12 +26,15 @@ import { VolunteersRoster } from '@/modules/shelter/components/VolunteersRoster'
 import { VolunteersRosterV2 } from '@/modules/shelter/components/VolunteersRosterV2';
 import { ParticipationsList } from '@/modules/shelter/components/ParticipationsList';
 import { ParticipationForm } from '@/modules/shelter/components/ParticipationForm';
+import { PresenceQrDialog } from '@/modules/shelter/components/PresenceQrDialog';
 
 export function VolunteersAdminTab({ shelterClubId, club, membership, currentUserUid }) {
   const isV1Enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEER_PROFILE_V1);
   const isV2Enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS_V2);
+  const isQrEnabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_QR_CHECKIN_V1);
   const canManage = canManageVolunteers(club, membership, currentUserUid);
   const [formOpen, setFormOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
 
   if (!isV1Enabled) return null;
   if (!shelterClubId) {
@@ -64,7 +67,12 @@ export function VolunteersAdminTab({ shelterClubId, club, membership, currentUse
 
         <TabsContent value="participations" className="mt-6 px-1 space-y-4">
           {canManage && (
-            <div className="flex justify-end">
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              {isQrEnabled && (
+                <Button variant="outline" onClick={() => setQrOpen(true)}>
+                  <QrCode className="mr-1.5 h-4 w-4" aria-hidden="true" /> QR de presença
+                </Button>
+              )}
               <Button onClick={() => setFormOpen(true)}>
                 <Plus className="mr-1.5 h-4 w-4" /> Registrar participação
               </Button>
@@ -75,6 +83,8 @@ export function VolunteersAdminTab({ shelterClubId, club, membership, currentUse
             actor={{ uid: currentUserUid }}
             canManage={canManage}
           />
+
+          <PresenceQrDialog clubId={shelterClubId} clubName={club?.name} open={qrOpen} onOpenChange={setQrOpen} />
 
           <Dialog open={formOpen} onOpenChange={setFormOpen}>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">

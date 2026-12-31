@@ -1338,3 +1338,14 @@ Portado das mensalidades de clube do pickleball, atrás de `SHELTER_GODPARENTS_V
 - O PIX vai direto para o abrigo. Não há cobrança nem baixa automática: a pessoa avisa que pagou e **só o financeiro confirma** (garantido nas rules).
 - Confirmar lança a receita na prestação de contas; desfazer estorna. Vale o valor de quando a pessoa avisou (`amountOf`), não o combinado atual.
 - Excluir a conta encerra e tira nome e telefone dos cadastros (índice de grupo `godparents`).
+
+---
+
+## §28. Presença por QR (2026-12-31)
+
+Portado do check-in das arenas do pickleball, atrás de `SHELTER_QR_CHECKIN_V1` (OFF; pede `SHELTER_VOLUNTEER_PROFILE_V1`). Cartaz A4 em Voluntários, Participações; o QR abre `/voluntarios/presenca/:clubId`.
+
+- Chegada e saída na escala do dia ou, sem escala, uma visita avulsa (`isOwnVisitCheckIn` nas rules).
+- Em `volunteer_participations`, a alternativa nova do `create` vem **antes** de `isOwnShiftSignup`: esta falha quando falta `shift_id`, e erro numa alternativa nega as seguintes.
+- O QR não prova que a pessoa está no local. A equipe continua podendo corrigir horas.
+- Chegada há mais de 14 h sem saída pede a hora real (`ForgottenExit`), também na agenda e na lista da equipe. As rules limitam a 48 h o que o voluntário grava, uma vez só.

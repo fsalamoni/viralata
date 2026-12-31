@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { checkInOut, deleteParticipation } from '@/modules/shelter/services/volunteerParticipationService';
+import { checkInOut, checkInVisit, deleteParticipation } from '@/modules/shelter/services/volunteerParticipationService';
 import {
   joinShift, listMyParticipations, listUpcomingShifts, shiftParticipationId,
 } from '@/modules/shelter/services/volunteerShiftService';
@@ -42,7 +42,8 @@ export const useLeaveShift = () => useVolunteerMutation(({ shift, actor }) => de
   shift.shelter_club_id, shiftParticipationId(shift.id, actor.uid), actor,
 ));
 export const useMyCheckInOut = () => useVolunteerMutation(
-  ({ participation, action, actor }) => checkInOut(
-    participation.shelter_club_id, participation.id, { action }, actor,
+  ({ participation, action, at, actor }) => checkInOut(
+    participation.shelter_club_id, participation.id, { action, at }, actor,
   ),
 );
+export const useCheckInVisit = () => useVolunteerMutation(({ clubId, actor }) => checkInVisit(clubId, actor));

@@ -22,10 +22,18 @@ import {
 } from '@/modules/shelter/hooks/useVolunteerParticipations';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
+import { forgottenExitAt, isForgotten } from '@/modules/shelter/domain/operational/volunteerPresence';
+import { ForgottenExit } from './ForgottenExit';
 
 function formatDate(iso) {
   if (!iso) return '';
   return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+/** Hora do servidor, quando a própria pessoa registrou uma chegada em outro momento. */
+function lateRecord(p) {
+  const saved = p.created_by === p.volunteer_uid && p.check_in && p.event_type === 'shelter_visit' && p.created_at?.toDate?.();
+  return saved && Math.abs(saved - new Date(p.check_in)) > 10 * 60_000 ? formatDate(saved) : null;
 }
 
 const formatHours = (hours) => `${Number(hours || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`;
@@ -123,13 +131,25 @@ export function ParticipationsList({ shelterClubId, exhibitionId, actor, canMana
                   {p.check_in && (
                     <p className="text-xs text-muted-foreground">
                       Chegou {formatDate(p.check_in)}{p.check_out && `, saiu ${formatDate(p.check_out)}`}
+                      {lateRecord(p) && `. Registrado em ${lateRecord(p)}`}
                     </p>
                   )}
                   {p.notes && <p className="text-xs text-muted-foreground">{p.notes}</p>}
                 </div>
                 {canManage && (
                   <div className="flex shrink-0 items-center gap-2">
-                    {!done && (
+                    {isForgotten(p) && (
+                      <ForgottenExit
+                        label="A que horas saiu?"
+                        busy={busy}
+                        onSave={(hhmm) => run((async () => checkMutation.mutateAsync({
+                          participationId: p.id,
+                          input: { action: 'check_out', at: forgottenExitAt(p.check_in, hhmm) },
+                          actor,
+                        }))(), 'Saída registrada.')}
+                      />
+                    )}
+                    {!done && !isForgotten(p) && (
                       <Button
                         size="sm"
                         variant={p.check_in ? 'default' : 'outline'}
