@@ -1319,7 +1319,7 @@ Portado do cofre de certidões das federações do pickleball, atrás de
 - **Google apontado para outro endereço**: `robots.txt` e o sitemap citavam `viralata.app`, que não é nosso. Agora `https://viralata.web.app`.
 - **Pets sumiam do feed a partir do 100º**: o limite da consulta subiu para 500. Passando disso, paginar no banco (TASK-969).
 - **Contraste abaixo do mínimo** na página do pet e nas listas de abrigos e comunidades.
-- **Teste no celular a cada PR**: `npm run test:mobile` (workflow `mobile.yml`) sobe Auth e Firestore de teste com as `firestore.rules` reais e percorre as páginas públicas (sem rolagem lateral, axe sem falha séria) e o pedido de adoção até o abrigo recebê-lo. Local: Java 21 ou superior.
+- **Teste no celular a cada PR**: `npm run test:mobile` (workflow `mobile.yml`) sobe Auth, Firestore e Storage de teste com as regras reais e percorre as páginas públicas (sem rolagem lateral, axe sem falha séria) e o pedido de adoção até o abrigo recebê-lo. Local: Java 21 ou superior.
 - **Primeira abertura baixava 928 KB de código** (comprimido) porque `manualChunks` juntava gráficos, PDF e markdown em `vendor`. Agora só React, rotas e React Query ficam ali, e a entrada baixa 422 KB. Não voltar a pôr "todo o resto" num pacote só.
 
 ---

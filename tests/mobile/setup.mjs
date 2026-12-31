@@ -48,10 +48,14 @@ export default async function setup() {
   const dona = PEOPLE.dona.session.localId;
   await put('clubs/abrigo-sol', {
     id: 'abrigo-sol', name: 'Abrigo Sol', description: 'Cuidamos de cães e gatos em Porto Alegre.', city: 'Porto Alegre', state: 'RS',
-    created_by: dona, directory_status: 'active', member_count: 1, created_at: now,
+    created_by: dona, directory_status: 'active', member_count: 2, created_at: now,
   });
   await put(`club_members/abrigo-sol_${dona}`, {
     club_id: 'abrigo-sol', user_id: dona, user_name: PEOPLE.dona.name, role: 'admin', joined_at: now,
+  });
+  const caio = PEOPLE.caio.session.localId;
+  await put(`club_members/abrigo-sol_${caio}`, {
+    club_id: 'abrigo-sol', user_id: caio, user_name: PEOPLE.caio.name, role: 'admin', joined_at: now,
   });
   await put('pets/mel', {
     name: 'Mel', title: 'Mel', species: 'dog', size: 'medium', age_group: 'adult', gender: 'female', status: 'available',
