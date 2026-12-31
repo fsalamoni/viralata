@@ -15,7 +15,7 @@ import OfflineBanner from '@/components/OfflineBanner';
 import RouteErrorBoundary from '@/components/RouteErrorBoundary';
 import LegalFooter, { useLegalFooterHeight } from '@/components/LegalFooter';
 import BottomTabBar, { useBottomTabBarHeight } from '@/components/BottomTabBar';
-import PersonaBottomTabBar, { useBottomTabBarHeight as usePersonaBottomTabBarHeight } from '@/components/PersonaBottomTabBar';
+import PersonaBottomTabBar from '@/components/PersonaBottomTabBar';
 import PersonaSwitcher from '@/components/PersonaSwitcher';
 import ShelterPicker from '@/components/ShelterPicker';
 import VolunteerShelterPicker from '@/components/VolunteerShelterPicker';

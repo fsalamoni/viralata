@@ -10,8 +10,8 @@
  *  - X button canto superior direito (mantido)
  *  - Setas embaixo (mantido)
  *  - Click fora da imagem fecha
- *  - Galeria principal com aspect 4:5 (mais natural p/ fotos de pets)
- *  - Thumbs mantidas
+ *  - No celular, foto mais baixa e sem miniaturas (há setas, deslize e
+ *    contador), para o nome do pet aparecer sem rolar
  *
  * @see docs/V3_PET_DETAIL_FULL_PLAN.md
  */
@@ -103,7 +103,7 @@ export function PetGallery({ photos = [], petName = 'Pet', className, focusMap =
     return (
       <div
         className={cn(
-          'arena-panel flex aspect-[4/5] items-center justify-center rounded-2xl border border-dashed border-border bg-card',
+          'arena-panel flex aspect-[5/4] sm:aspect-square items-center justify-center rounded-2xl border border-dashed border-border bg-card',
           className,
         )}
       >
@@ -123,7 +123,7 @@ export function PetGallery({ photos = [], petName = 'Pet', className, focusMap =
       {/* Foto principal */}
       <div
         ref={containerRef}
-        className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-card shadow-sm cursor-zoom-in select-none"
+        className="group relative aspect-[5/4] sm:aspect-square overflow-hidden rounded-3xl bg-card shadow-sm cursor-zoom-in select-none"
         onTouchStart={(e) => handleDragStart(e.touches[0].clientX)}
         onTouchMove={(e) => handleDragMove(e.touches[0].clientX)}
         onTouchEnd={handleDragEnd}
@@ -152,7 +152,7 @@ export function PetGallery({ photos = [], petName = 'Pet', className, focusMap =
           style={{ objectPosition: photoFocusPosition(focusMap, photos[activeIdx]) }}
           onLoad={() => setImageLoaded((s) => ({ ...s, [activeIdx]: true }))}
           loading={activeIdx === 0 ? 'eager' : 'lazy'}
-          fetchPriority={activeIdx === 0 ? 'high' : 'auto'}
+          fetchpriority={activeIdx === 0 ? 'high' : 'auto'}
           draggable={false}
         />
 
@@ -164,9 +164,13 @@ export function PetGallery({ photos = [], petName = 'Pet', className, focusMap =
         )}
 
         {/* Botão zoom (canto inferior direito) */}
-        <div className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-opacity group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+        <button
+          type="button"
+          aria-label="Ampliar foto"
+          className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
           <ZoomIn className="h-4 w-4" aria-hidden="true" />
-        </div>
+        </button>
 
         {/* Setas (hover/touch) */}
         {total > 1 && (
@@ -194,7 +198,7 @@ export function PetGallery({ photos = [], petName = 'Pet', className, focusMap =
       {/* Thumbs (se 2+) */}
       {total > 1 && (
         <div
-          className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide"
+          className="hidden gap-1.5 overflow-x-auto pb-1 scrollbar-hide sm:flex"
           role="tablist"
           aria-label="Miniaturas"
         >
