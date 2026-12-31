@@ -1302,7 +1302,31 @@ Portado do cofre de certidões das federações do pickleball, atrás de
 
 ---
 
-## §25. Padrinhos do abrigo (2026-12-31)
+## §25. Dados de contato das pessoas (2026-12-31)
+
+- **Histórico do animal**: `pets/{id}/adopters_history` e `pets/{id}/devolutions` têm contato de pessoas. A leitura é de quem cuida do animal (`canManagePet`), da administração e da própria pessoa citada. Saúde, consultas, tratamentos e cuidados continuam públicos.
+- Na interface, só `PetDetailV3` (rota protegida por `PetAdminRoute`) usa essas coleções.
+- **Pessoas**: `users` é lido só pela própria pessoa e pela administração. Para nome, foto e cidade de outra pessoa, usar `getPublicProfile` ou `useChatUserDirectory` (coleção `public_profiles`, gravada por cada um ao entrar e ao editar o perfil). Nunca ler `users/{outra pessoa}` na interface.
+- **Equipe do abrigo**: `club_members` é lido só pela equipe do próprio abrigo. Para quem é de fora, `listPublicClubMembers` (coleção `club_public_members`, feita por `toPublicMember`). Mudou um membro, chamar `publishMember`. Para avisar a equipe, `listClubStaffIds`.
+- As duas cópias aparecem quando a pessoa entra no app; conta parada fica sem cópia até lá.
+- `PetAdminRoute` espera `usePetPermissions().isLoading`: antes, quem cuida do animal caía na página pública ao abrir o endereço direto.
+- As rules de convite e de pedido de entrada aceitam documento inexistente (`resource == null`): remover alguém que nunca teve convite terminava em erro.
+- Coleção nova com contato de pessoas entra na lista de `src/core/config/firestoreRules.test.js`.
+
+---
+
+## §26. Prévia, busca e teste no celular (2026-12-31)
+
+- **Link de pet ou abrigo sem foto no WhatsApp**: `/pet/*`, `/organizacoes/*` e `/sitemap-pets.xml` passam pela função `pageMeta`, que devolve o mesmo `index.html` com título, descrição e foto. A função precisa estar publicada antes do rewrite.
+- **Google apontado para outro endereço**: `robots.txt` e o sitemap citavam `viralata.app`, que não é nosso. Agora `https://viralata.web.app`.
+- **Pets sumiam do feed a partir do 100º**: o limite da consulta subiu para 500. Passando disso, paginar no banco (TASK-969).
+- **Contraste abaixo do mínimo** na página do pet e nas listas de abrigos e comunidades.
+- **Teste no celular a cada PR**: `npm run test:mobile` (workflow `mobile.yml`) sobe Auth e Firestore de teste com as `firestore.rules` reais e percorre as páginas públicas (sem rolagem lateral, axe sem falha séria) e o pedido de adoção até o abrigo recebê-lo. Local: Java 21 ou superior.
+- **Primeira abertura baixava 928 KB de código** (comprimido) porque `manualChunks` juntava gráficos, PDF e markdown em `vendor`. Agora só React, rotas e React Query ficam ali, e a entrada baixa 422 KB. Não voltar a pôr "todo o resto" num pacote só.
+
+---
+
+## §27. Padrinhos do abrigo (2026-12-31)
 
 Portado das mensalidades de clube do pickleball, atrás de `SHELTER_GODPARENTS_V1` (OFF). Painel, Financeiro, "Padrinhos"; convite na aba Doações da página pública.
 

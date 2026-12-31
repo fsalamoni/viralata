@@ -44,7 +44,7 @@ export default function OrganizationsHub() {
 
       <section className="space-y-4">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Minha gestão</div>
+          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Minha gestão</div>
           <h2 className="mt-2 text-[22px] font-semibold text-foreground">Meus abrigos</h2>
         </div>
         {loadingMine ? (
@@ -92,7 +92,7 @@ export default function OrganizationsHub() {
 
       <section className="space-y-4">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Comunidade</div>
+          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Comunidade</div>
           <h2 className="mt-2 text-[22px] font-semibold text-foreground">Descobrir outros abrigos</h2>
         </div>
         {loadingAll ? (

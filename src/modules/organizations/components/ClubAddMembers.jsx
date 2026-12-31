@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Check, Search, UserPlus, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { listAllUsers } from '@/modules/admin/services/adminService';
+import { useChatUserDirectory } from '@/modules/chat/hooks/useChat';
 import {
   useClubMembers,
   useClubInvites,
@@ -20,11 +19,7 @@ import {
 export function ClubAddMembers({ club }) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState({}); // { uid: athlete }
-  const { data: athletes = [], isLoading } = useQuery({
-    queryKey: ['users', 'all'],
-    queryFn: listAllUsers,
-    staleTime: 1000 * 60,
-  });
+  const { data: athletes = [], isLoading } = useChatUserDirectory();
   const { data: members = [] } = useClubMembers(club.id);
   const { data: invites = [] } = useClubInvites(club.id);
   const inviteMany = useInviteMembersToClub(club);
@@ -33,7 +28,7 @@ export function ClubAddMembers({ club }) {
   const memberIds = useMemo(() => new Set(members.map((m) => m.user_id)), [members]);
   const invitedIds = useMemo(() => new Set(invites.map((i) => i.user_id)), [invites]);
 
-  const memberName = (a) => a.platform_name || a.full_name || a.name || 'Usuário';
+  const memberName = (a) => a.platform_name || 'Usuário';
 
   // Disponíveis = todos os perfis menos quem já é membro ou já tem convite.
   const available = useMemo(() => {
@@ -42,7 +37,7 @@ export function ClubAddMembers({ club }) {
       .filter((a) => a.id && !memberIds.has(a.id) && !invitedIds.has(a.id))
       .filter((a) => {
         if (!q) return true;
-        const hay = `${memberName(a)} ${a.city || ''} ${a.email || ''}`.toLowerCase();
+        const hay = `${memberName(a)} ${a.city || ''}`.toLowerCase();
         return hay.includes(q);
       })
       .sort((a, b) => memberName(a).localeCompare(memberName(b), 'pt-BR'));
@@ -59,7 +54,6 @@ export function ClubAddMembers({ club }) {
     const targets = Object.values(selected).map((a) => ({
       user_id: a.id,
       user_name: memberName(a),
-      user_email: a.email || '',
       photo_url: a.photo_url || '',
     }));
     try {
@@ -93,7 +87,7 @@ export function ClubAddMembers({ club }) {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filtrar por nome, cidade ou e-mail"
+            placeholder="Filtrar por nome ou cidade"
             className="pl-9"
           />
         </div>
@@ -131,7 +125,7 @@ export function ClubAddMembers({ club }) {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-foreground">{memberName(a)}</div>
                     <div className="truncate text-xs text-muted-foreground">
-                      {[a.city, a.state].filter(Boolean).join(' / ') || a.email || 'Usuário'}
+                      {[a.city, a.state].filter(Boolean).join(' / ')}
                     </div>
                   </div>
                 </button>
@@ -165,7 +159,7 @@ export function ClubAddMembers({ club }) {
                     )}
                     <span className="truncate text-sm text-foreground">{inv.user_name}</span>
                   </div>
-                  <Button size="sm" variant="ghost" className="h-7 px-2 text-destructive hover:text-destructive" onClick={() => handleCancel(inv.id)} disabled={cancelInvite.isPending}>
+                  <Button size="sm" variant="ghost" className="h-7 px-2 text-destructive hover:text-destructive" onClick={() => handleCancel(inv)} disabled={cancelInvite.isPending}>
                     <X className="h-3.5 w-3.5" />
                   </Button>
                 </div>

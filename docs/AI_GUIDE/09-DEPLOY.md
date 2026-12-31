@@ -173,7 +173,6 @@ git push origin main
 ### §5.2. URLs
 
 - **Produção**: https://viralata.web.app
-- **Custom domain**: https://viralata.app (se configurado)
 - **Preview channels**: PR-triggered (se configurado)
 
 ## §6. Firestore Rules Deploy

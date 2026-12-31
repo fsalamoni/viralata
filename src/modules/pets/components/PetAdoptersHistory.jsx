@@ -7,7 +7,7 @@
  * @see docs/V3_PET_DETAIL_FULL_PLAN.md
  */
 import React from 'react';
-import { Users, CheckCircle2, X, ArrowLeftRight, Heart, Calendar } from 'lucide-react';
+import { Users, CheckCircle2, X, ArrowLeftRight, Heart, Calendar, Mail, Phone } from 'lucide-react';
 import { RecordStatusBadge } from './RecordStatusBadge';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -57,13 +57,13 @@ function AdopterCard({ adopter }) {
             </Badge>
           </div>
           {adopter.adopter_email && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              📧 {adopter.adopter_email}
+            <p className="mt-1 flex items-center gap-1 break-all text-xs text-muted-foreground">
+              <Mail className="h-3 w-3 shrink-0" aria-hidden="true" /> {adopter.adopter_email}
             </p>
           )}
           {adopter.adopter_phone && (
-            <p className="text-xs text-muted-foreground">
-              📱 {adopter.adopter_phone}
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Phone className="h-3 w-3 shrink-0" aria-hidden="true" /> {adopter.adopter_phone}
             </p>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">

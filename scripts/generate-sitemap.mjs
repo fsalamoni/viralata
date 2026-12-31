@@ -3,21 +3,19 @@
  * Gera public/sitemap.xml com as rotas públicas estáticas (TASK-183).
  *
  * Roda automaticamente no `prebuild`. Rotas dinâmicas (/pet/:id etc.)
- * ficam de fora — exigiriam acesso ao Firestore em build-time; quando
- * o Smart Search (Fase 18) entrar, um cron no server pode gerar o
- * sitemap completo e publicar no Hosting.
+ * ficam em /sitemap-pets.xml, montado pela função `pageMeta`.
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const BASE_URL = process.env.SITEMAP_BASE_URL || 'https://viralata.app';
+const BASE_URL = process.env.SITEMAP_BASE_URL || 'https://viralata.web.app';
 
 const PUBLIC_ROUTES = [
   { path: '/', priority: '1.0', changefreq: 'daily' },
   { path: '/feed', priority: '0.9', changefreq: 'hourly' },
   { path: '/organizacoes', priority: '0.8', changefreq: 'daily' },
-  { path: '/comunidades', priority: '0.7', changefreq: 'daily' },
+  { path: '/comunidade', priority: '0.7', changefreq: 'daily' },
   { path: '/voluntarios', priority: '0.7', changefreq: 'weekly' },
   { path: '/voluntarios/termo', priority: '0.4', changefreq: 'monthly' },
   { path: '/politica-privacidade', priority: '0.3', changefreq: 'monthly' },

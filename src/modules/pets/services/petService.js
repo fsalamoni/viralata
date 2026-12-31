@@ -51,8 +51,12 @@ export async function setFavorite(uid, petId, favorite) {
   await updateDoc(doc(db, 'users', uid), { favorites: favorite ? arrayUnion(petId) : arrayRemove(petId) });
 }
 
-/** Lista todos os pets disponíveis (para o feed). */
-export async function getAvailablePets({ species, size, city, state, limitCount = 100 } = {}) {
+/**
+ * Lista todos os pets disponíveis (para o feed).
+ * ponytail: a ordem por afinidade é feita no aparelho, então busca tudo de uma
+ * vez; paginar no banco quando passar de 500 disponíveis.
+ */
+export async function getAvailablePets({ species, size, city, state, limitCount = 500 } = {}) {
   if (!db) return [];
   const constraints = [where('status', '==', 'available')];
   if (species) constraints.push(where('species', '==', species));

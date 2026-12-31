@@ -1,0 +1,66 @@
+/**
+ * Prepara os emuladores antes dos testes no celular: contas, um abrigo, um pet
+ * e todas as flags ligadas, como em produção. Nunca fala com o projeto real.
+ */
+import { createServer } from 'vite';
+import { initializeApp } from 'firebase/app';
+import {
+  connectFirestoreEmulator, doc, initializeFirestore, serverTimestamp, setDoc, setLogLevel, terminate,
+} from 'firebase/firestore';
+import { API_KEY, PEOPLE, PROJECT } from './people.mjs';
+
+async function signUp({ email, name }) {
+  const res = await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=${API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, displayName: name, password: 'senha-de-teste', returnSecureToken: true }),
+  });
+  const body = await res.json();
+  if (!res.ok) throw new Error(`emulador de contas: ${JSON.stringify(body)}`);
+  return body;
+}
+
+/** Os nomes das flags vêm do próprio app. */
+async function allFlagsOn() {
+  const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+  const { DEFAULT_FEATURE_FLAGS } = await vite.ssrLoadModule('/src/core/featureFlags.js');
+  await vite.close();
+  return Object.fromEntries(Object.keys(DEFAULT_FEATURE_FLAGS).map((key) => [key, true]));
+}
+
+export default async function setup() {
+  setLogLevel('silent');
+  const db = initializeFirestore(initializeApp({ projectId: PROJECT, apiKey: API_KEY }), {}, 'viralata');
+  connectFirestoreEmulator(db, '127.0.0.1', 8080, { mockUserToken: 'owner' });
+  const put = (path, data) => setDoc(doc(db, path), data);
+  const now = serverTimestamp();
+
+  await put('platform_settings/global', { feature_flags: await allFlagsOn(), feature_flags_version: 999 });
+  for (const person of Object.values(PEOPLE)) {
+    const account = await signUp(person);
+    person.session = account;
+    await put(`users/${account.localId}`, {
+      uid: account.localId, email: person.email, full_name: person.name, platform_name: person.name, role: 'user',
+      city: 'Porto Alegre', state: 'RS', housing_type: 'house_with_yard', daily_walks: 'long', budget_level: 'moderate',
+      lgpd_consent: true, lgpd_consent_at: now, profile_completed: true, created_at: now,
+    });
+  }
+  const dona = PEOPLE.dona.session.localId;
+  await put('clubs/abrigo-sol', {
+    id: 'abrigo-sol', name: 'Abrigo Sol', description: 'Cuidamos de cães e gatos em Porto Alegre.', city: 'Porto Alegre', state: 'RS',
+    created_by: dona, directory_status: 'active', member_count: 1, created_at: now,
+  });
+  await put(`club_members/abrigo-sol_${dona}`, {
+    club_id: 'abrigo-sol', user_id: dona, user_name: PEOPLE.dona.name, role: 'admin', joined_at: now,
+  });
+  await put('pets/mel', {
+    name: 'Mel', title: 'Mel', species: 'dog', size: 'medium', age_group: 'adult', gender: 'female', status: 'available',
+    description: 'Dócil e brincalhona.', city: 'Porto Alegre', state: 'RS', photos: [], owner_type: 'organization', owner_id: 'abrigo-sol',
+    created_by: dona, pet_seq: 1, created_at: now, updated_at: now,
+  });
+  await terminate(db);
+  // Os testes rodam em outro processo: as sessões seguem por variável de ambiente.
+  process.env.MOBILE_SESSIONS = JSON.stringify(Object.fromEntries(
+    Object.entries(PEOPLE).map(([key, p]) => [key, p.session]),
+  ));
+}

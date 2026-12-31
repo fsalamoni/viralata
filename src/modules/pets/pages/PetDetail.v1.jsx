@@ -1,10 +1,9 @@
+import { getPublicProfile } from '@/core/services/publicProfileService';
 import React, { useRef, useState } from 'react';
 import Seo from '@/components/Seo';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/core/config/firebase';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import {
   usePet, useCreateInterest, useHasInterest, useCompleteAdoption, useDeletePet,
@@ -33,11 +32,8 @@ import { confirmDialog } from '@/components/ui/confirm-provider';
 
 function useOwnerProfile(ownerId, enabled) {
   return useQuery({
-    queryKey: ['users', ownerId],
-    queryFn: async () => {
-      const snap = await getDoc(doc(db, 'users', ownerId));
-      return snap.exists() ? { uid: snap.id, ...snap.data() } : null;
-    },
+    queryKey: ['public-profiles', ownerId],
+    queryFn: () => getPublicProfile(ownerId),
     // A leitura de `users/{uid}` exige autenticação (firestore.rules) — sem
     // isso, todo visitante não logado gerava uma tentativa (com retries) que
     // sempre falhava por permissão negada.

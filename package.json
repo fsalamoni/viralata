@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "e2e:install": "playwright install chromium",
     "e2e": "playwright test",
+    "test:mobile": "npx --yes firebase-tools@14 emulators:exec --config firebase.emulators.json --only auth,firestore --project demo-viralata \"playwright test --config playwright.mobile.config.js --trace off\"",
     "smoke:prod": "node scripts/smoke-prod.mjs",
     "smoke:routes": "node scripts/smoke-routes.mjs",
     "smoke:staging": "node scripts/smoke-staging.mjs",
