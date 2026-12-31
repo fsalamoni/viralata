@@ -63,7 +63,7 @@ export default function SingleAcceptanceDialog({
   description,
   documentText,
   documentVersion,
-  legalRepLabel = 'Digite seu nome completo como assinatura eletronica (Lei 14.063/2020):',
+  legalRepLabel = 'Digite seu nome completo como assinatura eletrônica (Lei 14.063/2020):',
   prefillSignature = '',
   prefillCpf = '',
   onAccept,
@@ -71,7 +71,7 @@ export default function SingleAcceptanceDialog({
   requireCpf = false,
   requireRole = false,
   prefillRole = '',
-  roleLabel = 'Cargo / funcao do responsavel:',
+  roleLabel = 'Cargo / função do responsável:',
 }) {
   const [signature, setSignature] = useState(prefillSignature);
   const [cpf, setCpf] = useState(prefillCpf);
@@ -136,7 +136,7 @@ export default function SingleAcceptanceDialog({
       });
       onOpenChange(false);
     } catch (e) {
-      setError(e?.message || 'Nao foi possivel registrar o aceite.');
+      setError(e?.message || 'Não foi possível registrar o aceite.');
     } finally {
       setBusy(false);
     }
@@ -153,16 +153,16 @@ export default function SingleAcceptanceDialog({
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {/* Texto integral do documento */}
           <section className="rounded-md border border-border bg-card">
             <header className="flex items-center gap-2 border-b border-border bg-muted/30 px-3 py-2">
               <FileText className="h-4 w-4 text-primary" />
               <h4 className="text-sm font-semibold text-foreground">
-                Texto integral - versao {documentVersion}
+                Texto integral, versão {documentVersion}
               </h4>
             </header>
-            <pre className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap p-3 font-mono text-[11px] leading-[1.55] text-foreground/85 sm:text-xs">
+            <pre className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap break-words p-3 font-mono text-[11px] leading-[1.55] text-foreground/85 sm:text-xs">
 {documentText}
             </pre>
           </section>
@@ -179,13 +179,13 @@ export default function SingleAcceptanceDialog({
               id={`acc-${documentVersion}-und`}
               checked={checks.understood}
               onChange={(v) => setChecks((p) => ({ ...p, understood: v }))}
-              label="Compreendo as condicoes e responsabilidades."
+              label="Compreendo as condições e responsabilidades."
             />
             <CheckRow
               id={`acc-${documentVersion}-agr`}
               checked={checks.agree}
               onChange={(v) => setChecks((p) => ({ ...p, agree: v }))}
-              label="Aceito de forma livre e espontanea."
+              label="Aceito de forma livre e espontânea."
             />
           </div>
 
@@ -208,7 +208,7 @@ export default function SingleAcceptanceDialog({
             {requireCpf && (
               <div className="space-y-1">
                 <label htmlFor="single-acc-cpf" className="block text-xs font-medium text-foreground/80">
-                  CPF do responsavel legal:
+                  CPF do responsável legal:
                 </label>
                 <Input
                   id="single-acc-cpf"
@@ -234,8 +234,7 @@ export default function SingleAcceptanceDialog({
               </div>
             )}
             <p className="text-[11px] text-muted-foreground">
-              Esta assinatura sera vinculada ao hash SHA-256 do documento,
-              com registro de data, IP e user agent. Aceite imutavel.
+              Sua assinatura fica registrada com a data e o código de verificação deste texto.
             </p>
           </div>
 

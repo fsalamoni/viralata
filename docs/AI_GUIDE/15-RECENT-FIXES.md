@@ -1196,9 +1196,58 @@ Portado das arenas do pickleball, atrás de `SHELTER_OPERATIONS_V1` (OFF). Aba
 - Leitura e escrita pedem a permissão `animals`; ser membro comum não basta.
 - Consumo nunca tira de lote vencido; vencido sai por "Perda ou descarte".
 
+## §19. Lar temporário de ponta a ponta (2026-12-31)
+
+| Causa raiz | Correção |
+|---|---|
+| "Quero ser lar temporário" levava a `/lares-temporarios/novo`, que não existe | Leva a `/voluntarios/seja?abrigo={id}&lar=1`, com a atividade `foster_home` já marcada |
+| O abrigo não tinha tela para propor (`useProposeFoster` sem uso) | `ProposeFosterDialog`: pet, pessoa e datas; a pessoa recebe um aviso |
+| Perfil e painel da pessoa liam a coleção raiz `foster_placements`, que não existe | `listMyFosterPlacements` lê `clubs/{id}/fosters` por `collectionGroup`, com o índice que já existia |
+| O aceite mandava `document_hash` para um schema `strict`: sempre dava erro | Campo aceito e gravado |
+| Filtro por status + `orderBy(start_date)` sem índice | Lista única, filtrada na tela |
+
+**Fluxo**: `pending` (abrigo propõe) → `active` ou `cancelled` (só a pessoa responde, em
+`/perfil#lares-temporarios`) → `extended` → `ended` (abrigo). Cada passo avisa o outro lado.
+
+**Rules** (`clubs/{id}/fosters`): só a pessoa aceita, e só altera a resposta; o abrigo não
+aceita no lugar dela; pet, pessoa e abrigo não mudam depois de criados.
+
+**Regra prática**: `ended_at` nasce `null`, porque o índice de grupo ignora documento sem o campo.
+
+**Saiu**: `/lares-temporarios/dashboard` (leva ao perfil), histórico público do lar e a lista
+pública de "vagas", que mostrava propostas já destinadas a alguém.
+
 ---
 
-## §19. Certidões e licenças com vencimento (2026-12-31)
+## §20. Adoção depois do pedido (2026-12-31)
+
+| Causa raiz | Correção |
+|---|---|
+| Entrevista e contrato tinham telas, mas nenhum botão ou function os criava | Conversa marcada no próprio pedido (`interview_*`); o termo já assinado no pedido vira o contrato, com a assinatura do abrigo na entrega (`shelter_signature_text`) |
+| `post_adoption` só podia nascer por uma function que nunca foi publicada | Nasce no mesmo lote que conclui a adoção (`completeAdoption`) |
+| `functions/postAdoptionCron.js` não estava em `functions/index.js` | `postAdoptionReminders.js`, chamado dentro de `sendShiftReminders` às 9h de Brasília, sem agendamento novo |
+| Prazos da tela diferentes dos do termo assinado | `FOLLOW_UP_PLAN` segue as cláusulas 2.4 e 5.3 (3 semanas, 3 meses, 1, 2 e 3 anos), com teste |
+| Classes `*-success` usadas, mas a cor não existia no Tailwind | Token `success` em `tailwind.config.js`, com valor para o modo escuro |
+| `<main>` somava 64 px de espaço a uma barra que já ocupa lugar (`sticky`) | Espaço e a variável `--top-bar-h` removidos do `Layout` |
+| Nome do abrigo em branco sobre fundo creme no celular (página pública) | `ClubCover` e `CommunityCover`: cor do texto no celular, cor da capa a partir de `sm` |
+
+**Fluxo**: `applied` → conversa (opcional; a pessoa confirma ou pede outro horário) → `approved` →
+entrega com assinatura → `adoption_completed` + `post_adoption/{applicationId}` → respostas da família →
+devolução pedida pela família, confirmada pelo abrigo (`returned`, o pet volta para a busca).
+
+**Rules**: quem pediu só mexe em `interview_status` e `interview_reply`; quem adotou, só em `check_ins` e
+no pedido de devolução; `adoption_notes` é só da equipe; `post_adoption` exige, no mesmo lote, o pedido concluído.
+
+**Impressão**: qualquer página com `#print-area` imprime só esse bloco (`@media print` em `src/index.css`).
+
+**Saiu**: `src/modules/{adoption,contracts,interview}`, quadro kanban sem uso e as functions
+`createContract*`, nunca publicadas. Endereços antigos levam ao perfil ou à aba de pedidos.
+
+---
+
+---
+
+## §21. Certidões e licenças com vencimento (2026-12-31)
 
 Portado do cofre de certidões das federações do pickleball, atrás de
 `SHELTER_CERTIFICATES_V1` (OFF). Aba "Certidões" em Configurações

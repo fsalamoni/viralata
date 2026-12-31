@@ -1199,9 +1199,35 @@ service cloud.firestore {
             request.resource.data.status == 'withdrawn' &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'status', 'decision_notes', 'decided_by_uid', 'decided_at', 'updated_at'
+            ])) ||
+           // Quem pediu responde à conversa marcada pelo abrigo.
+           (resource.data.applicant_uid == request.auth.uid &&
+            resource.data.get('interview_at', null) is string &&
+            request.resource.data.interview_status in ['confirmed', 'reschedule'] &&
+            (request.resource.data.interview_reply == null ||
+             (request.resource.data.interview_reply is string && request.resource.data.interview_reply.size() <= 500)) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'interview_status', 'interview_reply', 'updated_at'
             ])))
+          // Assinatura do abrigo: gravada uma vez, por quem está logado.
+          && (request.resource.data.get('shelter_signed_at', null) == resource.data.get('shelter_signed_at', null)
+              ? (request.resource.data.get('shelter_signature_text', null) == resource.data.get('shelter_signature_text', null) &&
+                 request.resource.data.get('shelter_signed_by_uid', null) == resource.data.get('shelter_signed_by_uid', null))
+              : (resource.data.get('shelter_signed_at', null) == null &&
+                 request.resource.data.status == 'adoption_completed' &&
+                 request.resource.data.shelter_signed_by_uid == request.auth.uid))
         );
         allow delete: if isAuth() && isPlatformAdmin();
+      }
+
+      // Anotações da equipe sobre cada pedido: quem pediu não lê.
+      match /adoption_notes/{applicationId} {
+        allow read, write: if isAuth() && (
+          isPlatformAdmin() ||
+          isClubOwnerOrAdmin(clubId) ||
+          canEditClubPets(clubId) ||
+          hasClubPermission(clubId, 'animals')
+        );
       }
 
       // ─── Fase 6: Subcoleção `post_adoption` (plano de pós-adoção) ──
@@ -1214,16 +1240,31 @@ service cloud.firestore {
           // O próprio adotante pode ler seu plano
           resource.data.adopter_uid == request.auth.uid
         );
-        // Apenas Cloud Function (admin SDK) cria — sem permissão direta
-        // para client. O abrigo não cria manualmente.
-        allow create: if isAuth() && false;
-        allow update: if isAuth() && (
+        // Nasce no mesmo lote que conclui o pedido, com os dados dele.
+        allow create: if isAuth() && (
+          isClubOwnerOrAdmin(clubId) ||
+          canEditClubPets(clubId) ||
+          hasClubPermission(clubId, 'animals')
+        ) &&
+          request.resource.data.status == 'active' &&
+          request.resource.data.shelter_club_id == clubId &&
+          getAfter(/databases/$(database)/documents/clubs/$(clubId)/adoption_workflow/$(postAdoptionId)).data.status == 'adoption_completed' &&
+          getAfter(/databases/$(database)/documents/clubs/$(clubId)/adoption_workflow/$(postAdoptionId)).data.applicant_uid == request.resource.data.adopter_uid &&
+          getAfter(/databases/$(database)/documents/clubs/$(clubId)/adoption_workflow/$(postAdoptionId)).data.pet_id == request.resource.data.pet_id;
+        allow update: if isAuth() &&
+          request.resource.data.adopter_uid == resource.data.adopter_uid &&
+          request.resource.data.shelter_club_id == resource.data.shelter_club_id &&
+          request.resource.data.pet_id == resource.data.pet_id && (
           isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'animals') ||
-          // Adotante pode marcar como devolvido/pausa
-          resource.data.adopter_uid == request.auth.uid
+          // Quem adotou responde às etapas e pede (ou desiste de) a devolução.
+          (resource.data.adopter_uid == request.auth.uid &&
+           resource.data.status == 'active' &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'check_ins', 'return_requested_at', 'return_reason', 'updated_at'
+           ]))
         );
         allow delete: if isAuth() && isPlatformAdmin();
       }
@@ -1260,20 +1301,34 @@ service cloud.firestore {
           // O próprio LT (foster_uid) pode ler seu placement
           resource.data.foster_uid == request.auth.uid
         );
-        allow create: if isAuth() && (
-          isPlatformAdmin() ||
-          isClubOwnerOrAdmin(clubId) ||
-          canEditClubPets(clubId) ||
-          hasClubPermission(clubId, 'animals')
-        );
-        allow update: if isAuth() && (
-          isPlatformAdmin() ||
-          isClubOwnerOrAdmin(clubId) ||
-          canEditClubPets(clubId) ||
-          hasClubPermission(clubId, 'animals') ||
-          // LT pode aceitar (pending → active) ou cancelar antes de começar
-          resource.data.foster_uid == request.auth.uid
-        );
+        allow create: if isAuth()
+          && request.resource.data.shelter_club_id == clubId
+          && request.resource.data.status == 'pending'
+          && (
+            isPlatformAdmin() ||
+            isClubOwnerOrAdmin(clubId) ||
+            canEditClubPets(clubId) ||
+            hasClubPermission(clubId, 'animals')
+          );
+        allow update: if isAuth()
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['shelter_club_id', 'foster_uid', 'pet_id'])
+          && (
+            // Só a própria pessoa aceita ou recusa, e só mexe na resposta.
+            (resource.data.foster_uid == request.auth.uid
+              && resource.data.status == 'pending'
+              && request.resource.data.status in ['active', 'cancelled']
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'status', 'foster_profile_snapshot', 'signature_text', 'document_hash',
+                'ended_at', 'ended_by_uid', 'ended_reason', 'updated_at'])) ||
+            // O abrigo gere o acolhimento, mas não aceita no lugar da pessoa.
+            (!(resource.data.status == 'pending' && request.resource.data.status in ['active', 'extended', 'ended'])
+              && (
+                isPlatformAdmin() ||
+                isClubOwnerOrAdmin(clubId) ||
+                canEditClubPets(clubId) ||
+                hasClubPermission(clubId, 'animals')
+              ))
+          );
         allow delete: if isAuth() && isPlatformAdmin();
       }
 

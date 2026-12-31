@@ -13,9 +13,6 @@ const groupIndexes = indexes
   .filter((i) => i.queryScope === 'COLLECTION_GROUP')
   .map((i) => `${i.collectionGroup}: ${i.fields.map((f) => f.fieldPath).join(', ')}`);
 
-/** Conhecidas e sem dado gravado hoje; saem daqui com o acompanhamento pós-adoção. */
-const PENDING = ['post_adoption: status, next_milestone_at', 'kanban_cards: assignees, due_at'];
-
 const sources = readdirSync(join(ROOT, 'src'), { recursive: true })
   .filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f))
   .map((f) => readFileSync(join(ROOT, 'src', f), 'utf8'))
@@ -40,7 +37,7 @@ describe('índices de grupo do Firestore', () => {
     expect(queries.length).toBeGreaterThan(5);
   });
 
-  it.each([...new Set(queries)].filter((q) => !PENDING.includes(q)))('%s', (query) => {
+  it.each([...new Set(queries)])('%s', (query) => {
     expect(groupIndexes).toContain(query);
   });
 });

@@ -121,43 +121,16 @@ describe('shelter/shelterDocumentsView', () => {
     });
   });
 
-  describe('computeAcceptanceAnalytics', () => {
-    it('aggregates adoption terms, contracts, interviews', () => {
-      const out = computeAcceptanceAnalytics({
-        adoptionApplications: [
-          { terms_accepted_at: '2026-08-01T10:00:00.000Z' },
-          { terms_accepted_at: '2026-08-10T10:00:00.000Z' },
-          { }, // sem aceite
-        ],
-        contracts: [
-          { status: 'fully_signed', adopter_signature: { signed_at: '2026-08-20T10:00:00.000Z' } },
-          { status: 'pending_shelter_signature' },
-          { status: 'cancelled' },
-        ],
-        interviews: [
-          { status: 'completed' },
-          { status: 'evaluated' },
-          { status: 'proposed' },
-        ],
-      });
-      expect(out.adoption.totalApplications).toBe(3);
-      expect(out.adoption.termsAccepted).toBe(2);
-      expect(out.adoption.acceptanceRate).toBeCloseTo(0.67, 2);
-      expect(out.contracts.total).toBe(3);
-      expect(out.contracts.fullySigned).toBe(1);
-      expect(out.contracts.cancelled).toBe(1);
-      expect(out.interviews.completed).toBe(1);
-      expect(out.interviews.evaluated).toBe(1);
-      expect(out.totalAcceptances).toBe(3);
-      expect(out.lastAcceptanceAt).toBe('2026-08-20T10:00:00.000Z');
+  it('computeAcceptanceAnalytics conta termos, entregas assinadas e conversas', () => {
+    expect(computeAcceptanceAnalytics([
+      { terms_accepted_at: '2026-08-01T10:00:00.000Z', interview_at: '2026-08-02T10:00:00.000Z' },
+      { terms_accepted_at: '2026-08-10T10:00:00.000Z', shelter_signed_at: '2026-08-20T10:00:00.000Z' },
+      {},
+      {},
+    ])).toEqual({
+      applications: 4, termsAccepted: 2, acceptanceRate: 0.5, fullySigned: 1, interviews: 1,
+      lastAcceptanceAt: '2026-08-10T10:00:00.000Z',
     });
-
-    it('handles empty input', () => {
-      const out = computeAcceptanceAnalytics();
-      expect(out.adoption.termsAccepted).toBe(0);
-      expect(out.adoption.acceptanceRate).toBe(0);
-      expect(out.totalAcceptances).toBe(0);
-      expect(out.lastAcceptanceAt).toBeNull();
-    });
+    expect(computeAcceptanceAnalytics()).toMatchObject({ applications: 0, acceptanceRate: 0, lastAcceptanceAt: null });
   });
 });

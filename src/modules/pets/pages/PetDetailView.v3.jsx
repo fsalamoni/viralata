@@ -648,7 +648,7 @@ function PetHero({
   return (
     <section
       className={cn(
-        'relative isolate -mt-[calc(var(--top-bar-h,0px))] overflow-hidden',
+        'relative isolate overflow-hidden',
         'bg-gradient-to-br from-rose-500 via-orange-500 to-amber-500',
         'dark:from-rose-950 dark:via-orange-950 dark:to-amber-500',
       )}
