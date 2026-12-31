@@ -26,7 +26,7 @@
 
 | Componente | Descrição |
 |------------|-----------|
-| `ChatPage.v3.jsx` | Página principal (lista + thread) |
+| `ChatPage.jsx` | Página principal (lista + thread) |
 | `ThreadList.jsx` | Lista de threads |
 | `ThreadView.jsx` | Visualização de thread |
 | `MessageInput.jsx` | Input de mensagem |

@@ -15,6 +15,7 @@ import { uploadAttachment } from '@/core/services/storageService';
 import MarkdownContent from '@/components/ui/markdown-content';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 import { parseTimestamp } from '@/core/utils/timestamp';
+import { ReportButton } from '@/modules/reports/components/ReportButton';
 
 function MessageItem({ message, threadId, onDeleted }) {
   const { user } = useAuth();
@@ -72,6 +73,7 @@ function MessageItem({ message, threadId, onDeleted }) {
             <Trash2 className="w-4 h-4" />
           </Button>
         )}
+        <ReportButton type="comment" targetId={message.id} targetName={message.author_name} excerpt={message.text} authorId={message.author_id} className="h-8 w-8" />
       </div>
       <div className="prose prose-sm dark:prose-invert max-w-none mt-2">
         <MarkdownContent>{message.text}</MarkdownContent>

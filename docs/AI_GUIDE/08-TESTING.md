@@ -82,7 +82,7 @@ describe('usePet', () => {
 > analysis + imports tests não substituem runtime tests.
 
 ```jsx
-// src/modules/pets/pages/PetDetailV3.runtime.test.jsx
+// src/modules/pets/pages/PetDetail.runtime.test.jsx
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -110,9 +110,9 @@ vi.mock('../hooks/usePet', () => ({
   })),
 }));
 
-import PetDetailV3 from './PetDetailV3';
+import PetDetail from './PetDetail';
 
-describe('PetDetailV3 — runtime safety', () => {
+describe('PetDetail — runtime safety', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -124,7 +124,7 @@ describe('PetDetailV3 — runtime safety', () => {
         <QueryClientProvider client={qc}>
           <MemoryRouter initialEntries={['/pets/p1']}>
             <Routes>
-              <Route path="/pets/:id" element={<PetDetailV3 />} />
+              <Route path="/pets/:id" element={<PetDetail />} />
             </Routes>
           </MemoryRouter>
         </QueryClientProvider>
@@ -138,7 +138,7 @@ describe('PetDetailV3 — runtime safety', () => {
       <QueryClientProvider client={qc}>
         <MemoryRouter initialEntries={['/pets/p1']}>
           <Routes>
-            <Route path="/pets/:id" element={<PetDetailV3 />} />
+            <Route path="/pets/:id" element={<PetDetail />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
@@ -267,7 +267,7 @@ npx vitest run
 npx vitest run src/modules/pets
 
 # Rodar teste por nome
-npx vitest run -t "PetDetailV3"
+npx vitest run -t "PetDetail"
 
 # Watch mode
 npx vitest

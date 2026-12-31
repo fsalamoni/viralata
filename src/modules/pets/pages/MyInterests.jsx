@@ -291,10 +291,10 @@ function StatusBadge({ tone, icon, label }) {
   );
 }
 
-function computeBadge({ interestStatus, petStatus, adoptedBy, currentUid }) {
+export function computeBadge({ interestStatus, petStatus, adoptedBy, currentUid }) {
   // Adotado por VOCÊ: status positivo. Foto colorida.
   if (petStatus === 'adopted' && adoptedBy && adoptedBy === currentUid) {
-    return { tone: 'positive', icon: 'badge', label: 'Adotado por você! \u{1F389}', sub: 'Você levou este pet para casa. Parabéns!' };
+    return { tone: 'positive', icon: 'badge', label: 'Adotado por você!', sub: 'Você levou este pet para casa. Parabéns!' };
   }
   // Adotado por OUTRO: archived, pet visível em cinza.
   if (petStatus === 'adopted') {

@@ -217,6 +217,24 @@ export async function updatePet(petId, updates, actor) {
   });
 }
 
+/**
+ * Passa um pet pessoal para um abrigo em que a pessoa cuida dos animais. Os
+ * interessados e o histórico vão junto, porque ficam ligados ao pet.
+ */
+export async function transferPetToClub(petId, clubId, actor) {
+  if (!clubId) throw new Error('Escolha o abrigo.');
+  await ensureCanMutatePet(petId, actor);
+  await updateDoc(doc(db, PETS_COLLECTION, petId), {
+    owner_type: 'organization',
+    owner_id: clubId,
+    shelter_owner_club_id: clubId,
+    transferred_by: actor.uid,
+    transferred_at: serverTimestamp(),
+    updated_at: serverTimestamp(),
+  });
+  await createAuditLog({ action: 'pet_transferred_to_shelter', actor, details: { pet_id: petId, club_id: clubId } });
+}
+
 /** Marca um pet como adotado e avisa os demais interessados que não foram escolhidos. */
 export async function completePetAdoption(petId, adoptedByUid, actor) {
   if (!db || !petId) throw new Error('Dados inválidos');

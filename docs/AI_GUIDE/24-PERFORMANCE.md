@@ -84,11 +84,11 @@ build: {
 
 ```jsx
 // ✅ Componentes grandes lazy
-const PetDetailV3 = React.lazy(() => import('./PetDetailV3'));
+const PetDetail = React.lazy(() => import('./PetDetail'));
 const AdminDashboard = React.lazy(() => import('./AdminDashboard'));
 
 <Suspense fallback={<Skeleton />}>
-  <PetDetailV3 />
+  <PetDetail />
 </Suspense>
 ```
 

@@ -1,31 +1,35 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import InstallAppButton from './InstallAppButton';
 
-// Verifica de ponta a ponta a renderização do botão conforme a flag,
-// reavaliando os módulos (PWA_ENABLED é lido no load) a cada cenário.
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.resetModules();
-});
-
-async function renderButton() {
-  vi.resetModules();
-  const { default: InstallAppButton } = await import('./InstallAppButton.jsx');
-  return renderToStaticMarkup(React.createElement(InstallAppButton));
+async function mount() {
+  const box = document.body.appendChild(document.createElement('div'));
+  await act(async () => { createRoot(box).render(<InstallAppButton />); });
+  return box;
 }
 
+afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
+
 describe('InstallAppButton', () => {
-  it('renderiza o botão "Baixar o app" quando VITE_PWA_ENABLED=true', async () => {
-    vi.stubEnv('VITE_PWA_ENABLED', 'true');
-    const html = await renderButton();
-    expect(html).toContain('Baixar o app');
-    expect(html).toMatch(/<button/);
+  it('mostra o passo a passo quando o navegador não oferece a instalação', async () => {
+    const box = await mount();
+    await act(async () => { box.querySelector('button').click(); });
+    expect(document.body.textContent).toContain('Adicionar à tela inicial');
   });
 
-  it('não renderiza nada quando a flag está desligada', async () => {
-    vi.stubEnv('VITE_PWA_ENABLED', 'false');
-    const html = await renderButton();
-    expect(html).toBe('');
+  it('abre a instalação do navegador quando ele oferece', async () => {
+    const event = Object.assign(new Event('beforeinstallprompt'), {
+      prompt: vi.fn(), userChoice: Promise.resolve({ outcome: 'accepted' }),
+    });
+    const box = await mount();
+    await act(async () => { window.dispatchEvent(event); });
+    await act(async () => { box.querySelector('button').click(); });
+    expect(event.prompt).toHaveBeenCalled();
+  });
+
+  it('some no app já instalado', async () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true, addEventListener() {}, removeEventListener() {} });
+    expect((await mount()).innerHTML).toBe('');
   });
 });

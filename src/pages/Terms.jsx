@@ -1,36 +1,46 @@
 /**
- * @fileoverview Terms — wrapper que escolhe V3 ou V1.
+ * @fileoverview Terms V3 — Termos de Uso do Viralata.
  *
- * Flag `V3_PAGE_LEGAL` (default OFF) → TermsV3 (TASK-V3-LEGAL-5).
- * Senão → TermsV1.
+ * V3 (TASK-V3-LEGAL-5): usa `LegalLayoutV3` + `useLegalDoc` (Firestore)
+ * com fallback estático em `Terms.static.jsx`.
  *
- * IMPORTANTE: React.lazy com dynamic import para V3 (D-VITE-LAZY-01).
+ * @see docs/REGENCY_LEGAL_V3.md
  */
-import { lazy, Suspense } from 'react';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
-import { FEATURE_FLAG } from '@/core/featureFlags';
-import TermsV1 from './Terms.v1';
+import React from 'react';
+import { LegalLayoutV3 } from '@/components/legal/LegalLayoutV3';
+import { useLegalDoc, LEGAL_DOCS } from '@/core/services/legalDocsService.jsx';
+import StaticTerms from './Terms.static';
 
-const TermsV3 = lazy(() => import(/* webpackChunkName: "TermsV3" */ './Terms.v3'));
+const RELATED = [
+  { to: '/politica-privacidade', label: 'Política de Privacidade' },
+  { to: '/legislacao', label: 'Legislação Animal' },
+  { to: '/legal/cookies', label: 'Política de Cookies' },
+];
 
-function PageFallback() {
+export default function TermsV3() {
+  const { data, loading } = useLegalDoc(LEGAL_DOCS.TERMS);
+  const content = data?.content?.trim() ? data.content : null;
+  // Sem texto publicado no painel: a página do próprio app já tem cabeçalho.
+  if (!content && !loading) return <StaticTerms />;
+
+  const description = 'Termos de uso da plataforma Viralata — adoção responsável de pets.';
+
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <div className="h-6 w-1/2 rounded-md bg-muted" />
-      <div className="mt-4 h-32 w-full rounded-md bg-muted" />
-      <div className="mt-2 h-32 w-full rounded-md bg-muted" />
-    </div>
+    <LegalLayoutV3
+      title="Termos de Uso"
+      description={description}
+      markdown={content}
+      fallback={null}
+      version={data?.version || '2.0.0'}
+      author={data?.author || 'Equipe jurídica Viralata'}
+      effectiveAt={data?.effectiveAt || '2026-07-10'}
+      source={data?.source}
+      relatedLinks={RELATED}
+      breadcrumbItems={[
+        { label: 'Início', to: '/' },
+        { label: 'Documentos legais', to: '/termos' },
+        { label: 'Termos de Uso', current: true },
+      ]}
+    />
   );
-}
-
-export default function TermsWrapper() {
-  const useV3 = useFeatureFlag(FEATURE_FLAG.V3_PAGE_LEGAL);
-  if (useV3) {
-    return (
-      <Suspense fallback={<PageFallback />}>
-        <TermsV3 />
-      </Suspense>
-    );
-  }
-  return <TermsV1 />;
 }

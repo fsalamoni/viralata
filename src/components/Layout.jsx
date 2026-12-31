@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  LifeBuoy,
   PawPrint, Heart, Building2, MessageCircle, User, Menu, X, BookHeart,
   Plus, Shield, ShieldCheck, AlertTriangle, LogOut, Radar, Users, HeartHandshake,
   Sun, Moon,
@@ -82,6 +83,7 @@ export default function Layout({ children, currentPageName }) {
   const { settings } = usePlatformSettings();
   // V4 (2026-08-03): flag global V4 personas
   const v4PersonaEnabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
+  const helpEnabled = useFeatureFlag(FEATURE_FLAG.HELP_CENTER_V1);
   const [uiPrefs] = useUiPreferences();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -269,6 +271,13 @@ export default function Layout({ children, currentPageName }) {
                         <Radar className="w-4 h-4" /> Radar de Pets
                       </Link>
                     </DropdownMenuItem>
+                    {helpEnabled && (
+                      <DropdownMenuItem asChild>
+                        <Link to="/ajuda" className="flex items-center gap-2 cursor-pointer">
+                          <LifeBuoy className="w-4 h-4" /> Ajuda
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem asChild>
                       <Link to="/denuncias/nova" className="flex items-center gap-2 cursor-pointer text-destructive">
                         <AlertTriangle className="w-4 h-4" /> Fazer Denúncia

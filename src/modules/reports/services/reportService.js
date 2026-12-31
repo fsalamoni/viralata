@@ -34,14 +34,20 @@ export async function createAbuseReport({ description, latitude, longitude, addr
   return ref.id;
 }
 
-/** Denúncia de um anúncio de pet. Cai na mesma fila de /admin/denuncias. */
-export async function createPetReport({ petId, petName, reason, details }, actor) {
+/**
+ * Denúncia de um conteúdo (anúncio, publicação, tópico ou comentário). Cai na
+ * mesma fila de /admin/denuncias. O trecho fica guardado para a análise mesmo
+ * que o conteúdo seja apagado depois.
+ */
+export async function createContentReport({ type, targetId, targetName, excerpt, path, reason, details }, actor) {
   if (!db) throw new Error('Firebase não disponível');
   if (!actor?.uid) throw new Error('Entre na sua conta para denunciar.');
   const ref = await addDoc(collection(db, COLLECTION), {
-    type: 'pet',
-    target_id: petId,
-    target_name: petName || '',
+    type,
+    target_id: targetId,
+    target_name: targetName || '',
+    target_path: path || '',
+    excerpt: String(excerpt || '').slice(0, 500),
     reporter_uid: actor.uid,
     reporter_name: actor.displayName || '',
     description: [reason, details?.trim()].filter(Boolean).join('\n'),
@@ -49,7 +55,7 @@ export async function createPetReport({ petId, petName, reason, details }, actor
     status: 'pending',
     created_at: serverTimestamp(),
   });
-  await createAuditLog({ action: 'pet_report_created', actor, details: { report_id: ref.id, pet_id: petId } });
+  await createAuditLog({ action: `${type}_report_created`, actor, details: { report_id: ref.id, target_id: targetId } });
   return ref.id;
 }
 

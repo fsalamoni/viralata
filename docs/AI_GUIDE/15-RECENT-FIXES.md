@@ -1246,8 +1246,6 @@ no pedido de devolução; `adoption_notes` é só da equipe; `post_adoption` exi
 
 ---
 
----
-
 ## §21. Certidões e licenças com vencimento (2026-12-31)
 
 Portado do cofre de certidões das federações do pickleball, atrás de
@@ -1370,3 +1368,15 @@ Atrás de `SHELTER_ANNOUNCEMENTS_V1` (OFF). Engajamento, "Comunicados", só para
 - Registro imutável em `clubs/{id}/announcements/{id}`, com quantas pessoas receberam.
 - Quem está em dois públicos recebe uma vez só. Até 1.000 pessoas por público.
 - `notifyUsers` agora devolve quantos avisos foram gravados. E-mail e push dependem das rotinas do servidor (§23).
+
+---
+
+## §31. Ajuda, denunciar, pet pessoal para o abrigo e limpeza (2026-12-31)
+
+- **Uma versão só de cada página**: não existem mais `.v1.jsx`, `.v3.jsx` nem o arquivo que escolhia entre eles. Editar o arquivo com o nome da página. Exceção por enquanto: `OrganizationAdminPanel.v3.jsx`.
+- **Chaves**: 111 viraram 57. Saíram as que nenhum código lia. Chave nova precisa ser lida em algum lugar; se a função ficou fixa, apagar a chave.
+- **Denunciar**: `<ReportButton type targetId targetName excerpt authorId />`, de `src/modules/reports/components/`. Vai para `/admin/denuncias`. Usar em todo lugar que mostra texto escrito por outra pessoa.
+- **Passar pet para o abrigo**: `transferPetToClub()` muda dono e abrigo juntos. É a única troca de `owner_id` que as rules aceitam de quem não é administrador da plataforma.
+- **Ajuda** (`HELP_CENTER_V1`, desligada): textos em `HELP_SECTIONS`, `src/pages/Help.jsx`. Mudou um fluxo, atualizar a resposta.
+- **Instalar o app**: `InstallAppButton`. `usePwaInstall` só chama `preventDefault` quando há um botão na tela; sem isso o convite do navegador sumiria para todo mundo.
+- **Botão em cabeçalho escuro**: `PageHero` põe a classe `dark` em volta das ações, e as cores do tema se ajustam sozinhas.

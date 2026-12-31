@@ -27,43 +27,20 @@
  * mapeamento flag ↔ fase.
  */
 export const SHELTER_FEATURE_FLAG = Object.freeze({
-  // UX — Onboarding wizard 5 passos do abrigo (TASK-309)
-  SHELTER_ONBOARDING_WIZARD: 'shelter_onboarding_wizard',
-  // UX — Scoring de compatibilidade nas applications (TASK-310)
-  SHELTER_APPLICATION_SCORING: 'shelter_application_scoring',
   // Fase 0 — Preparação (renomeação + skeleton + docs)
   SHELTER_FOUNDATION: 'shelter_foundation',
-  // Fase 1 — Cadastro Único do Animal
-  SHELTER_ANIMAL_UNIFIED_PROFILE: 'shelter_animal_unified_profile',
   // Fase 2 — Linha do Tempo do Animal
   SHELTER_PET_TIMELINE: 'shelter_pet_timeline',
   // Fase 3 — Adoção (workflow completo)
   SHELTER_ADOPTION_WORKFLOW: 'shelter_adoption_workflow',
-  // Fase 4 — Cadastro expandido de Adotante
-  SHELTER_ADOPTER_FULL_PROFILE: 'shelter_adopter_full_profile',
-  // Fase 5 — Acompanhamento Pós-Adoção
-  SHELTER_POST_ADOPTION_FOLLOWUP: 'shelter_post_adoption_followup',
-  // UI devolução + pausa pós-adoção (TASK-308)
-  SHELTER_POST_ADOPTION_RETURN: 'shelter_post_adoption_return',
   // Fase 6 — Lares Temporários
   SHELTER_FOSTER: 'shelter_foster',
-  // Fase 6 — Histórico público do LT (vitrine + histórico de pets)
-  SHELTER_FOSTER_PUBLIC_HISTORY_V1: 'shelter_foster_public_history_v1',
   // Fase 7 — Gestão de Saúde
   SHELTER_HEALTH_RECORDS: 'shelter_health_records',
   // Fase 8 — Gestão de Medicamentos
   SHELTER_MEDICATION: 'shelter_medication',
-  // Fase 9 — Galeria de Fotos
-  SHELTER_GALLERY: 'shelter_gallery',
   // Fase 10 — Vitrines
   SHELTER_EXHIBITIONS: 'shelter_exhibitions',
-  // Fase 11 — Escalas + Confirmação de Presença (Vitrines)
-  SHELTER_EXHIBITION_RSVPS: 'shelter_exhibition_rsvps',
-  // Fase 11 (no projeto) — Vitrines / Eventos (workflow completo:
-  // vitrines + shifts + post_event_log). Convive com
-  // `shelter_exhibitions` e `shelter_exhibition_rsvps` sem colisão de
-  // string. Liga a UI/service deste PR. (Fase 11 entrega os 3 numa só.)
-  SHELTER_EXHIBITION_WORKFLOW_V1: 'shelter_exhibition_workflow_v1',
   // Fase 12 — Gestão de Voluntários (placeholder guarda-chuva da fase)
   SHELTER_VOLUNTEERS: 'shelter_volunteers',
   // Fase 13 (no projeto) — Gestão de Voluntários v1 (perfil + roster + participation)
@@ -72,19 +49,13 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_VOLUNTEER_PROFILE_V1: 'shelter_volunteer_profile_v1',
   // Fase 13 — Dashboard do Abrigo
   SHELTER_DASHBOARD: 'shelter_dashboard',
-  // Fase 14 — Kanban de Tarefas
-  SHELTER_KANBAN: 'shelter_kanban',
   // Fase 15 — Relatórios
   SHELTER_REPORTS: 'shelter_reports',
   // Fase 16 — Indicadores (vitrines + voluntários)
   SHELTER_INDICATORS: 'shelter_indicators',
   // Fase 17 — Busca Inteligente
   SHELTER_SMART_SEARCH: 'shelter_smart_search',
-  // Fase 18 — Termos e Políticas completos (guarda-chuva)
-  SHELTER_LEGAL_TERMS: 'shelter_legal_terms',
   // Fase 19 (no projeto) — Termos e Políticas Legais v1
-  // Convive com `shelter_legal_terms` (placeholder guarda-chuva) sem
-  // colisão de string. Liga a UI/service deste PR:
   //  - Termo de Voluntariado v2 (texto integral)
   //  - Termo de Adoção (aceite no submit da application)
   //  - Termo de Adesão (DPA) para o abrigo
@@ -93,10 +64,6 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_LEGAL_TERMS_V1: 'shelter_legal_terms_v1',
   // Fase 19 — Segurança Avançada
   SHELTER_SECURITY_HARDENING: 'shelter_security_hardening',
-  // Fase 20 — Painel de Saúde da Plataforma
-  SHELTER_PLATFORM_HEALTH: 'shelter_platform_health',
-  // Fase 21 — Migração Final + Cutover
-  SHELTER_CUTOVER: 'shelter_cutover',
   // TASK-292 — Firebase Cloud Messaging: push notifications
   SHELTER_FCM_V1: 'shelter_fcm_v1',
   // TASK-790 — CRUD completo de Chamados de Doação (abrigo)
@@ -115,11 +82,6 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_QR_CHECKIN_V1: 'shelter_qr_checkin_v1',
   // Padrinhos: contribuição mensal combinada, por PIX direto. Default OFF.
   SHELTER_GODPARENTS_V1: 'shelter_godparents_v1',
-  // BUG-15 fix (2026-07-20): Dashboard pessoal do admin do abrigo
-  // (rota /abrigos/:clubId/admin/dashboard). Lê tasks kanban (collectionGroup
-  // kanban_cards), applications (adoption_workflow), pets cadastrados e
-  // devoluções do abrigo. Adicionado em V3-SHELTER_ADMIN.
-  SHELTER_ADMIN_DASHBOARD_V1: 'shelter_admin_dashboard_v1',
   // Tabelas operacionais agregadas do abrigo (Operacional): Medicações,
   // Consultas veterinárias, Tratamentos, Vacinas e vermifugação, Cuidados,
   // Adoções e Devoluções — cada uma com tabela (passado + agendados),
@@ -228,12 +190,6 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   // inalterada (compra unitária, sem carrinho). Default OFF. Ver
   // docs/ROADMAP_SHELTER_ADMIN_V2.md.
   SHELTER_STORE_V2: 'shelter_store_v2',
-  // TASK-306 — Painel pessoal do Lar Temporário (rota
-  // /lares-temporarios/dashboard): pets sob guarda agora, próximos fins de
-  // placement (7d) e histórico de adoções via LT, com ações markAsReturned e
-  // endFosterPlacement. Com a flag OFF, a rota mostra o placeholder "em
-  // rollout gradual". Default OFF.
-  SHELTER_FOSTER_DASHBOARD_V1: 'shelter_foster_dashboard_v1',
   // TASK-339 — Dashboard unificado do Adotante (rota /meu-painel): adoções
   // concluídas e em andamento, pets favoritos, % de perfil completo, próximas
   // milestones de pós-adoção e notificações não lidas. Com a flag OFF, a rota
@@ -255,28 +211,12 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'Gestão do Abrigo. Sem isso, as outras flags SHELTER_* não têm '
       + 'onde rodar.',
   },
-  [SHELTER_FEATURE_FLAG.SHELTER_ANIMAL_UNIFIED_PROFILE]: {
-    label: 'Abrigos · cadastro único do animal',
-    description:
-      'Adiciona campos profissionais ao doc pet (nome no resgate, data, '
-      + 'responsável, local, microchip, Asilomar, tipo de intake, etc.). '
-      + 'Habilita nova aba "Cadastro" no PetDetail.',
-  },
   [SHELTER_FEATURE_FLAG.SHELTER_PET_TIMELINE]: {
     label: 'Abrigos · linha do tempo do animal',
     description:
       'Histórico cronológico completo de cada animal (resgate, intake, '
       + 'vacinas, adoções, devoluções, etc.). Auto-preenchido pelas '
       + 'features do abrigo.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_APPLICATION_SCORING]: {
-    label: 'Abrigos · scoring de compatibilidade nas applications',
-    description:
-      'Exibe score de compatibilidade adotante×pet nas ApplicationsList. '
-      + 'Baseado em critérios configuráveis (porte, espécie, experiência, '
-      + 'moradia). Score é calculado client-side no componente e salvo no '
-      + 'doc application em background. Sem efeito se a application não '
-      + 'tiver answers preenchidos.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ADOPTION_WORKFLOW]: {
     label: 'Abrigos · workflow de adoção',
@@ -285,37 +225,11 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'home check → aprovação → trial → finalização. Com devolução '
       + 'rastreável. Substitui adoption_interests (convive via alias).',
   },
-  [SHELTER_FEATURE_FLAG.SHELTER_ADOPTER_FULL_PROFILE]: {
-    label: 'Abrigos · perfil completo do adotante',
-    description:
-      'Adiciona CPF, RG, Instagram, questionário, avaliação, observações '
-      + 'ao perfil do adotante. Obrigatório para chat/adoção. Integração '
-      + 'com Google Forms via webhook.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_POST_ADOPTION_FOLLOWUP]: {
-    label: 'Abrigos · acompanhamento pós-adoção',
-    description:
-      'Tarefas automáticas em 3 sem, 3 meses, 1, 2 e 3 anos após cada '
-      + 'adoção. Dashboard mostra pendentes. Notificações ao responsável.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_POST_ADOPTION_RETURN]: {
-    label: 'Abrigos · UI devolução + pausa pós-adoção',
-    description:
-      'Dialog para adotante devolver animal ou pausar acompanhamento. '
-      + 'Lista de devolvidos no dashboard do abrigo com timeline.',
-  },
   [SHELTER_FEATURE_FLAG.SHELTER_FOSTER]: {
     label: 'Abrigos · lares temporários',
     description:
       'Cadastro de LTs com histórico de animais. Indicador de adoção '
       + 'direta pelo LT sem passar pelo workflow completo.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_FOSTER_PUBLIC_HISTORY_V1]: {
-    label: 'Abrigos · histórico público do LT',
-    description:
-      'Página pública /lares-temporarios/:uid/historico com pets que '
-      + 'passaram pelo LT (consent_to_show_history=true). '
-      + 'Exibe foto + nome + status final de cada pet.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_HEALTH_RECORDS]: {
     label: 'Abrigos · prontuário de saúde',
@@ -330,36 +244,12 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       'Prescrição individual com doses administradas (cada dose tem '
       + 'check). Notificações 30min antes. Dashboard mostra pendentes.',
   },
-  [SHELTER_FEATURE_FLAG.SHELTER_GALLERY]: {
-    label: 'Abrigos · galeria de fotos',
-    description:
-      'Galeria categorizada por fase (resgate, perfil, saúde, LT, '
-      + 'adoção, pós-adoção, vitrines, outros). Soft delete com lixeira '
-      + 'e restauração pelo owner/admin.',
-  },
   [SHELTER_FEATURE_FLAG.SHELTER_EXHIBITIONS]: {
     label: 'Abrigos · vitrines e eventos',
     description:
       'Eventos de exposição onde abrigos levam animais. Coalizão entre '
       + 'múltiplos abrigos + pets externos. Registro do destino de cada '
       + 'animal pós-evento.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_EXHIBITION_RSVPS]: {
-    label: 'Abrigos · escalas e RSVP de vitrines',
-    description:
-      'Convocação de voluntários por evento (sim/não/talvez). '
-      + 'Disponibilidade, observações, escalas por turno.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_EXHIBITION_WORKFLOW_V1]: {
-    label: 'Abrigos · vitrines e eventos (workflow completo)',
-    description:
-      'Workflow completo de vitrines / eventos da Fase 11: cadastro '
-      + 'da vitrine (título, local, janela), coalizão entre abrigos '
-      + '(co-organizadores + pets externos), escalas de trabalho por '
-      + 'turno/role, e log do destino de cada animal pós-evento '
-      + '(voltou/adotado/transferido/óbito). State machine com '
-      + 'scheduled → active → completed e cancel como estado terminal. '
-      + 'Habilita a UI no painel do abrigo.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS]: {
     label: 'Abrigos · gestão de voluntários (guarda-chuva)',
@@ -382,14 +272,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'snapshot versionado). `exhibition_id` na participation é FK '
       + 'opcional para a Fase 11 (vitrines).',
   },
-  [SHELTER_FEATURE_FLAG.SHELTER_ONBOARDING_WIZARD]: {
-    label: 'Abrigos · onboarding wizard 5 passos',
-    description:
-      'Wizard de onboarding do abrigo (5 passos: logo+capa, endereço, '
-      + 'equipe, termos DPA, primeiro pet). Salva progresso em '
-      + 'clubs/{clubId}/onboarding_progress. Ativado após DPA em '
-      + 'CreateClub.',
-  },
   [SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD]: {
     label: 'Abrigos · dashboard em tempo real',
     description:
@@ -397,14 +279,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'no abrigo, em LT, resgates/adoções do mês, castrações '
       + 'pendentes, medicações, pós-adoção, processos. Métricas '
       + 'customizáveis.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_KANBAN]: {
-    label: 'Abrigos · kanban de tarefas',
-    description:
-      'Painel kanban com colunas customizáveis, drag-and-drop, '
-      + 'atribuição por membro/voluntário. Tipos: medicação, castração, '
-      + 'vacina, contato pós-adoção, processo, outros. Log de cada '
-      + 'movimentação.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_REPORTS]: {
     label: 'Abrigos · relatórios',
@@ -427,14 +301,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'combinados, por período, por responsável, por LT. CommandPalette '
       + 'Cmd+K. Backend Meilisearch self-hosted.',
   },
-  [SHELTER_FEATURE_FLAG.SHELTER_LEGAL_TERMS]: {
-    label: 'Abrigos · termos e políticas completos (guarda-chuva)',
-    description:
-      'Placeholder guarda-chuva da fase de termos e políticas. NÃO liga '
-      + 'a nada por si só. Use `shelter_legal_terms_v1` (ou a flag '
-      + 'específica do sub-PR) para ligar a UI/service de cada '
-      + 'incremento desta fase.',
-  },
   [SHELTER_FEATURE_FLAG.SHELTER_LEGAL_TERMS_V1]: {
     label: 'Abrigos · termos e políticas legais v1',
     description:
@@ -455,19 +321,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
     description:
       'Firebase App Check, rate limiting, regras reforçadas, alertas '
       + 'de segurança no admin panel, audit log expandido.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_PLATFORM_HEALTH]: {
-    label: 'Abrigos · saúde da plataforma',
-    description:
-      'Dashboard admin master: saúde, custos Firebase, capacidade, '
-      + 'movimentação, gerenciamento de admins, alertas.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_CUTOVER]: {
-    label: 'Abrigos · cutover final',
-    description:
-      'Migração final: clubs → shelters, remoção de feature flags, '
-      + 'validação completa em produção. Liga só no final, depois de '
-      + 'todas as outras fases validadas.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_FCM_V1]: {
     label: 'Abrigos · push notifications (FCM v1)',
@@ -543,15 +396,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'de manutenção com local interditado, estoque com validade por lote e '
       + 'patrimônio com empréstimo a lares. '
       + 'Requer SHELTER_FOUNDATION. Default OFF.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_ADMIN_DASHBOARD_V1]: {
-    label: 'Abrigos · dashboard pessoal do admin',
-    description:
-      'Dashboard pessoal do admin do abrigo (rota '
-      + '/abrigos/:clubId/admin/dashboard). Mostra minhas tasks kanban '
-      + '(collectionGroup kanban_cards onde estou em assignees), '
-      + 'applications recentes (adoption_workflow), pets cadastrados '
-      + 'por mim e devoluções no abrigo. V3 do ShelterAdminDashboard.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_PET_OPS_TABLES_V1]: {
     label: 'Abrigos · tabelas operacionais',
@@ -689,16 +533,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'Campos novos (`variants`, `fulfillment`) são opcionais/aditivos; sem '
       + 'subcoleção nova e sem mudança nas firestore.rules. Com a flag OFF, a loja '
       + 'atual permanece inalterada (compra unitária). Default OFF.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_FOSTER_DASHBOARD_V1]: {
-    label: 'Abrigos · painel pessoal do Lar Temporário',
-    description:
-      'Painel pessoal do Lar Temporário (rota /lares-temporarios/dashboard). '
-      + 'Mostra os pets sob a minha guarda agora, os próximos fins de placement '
-      + '(7 dias) e o histórico de adoções realizadas via LT, com as ações de '
-      + 'marcar como devolvido e encerrar o acolhimento (com avaliação e '
-      + 'feedback). Com a flag OFF, a rota exibe o aviso "em rollout gradual". '
-      + 'Default OFF.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ADOPTER_DASHBOARD_V1]: {
     label: 'Adotante · dashboard unificado (Meu Painel)',

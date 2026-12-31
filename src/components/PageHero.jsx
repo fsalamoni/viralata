@@ -77,7 +77,8 @@ export default function PageHero({
             </p>
           )}
         </div>
-        {actions ? <div className="flex shrink-0 flex-wrap gap-2.5">{actions}</div> : null}
+        {/* `dark`: os botões ficam sobre fundo escuro nos dois temas. */}
+        {actions ? <div className="dark flex shrink-0 flex-wrap gap-2.5">{actions}</div> : null}
       </div>
       {children ? <div className="mt-5">{children}</div> : null}
     </section>

@@ -65,8 +65,7 @@ const LegalGate = lazy(() => import('@/components/legal/LegalGate'));
 // ─── Pets ─────────────────────────────────────────────────────────────────────
 const PetFeed = lazy(() => import('@/modules/pets/pages/PetFeed'));
 const PetDetail = lazy(() => import('@/modules/pets/pages/PetDetail'));
-// TASK-V3-PET-DETAIL-VIEW: nova página PÚBLICA de visualização (V3 com
-// flag PET_DETAIL_VIEW_V1). Substitui o PublicPet legado na rota /pet/:petId.
+// Página PÚBLICA do pet, na rota /pet/:petId.
 const PetDetailView = lazy(() => import('@/modules/pets/pages/PetDetailView'));
 const CreatePet = lazy(() => import('@/modules/pets/pages/CreatePet'));
 const MyPets = lazy(() => import('@/modules/pets/pages/MyPets'));
@@ -83,6 +82,7 @@ const MarketplacePage = lazy(() => import('@/modules/shelter/pages/MarketplacePa
 const MyOrdersPage = lazy(() => import('@/modules/shelter/pages/MyOrdersPage'));
 const OrganizationAdminPanel = lazy(() => import('@/modules/organizations/pages/OrganizationAdminPanel'));
 const EventDetail = lazy(() => import('@/modules/organizations/pages/EventDetail'));
+const Help = lazy(() => import('@/pages/Help'));
 const ClubEvents = lazy(() => import('@/modules/organizations/pages/ClubEvents'));
 
 // ─── Comunidades ──────────────────────────────────────────────────────────────
@@ -341,6 +341,7 @@ export default function App() {
                     Flag-gated — se OFF, o viewer redireciona para a rota
                     legada correspondente. */}
                 <Route path="/legal/:slug/*" element={withLayout('LegalPageViewer', LegalPageViewer)} />
+                <Route path="/ajuda" element={withLayout('Help', Help)} />
                 <Route path="/busca" element={withLayout('SearchPage', SearchPage)} />
                 <Route path="/vitrines" element={withLayout('PublicExhibitions', PublicExhibitions)} />
                 <Route path="/eventos" element={withLayout('EventsUnified', EventsUnified)} />
@@ -377,12 +378,11 @@ export default function App() {
 
                 {/* ── Feed público de pets (auth opcional) ─────────────── */}
                 <Route path="/feed" element={<AdopterGate>{withLayout('PetFeed', PetFeed)}</AdopterGate>} />
-                {/* TASK-V3-PET-DETAIL-VIEW: /pet/:petId (singular, PÚBLICO) usa
-                    nova página V3 (PetDetailView) com flag PET_DETAIL_VIEW_V1.
+                {/* /pet/:petId (singular, PÚBLICO).
                     Sem tabs, sem botões de editar/excluir. */}
                 <Route path="/pet/:petId" element={withLayout('PetDetailView', PetDetailView)} />
                 {/* BUG ALTO-PUBLIC-1 (2026-07-20): /pets/:petId (plural) é o detalhe V3
-                    autenticado. PetDetailV3 mostra botões de edição que dependem de
+                    autenticado. PetDetail mostra botões de edição que dependem de
                     canManagePet (defense-in-depth). User anônimo não pode ter
                     acesso. */}
                 <Route

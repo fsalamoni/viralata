@@ -65,8 +65,8 @@ D-HASH-ROUTER-PET-TABS, D-PET-PUBLIC-V2-SEM-ADMIN, D-PET-PUBLIC-V2-HERO.
 |------------|-----------|
 | `PetCard.jsx` | Card de pet no feed |
 | `PetFeed.jsx` | Lista de pets |
-| `PetDetailView.v3.jsx` | Detalhe PÚBLICO |
-| `PetDetailV3.jsx` | Detalhe ADMIN (3 tabs) |
+| `PetDetailView.jsx` | Detalhe PÚBLICO |
+| `PetDetail.jsx` | Detalhe ADMIN (3 tabs) |
 | `CreatePet.jsx` | Form de criação |
 | `EditPet.jsx` | Form de edição |
 | `MyPets.jsx` | Lista de pets do user |
@@ -122,8 +122,8 @@ Ver `02-DATA-MODEL.md` §2.2 (pets) e §3 (subcoleções).
 | `petTimelineService.test.js` | Unit |
 | `usePet.test.js` | Hook |
 | `usePetPermissions.test.js` | Hook |
-| `PetDetailV3.runtime.test.jsx` | Runtime |
-| `PetDetailV3.imports.test.jsx` | Imports (MessageSquare) |
+| `PetDetail.runtime.test.jsx` | Runtime |
+| `PetDetail.imports.test.jsx` | Imports (MessageSquare) |
 | `PetNotes.runtime.test.jsx` | Runtime |
 | `PetLog.runtime.test.jsx` | Runtime |
 | `PetTimelineView.runtime.test.jsx` | Runtime |

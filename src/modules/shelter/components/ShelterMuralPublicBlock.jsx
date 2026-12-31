@@ -31,6 +31,7 @@ import {
   useToggleClubPostLike, useMyLikedPostIds,
 } from '@/modules/organizations/hooks/useClubFeed';
 import { canLikeClubPost, canCommentOnClubPost } from '@/modules/organizations/domain/permissions';
+import { ReportButton } from '@/modules/reports/components/ReportButton';
 import { publicMuralPosts, isPinned, postTags, visiblePublicComments } from '@/modules/shelter/domain/engagement/muralView';
 
 function initials(name) {
@@ -133,6 +134,14 @@ function PublicMuralPost({ post, club, clubId }) {
             <Pin className="h-3 w-3" /> Fixado
           </span>
         )}
+        <ReportButton
+          type="post"
+          targetId={post.id}
+          targetName={post.author_name || club?.name}
+          excerpt={[post.title, post.content].filter(Boolean).join('\n')}
+          authorId={post.author_id}
+          className="h-8 w-8 shrink-0"
+        />
       </header>
 
       {post.title && <h4 className="mt-3 text-sm font-bold text-foreground">{post.title}</h4>}
@@ -242,6 +251,7 @@ function PublicComments({ post }) {
                 <p className="text-[11px] font-semibold">{c.author_name}</p>
                 <p className="whitespace-pre-wrap text-[13px] text-foreground/90">{c.text}</p>
               </div>
+              <ReportButton type="comment" targetId={c.id} targetName={c.author_name} excerpt={c.text} authorId={c.author_id} className="h-8 w-8 shrink-0" />
             </li>
           ))}
         </ul>

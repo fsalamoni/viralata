@@ -15,11 +15,11 @@ R: `src/modules/pets/pages/PetFeed.v3.jsx` (V3) ou `PetFeed.v1.jsx`
 (V1 legacy). Wrapper em `src/pages/Feed.jsx` decide via feature flag.
 
 **P: Onde está o detalhe de pet?**
-R: `src/modules/pets/pages/PetDetailV3.jsx` (admin) ou
-`PetDetailView.v3.jsx` (público).
+R: `src/modules/pets/pages/PetDetail.jsx` (admin) ou
+`PetDetailView.jsx` (público).
 
 **P: Onde está o painel admin da plataforma?**
-R: `src/modules/admin/pages/AdminDashboard.v3.jsx`. Rota: `/admin`.
+R: `src/modules/admin/pages/AdminDashboard.jsx`. Rota: `/admin`.
 
 **P: Onde está o painel admin de ONG?**
 R: `src/modules/organizations/pages/OrganizationAdminPanel.v3.jsx`.
@@ -37,7 +37,7 @@ R: `src/modules/communities/components/CommunityMural.jsx`.
 Rota: `/comunidades/:id/mural`.
 
 **P: Onde está o chat?**
-R: `src/modules/chat/pages/ChatPage.v3.jsx`. Rota: `/chat`.
+R: `src/modules/chat/pages/ChatPage.jsx`. Rota: `/chat`.
 
 **P: Onde estão as notificações?**
 R: `src/modules/notifications/components/Notifications.jsx` (sino no
@@ -75,7 +75,7 @@ R:
 1. Adicionar em `02-DATA-MODEL.md` §2.2
 2. Adicionar em `firestore.rules` se afeta permissões
 3. Adicionar em `src/modules/pets/domain/petSchema.js` (Zod)
-4. Atualizar `PetCard.jsx`, `PetDetailV3.jsx` para usar
+4. Atualizar `PetCard.jsx`, `PetDetail.jsx` para usar
 5. Adicionar runtime test
 6. Adicionar migration se aplicável
 
@@ -107,7 +107,7 @@ Bump vN → vN+1 força fresh. Ver `D-PWA-BUMP-ALWAYS-UI`.
 
 **P: Por que runtime tests são obrigatórios?**
 R: Static analysis não pega variáveis undefined em escopo
-(ex: `canEdit` em `PetDetailV3.jsx:770`). Runtime test renderiza
+(ex: `canEdit` em `PetDetail.jsx:770`). Runtime test renderiza
 o componente e detecta. Ver `D-PET-DETAIL-RUNTIME-TEST`.
 
 **P: Por que emojis não são permitidos?**
@@ -836,7 +836,7 @@ qualquer `if (...) return ...`.
 
 ```jsx
 // ❌ Errado (hook depois de early return — viola Rule of Hooks)
-function PetDetailV3() {
+function PetDetail() {
   if (isLoading) return <Loading />;
   const classes = useArenaPageClasses();  // ← violação
   if (!pet) return <NotFound />;
@@ -844,7 +844,7 @@ function PetDetailV3() {
 }
 
 // ✅ Correto
-function PetDetailV3() {
+function PetDetail() {
   const classes = useArenaPageClasses();  // ← hook primeiro
   if (isLoading) return <Loading />;
   if (!pet) return <NotFound />;

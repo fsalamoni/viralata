@@ -1,37 +1,475 @@
 /**
- * @fileoverview Admin — wrapper que escolhe V3 ou V1.
+ * @fileoverview AdminDashboard V3 — redesign completo no padrão DS-V2.
  *
- * Flag `V3_PAGE_ADMIN` (default OFF) → V3.
- * Senão → V1.
+ * TASK-V3-ADMIN: implementação do zero, sem aproveitar o JSX do V1.
  *
- * IMPORTANTE: React.lazy com dynamic import (D-VITE-LAZY-01).
- * Vite faz constant folding em if/else com flag estática e ELIMINA branches alternativas.
+ * Funcionalidades:
+ *  - Hero impactante com gradient (slate-900 → indigo-950 → violet-950)
+ *  - 4 números reais (usuários, pets, abrigos, denúncias a analisar)
+ *  - 6 categorias agrupadas (Conteúdo, Moderação, Plataforma, Métricas, Configurações, Segurança)
+ *  - Busca/filtro para localizar seção
+ *  - 15+ seções agrupadas por categoria
+ *  - Ações recentes (auditoria)
+ *  - Auth gate (isPlatformAdmin)
+ *  - Empty state para se busca não retornar
+ *  - SEO + JSON-LD
+ *  - Dark mode com tokens DS-V2
+ *  - Mobile-first
+ *  - A11y WCAG AA
+ *
+ * Rota: /admin
+ *
+ * @see docs/REGENCY_ADMIN_V3.md
  */
-import { lazy, Suspense } from 'react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
-import { FEATURE_FLAG } from '@/core/featureFlags';
-import AdminV1 from './AdminDashboard.v1';
+import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  Shield, PawPrint, Building2, AlertTriangle, Users, UserCog, BarChart3,
+  ScrollText, Bell, SlidersHorizontal, Flag, Activity, Siren, Database,
+  Search, X, ChevronRight, ArrowUpRight, Sparkles, Clock, Server,
+  Users2, Heart, Megaphone,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import Seo from '@/components/Seo';
+import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { cn } from '@/core/lib/utils';
+import { AUDIT_ACTION_LABELS, formatAuditDate } from '@/core/services/auditService';
+import { useAdminOverview } from '../hooks/useAdminOverview';
 
-const AdminV3 = lazy(() => import(/* webpackChunkName: "AdminV3" */ './AdminDashboard.v3.jsx'));
+const ANIM = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4 } },
+};
 
-function PageFallback() {
+const stagger = { show: { transition: { staggerChildren: 0.08 } } };
+
+// ============================================================================
+// CONSTANTS
+// ============================================================================
+
+const STAT_CARDS = [
+  { id: 'users', icon: Users, label: 'Usuários', link: '/admin/usuarios', color: 'primary' },
+  { id: 'pets', icon: PawPrint, label: 'Pets', link: '/admin/pets', color: 'amber' },
+  { id: 'clubs', icon: Building2, label: 'Abrigos', link: '/admin/organizacoes', color: 'sky' },
+  { id: 'reports', icon: AlertTriangle, label: 'Denúncias a analisar', link: '/admin/denuncias', color: 'rose' },
+];
+
+const CATEGORIES = [
+  { id: 'conteudo', label: 'Conteúdo', icon: Heart, color: 'rose' },
+  { id: 'moderacao', label: 'Moderação', icon: Shield, color: 'amber' },
+  { id: 'plataforma', label: 'Plataforma', icon: Server, color: 'sky' },
+  { id: 'metricas', label: 'Métricas', icon: BarChart3, color: 'emerald' },
+  { id: 'configuracoes', label: 'Configurações', icon: SlidersHorizontal, color: 'violet' },
+  { id: 'seguranca', label: 'Segurança', icon: Siren, color: 'rose' },
+];
+
+const SECTIONS = [
+  // CONTEÚDO
+  { id: 'pets', category: 'conteudo', icon: PawPrint, title: 'Gerenciar Pets', desc: 'Moderar anúncios, aprovar ou remover pets', link: '/admin/pets', tone: 'bg-primary/10 text-primary' },
+  { id: 'orgs', category: 'conteudo', icon: Building2, title: 'Abrigos', desc: 'Moderar diretório de abrigos parceiros', link: '/admin/organizacoes', tone: 'bg-accent/10 text-accent' },
+  { id: 'comms', category: 'conteudo', icon: Users2, title: 'Comunidades', desc: 'Gerenciar grupos, fóruns e espaços sociais de usuários', link: '/admin/comunidades', tone: 'bg-primary/10 text-primary' },
+  { id: 'partners', category: 'conteudo', icon: Megaphone, title: 'Espaço de Parceiros', desc: 'Gerenciar parceiros publicitários, banners e relatórios', link: '/admin/parceiros', tone: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' },
+  // MODERAÇÃO
+  { id: 'reports', category: 'moderacao', icon: AlertTriangle, title: 'Denúncias', desc: 'Revisar denúncias de maus-tratos', link: '/admin/denuncias', tone: 'bg-destructive/10 text-destructive' },
+  { id: 'users', category: 'moderacao', icon: UserCog, title: 'Usuários', desc: 'Gerenciar contas, papéis e banimentos', link: '/admin/usuarios', tone: 'bg-highlight/20 text-[hsl(30,60%,32%)]' },
+  { id: 'admins', category: 'moderacao', icon: Shield, title: 'Platform Admins', desc: 'Delegar e revogar acesso admin master', link: '/admin/admins', tone: 'bg-highlight/20 text-[hsl(30,60%,32%)]' },
+  // PLATAFORMA
+  { id: 'audit', category: 'plataforma', icon: ScrollText, title: 'Auditoria', desc: 'Trilha completa de ações registradas na plataforma', link: '/admin/auditoria', tone: 'bg-primary/10 text-primary' },
+  { id: 'notifs', category: 'plataforma', icon: Bell, title: 'Notificações', desc: 'Inspecionar entregas, links e leituras das notificações geradas', link: '/admin/notificacoes', tone: 'bg-accent/10 text-accent' },
+  { id: 'flags', category: 'plataforma', icon: Flag, title: 'Flags de atualizações', desc: 'Ligar e desligar as feature flags que liberam novidades', link: '/admin/flags', tone: 'bg-primary/10 text-primary' },
+  // MÉTRICAS
+  { id: 'metrics', category: 'metricas', icon: BarChart3, title: 'Métricas', desc: 'Adoções, crescimento e denúncias em gráficos', link: '/admin/metricas', tone: 'bg-secondary text-secondary-foreground' },
+  { id: 'health', category: 'metricas', icon: Activity, title: 'Saúde da plataforma', desc: 'Latência, error rate, deploys, uptime, custos, capacidade, alertas', link: '/admin/saude', tone: 'bg-destructive/10 text-destructive' },
+  // CONFIGURAÇÕES
+  { id: 'settings', category: 'configuracoes', icon: SlidersHorizontal, title: 'Configurações', desc: 'Ajustar textos, rótulos e parâmetros operacionais auditáveis', link: '/admin/configuracoes', tone: 'bg-highlight/20 text-[hsl(30,60%,32%)]' },
+  { id: 'mock', category: 'configuracoes', icon: Database, title: 'Dados demo', desc: 'Carregar ou limpar o pacote de dados de demonstração', link: '/admin/mock-data', tone: 'bg-accent/10 text-accent' },
+  // SEGURANÇA
+  { id: 'alerts', category: 'seguranca', icon: Bell, title: 'Alertas', desc: 'Configurar thresholds de Slack/Email para billing, error rate, latência', link: '/admin/alertas', tone: 'bg-destructive/10 text-destructive' },
+  { id: 'sec-alerts', category: 'seguranca', icon: Siren, title: 'Alertas de segurança', desc: 'Logins suspeitos, alterações de regras, rate limit, billing', link: '/admin/security-alerts', tone: 'bg-destructive/10 text-destructive' },
+];
+
+// ============================================================================
+// SUB-COMPONENTS
+// ============================================================================
+
+function StatCard({ icon: Icon, value, label, link, color }) {
+  const colorMap = {
+    primary: { text: 'text-primary', bg: 'bg-primary/10' },
+    amber: { text: 'text-amber-600', bg: 'bg-amber-100 dark:bg-amber-900/30' },
+    sky: { text: 'text-sky-600', bg: 'bg-sky-100 dark:bg-sky-900/30' },
+    rose: { text: 'text-rose-600', bg: 'bg-rose-100 dark:bg-rose-900/30' },
+    emerald: { text: 'text-emerald-600', bg: 'bg-emerald-100 dark:bg-emerald-900/30' },
+  };
+  const c = colorMap[color] || colorMap.primary;
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <Skeleton className="h-6 w-1/2" />
-      <Skeleton className="mt-4 h-32 w-full" />
-    </div>
+    <Link
+      to={link}
+      className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm transition-colors hover:bg-white/20"
+    >
+      <div className="flex items-center gap-3">
+        <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', c.bg)}>
+          <Icon className={cn('h-4 w-4', c.text)} aria-hidden="true" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">{label}</p>
+          <p className="text-xl font-extrabold text-white sm:text-2xl">{value}</p>
+        </div>
+      </div>
+    </Link>
   );
 }
 
-export default function AdminWrapper() {
-  const useV3 = useFeatureFlag(FEATURE_FLAG.V3_PAGE_ADMIN);
-  if (useV3) {
+function SectionCard({ section, reduce }) {
+  const Icon = section.icon;
+  return (
+    <motion.div variants={ANIM}>
+      <Link
+        to={section.link}
+        className="group block rounded-2xl border border-border bg-card p-4 transition-all hover:border-primary/50 hover:shadow-md"
+        data-testid={`section-${section.id}`}
+      >
+        <div className="flex items-start gap-3">
+          <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', section.tone)}>
+            <Icon className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-bold text-foreground">
+              {section.title}
+            </h3>
+            <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+              {section.desc}
+            </p>
+          </div>
+          <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+        </div>
+      </Link>
+    </motion.div>
+  );
+}
+
+function CategoryHeader({ category, count, reduce }) {
+  const Icon = category.icon;
+  const colorMap = {
+    rose: 'bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300',
+    amber: 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300',
+    sky: 'bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300',
+    emerald: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300',
+    violet: 'bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300',
+  };
+  return (
+    <motion.div variants={ANIM} className="col-span-full flex items-center gap-3 pt-3">
+      <div className={cn('flex h-9 w-9 items-center justify-center rounded-lg', colorMap[category.color])}>
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </div>
+      <div className="flex-1">
+        <h2 className="text-base font-bold text-foreground sm:text-lg">
+          {category.label}
+        </h2>
+      </div>
+      <Badge variant="secondary" className="text-[10.5px]">
+        {count} {count === 1 ? 'seção' : 'seções'}
+      </Badge>
+    </motion.div>
+  );
+}
+
+function RecentActionItem({ log }) {
+  return (
+    <li className="flex items-start gap-3 rounded-xl border border-border bg-card/50 p-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-foreground">
+          {log.action_label || AUDIT_ACTION_LABELS[log.action] || log.action}
+        </p>
+        <p className="truncate text-xs text-muted-foreground">{log.actor_name || log.actor_email || 'Sistema'}</p>
+      </div>
+      <p className="shrink-0 text-[10.5px] text-muted-foreground">
+        <Clock className="mr-0.5 inline h-3 w-3" aria-hidden="true" />
+        {formatAuditDate(log)}
+      </p>
+    </li>
+  );
+}
+
+// ============================================================================
+// PAGE
+// ============================================================================
+
+export default function AdminDashboardV3() {
+  const reduce = useReducedMotion();
+  const { isPlatformAdmin } = useAuth();
+  const [search, setSearch] = useState('');
+  const [activeCategory, setActiveCategory] = useState('all');
+  const { data: overview, isLoading, isError } = useAdminOverview(isPlatformAdmin);
+
+  // Filter
+  const filteredSections = useMemo(() => {
+    let list = SECTIONS;
+    if (activeCategory !== 'all') {
+      list = list.filter((s) => s.category === activeCategory);
+    }
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter((s) =>
+        s.title.toLowerCase().includes(q) ||
+        s.desc.toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [search, activeCategory]);
+
+  // Group by category
+  const grouped = useMemo(() => {
+    const map = new Map();
+    filteredSections.forEach((s) => {
+      if (!map.has(s.category)) map.set(s.category, []);
+      map.get(s.category).push(s);
+    });
+    return map;
+  }, [filteredSections]);
+
+  // JSON-LD
+  const jsonLd = useMemo(() => ({
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'Admin — Viralata',
+    description: 'Painel administrativo da plataforma Viralata.',
+    url: 'https://viralata.web.app/admin',
+    isPartOf: {
+      '@type': 'WebSite',
+      name: 'Viralata',
+      url: 'https://viralata.web.app',
+    },
+  }), []);
+
+  // ACCESS DENIED
+  if (!isPlatformAdmin) {
     return (
-      <Suspense fallback={<PageFallback />}>
-        <AdminV3 />
-      </Suspense>
+      <div className="arena-page mx-auto max-w-md space-y-6 px-4 py-12 sm:px-6" data-testid="admin-page">
+        <Seo title="Admin — Viralata" description="Painel administrativo." />
+        <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
+            <Shield className="h-5 w-5 text-destructive" aria-hidden="true" />
+          </div>
+          <h1 className="text-base font-semibold text-foreground">Acesso restrito</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Esta página é exclusiva do administrador da plataforma.
+          </p>
+        </div>
+      </div>
     );
   }
-  return <AdminV1 />;
+
+  return (
+    <div className="arena-page mx-auto max-w-6xl space-y-6 px-4 py-6 pb-24 sm:px-6" data-testid="admin-page">
+      <Seo
+        title="Admin — Viralata"
+        description="Painel administrativo da plataforma Viralata."
+      />
+      <script
+        type="application/ld+json"
+        // eslint-disable-next-line react/no-danger
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      {/* HERO */}
+      <motion.section
+        initial="hidden"
+        animate="show"
+        variants={reduce ? undefined : stagger}
+        className="arena-panel-strong relative overflow-hidden rounded-3xl p-5 sm:p-8"
+      >
+        <div className="relative">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <Badge variant="secondary" className="border-0 bg-white/20 text-white backdrop-blur">
+              <Shield className="mr-1 h-3 w-3" aria-hidden="true" />
+              Acesso restrito
+            </Badge>
+          </div>
+
+          <motion.h1
+            variants={ANIM}
+            className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl"
+          >
+            Painel Administrativo
+          </motion.h1>
+          <motion.p
+            variants={ANIM}
+            className="mt-3 max-w-2xl text-base text-white/90 sm:text-lg"
+          >
+            Centralize moderação, auditoria, notificações e indicadores
+            da plataforma em um fluxo visual consistente com as demais áreas.
+          </motion.p>
+
+          {/* Stats */}
+          <motion.div
+            variants={ANIM}
+            className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4"
+          >
+            {STAT_CARDS.map((s) => (
+              <StatCard
+                key={s.id}
+                icon={s.icon}
+                value={overview ? overview[s.id].toLocaleString('pt-BR') : isLoading ? '…' : '–'}
+                label={s.label}
+                link={s.link}
+                color={s.color}
+              />
+            ))}
+          </motion.div>
+        </div>
+      </motion.section>
+
+      {/* BUSCA + CATEGORIAS */}
+      <div className="space-y-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar seção por nome ou descrição..."
+            className="h-10 pl-9 pr-9"
+            aria-label="Buscar seção"
+            data-testid="admin-search"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              aria-label="Limpar busca"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveCategory('all')}
+            aria-pressed={activeCategory === 'all'}
+            className={cn(
+              'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+              activeCategory === 'all'
+                ? 'border-primary bg-primary text-primary-foreground shadow'
+                : 'border-border bg-card text-muted-foreground hover:border-primary/50',
+            )}
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            Todas
+            <span className={cn(
+              'rounded-full px-1.5 text-[10px]',
+              activeCategory === 'all' ? 'bg-white/20' : 'bg-muted',
+            )}>
+              {SECTIONS.length}
+            </span>
+          </button>
+          {CATEGORIES.map((cat) => {
+            const Icon = cat.icon;
+            const count = SECTIONS.filter((s) => s.category === cat.id).length;
+            const active = activeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setActiveCategory(cat.id)}
+                aria-pressed={active}
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+                  active
+                    ? 'border-primary bg-primary text-primary-foreground shadow'
+                    : 'border-border bg-card text-muted-foreground hover:border-primary/50',
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                {cat.label}
+                <span className={cn(
+                  'rounded-full px-1.5 text-[10px]',
+                  active ? 'bg-white/20' : 'bg-muted',
+                )}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* SECTIONS (agrupadas por categoria) */}
+      {filteredSections.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-card p-6 text-center">
+          <Search className="mx-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
+          <h3 className="mt-3 text-base font-semibold text-foreground">
+            Nenhuma seção encontrada
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Tente outra busca ou categoria.
+          </p>
+          <Button
+            onClick={() => {
+              setSearch('');
+              setActiveCategory('all');
+            }}
+            variant="outline"
+            className="mt-3"
+          >
+            <X className="mr-2 h-4 w-4" aria-hidden="true" />
+            Limpar filtros
+          </Button>
+        </div>
+      ) : (
+        <motion.section
+          initial="hidden"
+          animate="show"
+          variants={reduce ? undefined : stagger}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {/* Render by category order */}
+          {CATEGORIES.map((cat) => {
+            const list = grouped.get(cat.id) || [];
+            if (list.length === 0) return null;
+            return (
+              <React.Fragment key={cat.id}>
+                <CategoryHeader category={cat} count={list.length} reduce={reduce} />
+                {list.map((s) => (
+                  <SectionCard key={s.id} section={s} reduce={reduce} />
+                ))}
+              </React.Fragment>
+            );
+          })}
+        </motion.section>
+      )}
+
+      {/* AÇÕES RECENTES */}
+      <motion.section
+        initial={reduce ? false : { opacity: 0, y: 8 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-50px' }}
+        transition={{ duration: 0.4 }}
+      >
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground">
+            <ScrollText className="h-4 w-4 text-primary" aria-hidden="true" />
+            Ações recentes
+          </h2>
+          {isError && <p className="text-sm text-destructive">Não foi possível carregar os números e as ações. Recarregue a página.</p>}
+          {overview?.recent.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma ação registrada ainda.</p>}
+          <ul className="space-y-2">
+            {overview?.recent.map((log) => <RecentActionItem key={log.id} log={log} />)}
+          </ul>
+          <Button asChild variant="ghost" className="mt-3 w-full">
+            <Link to="/admin/auditoria">
+              Ver auditoria completa
+              <ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
+
+      </motion.section>
+    </div>
+  );
 }

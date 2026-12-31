@@ -440,8 +440,17 @@ service cloud.firestore {
         // mesmo pelo próprio dono. Apenas platform_admin pode reatribuir.
         // Sem isso, qualquer usuário autenticado poderia 'roubar' pets
         // de outros criando update com novo owner_id.
+        // Exceção: o dono passa o PRÓPRIO pet para um abrigo em que cuida dos
+        // animais (transferPetToClub). Do abrigo para fora continua proibido.
         request.resource.data.owner_id == resource.data.owner_id ||
-        isPlatformAdmin()
+        isPlatformAdmin() || (
+          resource.data.owner_id == request.auth.uid &&
+          request.resource.data.owner_type == 'organization' && (
+            isClubOwnerOrAdmin(request.resource.data.owner_id) ||
+            canEditClubPets(request.resource.data.owner_id) ||
+            hasClubPermission(request.resource.data.owner_id, 'animals')
+          )
+        )
       ) && (
         // TASK-V3-PET-OPS-LOG (2026-07-22): pet_seq é IMUTÁVEL depois de
         // criado. Se um caller tentar alterar, a rule rejeita. Garante
@@ -450,8 +459,8 @@ service cloud.firestore {
         // - Em update: o valor tem que ser igual ao que já estava salvo.
         // - Se ainda não tinha pet_seq (pets antigos), aceita manter o novo valor
         //   (mas não permite mudar DEPOIS).
-        (resource.data.pet_seq == null && request.resource.data.pet_seq != null) ||
-        (resource.data.pet_seq == request.resource.data.pet_seq) ||
+        resource.data.get('pet_seq', null) == null ||
+        resource.data.get('pet_seq', null) == request.resource.data.get('pet_seq', null) ||
         isPlatformAdmin()
       );
       allow delete: if isAuth() && (

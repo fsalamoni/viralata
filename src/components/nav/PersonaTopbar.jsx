@@ -11,7 +11,7 @@
  */
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { User, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { LifeBuoy, User, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useActivePersona } from '@/core/hooks/useActivePersona';
 import { activeNavIndex, getPersonaCapabilities } from '@/core/domain/personaCapabilities';
@@ -95,6 +95,7 @@ export function PersonaHeaderCTAs() {
 
 /** Itens do menu mobile (hambúrguer) por persona + atalhos universais. */
 export function PersonaMobileNav({ onNavigate }) {
+  const helpEnabled = useFeatureFlag(FEATURE_FLAG.HELP_CENTER_V1);
   const { active } = useActivePersona();
   const location = useLocation();
   const marketItem = useMarketplaceNavItem(active?.type);
@@ -106,6 +107,7 @@ export function PersonaMobileNav({ onNavigate }) {
     ...scopedItems,
     ...(marketItem && !isPersonaGatewayPath(location.pathname) ? [marketItem] : []),
     ...UNIVERSAL_MOBILE_ITEMS,
+    ...(helpEnabled ? [{ label: 'Ajuda', to: '/ajuda', icon: LifeBuoy }] : []),
   ];
   const activeIndex = activeNavIndex(items, location);
   return (

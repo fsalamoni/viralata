@@ -696,7 +696,7 @@ estado inconsistente após early return.
 na mesma ordem.
 
 **Causas comuns**:
-- `useArenaPageClasses` (PetDetailV3) chamado depois de
+- `useArenaPageClasses` (PetDetail) chamado depois de
   `if (isLoading) return <Loading />`
 - `useEffect` (LegalFooter) depois de `return null` (mode hidden)
 - `useMemo` (CrossRosterSection) depois de `return null`
@@ -712,7 +712,7 @@ componente, ANTES de qualquer early return:
 
 ```jsx
 // ❌ Errado (hook depois de early return)
-function PetDetailV3() {
+function PetDetail() {
   if (isLoading) return <Loading />;
   const classes = useArenaPageClasses();  // ← violação
   if (!pet) return <NotFound />;
@@ -720,7 +720,7 @@ function PetDetailV3() {
 }
 
 // ✅ Correto (hooks ANTES de early return)
-function PetDetailV3() {
+function PetDetail() {
   const classes = useArenaPageClasses();
   if (isLoading) return <Loading />;
   if (!pet) return <NotFound />;
@@ -733,7 +733,7 @@ configurado). **MAS** atenção: ele NÃO detecta quando o hook é
 chamado DEPOIS de early return em mesmo escopo (não é regra
 condicional, é regra de ORDEM). **Code review manual necessário.**
 
-**Aplicação em sw-v93**: PetDetailV3, LegalFooter, CrossRosterSection
+**Aplicação em sw-v93**: PetDetail, LegalFooter, CrossRosterSection
 corrigidos.
 
 ---

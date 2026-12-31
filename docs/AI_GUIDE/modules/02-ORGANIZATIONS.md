@@ -58,7 +58,7 @@
 | `OrgDonationsTab.jsx` | Doações |
 | `OrgEventsTab.jsx` | Eventos |
 | `OrgVolunteersTab.jsx` | Voluntários |
-| `PublicMuralFeed.v3.jsx` | Mural público |
+| `PublicMuralFeed.jsx` | Mural público |
 | `ClubForumPublic.jsx` | Fórum público |
 | `ClubEventsPublic.jsx` | Eventos públicos |
 | `ClubDonationsPublic.jsx` | Doações públicas |

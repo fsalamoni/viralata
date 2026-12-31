@@ -47,8 +47,8 @@ src/modules/<name>/
 | Funcionalidade | Módulo | Componente principal |
 |----------------|--------|---------------------|
 | Feed de pets | pets | `PetFeed.jsx` |
-| Detalhe público de pet | pets | `PetDetailView.v3.jsx` |
-| Detalhe admin de pet | pets | `PetDetailV3.jsx` |
+| Detalhe público de pet | pets | `PetDetailView.jsx` |
+| Detalhe admin de pet | pets | `PetDetail.jsx` |
 | CRUD de pet | pets | `CreatePet.jsx` |
 | Listar pets do user | pets | `MyPets.jsx` |
 | Listar interesses | pets | `MyInterests.jsx` |
@@ -57,20 +57,20 @@ src/modules/<name>/
 | Perfil público de ONG | organizations | `ClubDetail.v3.jsx` |
 | Painel admin ONG | organizations | `OrganizationAdminPanel.v3.jsx` |
 | Listar comunidades | communities | `CommunitiesDirectory.jsx` |
-| Perfil de comunidade | communities | `CommunityDetail.v3.jsx` |
-| Mural da comunidade | communities | `PublicMuralFeed.v3.jsx` |
+| Perfil de comunidade | communities | `CommunityDetail.jsx` |
+| Mural da comunidade | communities | `PublicMuralFeed.jsx` |
 | Fórum | communities | `CommunityForumPublic.jsx` |
 | Painel abrigo (admin) | shelter | `ShelterAdminDashboard.v3.jsx` |
 | Kanban do abrigo | shelter | `KanbanPage.jsx` |
 | Entrevistas | shelter | `ShelterInterviewsList.jsx` |
 | Pós-adoção | shelter | `PostAdoptionDashboard.v3.jsx` |
-| Painel plataforma | admin | `AdminDashboard.v3.jsx` |
+| Painel plataforma | admin | `AdminDashboard.jsx` |
 | Métricas | admin | `AdminMetrics.jsx` |
 | Flags | admin | `AdminFlags.jsx` |
 | Parceiros (admin) | partners | `AdminPartners.jsx` |
 | Perfil do user | users | `Profile.jsx` |
 | Preferências | users | `Preferences.jsx` |
-| Chat | chat | `ChatPage.v3.jsx` |
+| Chat | chat | `ChatPage.jsx` |
 | Notificações (sino) | notifications | `Notifications.jsx` (no Layout) |
 | Denúncias | reports | `CreateReport.jsx` |
 | Wizard de adoção | adoption | `AdoptionWizard.jsx` |

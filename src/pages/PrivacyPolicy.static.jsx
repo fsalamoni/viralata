@@ -3,7 +3,7 @@
  *
  * V3 (TASK-V3-LEGAL-5): este arquivo é o FALLBACK do PrivacyPolicyV3.
  * Era um wrapper recursivo (importava o próprio arquivo) — corrigido
- * para ter o CONTEÚDO real aqui, como PrivacyPolicy.v3.jsx espera.
+ * para ter o CONTEÚDO real aqui, como PrivacyPolicy.jsx espera.
  *
  * Cobre as 10 seções canônicas da LGPD (Lei 13.709/2018):
  *  1. Quem somos (controlador)

@@ -1,35 +1,46 @@
 /**
- * @fileoverview Legislation — wrapper que escolhe V3 ou V1.
+ * @fileoverview Legislation V3 — Legislação & Posse Responsável.
  *
- * Flag `V3_PAGE_LEGAL` (default OFF) → LegislationV3 (TASK-V3-LEGAL-5).
- * Senão → LegislationV1.
+ * V3 (TASK-V3-LEGAL-5): usa `LegalLayoutV3` + `useLegalDoc` (Firestore)
+ * com fallback estático em `Legislation.static.jsx`.
  *
- * IMPORTANTE: React.lazy com dynamic import para V3 (D-VITE-LAZY-01).
+ * @see docs/REGENCY_LEGAL_V3.md
  */
-import { lazy, Suspense } from 'react';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
-import { FEATURE_FLAG } from '@/core/featureFlags';
-import LegislationV1 from './Legislation.v1';
+import React from 'react';
+import { LegalLayoutV3 } from '@/components/legal/LegalLayoutV3';
+import { useLegalDoc, LEGAL_DOCS } from '@/core/services/legalDocsService.jsx';
+import StaticLegislation from './Legislation.static';
 
-const LegislationV3 = lazy(() => import(/* webpackChunkName: "LegislationV3" */ './Legislation.v3'));
+const RELATED = [
+  { to: '/termos', label: 'Termos de Uso' },
+  { to: '/politica-privacidade', label: 'Política de Privacidade' },
+  { to: '/legal/codigo-de-conduta', label: 'Código de Conduta' },
+];
 
-function PageFallback() {
+export default function LegislationV3() {
+  const { data, loading } = useLegalDoc(LEGAL_DOCS.LEGISLATION);
+  const content = data?.content?.trim() ? data.content : null;
+  // Sem texto publicado no painel: a página do próprio app já tem cabeçalho.
+  if (!content && !loading) return <StaticLegislation />;
+
+  const description = 'Legislação animal brasileira e posse responsável — Lei 9.605/98, Lei 14.064/20, LGPD.';
+
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <div className="h-6 w-1/2 rounded-md bg-muted" />
-      <div className="mt-4 h-32 w-full rounded-md bg-muted" />
-    </div>
+    <LegalLayoutV3
+      title="Legislação Animal & Posse Responsável"
+      description={description}
+      markdown={content}
+      fallback={null}
+      version={data?.version || '2.0.0'}
+      author={data?.author || 'Equipe jurídica Viralata'}
+      effectiveAt={data?.effectiveAt || '2026-07-10'}
+      source={data?.source}
+      relatedLinks={RELATED}
+      breadcrumbItems={[
+        { label: 'Início', to: '/' },
+        { label: 'Documentos legais', to: '/termos' },
+        { label: 'Legislação Animal', current: true },
+      ]}
+    />
   );
-}
-
-export default function LegislationWrapper() {
-  const useV3 = useFeatureFlag(FEATURE_FLAG.V3_PAGE_LEGAL);
-  if (useV3) {
-    return (
-      <Suspense fallback={<PageFallback />}>
-        <LegislationV3 />
-      </Suspense>
-    );
-  }
-  return <LegislationV1 />;
 }

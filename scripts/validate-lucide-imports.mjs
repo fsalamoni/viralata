@@ -16,8 +16,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 
 const CRITICAL_FILES = [
-  'src/modules/pets/pages/PetDetailV3.jsx',
-  'src/modules/pets/pages/PetDetailView.v3.jsx',
+  'src/modules/pets/pages/PetDetail.jsx',
+  'src/modules/pets/pages/PetDetailView.jsx',
   'src/modules/pets/components/PetNotes.jsx',
   'src/modules/pets/components/PetLog.jsx',
   'src/modules/pets/components/PetTimelineView.jsx',
