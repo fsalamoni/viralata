@@ -12,7 +12,7 @@ import {
 
 const mockUpdateDoc = vi.fn();
 const mockGetDoc = vi.fn();
-const mockGetDocs = vi.fn();
+const mockListApplications = vi.fn();
 const mockCreateAuditLog = vi.fn();
 const mockCollection = vi.fn((db, ...path) => ({ _path: path.join('/') }));
 let docCounter = 0;
@@ -30,9 +30,6 @@ vi.mock('firebase/firestore', () => ({
   collection: (...args) => mockCollection(...args),
   doc: (...args) => mockDoc(...args),
   getDoc: (...args) => mockGetDoc(...args),
-  getDocs: (...args) => mockGetDocs(...args),
-  query: (...args) => ({ _query: args }),
-  limit: (n) => ({ _limit: n }),
   updateDoc: (...args) => mockUpdateDoc(...args),
   serverTimestamp: () => mockServerTimestamp(),
 }));
@@ -40,6 +37,9 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('@/core/config/firebase', () => ({ db: mockDb }));
 vi.mock('@/core/services/auditService', () => ({
   createAuditLog: (...args) => mockCreateAuditLog(...args),
+}));
+vi.mock('@/modules/shelter/services/adoptionService', () => ({
+  listApplications: (...args) => mockListApplications(...args),
 }));
 vi.mock('@/core/lib/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 
@@ -65,7 +65,6 @@ function lastItems() {
 beforeEach(() => {
   mockUpdateDoc.mockReset();
   mockGetDoc.mockReset();
-  mockGetDocs.mockReset();
   mockCreateAuditLog.mockReset();
   mockCreateAuditLog.mockResolvedValue(undefined);
   docCounter = 0;
@@ -220,24 +219,8 @@ describe('shelterDocumentsService', () => {
     });
   });
 
-  describe('getAcceptanceAnalytics', () => {
-    it('aggregates from club-readable collections', async () => {
-      // adoption_workflow, contracts, interviews (nesta ordem de chamada)
-      mockGetDocs
-        .mockResolvedValueOnce({ docs: [{ data: () => ({ terms_accepted_at: '2026-08-01T00:00:00.000Z' }) }, { data: () => ({}) }] })
-        .mockResolvedValueOnce({ docs: [{ data: () => ({ status: 'fully_signed' }) }] })
-        .mockResolvedValueOnce({ docs: [{ data: () => ({ status: 'completed' }) }] });
-      const out = await svc.getAcceptanceAnalytics(CLUB);
-      expect(out.adoption.termsAccepted).toBe(1);
-      expect(out.contracts.fullySigned).toBe(1);
-      expect(out.interviews.completed).toBe(1);
-      expect(out.totalAcceptances).toBe(2);
-    });
-
-    it('degrades to zeros when a read is denied', async () => {
-      mockGetDocs.mockRejectedValue(new Error('permission-denied'));
-      const out = await svc.getAcceptanceAnalytics(CLUB);
-      expect(out.totalAcceptances).toBe(0);
-    });
+  it('getAcceptanceAnalytics conta a partir dos pedidos de adoção', async () => {
+    mockListApplications.mockResolvedValue([{ terms_accepted_at: '2026-08-01T00:00:00.000Z' }, {}]);
+    expect(await svc.getAcceptanceAnalytics(CLUB)).toMatchObject({ applications: 2, termsAccepted: 1 });
   });
 });

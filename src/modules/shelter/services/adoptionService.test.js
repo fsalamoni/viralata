@@ -16,6 +16,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 const mockGetDoc = vi.fn();
 const mockGetDocs = vi.fn();
 const mockAddDoc = vi.fn();
+const mockUpdateDoc = vi.fn().mockResolvedValue(undefined);
 const mockCreateAuditLog = vi.fn();
 const mockCollection = vi.fn((db, ...path) => ({ _path: path.join('/') }));
 const mockDoc = vi.fn((db, ...path) => ({ _path: path.join('/') }));
@@ -29,6 +30,7 @@ const mockWriteBatch = vi.fn(() => {
   const ops = [];
   const batch = {
     update: (ref, data) => ops.push({ type: 'update', ref, data }),
+    set: (ref, data) => ops.push({ type: 'set', ref, data }),
     commit: vi.fn().mockResolvedValue(null),
     _ops: ops,
   };
@@ -47,6 +49,7 @@ vi.mock('firebase/firestore', () => ({
   getDoc: (...args) => mockGetDoc(...args),
   getDocs: (...args) => mockGetDocs(...args),
   addDoc: (...args) => mockAddDoc(...args),
+  updateDoc: (...args) => mockUpdateDoc(...args),
   query: (...args) => mockQuery(...args),
   where: (...args) => mockWhere(...args),
   orderBy: (...args) => mockOrderBy(...args),
@@ -94,6 +97,9 @@ const {
   getApplication,
   decideApplication,
   cancelApplication,
+  completeAdoption,
+  replyInterview,
+  scheduleInterview,
 } = await import('./adoptionService');
 const {
   APPLICATION_STATUS,
@@ -112,6 +118,7 @@ beforeEach(() => {
   mockGetDoc.mockReset();
   mockGetDocs.mockReset();
   mockAddDoc.mockReset();
+  mockUpdateDoc.mockClear();
   mockCreateAuditLog.mockReset().mockResolvedValue(null);
   mockCreateNotification.mockClear();
   mockNotifyUsers.mockClear();
@@ -326,11 +333,11 @@ describe('decideApplication', () => {
     ).rejects.toThrow();
   });
 
-  it('rejeita transição inválida (concluir sem aprovar)', async () => {
-    setupGetDocMock({ appData: { status: 'applied', shelter_club_id: 'c1' } });
+  it('não conclui sem passar pela entrega com assinatura', async () => {
+    setupGetDocMock({ appData: { status: 'approved', shelter_club_id: 'c1' } });
     await expect(
       decideApplication('c1', 'a1', { to_status: 'adoption_completed' }, { uid: 'u1' }),
-    ).rejects.toThrow(/Transição inválida/);
+    ).rejects.toThrow(/assinatura do abrigo/);
   });
 
   it('rejeita quem é da equipe mas não cuida dos animais', async () => {
@@ -395,6 +402,47 @@ describe('decideApplication', () => {
     expect(ops[2].data.adopted_by_uid).toBe('u-maria');
     const notices = mockCreateNotification.mock.calls.map(([n]) => [n.userId, n.message.includes('sábado')]);
     expect(notices).toEqual([['u-maria', true], ['u-joao', false]]);
+  });
+});
+
+// ─── conversa e entrega ────────────────────────────────────────────────
+
+describe('conversa e entrega', () => {
+  const app = { shelter_club_id: 'c1', pet_id: 'pet-1', pet_name: 'Rex', applicant_uid: 'u-maria', applicant_form: { full_name: 'Maria' } };
+
+  it('marcar a conversa abre a análise e avisa a pessoa', async () => {
+    setupGetDocMock({ appData: { ...app, status: 'applied' } });
+    await scheduleInterview('c1', 'a1', { at: '2030-01-10T15:00:00.000Z', mode: 'phone' }, { uid: 'u1' });
+    expect(mockUpdateDoc.mock.calls[0][1]).toMatchObject({ interview_status: 'scheduled', status: 'under_review' });
+    expect(mockCreateNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u-maria', link: '/adocoes/c1/a1' }));
+  });
+
+  it('só quem pediu responde, e pedir outro horário exige dizer quando', async () => {
+    setupGetDocMock({ appData: { ...app, status: 'under_review' } });
+    await expect(replyInterview('c1', 'a1', { confirmed: true }, { uid: 'outra' })).rejects.toThrow(/quem fez o pedido/);
+    await expect(replyInterview('c1', 'a1', { confirmed: false }, { uid: 'u-maria' })).rejects.toThrow(/quando você pode/);
+    await replyInterview('c1', 'a1', { confirmed: true }, { uid: 'u-maria' });
+    expect(mockUpdateDoc.mock.calls[0][1]).toMatchObject({ interview_status: 'confirmed' });
+  });
+
+  it('a entrega assina o termo e cria o acompanhamento no mesmo lote', async () => {
+    setupGetDocMock({ appData: { ...app, status: 'approved' } });
+    await completeAdoption('c1', 'a1', { delivered_on: '2026-03-01', signature_text: 'Dona Lia' }, { uid: 'u1' });
+    const ops = _mockBatches[0]._ops;
+    expect(ops.map((o) => [o.type, o.ref._path])).toEqual([
+      ['update', 'clubs/c1/adoption_workflow/a1'], ['set', 'clubs/c1/post_adoption/a1'],
+    ]);
+    expect(ops[0].data).toMatchObject({ status: 'adoption_completed', shelter_signature_text: 'Dona Lia' });
+    expect(ops[1].data).toMatchObject({ adopter_uid: 'u-maria', status: 'active' });
+    expect(ops[1].data.milestones).toHaveLength(5);
+  });
+
+  it('não conclui pedido que não foi aprovado', async () => {
+    setupGetDocMock({ appData: { ...app, status: 'under_review' } });
+    await expect(
+      completeAdoption('c1', 'a1', { delivered_on: '2026-03-01', signature_text: 'Dona Lia' }, { uid: 'u1' }),
+    ).rejects.toThrow();
+    expect(mockBatchCommit.count()).toBe(0);
   });
 });
 

@@ -14,7 +14,7 @@
 
 import {
   collection, collectionGroup, doc, getDoc, getDocs, addDoc,
-  query, where, orderBy, serverTimestamp, writeBatch, limit,
+  query, where, orderBy, serverTimestamp, setDoc, updateDoc, writeBatch, limit,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
@@ -45,11 +45,15 @@ import {
   submitApplicationSchema,
   decideApplicationSchema,
   assertValidTransition,
+  completeAdoptionSchema,
+  formatInterviewDate,
   isTerminal,
+  scheduleInterviewSchema,
 } from '@/modules/shelter/domain/operational/adoption';
 import {
   buildAdoptionTermsAcceptanceV2,
 } from '@/modules/shelter/domain/legal/adoptionTerms';
+import { buildFollowUpPlan } from '@/modules/shelter/domain/operational/postAdoption';
 import { addTimelineEvent } from '@/modules/shelter/services/timelineService';
 import { getAdopterProfile } from '@/modules/shelter/services/adopterProfileService';
 // BUG-31 (2026-07-20): _cascadeApproval em decideApplication muta
@@ -280,6 +284,9 @@ export async function decideApplication(shelterClubId, applicationId, decision, 
   if (!actor?.uid) throw new Error('actor.uid é obrigatório');
 
   const parsed = decideApplicationSchema.parse(decision);
+  if (parsed.to_status === 'adoption_completed') {
+    throw new Error('Use completeAdoption: a entrega precisa da assinatura do abrigo.');
+  }
   if (parsed.to_status === 'rejected' && !parsed.decision_notes) {
     throw new Error('Recusa exige decision_notes (motivo)');
   }
@@ -411,6 +418,133 @@ export async function cancelApplication(shelterClubId, applicationId, reason, ac
   return { id: applicationId, status: toStatus };
 }
 
+// ─── Conversa, entrega e anotações ─────────────────────────────────────
+
+/** Lê o pedido e confere se quem age é da equipe que decide. */
+async function _requireStaffApplication(shelterClubId, applicationId, actor) {
+  if (!db) throw new Error('Firebase não disponível');
+  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  const application = await getApplication(shelterClubId, applicationId);
+  if (!application) throw new Error('Pedido não encontrado.');
+  if (!(await canDecideApplications(shelterClubId, actor.uid))) {
+    throw new Error('Você não tem permissão para cuidar dos pedidos deste abrigo.');
+  }
+  return application;
+}
+
+/** O abrigo marca (ou remarca) a conversa com quem pediu. */
+export async function scheduleInterview(shelterClubId, applicationId, input, actor) {
+  const parsed = scheduleInterviewSchema.parse(input);
+  const application = await _requireStaffApplication(shelterClubId, applicationId, actor);
+  if (isTerminal(application.status)) throw new Error('Este pedido já foi encerrado.');
+
+  await updateDoc(doc(db, CLUBS_COLLECTION, shelterClubId, APPS_SUBCOLLECTION, applicationId), {
+    interview_at: parsed.at,
+    interview_mode: parsed.mode,
+    interview_place: parsed.place || null,
+    interview_status: 'scheduled',
+    interview_reply: null,
+    // Marcar a conversa já mostra que a análise começou.
+    ...(application.status === 'applied' ? { status: 'under_review' } : {}),
+    updated_at: serverTimestamp(),
+  });
+  await createNotification({
+    userId: application.applicant_uid,
+    title: 'Conversa marcada com o abrigo',
+    message: `Sobre a adoção de ${application.pet_name || 'um pet'}: ${formatInterviewDate(parsed.at)}. Confirme se você pode.`,
+    type: NOTIFICATION_TYPE.ADOPTION_MATCH,
+    link: `/adocoes/${shelterClubId}/${applicationId}`,
+    actor,
+  });
+}
+
+/** Quem pediu confirma a conversa ou pede outro horário. */
+export async function replyInterview(shelterClubId, applicationId, { confirmed, message }, actor) {
+  if (!db) throw new Error('Firebase não disponível');
+  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  const application = await getApplication(shelterClubId, applicationId);
+  if (application?.applicant_uid !== actor.uid) throw new Error('Só quem fez o pedido pode responder.');
+  const reply = String(message || '').trim().slice(0, 500);
+  if (!confirmed && !reply) throw new Error('Diga quando você pode conversar.');
+
+  await updateDoc(doc(db, CLUBS_COLLECTION, shelterClubId, APPS_SUBCOLLECTION, applicationId), {
+    interview_status: confirmed ? 'confirmed' : 'reschedule',
+    interview_reply: reply || null,
+    updated_at: serverTimestamp(),
+  });
+  const name = application.applicant_form?.full_name || 'A pessoa';
+  await notifyUsers(await listClubStaffIds(shelterClubId, CLUB_PERMISSION.ANIMALS), {
+    title: confirmed ? 'Conversa confirmada' : 'Pedido de outro horário',
+    message: confirmed
+      ? `${name} confirmou a conversa de ${formatInterviewDate(application.interview_at)}.`
+      : `${name} não pode nesse horário: ${reply}`,
+    type: NOTIFICATION_TYPE.ADOPTION_INTEREST,
+    link: `/organizacoes/${shelterClubId}/admin?tab=operational:applications`,
+    actor,
+  });
+}
+
+/**
+ * Entrega do pet: o abrigo assina o termo que a pessoa já aceitou, o pedido é
+ * concluído e o acompanhamento começa. Tudo no mesmo lote.
+ */
+export async function completeAdoption(shelterClubId, applicationId, input, actor) {
+  const parsed = completeAdoptionSchema.parse(input);
+  const application = await _requireStaffApplication(shelterClubId, applicationId, actor);
+  assertValidTransition(application.status, 'adoption_completed');
+  const deliveredAt = new Date(`${parsed.delivered_on}T12:00:00`).toISOString();
+
+  const batch = writeBatch(db);
+  batch.update(doc(db, CLUBS_COLLECTION, shelterClubId, APPS_SUBCOLLECTION, applicationId), {
+    status: 'adoption_completed',
+    delivered_at: deliveredAt,
+    shelter_signature_text: parsed.signature_text,
+    shelter_signed_at: new Date().toISOString(),
+    shelter_signed_by_uid: actor.uid,
+    updated_at: serverTimestamp(),
+  });
+  batch.set(doc(db, CLUBS_COLLECTION, shelterClubId, 'post_adoption', applicationId), {
+    application_id: applicationId,
+    shelter_club_id: shelterClubId,
+    pet_id: application.pet_id,
+    pet_name: application.pet_name || null,
+    adopter_uid: application.applicant_uid,
+    adopter_name: application.applicant_form?.full_name || null,
+    adoption_date: deliveredAt,
+    milestones: buildFollowUpPlan(deliveredAt),
+    check_ins: {},
+    status: 'active',
+    created_at: serverTimestamp(),
+    updated_at: serverTimestamp(),
+  });
+  await batch.commit();
+
+  await _notifyApplicant({ ...application, id: applicationId }, 'adoption_completed', null, actor);
+  await createAuditLog({
+    action: 'adoption_completed',
+    actor,
+    details: { application_id: applicationId, pet_id: application.pet_id, shelter_club_id: shelterClubId },
+  }).catch(() => {});
+}
+
+/** Anotações internas da equipe, por pedido. Quem pediu a adoção não tem acesso. */
+export async function listAdoptionNotes(shelterClubId) {
+  if (!db || !shelterClubId) return {};
+  const snap = await getDocs(query(collection(db, CLUBS_COLLECTION, shelterClubId, 'adoption_notes'), limit(300)));
+  return Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
+}
+
+export async function saveAdoptionNote(shelterClubId, applicationId, text, actor) {
+  if (!db) throw new Error('Firebase não disponível');
+  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  await setDoc(doc(db, CLUBS_COLLECTION, shelterClubId, 'adoption_notes', applicationId), {
+    text: String(text || '').trim().slice(0, 4000),
+    updated_by_uid: actor.uid,
+    updated_by_name: actor.displayName || null,
+    updated_at: serverTimestamp(),
+  });
+}
+
 // ─── Apoio à decisão ───────────────────────────────────────────────────
 
 /**
@@ -483,7 +617,7 @@ const APPLICANT_NOTICE = {
   under_review: ['Seu pedido está em análise', (pet) => `O abrigo começou a analisar seu pedido para adotar ${pet}.`],
   approved: ['Pedido de adoção aprovado', (pet) => `O abrigo aprovou seu pedido para adotar ${pet}. Combine a entrega com a equipe.`],
   rejected: ['Pedido de adoção não aprovado', (pet) => `Desta vez seu pedido para adotar ${pet} não foi aprovado.`],
-  adoption_completed: ['Adoção concluída', (pet) => `A adoção de ${pet} foi concluída. Boas-vindas à nova família!`],
+  adoption_completed: ['Adoção concluída', (pet) => `A adoção de ${pet} foi concluída. O termo assinado e as datas do acompanhamento estão no seu pedido.`],
   cancelled: ['Pedido de adoção cancelado', (pet) => `O abrigo cancelou seu pedido para adotar ${pet}.`],
 };
 

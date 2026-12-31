@@ -125,34 +125,6 @@ export default function Layout({ children, currentPageName }) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [topBarMode]);
 
-  // V3 (TASK-V3-UI-5-FIX): se a topbar está visível, mede a altura dela para
-  // aplicar padding-top no <main> (quando FIXED, sempre = altura; quando
-  // AUTOHIDE visível, também = altura). Quando hidden ou autohide-sumido,
-  // não tem padding-top.
-  const topBarRef = useRef(null);
-  const [topBarHeight, setTopBarHeight] = useState(64);
-  useEffect(() => {
-    if (topBarMode === TOPBAR_MODES.HIDDEN) {
-      setTopBarHeight(0);
-      return undefined;
-    }
-    const measure = () => {
-      const h = topBarRef.current?.offsetHeight || 64;
-      setTopBarHeight(h);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (topBarRef.current) ro.observe(topBarRef.current);
-    window.addEventListener('resize', measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [topBarMode]);
-  const mainPaddingTop = topBarMode === TOPBAR_MODES.HIDDEN
-    ? {}
-    : { paddingTop: topBarVisible ? `${topBarHeight}px` : 0, transition: 'padding-top 200ms ease-out' };
-
   if (STANDALONE_PAGES.includes(currentPageName)) {
     return <>{children}</>;
   }
@@ -174,7 +146,6 @@ export default function Layout({ children, currentPageName }) {
           HIDDEN = não renderiza. */}
       {topBarMode !== TOPBAR_MODES.HIDDEN && (
         <header
-          ref={topBarRef}
           className={cn(
             'sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-xl',
             topBarMode === TOPBAR_MODES.AUTOHIDE && cn(
@@ -385,15 +356,7 @@ export default function Layout({ children, currentPageName }) {
       <main
         id="main-content"
         className="flex-1 relative"
-        style={{
-          ...mainPaddingBottom,
-          ...mainPaddingTop,
-          // CSS var usada por páginas com hero full-width (ex: PetDetailView V3)
-          // para ancorar o hero logo abaixo da TopBar sticky sem gap.
-          '--top-bar-h': topBarVisible && topBarMode !== TOPBAR_MODES.HIDDEN
-            ? `${topBarHeight}px`
-            : '0px',
-        }}
+        style={mainPaddingBottom}
       >
         <OfflineBanner />
         <RouteErrorBoundary path={location.pathname}>{children}</RouteErrorBoundary>

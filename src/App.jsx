@@ -60,10 +60,6 @@ const AdminDebugPage = lazy(() => import('@/pages/AdminDebugPage'));
 // sem auth, via ?debug=1 na URL. Removida por vazamento de UI admin.
 
 // ─── Onboarding ───────────────────────────────────────────────────────────────
-const ShelterContractsList = lazy(() => import('@/modules/contracts/pages/ShelterContractsList'));
-const MyContracts = lazy(() => import('@/modules/contracts/pages/MyContracts'));
-const PostAdoptionDashboard = lazy(() => import('@/modules/shelter/components/PostAdoptionDashboard'));
-const ShelterInterviewsList = lazy(() => import('@/modules/interview/pages/ShelterInterviewsList'));
 const OnboardingQuestionnaire = lazy(() => import('@/modules/onboarding/pages/OnboardingQuestionnaire'));
 const LegalGate = lazy(() => import('@/components/legal/LegalGate'));
 
@@ -112,6 +108,7 @@ const Preferences = lazy(() => import('@/pages/Preferences'));
 const VolunteerProfile = lazy(() => import('@/pages/VolunteerProfile'));
 // TASK-130: página individual do pedido de adoção (timeline).
 const AdoptionDetail = lazy(() => import('@/pages/AdoptionDetail'));
+const AdoptionTerm = lazy(() => import('@/pages/AdoptionTerm'));
 // TASK-127: wizard "Quero adotar" (5 steps, pets de abrigo).
 const AdoptionWizard = lazy(() => import('@/pages/AdoptionWizard'));
 
@@ -242,6 +239,12 @@ function ShelterRedirect() {
   const { shelterId } = useParams();
   const { search, hash } = useLocation();
   return <Navigate to={`/organizacoes/${shelterId}${search}${hash}`} replace />;
+}
+
+/** Endereços antigos de contratos e entrevistas: hoje tudo fica no pedido de adoção. */
+function ShelterApplicationsRedirect() {
+  const { shelterId } = useParams();
+  return <Navigate to={`/organizacoes/${shelterId}/admin?tab=operational:applications`} replace />;
 }
 
 function BannedGate({ children }) {
@@ -460,18 +463,9 @@ export default function App() {
                     Página self-gate (retorna null com a flag OFF). */}
                 <Route path="/meus-pedidos" element={<ProtectedRoute>{withLayout('MyOrders', MyOrdersPage)}</ProtectedRoute>} />
                 <Route path="/abrigos/:shelterId" element={<ShelterRedirect />} />
-                {/* TASK-288: contratos do abrigo (Lei 14.063/2020) — visível para
-                    admins do abrigo (gate via contractsService). */}
-                <Route
-                  path="/abrigos/:shelterId/contracts"
-                  element={<ProtectedRoute>{withLayout('ShelterContracts', ShelterContractsList)}</ProtectedRoute>}
-                />
-                {/* TASK-290: entrevistas do abrigo — visível para admins do
-                    abrigo (gate via interviewService). */}
-                <Route
-                  path="/abrigos/:shelterId/interviews"
-                  element={<ProtectedRoute>{withLayout('ShelterInterviews', ShelterInterviewsList)}</ProtectedRoute>}
-                />
+                {/* Conversa e termo ficam em cada pedido de adoção do painel */}
+                <Route path="/abrigos/:shelterId/contracts" element={<ShelterApplicationsRedirect />} />
+                <Route path="/abrigos/:shelterId/interviews" element={<ShelterApplicationsRedirect />} />
                 <Route
                   path="/organizacoes/:orgId/eventos/:eventId"
                   element={<ProtectedRoute>{withLayout('EventDetail', EventDetail)}</ProtectedRoute>}
@@ -507,24 +501,20 @@ export default function App() {
                   path="/perfil/voluntario"
                   element={<ProtectedRoute>{withLayout('VolunteerProfile', VolunteerProfile)}</ProtectedRoute>}
                 />
-                {/* TASK-288: contratos do adotante — apenas os próprios */}
-                <Route
-                  path="/perfil/contratos"
-                  element={<ProtectedRoute>{withLayout('MyContracts', MyContracts)}</ProtectedRoute>}
-                />
+                <Route path="/perfil/contratos" element={<Navigate to="/perfil#adocoes" replace />} />
                 <Route
                   path="/adocoes/:clubId/:applicationId"
                   element={<ProtectedRoute>{withLayout('AdoptionDetail', AdoptionDetail)}</ProtectedRoute>}
                 />
                 <Route
+                  path="/adocoes/:clubId/:applicationId/termo"
+                  element={<ProtectedRoute>{withLayout('AdoptionTerm', AdoptionTerm)}</ProtectedRoute>}
+                />
+                <Route
                   path="/quero-adotar/:petId"
                   element={<ProtectedRoute>{withLayout('AdoptionWizard', AdoptionWizard)}</ProtectedRoute>}
                 />
-                {/* TASK-289: dashboard pessoal do adotante pós-adoção */}
-                <Route
-                  path="/adoptions"
-                  element={<ProtectedRoute>{withLayout('PostAdoptionDashboard', PostAdoptionDashboard)}</ProtectedRoute>}
-                />
+                <Route path="/adoptions" element={<Navigate to="/perfil#adocoes" replace />} />
 
                 {/* ── Admin ─────────────────────────────────────────────── */}
                 <Route

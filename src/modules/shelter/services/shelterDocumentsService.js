@@ -19,9 +19,7 @@
  * foi aceito é o hash registrado no fluxo de aceite existente.
  */
 
-import {
-  collection, doc, getDoc, getDocs, query, limit, updateDoc, serverTimestamp,
-} from 'firebase/firestore';
+import { collection, doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
@@ -40,10 +38,10 @@ import {
   findById,
 } from '@/modules/shelter/domain/documents/shelterDocuments';
 import { getRegistry, computeAcceptanceAnalytics } from '@/modules/shelter/domain/documents/shelterDocumentsView';
+import { listApplications } from '@/modules/shelter/services/adoptionService';
 
 const CLUBS_COLLECTION = 'clubs';
 const DOCUMENTS_SUBPATH = 'documents';
-const ANALYTICS_READ_LIMIT = 300;
 
 // ─── Helpers internos ──────────────────────────────────────────────────
 
@@ -298,33 +296,8 @@ export async function deleteDocument(shelterClubId, docId, actor) {
   return { id: docId };
 }
 
-// ─── Analytics de aceite (leitura de coleções legíveis pelo abrigo) ──────
+// ─── Métricas de aceite ────────────────────────────────────────────────
 
-/** Lê (best-effort, com cap) uma subcoleção do clube; nunca lança. */
-async function _readClubSub(shelterClubId, sub) {
-  try {
-    const snap = await getDocs(
-      query(collection(db, CLUBS_COLLECTION, shelterClubId, sub), limit(ANALYTICS_READ_LIMIT)),
-    );
-    return snap.docs.map((d) => d.data() || {});
-  } catch (err) {
-    logger.warn('shelterDocumentsService', { msg: `analytics read failed for ${sub}`, err: String(err) });
-    return [];
-  }
-}
-
-/**
- * Computa métricas de aceite a partir de coleções que o abrigo já pode ler
- * (adoption_workflow, contracts, interviews). Retorna apenas contagens/datas —
- * nenhum PII é persistido ou exposto. Falhas de leitura (regra/rede) degradam
- * para zeros por coleção, sem quebrar a central.
- */
 export async function getAcceptanceAnalytics(shelterClubId) {
-  if (!shelterClubId) return computeAcceptanceAnalytics();
-  const [adoptionApplications, contracts, interviews] = await Promise.all([
-    _readClubSub(shelterClubId, 'adoption_workflow'),
-    _readClubSub(shelterClubId, 'contracts'),
-    _readClubSub(shelterClubId, 'interviews'),
-  ]);
-  return computeAcceptanceAnalytics({ adoptionApplications, contracts, interviews });
+  return computeAcceptanceAnalytics(await listApplications(shelterClubId, { maxResults: 300 }));
 }

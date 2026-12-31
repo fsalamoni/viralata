@@ -90,27 +90,22 @@ export default function ClubCover({ club, stats, isAdmin }) {
             )}
           </div>
 
-          {/* Coluna do nome + cidade + chips. `pt-1 sm:pt-2` deixa o nome
-              respirar logo abaixo do limite superior do logo. A cidade
-              fica em `mt-10 sm:mt-12` (40–48px), colocado aproximadamente
-              no meio entre o fundo do banner (sm:h-52 ≈ 208px / overlap)
-              e o início dos chips. Os chips vêm em `mt-6 sm:mt-7`,
-              empurrados pra dar mais respiração final. */}
+          {/* No celular o nome fica abaixo da capa, na cor do texto; no computador, sobre ela. */}
           <div className="min-w-0 flex-1 pt-1 sm:pt-2">
             <h1
-              className="text-[26px] font-extrabold tracking-tight drop-shadow-md sm:text-3xl lg:text-[34px]"
-              style={{ color: 'hsl(var(--cover-name, 0 0% 100%))' }}
+              className="break-words text-[26px] font-extrabold tracking-tight text-foreground sm:line-clamp-1 sm:text-[hsl(var(--cover-name,0_0%_100%))] sm:drop-shadow-md sm:text-3xl lg:text-[34px]"
+              title={club.name}
             >
               {club.name}
             </h1>
 
             {location && (
-              <p className="mt-10 inline-flex items-center gap-1 text-sm text-muted-foreground sm:mt-12">
+              <p className="mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground sm:mt-12">
                 <MapPin className="h-3.5 w-3.5" /> {location}
               </p>
             )}
 
-            <div className="mt-6 flex flex-wrap gap-2 sm:mt-7">
+            <div className="mt-4 flex flex-wrap gap-2 sm:mt-7">
               {since && <InfoChip icon={Calendar} label={`No Viralata desde ${since}`} />}
               <InfoChip icon={Users} label={`${followers} ${followers === 1 ? 'pessoa na equipe' : 'pessoas na equipe'}`} />
               <InfoChip icon={PawPrint} label={`${animals} para adoção`} />

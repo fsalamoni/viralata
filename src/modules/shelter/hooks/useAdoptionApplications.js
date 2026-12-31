@@ -12,7 +12,20 @@ import {
   submitAdoptionApplication,
   decideApplication,
   cancelApplication,
+  completeAdoption,
+  listAdoptionNotes,
+  replyInterview,
+  saveAdoptionNote,
+  scheduleInterview,
 } from '@/modules/shelter/services/adoptionService';
+import {
+  cancelReturnRequest,
+  confirmReturn,
+  getPostAdoption,
+  listPostAdoptions,
+  requestReturn,
+  submitCheckIn,
+} from '@/modules/shelter/services/postAdoptionService';
 
 const STALE_TIME_MS = 30_000;
 
@@ -84,3 +97,72 @@ export function useCancelApplication(shelterClubId) {
     },
   });
 }
+
+/** Mutação que atualiza o pedido, a lista do abrigo e o acompanhamento. */
+function useAdoptionMutation(mutationFn) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => Promise.all(['application', 'applications', 'post-adoption', 'pet', 'adopter-dashboard']
+      .map((key) => qc.invalidateQueries({ queryKey: [key] }))),
+  });
+}
+
+export const useScheduleInterview = (clubId) => useAdoptionMutation(
+  ({ applicationId, input, actor }) => scheduleInterview(clubId, applicationId, input, actor),
+);
+export const useReplyInterview = (clubId, applicationId) => useAdoptionMutation(
+  ({ reply, actor }) => replyInterview(clubId, applicationId, reply, actor),
+);
+export const useCompleteAdoption = (clubId) => useAdoptionMutation(
+  ({ applicationId, input, actor }) => completeAdoption(clubId, applicationId, input, actor),
+);
+
+export function useAdoptionNotes(clubId) {
+  return useQuery({
+    queryKey: ['adoption-notes', clubId],
+    queryFn: () => listAdoptionNotes(clubId),
+    enabled: Boolean(clubId),
+    staleTime: STALE_TIME_MS,
+  });
+}
+
+export function useSaveAdoptionNote(clubId) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ applicationId, text, actor }) => saveAdoptionNote(clubId, applicationId, text, actor),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['adoption-notes', clubId] }),
+  });
+}
+
+/** Acompanhamentos do abrigo, por id do pedido. */
+export function usePostAdoptions(clubId) {
+  return useQuery({
+    queryKey: ['post-adoption', clubId],
+    queryFn: async () => Object.fromEntries((await listPostAdoptions(clubId)).map((p) => [p.id, p])),
+    enabled: Boolean(clubId),
+    staleTime: STALE_TIME_MS,
+  });
+}
+
+export function usePostAdoption(clubId, applicationId, enabled = true) {
+  return useQuery({
+    queryKey: ['post-adoption', clubId, applicationId],
+    queryFn: () => getPostAdoption(clubId, applicationId),
+    enabled: Boolean(enabled && clubId && applicationId),
+    staleTime: STALE_TIME_MS,
+  });
+}
+
+export const useSubmitCheckIn = (clubId, applicationId) => useAdoptionMutation(
+  ({ stepIndex, input, actor }) => submitCheckIn(clubId, applicationId, stepIndex, input, actor),
+);
+export const useRequestReturn = (clubId, applicationId) => useAdoptionMutation(
+  ({ reason, actor }) => requestReturn(clubId, applicationId, reason, actor),
+);
+export const useCancelReturnRequest = (clubId, applicationId) => useAdoptionMutation(
+  ({ actor }) => cancelReturnRequest(clubId, applicationId, actor),
+);
+export const useConfirmReturn = (clubId) => useAdoptionMutation(
+  ({ applicationId, reason, actor }) => confirmReturn(clubId, applicationId, reason, actor),
+);

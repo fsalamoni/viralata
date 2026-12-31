@@ -8,7 +8,8 @@
  *
  * Funções:
  *   1. aggregateVolunteerHours  — todo dia 02:00 UTC (23:00 BRT)
- *   2. sendShiftReminders       — a cada 60 minutos
+ *   2. sendShiftReminders       — a cada 60 minutos; às 9h de Brasília também
+ *      manda os lembretes do acompanhamento depois da adoção
  *
  * @see volunteerHoursCronCore.js
  */
@@ -18,6 +19,7 @@
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { logger } = require('firebase-functions');
 const { initializeApp } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
 
 if (!global.__viralataInitialized) {
   initializeApp();
@@ -28,6 +30,7 @@ const {
   runAggregateVolunteerHours,
   runSendShiftReminders,
 } = require('./volunteerHoursCronCore');
+const { runPostAdoptionReminders } = require('./postAdoptionReminders');
 
 const REGION = 'southamerica-east1';
 
@@ -60,6 +63,11 @@ exports.sendShiftReminders = onSchedule(
   },
   async (event) => {
     logger.info('sendShiftReminders: triggered');
+    try {
+      await runPostAdoptionReminders({ db: getFirestore('viralata'), logger });
+    } catch (err) {
+      logger.error('postAdoptionReminders: unhandled', { error: String(err) });
+    }
     try {
       return await runSendShiftReminders({ logger });
     } catch (err) {

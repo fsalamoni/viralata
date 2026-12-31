@@ -139,6 +139,38 @@ export const decideApplicationSchema = z.object({
   decision_notes: z.string().max(2000).optional(),
 }).strict();
 
+// ─── Conversa com o abrigo ──────────────────────────────────────────────
+
+export const INTERVIEW_MODES = Object.freeze([
+  { value: 'video', label: 'Vídeo', placeLabel: 'Link da chamada', placeHint: 'Ex.: link do Google Meet' },
+  { value: 'phone', label: 'Telefone', placeLabel: 'Quem liga', placeHint: 'Ex.: nós ligamos para você' },
+  { value: 'in_person', label: 'Presencial', placeLabel: 'Endereço', placeHint: 'Ex.: Rua das Flores, 100' },
+]);
+
+export const interviewMode = (value) => INTERVIEW_MODES.find((m) => m.value === value) || null;
+
+export const scheduleInterviewSchema = z.object({
+  at: z.string().datetime(),
+  mode: z.enum(INTERVIEW_MODES.map((m) => m.value)),
+  place: z.string().trim().max(300).optional(),
+}).strict();
+
+/** "sábado, 10 de janeiro, 15:30" */
+export function formatInterviewDate(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const day = date.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `${day}, ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+// ─── Entrega ────────────────────────────────────────────────────────────
+
+/** Entrega do pet: dia (`AAAA-MM-DD`) e assinatura de quem representa o abrigo. */
+export const completeAdoptionSchema = z.object({
+  delivered_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  signature_text: z.string().trim().min(3).max(120),
+}).strict();
+
 // ─── Helpers ────────────────────────────────────────────────────────────
 
 export const APPLICATION_STATUS_LABELS = Object.freeze({

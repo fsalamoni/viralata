@@ -1216,3 +1216,29 @@ aceita no lugar dela; pet, pessoa e abrigo não mudam depois de criados.
 
 **Saiu**: `/lares-temporarios/dashboard` (leva ao perfil), histórico público do lar e a lista
 pública de "vagas", que mostrava propostas já destinadas a alguém.
+
+---
+
+## §20. Adoção depois do pedido (2026-12-31)
+
+| Causa raiz | Correção |
+|---|---|
+| Entrevista e contrato tinham telas, mas nenhum botão ou function os criava | Conversa marcada no próprio pedido (`interview_*`); o termo já assinado no pedido vira o contrato, com a assinatura do abrigo na entrega (`shelter_signature_text`) |
+| `post_adoption` só podia nascer por uma function que nunca foi publicada | Nasce no mesmo lote que conclui a adoção (`completeAdoption`) |
+| `functions/postAdoptionCron.js` não estava em `functions/index.js` | `postAdoptionReminders.js`, chamado dentro de `sendShiftReminders` às 9h de Brasília, sem agendamento novo |
+| Prazos da tela diferentes dos do termo assinado | `FOLLOW_UP_PLAN` segue as cláusulas 2.4 e 5.3 (3 semanas, 3 meses, 1, 2 e 3 anos), com teste |
+| Classes `*-success` usadas, mas a cor não existia no Tailwind | Token `success` em `tailwind.config.js`, com valor para o modo escuro |
+| `<main>` somava 64 px de espaço a uma barra que já ocupa lugar (`sticky`) | Espaço e a variável `--top-bar-h` removidos do `Layout` |
+| Nome do abrigo em branco sobre fundo creme no celular (página pública) | `ClubCover` e `CommunityCover`: cor do texto no celular, cor da capa a partir de `sm` |
+
+**Fluxo**: `applied` → conversa (opcional; a pessoa confirma ou pede outro horário) → `approved` →
+entrega com assinatura → `adoption_completed` + `post_adoption/{applicationId}` → respostas da família →
+devolução pedida pela família, confirmada pelo abrigo (`returned`, o pet volta para a busca).
+
+**Rules**: quem pediu só mexe em `interview_status` e `interview_reply`; quem adotou, só em `check_ins` e
+no pedido de devolução; `adoption_notes` é só da equipe; `post_adoption` exige, no mesmo lote, o pedido concluído.
+
+**Impressão**: qualquer página com `#print-area` imprime só esse bloco (`@media print` em `src/index.css`).
+
+**Saiu**: `src/modules/{adoption,contracts,interview}`, quadro kanban sem uso e as functions
+`createContract*`, nunca publicadas. Endereços antigos levam ao perfil ou à aba de pedidos.
