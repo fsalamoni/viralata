@@ -193,24 +193,9 @@ export default function PetDetailViewV3() {
   );
 
   // ─── HANDLERS ─────────────────────────────────────────────────
-  const handleAdoptClick = useCallback(() => {
-    if (!user) {
-      sessionStorage.setItem('postLoginRedirect', `/quero-adotar/${petId}`);
-      navigate('/login');
-      return;
-    }
-    navigate(`/quero-adotar/${petId}`);
-  }, [user, petId, navigate]);
-
-  const handleChatClick = useCallback(() => {
-    if (!user) {
-      sessionStorage.setItem('postLoginRedirect', `/pet/${petId}`);
-      navigate('/login');
-      toast.info('Faça login para falar com o abrigo.');
-      return;
-    }
-    navigate(`/chat?pet=${petId}`);
-  }, [user, petId, navigate]);
+  // Sem login, a própria rota leva para a entrada e traz a pessoa de volta.
+  const handleAdoptClick = useCallback(() => navigate(`/quero-adotar/${petId}`), [petId, navigate]);
+  const handleChatClick = useCallback(() => navigate(`/chat?pet=${petId}`), [petId, navigate]);
 
   const handleShare = useCallback(async () => {
     const url = `${window.location.origin}/pet/${petId}`;

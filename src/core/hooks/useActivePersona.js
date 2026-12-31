@@ -25,6 +25,7 @@ import {
   DEFAULT_PERSONA,
   PERSONA_TYPE,
   PUBLIC_PERSONAS,
+  SELF_SERVICE_PERSONAS,
   parsePersonaKey,
 } from '@/core/domain/personas';
 import {
@@ -134,6 +135,9 @@ export function useActivePersona(options = {}) {
       // O effect vai re-rodar quando userProfile mudar (dep na lista).
       return;
     }
+    // Vínculos ainda carregando: decidir agora trocaria o acesso salvo por
+    // "adotante", e recarregar o painel do abrigo tirava a equipe dele.
+    if (signals?.isReady === false) return;
 
     let cancelled = false;
     // Usa a versão "atual" de available via ref para evitar re-rodar
@@ -147,7 +151,8 @@ export function useActivePersona(options = {}) {
         if (cancelled) return;
 
         // 2. Verifica se a persona ativa é válida (existe em available)
-        const isValid = currentAvailable.some((p) => p.key === fromFs.key);
+        const isValid = SELF_SERVICE_PERSONAS.includes(fromFs.key)
+          || currentAvailable.some((p) => p.key === fromFs.key);
 
         let chosenKey = fromFs.key;
         if (!isValid) {
@@ -193,6 +198,7 @@ export function useActivePersona(options = {}) {
     userProfile?.role,
     userProfile?.profile_completed,
     userProfile?.donor_profile,
+    signals?.isReady,
     signals?.petCount,
     signals?.hasVolunteerProfile,
     signals?.shelterMemberships?.length,

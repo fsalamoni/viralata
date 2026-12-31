@@ -178,7 +178,7 @@ export function useCreateInterest() {
     mutationFn: (input) => {
       const petId = typeof input === 'string' ? input : input?.petId;
       const formAnswers = typeof input === 'string' ? null : input?.formAnswers ?? null;
-      return createInterest(petId, user.uid, user, formAnswers);
+      return createInterest(petId, user.uid, user, formAnswers, input?.applicantForm ?? null);
     },
     onSuccess: (_, input) => {
       const petId = typeof input === 'string' ? input : input?.petId;

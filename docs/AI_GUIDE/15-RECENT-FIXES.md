@@ -1075,3 +1075,27 @@ carrinho desmontava as settings do abrigo. Agora guarda uma cópia (TASK-943).
 
 **Não coberto**: PNG, WebP, HEIC e vídeo seguem com os metadados; fotos já
 enviadas não foram reprocessadas.
+
+## §15. Pedido de adoção de ponta a ponta (2026-12-30)
+
+**Sintomas**: ninguém conseguia concluir "Quero adotar"; o abrigo não tinha onde
+ver nem decidir pedidos; "Falar com o responsável" abria uma lista vazia; em
+"Como você quer entrar?" só "Adotar" funcionava.
+
+| Causa raiz | Correção |
+|---|---|
+| A página chamava `useSubmitApplication` sem `{ input, actor }` e com moradia fora do enum | `AdoptionWizard.v3` em 2 passos; `HOUSING_OPTIONS` e `toApplicantForm` ficam no domínio, junto do schema |
+| `ApplicationsList` não era usada em nenhuma tela | Aba Operacional, "Pedidos de adoção" (`?tab=operational:applications`) |
+| Rules negavam `getDoc` de documento inexistente (`resource.data` com `resource == null`), então conversa e interesse novos falhavam | `resource == null \|\|` na leitura de `conversations`, `club_chat_threads` e `adoption_interests` |
+| Pedido sem termo quebrava o update nas rules | `.get('terms_accepted_at', null)` |
+| `/acesso` chamava `enablePersona('shelter_staff')` sem o id do abrigo; `volunteer` também exigia escopo | `SELF_SERVICE_PERSONAS`; abrigo e comunidade são ligados na tela seguinte |
+| Recarregar o painel antes de os vínculos carregarem trocava o acesso salvo por adotante | `usePersonaSignals().isReady` |
+| Login e cadastro descartavam o destino | `core/lib/returnTo.js` (só caminhos internos) |
+
+**Segurança (rules)**: quem pede a adoção só pode desistir (antes podia aprovar o
+próprio pedido); só participantes escrevem em `club_chat_threads/*/messages`.
+
+**Decisão em lote**: aprovar grava pedido, recusa dos demais e status do pet no
+mesmo `writeBatch`. A mensagem da aprovação não vai mais para os recusados.
+
+**Regra prática**: `getDoc` antes de criar exige `resource == null` na rule de leitura.

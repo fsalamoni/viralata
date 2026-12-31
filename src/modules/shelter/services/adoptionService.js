@@ -13,29 +13,34 @@
  */
 
 import {
-  collection, collectionGroup, doc, getDoc, getDocs, addDoc, updateDoc,
+  collection, collectionGroup, doc, getDoc, getDocs, addDoc,
   query, where, orderBy, serverTimestamp, writeBatch, limit,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 
-/** Helper inline: checa se actor é owner/admin do abrigo.
- *  Multi-tenant defense-in-depth (TASK-300).
+/** Quem decide pedidos: responsável, administração ou quem cuida dos animais
+ *  do abrigo. Mesma regra do firestore.rules (TASK-300).
  */
-async function isClubOwnerOrAdmin(shelterClubId, actorUid) {
+async function canDecideApplications(shelterClubId, actorUid) {
   if (!shelterClubId || !actorUid) return false;
   try {
     const memberId = `${shelterClubId}_${actorUid}`;
     const memberSnap = await getDoc(doc(db, 'club_members', memberId));
     if (!memberSnap.exists()) return false;
-    const role = memberSnap.data().role;
-    return role === 'admin' || role === 'owner';
+    const membership = memberSnap.data();
+    return ['admin', 'owner'].includes(membership.role)
+      || hasClubPermission(null, membership, CLUB_PERMISSION.ANIMALS, actorUid);
   } catch (err) {
-    logger.warn('isClubOwnerOrAdmin failed', { shelterClubId, actorUid, err: String(err) });
+    logger.warn('canDecideApplications failed', { shelterClubId, actorUid, err: String(err) });
     return false;
   }
 }
 import { createAuditLog } from '@/core/services/auditService';
+import { createNotification, notifyUsers, NOTIFICATION_TYPE } from '@/core/services/notificationService';
+import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';
+import { hasClubPermission } from '@/modules/organizations/domain/permissions';
+import { listClubStaffIds } from '@/modules/organizations/services/clubStaffService';
 import {
   submitApplicationSchema,
   decideApplicationSchema,
@@ -100,6 +105,8 @@ export async function submitAdoptionApplication(input, actor) {
     shelter_club_id: parsed.shelter_club_id,
     applicant_uid: actor.uid,
     applicant_form: parsed.applicant_form,
+    pet_name: parsed.pet_name || null,
+    form_answers: parsed.form_answers || null,
     applicant_snapshot,    // Fase 4: profile completo, se existir
     status: 'applied',
     created_at: serverTimestamp(),
@@ -169,6 +176,15 @@ export async function submitAdoptionApplication(input, actor) {
       msg: 'audit failed (non-blocking)',
       err: String(err),
     });
+  });
+
+  const staffIds = await listClubStaffIds(parsed.shelter_club_id, CLUB_PERMISSION.ANIMALS);
+  await notifyUsers(staffIds, {
+    title: 'Novo pedido de adoção',
+    message: `${parsed.applicant_form.full_name} quer adotar ${parsed.pet_name || 'um pet do abrigo'}.`,
+    type: NOTIFICATION_TYPE.ADOPTION_INTEREST,
+    link: `/organizacoes/${parsed.shelter_club_id}/admin?tab=operational:applications`,
+    actor,
   });
 
   return { id: ref.id };
@@ -278,9 +294,8 @@ export async function decideApplication(shelterClubId, applicationId, decision, 
 
   // TASK-300: defense-in-depth multi-tenant — checa se actor é owner/admin do abrigo
   // (Firestore rules compensam, mas aqui é a primeira linha)
-  const isClubOwner = await isClubOwnerOrAdmin(shelterClubId, actor.uid);
-  if (!isClubOwner) {
-    throw new Error('Apenas owner/admin do abrigo pode decidir uma application.');
+  if (!(await canDecideApplications(shelterClubId, actor.uid))) {
+    throw new Error('Você não tem permissão para decidir pedidos de adoção deste abrigo.');
   }
 
   // Valida transição
@@ -289,22 +304,25 @@ export async function decideApplication(shelterClubId, applicationId, decision, 
   }
   assertValidTransition(current.status, parsed.to_status);
 
-  // Update principal
-  const now = new Date().toISOString();
-  await updateDoc(ref, {
+  // Decisão, recusa dos demais pedidos e status do pet vão no mesmo lote:
+  // ou tudo é gravado, ou nada muda.
+  const batch = writeBatch(db);
+  batch.update(ref, {
     status: parsed.to_status,
     decision_notes: parsed.decision_notes || null,
     decided_by_uid: actor.uid,
-    decided_at: now,
+    decided_at: new Date().toISOString(),
     updated_at: serverTimestamp(),
   });
+  const others = parsed.to_status === 'approved'
+    ? await _addApprovalToBatch(batch, shelterClubId, applicationId, current, actor)
+    : [];
+  await batch.commit();
 
-  // Cascata: se aprovou, rejeitar outras pendentes + atualizar pet
-  if (parsed.to_status === 'approved') {
-    await _cascadeApproval(
-      shelterClubId, applicationId, current.pet_id, actor,
-      parsed.decision_notes,
-    );
+  if (parsed.to_status === 'approved') await _recordAdoptedOnTimeline(shelterClubId, current.pet_id, actor);
+  await _notifyApplicant({ id: applicationId, ...current }, parsed.to_status, parsed.decision_notes, actor);
+  for (const other of others) {
+    await _notifyApplicant(other, 'rejected', null, actor);
   }
 
   await createAuditLog({
@@ -337,14 +355,9 @@ export async function cancelApplication(shelterClubId, applicationId, reason, ac
   if (!snap.exists()) throw new Error('Application não encontrada.');
   const current = snap.data();
 
-  // Permitir cancel/withdraw apenas para: applicant, abrigo, admin
   const isApplicant = current.applicant_uid === actor.uid;
-  // Verifica se o usuário é admin/owner do abrigo. Sem isClubOwnerOrAdmin
-  // (que é regra do Firestore), confiamos na rule + checagem do
-  // shelter_club_id. Aqui só diferenciamos applicant vs abrigo.
-  const isAbriho = !isApplicant; // qualquer outro user logado é "do abrigo"
-  if (!isApplicant && !isAbriho) {
-    throw new Error('Só o applicant ou o abrigo dono podem cancelar.');
+  if (!isApplicant && !(await canDecideApplications(shelterClubId, actor.uid))) {
+    throw new Error('Só quem fez o pedido ou a equipe do abrigo pode cancelar.');
   }
   if (isTerminal(current.status)) {
     throw new Error(`Application em status terminal (${current.status}).`);
@@ -353,81 +366,91 @@ export async function cancelApplication(shelterClubId, applicationId, reason, ac
   const toStatus = isApplicant ? 'withdrawn' : 'cancelled';
   assertValidTransition(current.status, toStatus);
 
-  await updateDoc(ref, {
+  const batch = writeBatch(db);
+  batch.update(ref, {
     status: toStatus,
     decision_notes: reason || null,
     decided_by_uid: actor.uid,
     decided_at: new Date().toISOString(),
     updated_at: serverTimestamp(),
   });
+  // Aprovação desfeita pelo abrigo: o pet volta a aparecer para adoção.
+  if (!isApplicant && current.status === 'approved') {
+    batch.update(doc(db, PETS_COLLECTION, current.pet_id), {
+      status: 'available',
+      adopted_at: null,
+      adopted_by_uid: null,
+      updated_at: serverTimestamp(),
+    });
+  }
+  await batch.commit();
 
   await createAuditLog({
     action: 'adoption_application_cancelled',
     actor,
-    details: { application_id: applicationId, to: toStatus, reason },
+    details: { application_id: applicationId, to: toStatus, reason: reason || null },
   }).catch(() => {});
+
+  if (isApplicant) {
+    await notifyUsers(await listClubStaffIds(shelterClubId, CLUB_PERMISSION.ANIMALS), {
+      title: 'Pedido de adoção retirado',
+      message: `${current.applicant_form?.full_name || 'A pessoa'} desistiu de adotar ${current.pet_name || 'o pet'}.${
+        current.status === 'approved' ? ' O pet continua como adotado: edite a situação dele para anunciar de novo.' : ''}`,
+      type: NOTIFICATION_TYPE.ADOPTION_REJECTED,
+      link: `/organizacoes/${shelterClubId}/admin?tab=operational:applications`,
+      actor,
+    });
+  } else {
+    await _notifyApplicant({ id: applicationId, ...current }, toStatus, reason, actor);
+  }
 
   return { id: applicationId, status: toStatus };
 }
 
-// ─── Cascata privada ───────────────────────────────────────────────────
+// ─── Apoio à decisão ───────────────────────────────────────────────────
 
 /**
- * Cascata executada quando uma application é aprovada.
- *  1. Rejeita todas as outras apps pendentes do mesmo pet
- *  2. Marca pet.status='adopted' (se for pet de abrigo)
- *  3. Cria evento 'status_change' na timeline do pet
+ * Acrescenta ao lote da aprovação a recusa dos demais pedidos do mesmo pet e
+ * o status `adopted` do pet. Devolve os pedidos recusados, para avisar.
  */
-async function _cascadeApproval(shelterClubId, approvedAppId, petId, actor, notes) {
-  if (!db || !petId) return;
-
-  // BUG-31 (2026-07-20): defense-in-depth — valida permissão ANTES de
-  // qualquer escrita (incluindo batch.update no doc do pet). Firestore
-  // rules também bloqueiam (canManagePet), mas aqui dá feedback claro
-  // em PT-BR para o abrigo.
+async function _addApprovalToBatch(batch, shelterClubId, approvedAppId, approved, actor) {
+  const petId = approved.pet_id;
+  if (!petId) return [];
+  // BUG-31 (2026-07-20): confere a permissão antes de escrever no pet.
   await ensureCanMutatePet(petId, actor);
 
-  // 1. Rejeitar outras pendentes
   const pendentes = await getDocs(query(
     collection(db, CLUBS_COLLECTION, shelterClubId, APPS_SUBCOLLECTION),
     where('pet_id', '==', petId),
     where('status', 'in', ['applied', 'under_review']),
   ));
-
-  // 2. Carregar pet (se for pet de abrigo) ANTES do batch
-  //    para incluir a atualização de pet no mesmo commit atômico.
-  const petRef = doc(db, PETS_COLLECTION, petId);
-  const petSnap = await getDoc(petRef);
-  const pet = petSnap.exists() ? petSnap.data() : null;
-  const isShelterPet = pet
-    && pet.owner_type === 'organization'
-    && pet.owner_id === shelterClubId;
-
-  const batch = writeBatch(db);
-  const rejectedNote = 'Animal já adotado por outro adotante.';
-  for (const d of pendentes.docs) {
-    if (d.id === approvedAppId) continue;
+  const others = pendentes.docs.filter((d) => d.id !== approvedAppId);
+  for (const d of others) {
     batch.update(d.ref, {
       status: 'rejected',
-      decision_notes: notes ? rejectedNote + ' ' + notes : rejectedNote,
+      // A nota da aprovação é da pessoa aprovada e não vai para os demais.
+      decision_notes: 'Este pet foi adotado por outra pessoa.',
       decided_by_uid: actor.uid,
       decided_at: new Date().toISOString(),
       updated_at: serverTimestamp(),
     });
   }
-  if (isShelterPet) {
+
+  const petRef = doc(db, PETS_COLLECTION, petId);
+  const petSnap = await getDoc(petRef);
+  const pet = petSnap.exists() ? petSnap.data() : null;
+  if (pet?.owner_type === 'organization' && pet.owner_id === shelterClubId) {
     batch.update(petRef, {
       status: 'adopted',
       adopted_at: serverTimestamp(),
-      adopted_by_uid: currentApplicantUid(approvedAppId, pendentes), // best-effort
+      adopted_by_uid: approved.applicant_uid || null,
       updated_at: serverTimestamp(),
     });
   }
-  if (!pendentes.empty || isShelterPet) {
-    await batch.commit();
-  }
+  return others.map((d) => ({ id: d.id, ...d.data() }));
+}
 
-  // 3. Evento na timeline do pet
+async function _recordAdoptedOnTimeline(shelterClubId, petId, actor) {
   try {
     await addTimelineEvent(
       petId,
@@ -437,7 +460,7 @@ async function _cascadeApproval(shelterClubId, approvedAppId, petId, actor, note
         data: {
           from_status: 'available',
           to_status: 'adopted',
-          reason: 'Adoção aprovada via workflow',
+          reason: 'Pedido de adoção aprovado',
         },
         recorded_by_name: actor.displayName,
       },
@@ -445,18 +468,37 @@ async function _cascadeApproval(shelterClubId, approvedAppId, petId, actor, note
       { shelterClubId },
     );
   } catch (err) {
-    logger.warn('adoptionService._cascadeApproval', {
+    logger.warn('adoptionService._recordAdoptedOnTimeline', {
       msg: 'timeline event creation failed (non-blocking)',
       err: String(err),
     });
   }
 }
 
-// Helper: tenta descobrir o applicant_uid da app aprovada
-function currentApplicantUid(approvedAppId, pendentes) {
-  // Não dá pra saber daqui (não temos o doc), então deixamos null.
-  // A Fase 6 (pós-adoção) vai puxar essa info.
-  return null;
+const APPLICANT_NOTICE = {
+  under_review: ['Seu pedido está em análise', (pet) => `O abrigo começou a analisar seu pedido para adotar ${pet}.`],
+  approved: ['Pedido de adoção aprovado', (pet) => `O abrigo aprovou seu pedido para adotar ${pet}. Combine a entrega com a equipe.`],
+  rejected: ['Pedido de adoção não aprovado', (pet) => `Desta vez seu pedido para adotar ${pet} não foi aprovado.`],
+  adoption_completed: ['Adoção concluída', (pet) => `A adoção de ${pet} foi concluída. Boas-vindas à nova família!`],
+  cancelled: ['Pedido de adoção cancelado', (pet) => `O abrigo cancelou seu pedido para adotar ${pet}.`],
+};
+
+/** Avisa quem fez o pedido sobre a mudança de status. Não interrompe a decisão. */
+async function _notifyApplicant(application, status, notes, actor) {
+  const notice = APPLICANT_NOTICE[status];
+  if (!notice) return;
+  const [title, message] = notice;
+  const text = message(application.pet_name || 'o pet');
+  await createNotification({
+    userId: application.applicant_uid,
+    title,
+    message: notes ? `${text} Mensagem do abrigo: ${notes}` : text,
+    type: ['rejected', 'cancelled'].includes(status)
+      ? NOTIFICATION_TYPE.ADOPTION_REJECTED
+      : NOTIFICATION_TYPE.ADOPTION_MATCH,
+    link: `/adocoes/${application.shelter_club_id}/${application.id}`,
+    actor,
+  });
 }
 
 // Helper: extrai um snapshot leve do profile completo (Fase 4)

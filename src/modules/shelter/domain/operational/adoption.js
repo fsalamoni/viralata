@@ -35,9 +35,10 @@ export const TERMINAL_STATUSES = Object.freeze([
   'withdrawn',
 ]);
 
-// Transições permitidas (de → para[])
+// Transições permitidas (de → para[]). O abrigo pode decidir sem passar por
+// "Em análise": essa etapa é opcional, para quem quer sinalizar ao adotante.
 const VALID_TRANSITIONS = Object.freeze({
-  applied: ['under_review', 'cancelled', 'withdrawn'],
+  applied: ['under_review', 'approved', 'rejected', 'cancelled', 'withdrawn'],
   under_review: ['approved', 'rejected', 'cancelled', 'withdrawn'],
   approved: ['adoption_completed', 'cancelled', 'withdrawn'],
   rejected: [], // terminal
@@ -118,8 +119,12 @@ export const adoptionApplicationSchema = z.object({
  */
 export const submitApplicationSchema = z.object({
   pet_id: z.string().min(1).max(128),
+  // Nome do pet no momento do pedido, para listas e avisos sem outra leitura.
+  pet_name: z.string().max(120).optional(),
   shelter_club_id: z.string().min(1).max(128),
   applicant_form: applicantFormSchema,
+  // Respostas às perguntas que o abrigo configurou no cadastro do pet.
+  form_answers: z.record(z.string().max(2000)).optional(),
   // Fase 19: assinatura do Termo de Adoção (Lei 14.063/2020).
   // Opcional para backward-compat.
   terms_signature_text: z.string().min(3).max(120).optional(),
@@ -147,13 +152,13 @@ export const APPLICATION_STATUS_LABELS = Object.freeze({
 });
 
 export const APPLICATION_STATUS_TONES = Object.freeze({
-  applied: 'bg-blue-100 text-blue-900',
-  under_review: 'bg-amber-100 text-amber-900',
-  approved: 'bg-green-100 text-green-900',
-  rejected: 'bg-red-100 text-red-900',
-  adoption_completed: 'bg-emerald-100 text-emerald-900',
-  cancelled: 'bg-zinc-100 text-zinc-700',
-  withdrawn: 'bg-zinc-100 text-zinc-700',
+  applied: 'border-transparent bg-primary/10 text-primary',
+  under_review: 'border-transparent bg-highlight/25 text-foreground',
+  approved: 'border-transparent bg-success/15 text-success',
+  rejected: 'border-transparent bg-destructive/10 text-destructive',
+  adoption_completed: 'border-transparent bg-success/15 text-success',
+  cancelled: 'border-transparent bg-muted text-muted-foreground',
+  withdrawn: 'border-transparent bg-muted text-muted-foreground',
 });
 
 /**
@@ -168,4 +173,79 @@ export function isTerminal(status) {
  */
 export function nextStatuses(current) {
   return VALID_TRANSITIONS[current] || [];
+}
+
+// ─── Formulário do adotante ─────────────────────────────────────────────
+
+/** Opções de moradia da tela. Cada uma vira `living_arrangement` + `has_yard`. */
+export const HOUSING_OPTIONS = Object.freeze([
+  { value: 'house_with_yard', label: 'Casa com quintal', living_arrangement: 'house', has_yard: true },
+  { value: 'house_no_yard', label: 'Casa sem quintal', living_arrangement: 'house', has_yard: false },
+  { value: 'apartment', label: 'Apartamento', living_arrangement: 'apartment', has_yard: false },
+  { value: 'rural', label: 'Sítio ou chácara', living_arrangement: 'rural', has_yard: true },
+  { value: 'other', label: 'Outro', living_arrangement: 'other', has_yard: false },
+]);
+
+// Valores de `housing_type` gravados pelo questionário de perfil.
+const PROFILE_HOUSING = Object.freeze({
+  house_with_yard: 'house_with_yard',
+  house_no_yard: 'house_no_yard',
+  apartment_screened: 'apartment',
+  apartment_unscreened: 'apartment',
+  farm: 'rural',
+});
+
+/** Preenche o pedido com o que a pessoa já informou no cadastro. */
+export function applicantDefaults(user, profile) {
+  return {
+    full_name: profile?.full_name || user?.displayName || '',
+    email: user?.email || '',
+    phone: profile?.phone || '',
+    housing: PROFILE_HOUSING[profile?.housing_type] || '',
+    has_other_pets: Array.isArray(profile?.other_pets) && profile.other_pets.some((p) => p && p !== 'none'),
+    other_pets_description: '',
+    has_children: Boolean(profile?.has_children),
+    landlord_allows_pets: false,
+    reason_to_adopt: '',
+    agreed_to_home_visit: false,
+  };
+}
+
+/** Converte o estado da tela no `applicant_form` aceito pelo schema. */
+export function toApplicantForm(form) {
+  const housing = HOUSING_OPTIONS.find((o) => o.value === form.housing);
+  const text = (value) => String(value ?? '').trim() || undefined;
+  return {
+    full_name: text(form.full_name),
+    email: text(form.email),
+    phone: text(form.phone),
+    living_arrangement: housing?.living_arrangement,
+    has_yard: Boolean(housing?.has_yard),
+    has_other_pets: Boolean(form.has_other_pets),
+    other_pets_description: form.has_other_pets ? text(form.other_pets_description) : undefined,
+    has_children: Boolean(form.has_children),
+    landlord_allows_pets: housing?.value === 'apartment' ? Boolean(form.landlord_allows_pets) : undefined,
+    reason_to_adopt: text(form.reason_to_adopt),
+    agreed_to_home_visit: Boolean(form.agreed_to_home_visit),
+    agreed_to_follow_up: true,
+  };
+}
+
+const yesNo = (value) => (value ? 'Sim' : 'Não');
+
+/** Linhas legíveis do `applicant_form` para quem decide a adoção. */
+export function describeApplicantForm(form) {
+  if (!form) return [];
+  const housing = HOUSING_OPTIONS.find((o) => o.living_arrangement === form.living_arrangement
+    && (o.living_arrangement !== 'house' || o.has_yard === Boolean(form.has_yard)));
+  const pets = [yesNo(form.has_other_pets), form.other_pets_description].filter(Boolean).join('. ');
+  return [
+    ['Moradia', housing?.label],
+    ['Condomínio ou locador permite animais', form.landlord_allows_pets === undefined ? null : yesNo(form.landlord_allows_pets)],
+    ['Outros animais em casa', form.has_other_pets === undefined ? null : pets],
+    ['Crianças em casa', form.has_children === undefined ? null : yesNo(form.has_children)],
+    ['Aceita visita do abrigo', form.agreed_to_home_visit === undefined ? null : yesNo(form.agreed_to_home_visit)],
+    ['Telefone', form.phone],
+    ['E-mail', form.email],
+  ].filter(([, value]) => value).map(([label, value]) => ({ label, value }));
 }

@@ -4,8 +4,9 @@
  * Envolve uma rota e:
  *  - Se flag V4_PERSONA_ENABLED está OFF: passa transparente
  *  - Se persona ativa tem permissão para a rota: passa
- *  - Se persona ativa NÃO tem permissão: redireciona para /acesso
- *    OU mostra fallback (render prop)
+ *  - Se a pessoa TEM o acesso exigido, mas outro está ativo: troca sozinho
+ *    (a troca não pede confirmação, ver D-PERSONA-SWITCH-NO-CONFIRM)
+ *  - Se não tem: redireciona para /acesso OU mostra fallback (render prop)
  *
  * IMPORTANTE: gate é PURAMENTE UX. A segurança real está em
  * Firestore rules (defense-in-depth). PersonaGate NUNCA é
@@ -15,15 +16,14 @@
  * @see docs/AI_GUIDE/13-DECISIONS.md §16
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useActivePersona } from '@/core/hooks/useActivePersona';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { isPlatformAdminFromProfile } from '@/core/services/personaService';
-// (parsePersonaKey é usado internamente em checkPersonaRequirement)
-import '@/core/domain/personas';
+import { SELF_SERVICE_PERSONAS } from '@/core/domain/personas';
 import { logger } from '@/core/lib/logger';
 
 /**
@@ -51,6 +51,20 @@ export function checkPersonaRequirement(activePersona, require, requireScope) {
 }
 
 /**
+ * Acesso da pessoa que atende à rota: primeiro os que ela já tem (abrigos,
+ * comunidades, pets), depois os que qualquer pessoa pode ligar.
+ *
+ * @returns {string|null} chave do acesso, ou null se depende de vínculo
+ */
+export function findPersonaFor(available, require, requireScope) {
+  const owned = available.find((p) => checkPersonaRequirement(p, require, requireScope));
+  if (owned) return owned.key;
+  return SELF_SERVICE_PERSONAS.find(
+    (type) => checkPersonaRequirement({ type, scopeId: null }, require, requireScope),
+  ) || null;
+}
+
+/**
  * PersonaGate component.
  *
  * @param {object} props
@@ -69,14 +83,30 @@ export function PersonaGate({
 }) {
   const enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
   const { user, userProfile, isLoadingAuth } = useAuth();
-  const { active, isLoading: isLoadingPersona } = useActivePersona();
+  const {
+    active, available, setActive, enablePersona, isLoading: isLoadingPersona,
+  } = useActivePersona();
   const location = useLocation();
+
+  const isLoading = isLoadingAuth || isLoadingPersona;
+  const passes = checkPersonaRequirement(active, require, requireScope);
+  const switchTo = enabled && user && !isLoading && !passes && !isPlatformAdminFromProfile(userProfile)
+    ? findPersonaFor(available, require, requireScope)
+    : null;
+
+  useEffect(() => {
+    if (!switchTo) return;
+    setActive(switchTo);
+    enablePersona(switchTo).catch((err) => logger.warn('[PersonaGate] enablePersona', err?.code));
+    // `setActive` muda a cada render do perfil; o gatilho é o acesso escolhido.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [switchTo]);
 
   // Se V4 desabilitada, passa direto
   if (!enabled) return children;
 
   // Loading state
-  if (isLoadingAuth || isLoadingPersona) {
+  if (isLoading || switchTo) {
     return null; // ou um spinner — caller decide
   }
 
@@ -87,8 +117,6 @@ export function PersonaGate({
   // independentemente da persona ativa. Nunca é bloqueado por um gate de UX.
   if (isPlatformAdminFromProfile(userProfile)) return children;
 
-  // Verifica requisito
-  const passes = checkPersonaRequirement(active, require, requireScope);
   const passesOnboarding = !requireOnboarding || active.hasOnboarding;
 
   if (passes && passesOnboarding) {

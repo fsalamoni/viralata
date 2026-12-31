@@ -39,6 +39,7 @@ import {
   PERSONA_TYPE,
   PLATFORM_ADMIN_PERSONAS,
   PUBLIC_PERSONAS,
+  SELF_SERVICE_PERSONAS,
   buildPersonaKey,
   isScopedPersona,
   parsePersonaKey,
@@ -98,6 +99,8 @@ export function detectAvailablePersonas(userProfile, signals = {}) {
 
   const personas = [];
   const isAdmin = isPlatformAdminFromProfile(userProfile);
+  // Acessos que a pessoa já ligou, mesmo antes de cadastrar pet ou perfil.
+  const turnedOn = new Set([userProfile.active_persona, ...(userProfile.personas_enabled || [])]);
 
   // 1. Adopter (sempre)
   personas.push({
@@ -110,7 +113,7 @@ export function detectAvailablePersonas(userProfile, signals = {}) {
 
   // 2. Donor (se tem pets pessoais OU donor_profile)
   const hasDonorProfile = Boolean(userProfile.donor_profile);
-  if (petCount > 0 || hasDonorProfile) {
+  if (petCount > 0 || hasDonorProfile || turnedOn.has(PERSONA_TYPE.DONOR)) {
     personas.push({
       key: PERSONA_TYPE.DONOR,
       type: PERSONA_TYPE.DONOR,
@@ -145,7 +148,7 @@ export function detectAvailablePersonas(userProfile, signals = {}) {
   }
 
   // 5. Volunteer (1+ volunteer_profile + 1+ roster em abrigo)
-  if (hasVolunteerProfile) {
+  if (hasVolunteerProfile || turnedOn.has(PERSONA_TYPE.VOLUNTEER)) {
     // O roster pode estar em vários abrigos, mas detectamos 1 só aqui
     // (outras variações virão via hook useUserVolunteerRosters)
     personas.push({
@@ -211,7 +214,7 @@ export async function setActivePersona(uid, personaKey) {
   if (!ALL_PERSONAS.includes(type)) {
     throw new Error(`Tipo de persona inválido: ${type}`);
   }
-  if (isScopedPersona(type) && !scopeId) {
+  if (isScopedPersona(type) && !SELF_SERVICE_PERSONAS.includes(type) && !scopeId) {
     throw new Error(`Persona ${type} requer scopeId`);
   }
 
@@ -256,7 +259,7 @@ export async function enablePersona(uid, personaKey) {
   if (!ALL_PERSONAS.includes(type)) {
     throw new Error(`Tipo de persona inválido: ${type}`);
   }
-  if (isScopedPersona(type) && !scopeId) {
+  if (isScopedPersona(type) && !SELF_SERVICE_PERSONAS.includes(type) && !scopeId) {
     throw new Error(`Persona ${type} requer scopeId`);
   }
 
