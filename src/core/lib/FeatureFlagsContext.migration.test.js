@@ -36,7 +36,7 @@ describe('migrateLegacyFlags — detecção de estado legado', () => {
     partial[FEATURE_FLAG.AD_SLOTS] = false; // única OFF — admin toggle
     const migrated = migrateLegacyFlagsForTest(partial);
     expect(migrated).toEqual(partial);
-    expect(migrated[FEATURE_FLAG.MURAL_RICH_POSTS]).toBe(true);
+    expect(migrated[FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]).toBe(true);
     expect(migrated[FEATURE_FLAG.AD_SLOTS]).toBe(false);
   });
 
@@ -48,8 +48,8 @@ describe('migrateLegacyFlags — detecção de estado legado', () => {
   it('NÃO migra quando há mistura ON/OFF sem padrão legado', () => {
     const mixed = {
       ...DEFAULT_FEATURE_FLAGS,
-      [FEATURE_FLAG.MURAL_RICH_POSTS]: false,
-      [FEATURE_FLAG.MURAL_LIKES_AND_COMMENTS]: false,
+      [FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]: false,
+      [FEATURE_FLAG.PUBLIC_PARTNER_BANNERS_V1]: false,
     };
     const migrated = migrateLegacyFlagsForTest(mixed);
     expect(migrated).toEqual(mixed);
@@ -60,7 +60,7 @@ describe('migrateLegacyFlags — detecção de estado legado', () => {
     const withExtra = { ...allFalse, custom_key: 'something' };
     const migrated = migrateLegacyFlagsForTest(withExtra);
     expect(migrated.custom_key).toBe('something');
-    expect(migrated[FEATURE_FLAG.MURAL_RICH_POSTS]).toBe(DEFAULT_FEATURE_FLAGS[FEATURE_FLAG.MURAL_RICH_POSTS]);
+    expect(migrated[FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]).toBe(DEFAULT_FEATURE_FLAGS[FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]);
   });
 });
 
@@ -69,12 +69,12 @@ describe('migrateLegacyFlags — migração v3 (SHELTER_* parciais)', () => {
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
       [SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION]: true,
-      [SHELTER_FEATURE_FLAG.SHELTER_KANBAN]: true,
+      [SHELTER_FEATURE_FLAG.SHELTER_REPORTS]: true,
       [SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD]: true,
     };
     const migrated = migrateLegacyFlagsForTest(stored);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION]).toBe(true);
-    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_KANBAN]).toBe(true);
+    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_REPORTS]).toBe(true);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD]).toBe(true);
     const defFoster = DEFAULT_FEATURE_FLAGS[SHELTER_FEATURE_FLAG.SHELTER_FOSTER];
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_FOSTER]).toBe(defFoster);
@@ -99,10 +99,10 @@ describe('migrateLegacyFlags — migração v3 (SHELTER_* parciais)', () => {
   it('NÃO toca em flags não-SHELTER (preserva controle explícito)', () => {
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
-      [FEATURE_FLAG.HOME_STATS_V1]: false,
+      [FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored);
-    expect(migrated[FEATURE_FLAG.HOME_STATS_V1]).toBe(false);
+    expect(migrated[FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]).toBe(false);
   });
 
   it('retorna a mesma estrutura se não há SHELTER_* para migrar', () => {
@@ -138,12 +138,12 @@ describe('CUTOVER 2026-08-30 — Critério 3 (força a versão mais nova ON uma 
     // persistido, inclusive as flags da versão nova em false.
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
-      [FEATURE_FLAG.V3_PAGE_ORG_ADMIN]: false,
+      [SHELTER_FEATURE_FLAG.SHELTER_TEAM_V2]: false,
       [SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION]: false,
       [SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored, CUTOVER_NEWEST_VERSION - 1);
-    expect(migrated[FEATURE_FLAG.V3_PAGE_ORG_ADMIN]).toBe(true);
+    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_TEAM_V2]).toBe(true);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION]).toBe(true);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]).toBe(true);
     // Todas as flags do cutover terminam em true.
@@ -155,57 +155,54 @@ describe('CUTOVER 2026-08-30 — Critério 3 (força a versão mais nova ON uma 
   it('NÃO força (respeita o admin) quando appliedVersion >= CUTOVER_NEWEST_VERSION', () => {
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
-      [FEATURE_FLAG.V3_PAGE_ORG_ADMIN]: false,
+      [SHELTER_FEATURE_FLAG.SHELTER_TEAM_V2]: false,
       [SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored, CUTOVER_NEWEST_VERSION);
-    expect(migrated[FEATURE_FLAG.V3_PAGE_ORG_ADMIN]).toBe(false);
+    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_TEAM_V2]).toBe(false);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]).toBe(false);
   });
 
-  it('não altera flags fora da lista do cutover (ex.: shelter_cutover permanece false)', () => {
+  it('não altera flags fora da lista do cutover (ex.: v4_persona_enabled permanece false)', () => {
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
-      [SHELTER_FEATURE_FLAG.SHELTER_CUTOVER]: false,
+      [FEATURE_FLAG.V4_PERSONA_ENABLED]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored, 0);
-    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_CUTOVER]).toBe(false);
-    expect(NEWEST_VERSION_CUTOVER_FLAGS).not.toContain(SHELTER_FEATURE_FLAG.SHELTER_CUTOVER);
+    expect(migrated[FEATURE_FLAG.V4_PERSONA_ENABLED]).toBe(false);
+    expect(NEWEST_VERSION_CUTOVER_FLAGS).not.toContain(FEATURE_FLAG.V4_PERSONA_ENABLED);
   });
 
-  it('inclui as abas antigas do abrigo (SHELTER_DASHBOARD/KANBAN/FOSTER/FINANCE) e as páginas V3 no cutover', () => {
+  it('inclui as abas antigas do abrigo (SHELTER_DASHBOARD/REPORTS/FOSTER/FINANCE) no cutover', () => {
     // Regressão: contas com estas flags antigas persistidas em false também
     // precisam recebê-las de volta no cutover (não só as features novas).
     for (const k of [
       SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD,
-      SHELTER_FEATURE_FLAG.SHELTER_KANBAN,
+      SHELTER_FEATURE_FLAG.SHELTER_REPORTS,
       SHELTER_FEATURE_FLAG.SHELTER_FOSTER,
       SHELTER_FEATURE_FLAG.SHELTER_FINANCE,
-      SHELTER_FEATURE_FLAG.SHELTER_ADMIN_DASHBOARD_V1,
     ]) {
       expect(NEWEST_VERSION_CUTOVER_FLAGS).toContain(k);
     }
-    expect(NEWEST_VERSION_CUTOVER_FLAGS).toContain(FEATURE_FLAG.V3_PAGE_ORG_ADMIN);
-    expect(NEWEST_VERSION_CUTOVER_FLAGS).toContain(FEATURE_FLAG.V3_PAGE_HOME);
     // Um doc com todas essas antigas em false → cutover devolve todas true.
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
       [SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD]: false,
-      [SHELTER_FEATURE_FLAG.SHELTER_KANBAN]: false,
+      [SHELTER_FEATURE_FLAG.SHELTER_REPORTS]: false,
       [SHELTER_FEATURE_FLAG.SHELTER_FINANCE]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored, CUTOVER_NEWEST_VERSION - 1);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD]).toBe(true);
-    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_KANBAN]).toBe(true);
+    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_REPORTS]).toBe(true);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_FINANCE]).toBe(true);
   });
 
   it('appliedVersion ausente (undefined) trata como 0 → cutover aplica', () => {
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
-      [FEATURE_FLAG.V3_PAGE_HOME]: false,
+      [SHELTER_FEATURE_FLAG.SHELTER_TEAM_V2]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored);
-    expect(migrated[FEATURE_FLAG.V3_PAGE_HOME]).toBe(true);
+    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_TEAM_V2]).toBe(true);
   });
 });

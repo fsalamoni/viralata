@@ -2,7 +2,7 @@
 
 > **Criado em 2026-07-24** (após diagnóstico de latência no Feed)
 >
-> Detalha a otimização aplicada em `/feed` (PetFeedV3) e em qualquer
+> Detalha a otimização aplicada em `/feed` (PetFeed) e em qualquer
 > página que use AdSlot. Cobre 4 otimizações principais:
 > 1. **LazyAdSlot** (NEW) — IntersectionObserver + requestIdleCallback
 > 2. **AdSlot defer** (UPDATED) — só faz query quando browser está idle
@@ -20,7 +20,7 @@ latência significativa em duas áreas:
 ### §1.1. Causa Raiz
 
 ```
-PetFeedV3 renderiza
+PetFeed renderiza
   ↓
 <AdSlotUnified>        ← AdSlotUnified.jsx
   ↓
@@ -246,7 +246,7 @@ npx vitest run src/components/LazyAdSlot
 2. **Prefetch next page**: ao hover em pet, prefetch detail
 3. **Virtualization**: feed com > 100 pets usa react-window
 4. **Service Worker caching**: cache de pets no SW (5min stale)
-5. **Code splitting**: PetDetailV3 já é lazy, mas pode ser mais granular
+5. **Code splitting**: PetDetail já é lazy, mas pode ser mais granular
 
 ## §9. Métricas Após (Estimadas)
 

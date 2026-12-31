@@ -226,7 +226,7 @@ NUNCA confiar só no client.
 |------|------------|---------|
 | Unit | Lógica pura | `petLogService.test.js` |
 | Integration | Hook + service | `usePetPermissions.test.js` |
-| Runtime | Render de componente | `PetDetailV3.runtime.test.jsx` |
+| Runtime | Render de componente | `PetDetail.runtime.test.jsx` |
 | Schema | Zod schemas | `acceptVolunteerTermsSchema` |
 
 ### §8.2. Padrão de Runtime Test

@@ -37,13 +37,33 @@ vi.mock('@/core/lib/logger', () => ({
   },
 }));
 
-import { createAbuseReport, getMyReports, getAllReports, updateReportStatus } from './reportService';
+import { addDoc } from 'firebase/firestore';
+import {
+  createAbuseReport, createContentReport, getMyReports, getAllReports, updateReportStatus,
+} from './reportService';
 
 describe('reportService', () => {
   const mockActor = { uid: 'u1', displayName: 'Alice' };
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('createContentReport', () => {
+    it('guarda o trecho, o caminho e o motivo na fila de denúncias', async () => {
+      await createContentReport({
+        type: 'post', targetId: 'p1', targetName: 'Bia', excerpt: 'x'.repeat(900),
+        path: '/comunidade/c1', reason: 'Informação falsa', details: ' detalhe ',
+      }, mockActor);
+      expect(addDoc.mock.calls[0][1]).toMatchObject({
+        type: 'post', target_id: 'p1', target_path: '/comunidade/c1', reporter_uid: 'u1',
+        description: 'Informação falsa\ndetalhe', status: 'pending', excerpt: 'x'.repeat(500),
+      });
+    });
+
+    it('exige conta', async () => {
+      await expect(createContentReport({ type: 'post', targetId: 'p1' }, null)).rejects.toThrow('Entre na sua conta');
+    });
   });
 
   describe('createAbuseReport', () => {

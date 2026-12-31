@@ -32,7 +32,7 @@ import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 
 /**
  * Versão da migração a partir da qual o CUTOVER da "versão mais nova"
- * (páginas V3 + fundação/features novas do abrigo) já foi aplicado.
+ * (fundação e features novas do abrigo) já foi aplicado.
  *
  * Se o doc persistido tem `_migrations.flags < CUTOVER_NEWEST_VERSION`, a
  * migração força `NEWEST_VERSION_CUTOVER_FLAGS` para `true` UMA vez. Assim
@@ -87,7 +87,7 @@ export function migrateLegacyFlags(rawFlags, appliedVersion = 0) {
   // persistido vence o default local. Gate por versão: só aplica enquanto a
   // migração persistida for anterior ao cutover. Depois, o admin recupera o
   // controle total (pode desligar qualquer uma). Não toca em flags fora da
-  // lista (ex.: shelter_cutover, V4 Personas, flags antigas do abrigo).
+  // lista (ex.: V4 Personas).
   if ((appliedVersion || 0) < CUTOVER_NEWEST_VERSION) {
     // Cópia incondicional: nunca muta `stored` nem o objeto do Critério 1/2.
     const base = { ...result };

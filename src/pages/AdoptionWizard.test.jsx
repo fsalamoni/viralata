@@ -29,7 +29,7 @@ vi.mock('@/modules/shelter/hooks/useAdoptionApplications', () => ({
 vi.mock('@/components/Seo', () => ({ Seo: () => null }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
-const { default: AdoptionWizard } = await import('./AdoptionWizard.v3');
+const { default: AdoptionWizard } = await import('./AdoptionWizard');
 
 function renderPage() {
   return render(

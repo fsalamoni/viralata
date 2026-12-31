@@ -43,7 +43,7 @@ const md = `# Feature Flags — Viralata
 \`\`\`jsx
 import { useFeatureFlag, FEATURE_FLAG } from '@/core/lib/FeatureFlagsContext';
 
-const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_KANBAN);
+const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_REPORTS);
 \`\`\`
 
 ## Resumo
@@ -52,11 +52,9 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_KANBAN);
 |---|---|---|
 | ${flags.length} | ${on.length} | ${off.length} |
 
-Marcos: cutover V3 + abrigo em 2026-08-30 (PR #253) ligou as 19 \`v3_page_*\` e
-as flags \`SHELTER_*\` de produto. \`shelter_cutover\` (chave de migração),
-\`V4_PERSONA_*\`, \`PLATFORM_MARKETPLACE_V1\`, \`A11Y_IMPROVEMENTS_V1\`,
-\`HOME_STATS_V1\` e as flags de layout seguem OFF — rollout em
-\`docs/AI_GUIDE/29-PROJETO-CONTINUIDADE-2026-Q4.md\` (E4, E7, E8).
+As páginas redesenhadas (V3) deixaram de ter flag em 2026-12-31: só existe uma
+versão de cada tela. \`V4_PERSONA_*\` e \`PLATFORM_MARKETPLACE_V1\` seguem OFF por
+padrão; quem liga é o admin em \`/admin/flags\`.
 
 ## Flags OFF por default (${off.length})
 

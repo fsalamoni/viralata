@@ -14,6 +14,11 @@ vi.mock('@/modules/communities/services/publicMuralService', () => ({
   listPublicMuralPosts: vi.fn().mockResolvedValue([]),
 }));
 
+vi.mock('@/modules/organizations/hooks/useClubs', () => ({
+  useMyClubs: () => ({ data: [] }),
+  useAvailableEvents: () => ({ data: [], isLoading: false }),
+}));
+
 const EventsUnified = (await import('@/pages/EventsUnified.jsx')).default;
 
 describe('EventsUnified (TASK-181)', () => {

@@ -15,7 +15,7 @@
 |------|-----------|--------|-------------|
 | `/` | HomeV3 | onboarding | Landing |
 | `/feed` | FeedV3 | pets | Feed público de pets |
-| `/pet/:id` | PetDetailV3 | pets | Detalhe público do pet |
+| `/pet/:id` | PetDetail | pets | Detalhe público do pet |
 | `/quero-adotar/:petId` | AdoptionWizard | adoption | Wizard de adoção |
 | `/quero-adotar/:petId/detalhes` | AdoptionWizard | adoption | Wizard - detalhes |
 | `/quero-adotar/:petId/revisao` | AdoptionWizard | adoption | Wizard - revisão |
@@ -59,7 +59,7 @@
 | `/meus-pets` | MyPets | pets | Lista de pets do user |
 | `/meus-pets/criar` | CreatePet | pets | Criar pet |
 | `/meus-pets/:id/editar` | EditPet | pets | Editar pet |
-| `/pets/:id` | PetDetailV3 | pets | Detalhe admin do pet |
+| `/pets/:id` | PetDetail | pets | Detalhe admin do pet |
 | `/meus-interesses` | MyInterests | pets | Meus interesses de adoção |
 | `/meus-interesses/:id` | InterestDetail | pets | Detalhe do interesse |
 | `/minhas-adoções` | MyAdoptions | adoption | Adoções ativas |

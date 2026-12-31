@@ -13,10 +13,8 @@
 | Service | camelCase.js (sufixo `Service`) | `petService.js` |
 | Domain | camelCase.js | `petLog.js` |
 | Test | `<original>.test.jsx` ou `<original>.test.js` | `PetCard.test.jsx` |
-| Runtime test | `<original>.runtime.test.jsx` | `PetDetailV3.runtime.test.jsx` |
-| Page V1 | `PascalCase.jsx` | `PetDetail.jsx` (wrapper) |
-| Page V3 | `PascalCaseV3.jsx` | `PetDetailV3.jsx` |
-| Page V3 admin | `PascalCaseAdmin.v3.jsx` | `ShelterAdminDashboard.v3.jsx` |
+| Runtime test | `<original>.runtime.test.jsx` | `PetDetail.runtime.test.jsx` |
+| Página | `PascalCase.jsx` (uma versão só; sem sufixo V1/V3) | `PetDetail.jsx` |
 | Schema | camelCase.js | `pet.js` (Zod schemas) |
 | Page index | `index.js` (em pages/) | `pages/index.js` |
 
@@ -499,7 +497,7 @@ const owner = await getUser(pet.owner_id);
 
 ```jsx
 // ✅ Bom: lazy para features grandes
-const PetDetailV3 = React.lazy(() => import('./PetDetailV3'));
+const PetDetail = React.lazy(() => import('./PetDetail'));
 
 // ✅ Bom: dynamic import para utilitários grandes
 const { formatDate } = await import('date-fns');
@@ -574,10 +572,10 @@ export default React.memo(PetCard);
 ### §14.2. Lazy + Suspense
 
 ```jsx
-const PetDetailV3 = React.lazy(() => import('./PetDetailV3'));
+const PetDetail = React.lazy(() => import('./PetDetail'));
 
 <Suspense fallback={<Skeleton className="w-full h-screen" />}>
-  <PetDetailV3 />
+  <PetDetail />
 </Suspense>
 ```
 

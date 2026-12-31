@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
-import { PWA_ENABLED } from './registerPwa';
+import { useEffect, useState } from 'react';
 
 function detectIOS() {
   if (typeof navigator === 'undefined') return false;
@@ -16,54 +15,54 @@ function detectStandalone() {
   return Boolean(mql || window.navigator.standalone);
 }
 
+// O navegador avisa uma vez só: guardar fora do componente, para todos os botões.
+// Só escuta quando existe um botão na tela, porque preventDefault esconde o
+// convite do próprio navegador.
+let deferredPrompt = null;
+const listeners = new Set();
+const setPrompt = (event) => {
+  deferredPrompt = event;
+  listeners.forEach((notify) => notify());
+};
+let listening = false;
+function listen() {
+  if (listening) return;
+  listening = true;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    setPrompt(e);
+  });
+  window.addEventListener('appinstalled', () => setPrompt(null));
+}
+
 /**
- * Estado de instalação do PWA. No-op (tudo falso) quando a flag está desligada.
- * - canPrompt: navegador suporta o prompt nativo (Android/Chrome/Edge).
- * - isIOS: precisa de instruções manuais (Safari não expõe prompt).
- * - installed: já está rodando como app instalado.
+ * Instalação do app pelo navegador.
+ * - installed: já está rodando como app.
+ * - canPrompt: o navegador abre a instalação sozinho (Android, Chrome, Edge).
+ * - isIOS: precisa do passo a passo (o Safari não abre a instalação).
  */
 export function usePwaInstall() {
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [installed, setInstalled] = useState(() => detectStandalone());
-  const isIOS = PWA_ENABLED ? detectIOS() : false;
-
+  const [, refresh] = useState(0);
   useEffect(() => {
-    if (!PWA_ENABLED) return undefined;
-
-    const onBeforeInstall = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-    };
-    const onInstalled = () => {
-      setInstalled(true);
-      setDeferredPrompt(null);
-    };
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-      window.removeEventListener('appinstalled', onInstalled);
-    };
+    listen();
+    const notify = () => refresh((n) => n + 1);
+    listeners.add(notify);
+    return () => listeners.delete(notify);
   }, []);
 
-  const promptInstall = useCallback(async () => {
+  async function promptInstall() {
     if (!deferredPrompt) return null;
-    deferredPrompt.prompt();
-    const choice = await deferredPrompt.userChoice.catch(() => null);
-    setDeferredPrompt(null);
+    const event = deferredPrompt;
+    event.prompt();
+    const choice = await event.userChoice.catch(() => null);
+    setPrompt(null);
     return choice?.outcome ?? null;
-  }, [deferredPrompt]);
-
-  const enabled = PWA_ENABLED && !installed;
+  }
 
   return {
-    enabled,
-    installed,
-    isIOS,
+    installed: detectStandalone(),
     canPrompt: Boolean(deferredPrompt),
-    // Mostra o CTA sempre que o PWA está ligado e ainda não foi instalado.
-    // O clique decide o caminho: prompt nativo, instruções iOS ou genéricas.
-    available: enabled,
+    isIOS: detectIOS(),
     promptInstall,
   };
 }

@@ -87,7 +87,7 @@
 
 | Componente | Descrição |
 |------------|-----------|
-| `AdminDashboard.v3.jsx` | Dashboard principal |
+| `AdminDashboard.jsx` | Dashboard principal |
 | `AdminUsers.jsx` | Usuários |
 | `AdminOrgs.jsx` | Organizações |
 | `AdminPets.jsx` | Pets |

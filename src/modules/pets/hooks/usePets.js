@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import {
   getAvailablePets, countAvailablePets, getPetById, getPetsByOwner,
-  createPet, updatePet, deletePet, completePetAdoption, normalizePetPhotoUrls,
+  createPet, transferPetToClub, updatePet, deletePet, completePetAdoption, normalizePetPhotoUrls,
 } from '../services/petService';
 import {
   createInterest, getInterestsByPet, getInterestsByUser, hasInterest, updateInterestStatus,
@@ -15,6 +15,8 @@ import {
 import { getMyRadar, setRadarActive } from '../services/petRadarService';
 import { createRating, getMyRatingForPet } from '../services/ratingService';
 import { filterCompatiblePets, sortByRelevance } from '../domain/matching';
+import { assignRescueNumber } from '@/modules/shelter/services/shelterAnimalService';
+import { logger } from '@/core/lib/logger';
 
 // ─── Pets ────────────────────────────────────────────────────────────────────
 
@@ -107,6 +109,22 @@ export function useUpdatePet() {
       }));
       qc.invalidateQueries({ queryKey: ['pets', petId] });
       qc.invalidateQueries({ queryKey: ['pets', 'available'] });
+    },
+  });
+}
+
+export function useTransferPetToClub() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ pet, clubId }) => {
+      await transferPetToClub(pet.id, clubId, user);
+      // Número de resgate do abrigo. Se falhar, o pet já mudou: não é erro para a pessoa.
+      await assignRescueNumber(pet.id, { clubId, species: pet.species, actor: user })
+        .catch((err) => logger.warn('assignRescueNumber na transferência', { err: String(err) }));
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pets'] });
     },
   });
 }

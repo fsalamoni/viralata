@@ -39,7 +39,7 @@
 | Componente | Descrição |
 |------------|-----------|
 | `CommunitiesDirectory.jsx` | Diretório |
-| `CommunityDetail.v3.jsx` | Detalhe |
+| `CommunityDetail.jsx` | Detalhe |
 | `CommunityCard.jsx` | Card |
 | `CommunityForumTopic.jsx` | Tópico do fórum |
 | `MuralCreate.jsx` | Criar post |

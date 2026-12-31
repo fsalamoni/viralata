@@ -22,7 +22,7 @@ ou link, para que o amigo veja o pet e possa manifestar interesse".
 
 ### §2.2. O que vou criar
 
-- Botão "Compartilhar" em `PetDetailV3.jsx`
+- Botão "Compartilhar" em `PetDetail.jsx`
 - Modal com QR code + link copiável
 - Hook `usePetShare` que gera dados de share
 - Service `petShareService.js` (lógica)
@@ -198,15 +198,15 @@ export default function PetShareDialog({ pet, open, onOpenChange }) {
 }
 ```
 
-### §3.6. Adicionar botão em PetDetailV3
+### §3.6. Adicionar botão em PetDetail
 
 ```jsx
-// src/modules/pets/pages/PetDetailV3.jsx
+// src/modules/pets/pages/PetDetail.jsx
 import { Share2 } from 'lucide-react';
 import { useState } from 'react';
 import PetShareDialog from '../components/PetShareDialog';
 
-export default function PetDetailV3() {
+export default function PetDetail() {
   const [shareOpen, setShareOpen] = useState(false);
   const { data: pet } = usePet(/* ... */);
   
@@ -371,14 +371,14 @@ Adicionar match block de `pet_share_events`.
 
 **Data**: 2026-07-25
 **Severidade**: N/A (feature)
-**Descrição**: Adicionado botão "Compartilhar" em PetDetailV3 com
+**Descrição**: Adicionado botão "Compartilhar" em PetDetail com
 QR code e link copiável.
 **Arquivos**:
 - src/modules/pets/components/PetShareDialog.jsx (NEW)
 - src/modules/pets/services/petShareService.js (NEW)
 - src/modules/pets/hooks/usePetShare.js (NEW)
 - src/modules/pets/domain/petShare.js (NEW)
-- src/modules/pets/pages/PetDetailV3.jsx (modified)
+- src/modules/pets/pages/PetDetail.jsx (modified)
 - firestore.rules (modified)
 - src/modules/pets/components/PetShareDialog.runtime.test.jsx (NEW)
 ```

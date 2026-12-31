@@ -18,6 +18,7 @@ import { canLikeClubPost, canCommentOnClubPost, canDeleteClubPost } from '../dom
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import ImageZoomDialog from './ImageZoomDialog';
+import { ReportButton } from '@/modules/reports/components/ReportButton';
 
 /**
  * Card de post do mural da ONG. Mostra:
@@ -107,6 +108,16 @@ export default function ClubPostCard({ post, club, membership, currentUserUid, r
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
+              )}
+              {!canDelete && (
+                <ReportButton
+                  type="post"
+                  targetId={post.id}
+                  targetName={authorName}
+                  excerpt={[title, post.content].filter(Boolean).join('\n')}
+                  authorId={post.author_id}
+                  className="h-7 w-7"
+                />
               )}
             </div>
 
@@ -324,6 +335,7 @@ function CommentsSection({ post, commentsQ, addComment, deleteComment, currentUs
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 )}
+                <ReportButton type="comment" targetId={c.id} targetName={c.author_name} excerpt={c.text} authorId={c.author_id} className="h-7 w-7" />
               </li>
             );
           })}

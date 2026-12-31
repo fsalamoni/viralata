@@ -5,7 +5,7 @@
  *
  * **BEFORE (BUG)**: ProtectedRoute só checava se estava autenticado. Resultado:
  * qualquer user logado podia ver a página de admin e seus botões, mesmo sem
- * permissão. A PetDetailV3 SÓ renderizava os botões com canManage === true,
+ * permissão. A PetDetail SÓ renderizava os botões com canManage === true,
  * mas a PÁGINA carregava completa (abas de admin, dados sensíveis, etc).
  *
  * **AFTER (FIX)**: PetAdminRoute:

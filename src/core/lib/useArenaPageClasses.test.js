@@ -14,7 +14,7 @@
  *   - src/modules/organizations/pages/ — ClubDetail, ClubsDirectory,
  *     CreateClub, EventDetail, OrganizationAdminPanel, OrganizationsHub
  *   - src/modules/pets/pages/ — CreatePet, MyInterests, MyPets,
- *     PetDetail, PetFeed.v1.jsx, PetFeedEnhanced, RadarSettings
+ *     PetDetail, PetFeed, RadarSettings
  *   - src/modules/reports/pages/ — CreateReport
  *   - src/modules/shelter/pages/ — ShelterOnboardingWizard
  *
@@ -120,20 +120,19 @@ describe('useArenaPageClasses — behaviour', () => {
         const isAdminDebug = page.includes('/AdminDebugPage.jsx');
         const isLegislation = page.includes('/Legislation');
         const isOnboarding = page.includes('/OnboardingQuestionnaire.jsx');
-        const isV3Wrapper = /\.v[13]\.jsx$/.test(page);
-        const isAdminDashboardV3 = page.includes('AdminDashboard.v3');
-        const isChatV3 = page.includes('ChatPage.v3');
+        const isAdminDashboardV3 = page.includes('/AdminDashboard.jsx');
+        const isChatV3 = page.includes('/ChatPage.jsx');
         const isCommunityV3 = page.includes('Community');
         const isClubV3 = page.includes('ClubDetail');
         const isOrgAdminV3 = page.includes('OrganizationAdminPanel.v3');
         const isPartnerAdmin = page.includes('/partners/');
-        const isProfileV3 = page.includes('Profile.v3');
-        const isAdoptionV3 = page.includes('AdoptionWizard.v3');
+        const isProfileV3 = page.includes('/Profile.jsx');
+        const isAdoptionV3 = page.includes('/AdoptionWizard.jsx');
         const isVolunteerV3 = page.includes('VolunteerProgram');
         const isMuralV3 = page.includes('PublicMuralFeed');
         const isAllowed = isHome || isLogin || isBanned || isPnf || isEvents
           || isAdminDebug || isLegislation || isOnboarding
-          || isV3Wrapper || isAdminDashboardV3 || isChatV3 || isCommunityV3
+          || isAdminDashboardV3 || isChatV3 || isCommunityV3
           || isClubV3 || isOrgAdminV3 || isPartnerAdmin || isProfileV3
           || isAdoptionV3 || isVolunteerV3 || isMuralV3;
         if (!isAllowed) {

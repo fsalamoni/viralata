@@ -1,5 +1,5 @@
 /**
- * @fileoverview Testes da PetDetailView.v3 PÚBLICA (TASK-V3-PET-DETAIL-VIEW-V2, 2026-07-21).
+ * @fileoverview Testes da PetDetailView PÚBLICA (TASK-V3-PET-DETAIL-VIEW-V2, 2026-07-21).
  *
  * **REGRA ATUAL (sw-v72)**: A página /pet/<id> é PÚBLICA, sem pontos de admin/gestão.
  * Mesmo o OWNER do pet deve ir para /pets/<id> (plural) para gerenciar.
@@ -49,9 +49,9 @@ vi.mock('@/components/Lightbox', () => ({
   Lightbox: () => null,
 }));
 
-import PetDetailViewV3 from './PetDetailView.v3.jsx';
+import PetDetailViewV3 from './PetDetailView.jsx';
 
-describe('PetDetailView.v3 PÚBLICA - SEM admin/gestão (sw-v72)', () => {
+describe('PetDetailView PÚBLICA - SEM admin/gestão (sw-v72)', () => {
   let qc;
   beforeEach(() => {
     vi.clearAllMocks();

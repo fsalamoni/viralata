@@ -31,6 +31,7 @@ import { useUiPreferences, FOOTER_MODES } from '@/core/hooks/useUiPreferences';
 import { LEGAL_PAGES } from '@/modules/shelter/domain/legal';
 import { cn } from '@/core/lib/utils';
 import { FEATURE_FLAG } from '@/core/featureFlags';
+import InstallAppButton from '@/components/InstallAppButton';
 
 const PUBLIC_SLUGS = new Set([
   'cookies',
@@ -182,6 +183,9 @@ export default function LegalFooter() {
           aria-label="Links para documentos legais"
           className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
         >
+          {helpEnabled && (
+            <InstallAppButton variant="link" size="sm" className="h-auto p-0 text-xs font-medium text-foreground/80 hover:text-primary [&_svg]:mr-1 [&_svg]:h-3.5 [&_svg]:w-3.5" />
+          )}
           {links.map((l) => (
             <Link
               key={l.to}

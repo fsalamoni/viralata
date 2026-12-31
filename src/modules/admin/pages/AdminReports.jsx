@@ -27,6 +27,14 @@ const BADGE_VARIANTS = {
   all: 'secondary',
 };
 
+const CONTENT_LABEL = { pet: 'Anúncio de', post: 'Publicação de', topic: 'Tópico de', comment: 'Comentário de' };
+
+/** Endereço do conteúdo denunciado. O caminho vem de quem denunciou: só aceita rota interna. */
+function contentPath({ type, target_id: id, target_path: path }) {
+  if (type === 'pet') return `/pet/${id}`;
+  return /^\/(?!\/)/.test(path || '') ? path : null;
+}
+
 const ACTION_LABEL = {
   pending: [{ status: 'resolved', label: 'Marcar como resolvida', icon: CheckCircle }],
   resolved: [{ status: 'dismissed', label: 'Arquivar', icon: Archive }],
@@ -66,13 +74,18 @@ function ReportCard({ report, onAction, actionLoading }) {
         </Badge>
       </div>
 
-      {report.type === 'pet' && (
+      {CONTENT_LABEL[report.type] && (
         <p className="text-sm font-semibold">
-          Anúncio:{' '}
-          <Link to={`/pet/${report.target_id}`} className="text-primary underline">
-            {report.target_name || 'ver pet'}
-          </Link>
+          {CONTENT_LABEL[report.type]} {report.target_name || 'sem nome'}
+          {contentPath(report) && (
+            <Link to={contentPath(report)} className="ml-2 font-normal text-primary underline">Abrir</Link>
+          )}
         </p>
+      )}
+      {report.excerpt && (
+        <blockquote className="whitespace-pre-wrap border-l-2 border-border pl-3 text-sm text-muted-foreground">
+          {report.excerpt}
+        </blockquote>
       )}
 
       <p className="text-sm text-foreground/80 whitespace-pre-wrap">{report.description}</p>
@@ -195,7 +208,7 @@ export default function AdminReports() {
       <PageHero
         eyebrow="Admin · Denúncias"
         title="Denúncias"
-        description="Maus-tratos e anúncios de pet denunciados pelo público. Só o administrador da plataforma vê esta página."
+        description="Maus-tratos, anúncios e publicações denunciados pelo público. Só o administrador da plataforma vê esta página."
       />
 
       {/* Status filter tabs */}

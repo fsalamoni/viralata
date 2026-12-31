@@ -73,18 +73,18 @@ vi.mock('../hooks/usePetTimeline', () => ({
   usePetTimeline: vi.fn(() => ({ data: [], isLoading: false })),
 }));
 
-import PetDetailV3 from './PetDetailV3';
+import PetDetail from './PetDetail';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-describe('PetDetailV3 — render with real-like data', () => {
+describe('PetDetail — render with real-like data', () => {
   it('renders without throwing', () => {
     let err = null;
     try {
       render(
         <QueryClientProvider client={qc}>
           <MemoryRouter>
-            <PetDetailV3 />
+            <PetDetail />
           </MemoryRouter>
         </QueryClientProvider>
       );

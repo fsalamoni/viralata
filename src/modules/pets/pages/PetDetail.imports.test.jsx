@@ -1,6 +1,6 @@
 /**
- * @fileoverview PetDetailV3.imports.test.jsx — Validação que TODOS os ícones
- * do lucide-react usados em PetDetailV3 estão importados.
+ * @fileoverview PetDetail.imports.test.jsx — Validação que TODOS os ícones
+ * do lucide-react usados em PetDetail estão importados.
  *
  * TASK-V3-PET-OPS-LOG-08 (sw-v72.5): bug recorrente. O user reportou que
  * "MessageSquare is not defined" quebrou a página de pet. Este teste
@@ -16,7 +16,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const FILE = path.join(__dirname, 'PetDetailV3.jsx');
+const FILE = path.join(__dirname, 'PetDetail.jsx');
 const CONTENT = fs.readFileSync(FILE, 'utf-8');
 
 function extractLucideImports(src) {
@@ -57,7 +57,7 @@ const KNOWN_LUCIDE_ICONS = new Set([
   'Trash2', 'User', 'Users', 'X',
 ]);
 
-describe('PetDetailV3 — lucide-react imports', () => {
+describe('PetDetail — lucide-react imports', () => {
   it('has lucide-react import', () => {
     expect(CONTENT).toMatch(/from\s+['"]lucide-react['"]/);
   });

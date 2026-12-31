@@ -1360,3 +1360,13 @@ Portado do check-in das arenas do pickleball, atrás de `SHELTER_QR_CHECKIN_V1` 
 - Em `volunteer_participations`, a alternativa nova do `create` vem **antes** de `isOwnShiftSignup`: esta falha quando falta `shift_id`, e erro numa alternativa nega as seguintes.
 - O QR não prova que a pessoa está no local. A equipe continua podendo corrigir horas.
 - Chegada há mais de 14 h sem saída pede a hora real (`ForgottenExit`), também na agenda e na lista da equipe. As rules limitam a 48 h o que o voluntário grava, uma vez só.
+
+## §30. Ajuda, denunciar, pet pessoal para o abrigo e limpeza (2026-12-31)
+
+- **Uma versão só de cada página**: não existem mais `.v1.jsx`, `.v3.jsx` nem o arquivo que escolhia entre eles. Editar o arquivo com o nome da página. Exceção por enquanto: `OrganizationAdminPanel.v3.jsx`.
+- **Chaves**: 111 viraram 57. Saíram as que nenhum código lia. Chave nova precisa ser lida em algum lugar; se a função ficou fixa, apagar a chave.
+- **Denunciar**: `<ReportButton type targetId targetName excerpt authorId />`, de `src/modules/reports/components/`. Vai para `/admin/denuncias`. Usar em todo lugar que mostra texto escrito por outra pessoa.
+- **Passar pet para o abrigo**: `transferPetToClub()` muda dono e abrigo juntos. É a única troca de `owner_id` que as rules aceitam de quem não é administrador da plataforma.
+- **Ajuda** (`HELP_CENTER_V1`, desligada): textos em `HELP_SECTIONS`, `src/pages/Help.jsx`. Mudou um fluxo, atualizar a resposta.
+- **Instalar o app**: `InstallAppButton`. `usePwaInstall` só chama `preventDefault` quando há um botão na tela; sem isso o convite do navegador sumiria para todo mundo.
+- **Botão em cabeçalho escuro**: `PageHero` põe a classe `dark` em volta das ações, e as cores do tema se ajustam sozinhas.

@@ -9,6 +9,7 @@ import { ArrowRight, ChevronDown, LifeBuoy, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Seo from '@/components/Seo';
+import InstallAppButton from '@/components/InstallAppButton';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
@@ -31,6 +32,11 @@ export const HELP_SECTIONS = [
         q: 'Quero adotar e também cuido de um abrigo. Preciso de duas contas?',
         a: 'Não. A mesma conta serve para tudo. Troque de acesso no alto da tela, à esquerda do sino.',
         to: '/acesso', cta: 'Escolher acesso',
+      },
+      {
+        q: 'Dá para ter a Viralata como aplicativo no celular?',
+        a: 'Dá, sem passar por loja de aplicativos. O ícone vai para a tela inicial e o site abre em tela cheia.',
+        install: true,
       },
     ],
   },
@@ -72,6 +78,11 @@ export const HELP_SECTIONS = [
         q: 'Resgatei um animal e não sou abrigo. Posso anunciar?',
         a: 'Pode. Cadastre com foto, idade, porte e saúde. Os interessados aparecem em "Meus pets" e você escolhe com quem conversar.',
         to: '/pets/new', cta: 'Cadastrar animal',
+      },
+      {
+        q: 'Anunciei por conta própria e depois cadastrei meu abrigo. Preciso anunciar de novo?',
+        a: 'Não. Abra o animal em "Meus pets" e toque em "Passar para o abrigo". Os interessados e o histórico vão junto.',
+        to: '/meus-pets', cta: 'Meus pets',
       },
       {
         q: 'Como sei se a pessoa vai cuidar bem?',
@@ -122,7 +133,7 @@ export const HELP_SECTIONS = [
       },
       {
         q: 'Vi maus-tratos, golpe ou um anúncio falso. Como aviso?',
-        a: 'Envie uma denúncia com o máximo de detalhes. Se houver animal em risco agora, ligue também para a polícia, no 190. Desconfie de quem pede dinheiro adiantado para entregar um animal.',
+        a: 'Em anúncios e publicações, toque em "Denunciar" (a bandeirinha). Para maus-tratos, envie uma denúncia com o máximo de detalhes. Se houver animal em risco agora, ligue também para a polícia, no 190. Desconfie de quem pede dinheiro adiantado para entregar um animal.',
         to: '/denuncias/nova', cta: 'Fazer denúncia',
       },
     ],
@@ -206,6 +217,7 @@ export default function Help() {
                 <div className="space-y-3 pb-4 text-sm leading-relaxed text-muted-foreground">
                   <p>{item.a}</p>
                   {item.to && <GoTo to={item.to}>{item.cta}</GoTo>}
+                  {item.install && <InstallAppButton size="sm" />}
                 </div>
               </details>
             ))}

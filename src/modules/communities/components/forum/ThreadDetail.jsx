@@ -12,6 +12,7 @@ import AttachmentRenderer from './AttachmentRenderer';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 import { parseTimestamp } from '@/core/utils/timestamp';
+import { ReportButton } from '@/modules/reports/components/ReportButton';
 
 export default function ThreadDetail({ thread, communityId, onBack }) {
   const { user } = useAuth();
@@ -64,6 +65,7 @@ export default function ThreadDetail({ thread, communityId, onBack }) {
               <Trash2 className="w-4 h-4" />
             </Button>
           )}
+          <ReportButton type="topic" targetId={thread.id} targetName={thread.author_name} excerpt={[thread.title, thread.text].filter(Boolean).join('\n')} authorId={thread.author_id} />
         </div>
 
         <div className="flex items-center gap-3 text-sm text-muted-foreground border-b border-border/50 pb-4">
