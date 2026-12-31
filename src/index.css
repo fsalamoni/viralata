@@ -165,6 +165,7 @@ html:not(.dark) .club-theme {
   --primary: var(--club-primary);
   --highlight: var(--club-highlight);
   --accent: var(--club-accent);
+  --destructive: var(--club-destructive);
   --background: var(--club-background);
   --card: var(--club-card);
 }

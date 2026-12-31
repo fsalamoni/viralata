@@ -1,10 +1,9 @@
-/** Página com as cores do abrigo: `ClubDetail` e o painel. */
+/** Página com as cores do abrigo: `ClubDetail` e o painel. O fundo ocupa a largura toda; o resto fica na caixa de dentro. */
 import { useMemo } from 'react';
-import { cn } from '@/core/lib/utils';
 import { buildClubThemeStyle } from '../domain/clubTheme';
 
-export default function ClubThemedScope({ club, className, children, ...rest }) {
+export default function ClubThemedScope({ club, ...rest }) {
   const theme = club?.theme;
   const style = useMemo(() => buildClubThemeStyle(theme), [theme]);
-  return <div className={cn('club-theme', className)} style={style} {...rest}>{children}</div>;
+  return <div className="club-theme min-h-screen bg-background" style={style}><div {...rest} /></div>;
 }

@@ -155,6 +155,7 @@ describe('buildClubThemeStyle', () => {
       [s['--club-primary'], '40 45% 98%'], [s['--club-primary'], s['--club-background']], [s['--club-primary'], s['--club-card']],
       [s['--club-accent'], '40 30% 96%'], [s['--club-highlight'], '30 60% 18%'],
       [s['--club-background'], '20 12% 37%'], [s['--club-card'], '20 12% 37%'],
+      [s['--club-destructive'], s['--club-background']], [s['--club-destructive'], s['--club-card']],
     ];
     pairs.forEach(([a, b]) => expect(contrast(a, b)).toBeGreaterThanOrEqual(4.5));
   });

@@ -1695,7 +1695,7 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 ### Como ficou
 - **Superfície é sempre token** (`bg-card`, `bg-background`). `bg-white` só em QR Code e sobre foto. O que fica sobre foto é `bg-black/..` com `text-white`, nunca `foreground`.
 - No escuro, `accent` e `destructive` são tons claros, porque também são cor de texto. `primary` no claro desceu para 40% de luz: passa no contraste até sobre `bg-primary/10`.
-- **Cores do abrigo**: `buildClubThemeStyle` ajusta o tom até o texto ficar legível. Valem só no claro (`html:not(.dark) .club-theme`). A capa vale nos dois.
+- **Cores do abrigo**: `buildClubThemeStyle` ajusta o tom até o texto ficar legível. Valem só no claro (`html:not(.dark) .club-theme`). A capa vale nos dois. O fundo escolhido ocupa a largura toda da página, e o vermelho dos erros também é ajustado.
 - **Consulta que falha** mostra `ErrorState` com "Tentar novamente". O registro fica no `QueryCache` e no `MutationCache` (`App.jsx`).
 - **Sino**: chama-se **Avisos**, traz os 100 mais recentes (índice `notifications` que já existia) e abre com `@radix-ui/react-popover`.
 - **Radar**: pede as respostas antes de ligar. A lista de pets vazia oferece o radar.

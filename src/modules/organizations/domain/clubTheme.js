@@ -30,6 +30,7 @@ const MUTED_INK = '20 12% 37%';
 const ON_PRIMARY = '40 45% 98%';
 const ON_ACCENT = '40 30% 96%';
 const ON_HIGHLIGHT = '30 60% 18%';
+const DESTRUCTIVE = '9 62% 46%';
 
 const parts = (hsl) => String(hsl).match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [];
 
@@ -81,12 +82,14 @@ export const effectiveClubTheme = (club) => normalizeClubThemeInput(club?.theme)
  */
 export function buildClubThemeStyle(theme) {
   const t = normalizeClubThemeInput(theme);
-  const background = readable(t.background, [INK, MUTED_INK], 1);
-  const card = readable(t.card, [INK, MUTED_INK], 1);
+  // 5,2 deixa sobra para o texto sobre um fundo tingido (`bg-primary/10`).
+  const background = readable(t.background, [INK, MUTED_INK], 1, 5.2);
+  const card = readable(t.card, [INK, MUTED_INK], 1, 5.2);
   return {
     '--club-background': background,
     '--club-card': card,
-    '--club-primary': readable(t.primary, [ON_PRIMARY, background, card], -1, 5.2) /* sobra para `bg-primary/10` */,
+    '--club-primary': readable(t.primary, [ON_PRIMARY, background, card], -1, 5.2),
+    '--club-destructive': readable(DESTRUCTIVE, [background, card], -1, 5.2),
     '--club-accent': readable(t.accent, [ON_ACCENT, background, card], -1),
     '--club-highlight': readable(t.highlight, [ON_HIGHLIGHT], 1),
     '--cover-from': t.cover_from,
