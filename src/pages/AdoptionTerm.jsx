@@ -31,7 +31,7 @@ export default function AdoptionTerm() {
           icon={FileText}
           title="Termo não encontrado"
           description="Este pedido não tem termo assinado, ou você não tem acesso a ele."
-          action={<Button asChild variant="outline"><Link to="/perfil#adocoes">Minhas adoções</Link></Button>}
+          action={<Button asChild variant="outline"><Link to="/meu-painel">Minhas adoções</Link></Button>}
         />
       </div>
     );

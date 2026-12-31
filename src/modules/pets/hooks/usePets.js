@@ -192,7 +192,7 @@ export function useInterestsByUser(userId) {
 
 /**
  * Hook que permite ao próprio usuário remover um interesse que registrou.
- * Usado na página `Meus Interesses`. O backend (firestore.rules) garante que
+ * Usado em "Minhas adoções". O backend (firestore.rules) garante que
  * só o próprio dono do doc pode deletar.
  */
 export function useDeleteInterest() {

@@ -106,7 +106,7 @@ export async function listShelterLedgerEntries(clubId) {
 }
 
 export async function createShelterLedgerEntry(clubId, data, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const type = data.type === SHELTER_LEDGER_TYPE.EXPENSE
     ? SHELTER_LEDGER_TYPE.EXPENSE
     : SHELTER_LEDGER_TYPE.REVENUE;
@@ -158,7 +158,7 @@ export async function listShelterLedgerCategories(clubId) {
 }
 
 export async function createShelterLedgerCategory(clubId, data, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const type = data.type === SHELTER_LEDGER_TYPE.EXPENSE
     ? SHELTER_LEDGER_TYPE.EXPENSE
     : SHELTER_LEDGER_TYPE.REVENUE;

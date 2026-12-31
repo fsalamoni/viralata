@@ -11,7 +11,7 @@
  */
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LifeBuoy, User, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { LifeBuoy, User, Settings, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useActivePersona } from '@/core/hooks/useActivePersona';
 import { activeNavIndex, getPersonaCapabilities } from '@/core/domain/personaCapabilities';
@@ -34,8 +34,8 @@ function useMarketplaceNavItem(activeType) {
 
 // Atalhos universais (toda persona precisa) — acrescentados ao menu mobile.
 const UNIVERSAL_MOBILE_ITEMS = [
-  { label: 'Meu Perfil', to: '/perfil', icon: User },
-  { label: 'Preferências', to: '/preferencias', icon: ShieldCheck },
+  { label: 'Meu perfil', to: '/perfil', icon: User },
+  { label: 'Preferências', to: '/preferencias', icon: Settings },
 ];
 
 /** Nav do header (desktop) segmentada por persona. */

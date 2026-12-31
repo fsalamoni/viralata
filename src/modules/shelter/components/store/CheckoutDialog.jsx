@@ -38,7 +38,7 @@ function Sent({ orders, onClose }) {
         <DialogTitle>{sent.length ? plural(sent.length, 'pedido enviado', 'pedidos enviados') : 'O pedido não foi enviado'}</DialogTitle>
         <DialogDescription>
           {sent.length
-            ? 'Agora o abrigo confere e confirma. Avisamos você, e a forma de pagar aparece em Meus pedidos. Não pague antes disso.'
+            ? 'Agora o abrigo confere e confirma. Avisamos você, e a forma de pagar aparece em Minhas compras. Não pague antes disso.'
             : 'Nada foi cobrado. Os produtos continuam no seu carrinho.'}
         </DialogDescription>
       </DialogHeader>
@@ -57,7 +57,7 @@ function Sent({ orders, onClose }) {
       </ul>
       <DialogFooter className="gap-2">
         <Button variant="outline" onClick={onClose}>Continuar na loja</Button>
-        {sent.length > 0 && <Button asChild><Link to="/meus-pedidos">Ver meus pedidos</Link></Button>}
+        {sent.length > 0 && <Button asChild><Link to="/meus-pedidos">Ver minhas compras</Link></Button>}
       </DialogFooter>
     </>
   );

@@ -34,7 +34,7 @@ beforeEach(() => denied.clear());
 
 describe('exportMyData', () => {
   it('exige o uid', async () => {
-    await expect(exportMyData()).rejects.toThrow('Usuário não autenticado.');
+    await expect(exportMyData()).rejects.toThrow('Entre na sua conta para continuar.');
   });
 
   it('traz perfil, termos aceitos, coleções e as próprias mensagens', async () => {

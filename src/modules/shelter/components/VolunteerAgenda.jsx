@@ -1,13 +1,17 @@
-import { CalendarCheck } from 'lucide-react';
+import { CalendarCheck, FileDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
+import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { formatExhibitionDateTime } from '@/modules/shelter/domain/operational/exhibition';
 import { forgottenExitAt, isForgotten } from '@/modules/shelter/domain/operational/volunteerPresence';
 import { VOLUNTEER_PARTICIPATION_ROLE_LABELS } from '@/modules/shelter/domain/operational/volunteerProfile';
 import { useMyCheckInOut, useMyParticipations } from '@/modules/shelter/hooks/useVolunteerShifts';
+import { downloadVolunteerHours } from '@/modules/shelter/services/volunteerHoursPdf';
 import { ForgottenExit } from './ForgottenExit';
+import { run } from './operations/shared';
 
 const MAX_VISIBLE = 5;
 
@@ -15,6 +19,7 @@ const MAX_VISIBLE = 5;
 export function VolunteerAgenda({ actor, shelterNames }) {
   const { data: participations = [], isLoading } = useMyParticipations(actor.uid);
   const check = useMyCheckInOut();
+  const hoursPdf = useFeatureFlag(SHELTER_FEATURE_FLAG.VOLUNTEER_HOURS_PDF_V1);
 
   if (isLoading) return <Skeleton className="h-24 w-full rounded-2xl" />;
   if (participations.length === 0) {
@@ -44,10 +49,17 @@ export function VolunteerAgenda({ actor, shelterNames }) {
   return (
     <div className="space-y-3">
       {done.length > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {done.length === 1 ? '1 participação concluída' : `${done.length} participações concluídas`}
-          {hours > 0 && `, ${hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h de ajuda`}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">
+            {done.length === 1 ? '1 participação concluída' : `${done.length} participações concluídas`}
+            {hours > 0 && `, ${hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h de ajuda`}
+          </p>
+          {hoursPdf && hours > 0 && (
+            <Button size="sm" variant="outline" onClick={() => run({ mutateAsync: downloadVolunteerHours }, { name: actor.name, participations, shelterNames }, 'Declaração baixada. Peça a assinatura do abrigo.')}>
+              <FileDown className="mr-1.5 h-4 w-4" aria-hidden="true" /> Declaração de horas
+            </Button>
+          )}
+        </div>
       )}
       <ul className="space-y-3">
       {[...pending, ...done].slice(0, Math.max(MAX_VISIBLE, pending.length)).map((p) => (
@@ -61,7 +73,7 @@ export function VolunteerAgenda({ actor, shelterNames }) {
               {[
                 shelterNames.get(p.shelter_club_id),
                 formatExhibitionDateTime(p.event_date),
-                VOLUNTEER_PARTICIPATION_ROLE_LABELS[p.role],
+                p.role !== 'outro' && VOLUNTEER_PARTICIPATION_ROLE_LABELS[p.role],
               ].filter(Boolean).join(' · ')}
             </p>
           </div>

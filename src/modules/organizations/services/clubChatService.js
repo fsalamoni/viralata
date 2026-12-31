@@ -60,7 +60,7 @@ export async function getClubChatThread(clubId, userId) {
  * cria uma nova. Idempotente.
  */
 export async function openOrCreateChatThread(club, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   if (!club?.id) throw new Error('Abrigo inválido.');
   const id = threadDocId(club.id, user.uid);
   const ref = doc(db, COL.chatThreads, id);
@@ -114,7 +114,7 @@ export async function listClubChatMessages(threadId) {
 
 /** Envia uma mensagem numa thread. Atualiza `last_message` na thread. */
 export async function sendClubChatMessage(threadId, input, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   if (!threadId) throw new Error('Conversa inválida.');
   const { text } = normalizeChatMessageInput(input);
   const ref = doc(collection(db, COL.chatThreads, threadId, COL.chatMessages));

@@ -15,7 +15,7 @@
  * Sucesso → /perfil/voluntario.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   HeartHandshake, ScrollText, ClipboardList, Building2, CheckCircle2,
@@ -34,7 +34,10 @@ import {
   VOLUNTEER_TERMS_VERSION,
 } from '@/modules/shelter/domain/legal/volunteerTerms';
 import { VOLUNTEER_TERMS_TEXT_V2 } from '@/modules/shelter/domain/legal/texts/volunteerTerms.v2';
+import { sortForVisitor } from '@/modules/organizations/domain/directory';
 import { useClubs } from '@/modules/organizations/hooks/useClubs';
+import { normalizePlaceText } from '@/modules/pets/domain/geoDistance';
+import { filterByText } from '@/modules/shelter/domain/search';
 import {
   useVolunteerProfile,
   useAcceptVolunteerTerms,
@@ -132,13 +135,12 @@ function NotAuthed() {
   );
 }
 
-function ShelterPicker({ clubs, isLoading, value, onChange }) {
+function ShelterPicker({ clubs, homeCity, isLoading, value, onChange }) {
   const [query, setQuery] = useState('');
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return clubs;
-    return clubs.filter((c) => String(c.name || '').toLowerCase().includes(q));
-  }, [clubs, query]);
+  const filtered = sortForVisitor(
+    filterByText(clubs, query, (c) => `${c.name} ${c.city} ${c.state}`),
+    normalizePlaceText(homeCity),
+  );
 
   if (isLoading) {
     return (
@@ -153,7 +155,7 @@ function ShelterPicker({ clubs, isLoading, value, onChange }) {
   if (!clubs || clubs.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Nenhum abrigo parceiro disponível no momento. Tente novamente em alguns dias.
+        Nenhum abrigo recebendo voluntários agora. Volte em alguns dias.
       </p>
     );
   }
@@ -165,7 +167,7 @@ function ShelterPicker({ clubs, isLoading, value, onChange }) {
         <Input
           id="shelter-search"
           type="search"
-          placeholder="Nome do abrigo…"
+          placeholder="Nome ou cidade"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -178,7 +180,7 @@ function ShelterPicker({ clubs, isLoading, value, onChange }) {
               <label
                 className={cn(
                   'flex cursor-pointer items-center gap-3 rounded-md border p-3 transition-colors hover:bg-muted/40',
-                  checked ? 'border-primary bg-primary/5' : 'border-border bg-white/65',
+                  checked ? 'border-primary bg-primary/5' : 'border-border bg-card',
                 )}
               >
                 <input
@@ -516,7 +518,7 @@ export default function VolunteerSignup() {
       {step === 'shelter' && (
         <section className="arena-section-card">
           <div className="arena-section-card-header">
-            <h3 className="arena-section-card-title">3. Escolha um abrigo parceiro</h3>
+            <h3 className="arena-section-card-title">3. Escolha um abrigo</h3>
             <p className="arena-section-card-description">
               Você pode ajudar mais de um: basta repetir a inscrição.
             </p>
@@ -524,6 +526,7 @@ export default function VolunteerSignup() {
           <div className="arena-section-card-body space-y-4">
             <ShelterPicker
               clubs={clubs}
+              homeCity={userProfile?.city}
               isLoading={isClubsLoading}
               value={selectedShelter}
               onChange={setSelectedShelter}

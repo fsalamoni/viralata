@@ -193,9 +193,9 @@ export async function getCommunityByInviteCode(code) {
  * Idempotente: se já é membro, apenas retorna a comunidade.
  */
 export async function joinCommunityByCode(code, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const community = await getCommunityByInviteCode(code);
-  if (!community) throw new Error('Código de convite inválido.');
+  if (!community) throw new Error('Este código não vale. Confira com quem administra a comunidade.');
 
   await joinCommunity(community.id, user.uid);
   await createAuditLog({ action: 'community_member_joined', actor: user, details: { community_id: community.id } });
@@ -236,7 +236,7 @@ export async function listUpcomingCommunityEvents(max = 60) {
 }
 
 export async function createCommunityEvent(communityId, data, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const input = parseOrThrow(communityEventInputSchema, data);
 
   const ref = doc(collection(db, 'community_events'));

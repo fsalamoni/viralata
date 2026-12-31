@@ -49,7 +49,7 @@ const withMyMessages = (col, uid) => (threads) => Promise.all(threads.map(async 
 })));
 
 export async function exportMyData(uid) {
-  if (!db || !uid) throw new Error('Usuário não autenticado.');
+  if (!db || !uid) throw new Error('Entre na sua conta para continuar.');
 
   const parts = {
     profile: () => getDoc(doc(db, 'users', uid)).then((s) => s.data() || null),

@@ -8,12 +8,10 @@
  *  - interest_rejected: bool (meu interesse foi rejeitado)
  *  - chat_message: bool (nova mensagem no chat)
  *  - adoption_completed: bool (adoção concluída)
- *  - weekly_digest: bool (resumo semanal de atividades)
- *  - product_updates: bool (novidades do Viralata)
  *
  * @see src/pages/Preferences.jsx
  */
-import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
+import { doc, setDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 
 const DEFAULT_PREFS = Object.freeze({
@@ -23,27 +21,10 @@ const DEFAULT_PREFS = Object.freeze({
   interest_rejected: true,
   chat_message: true,
   adoption_completed: true,
-  weekly_digest: false,
-  product_updates: true,
 });
 
 function prefsRef(uid) {
   return doc(db, 'users', uid, 'prefs', 'notifications');
-}
-
-/**
- * Lê as preferências (uma vez). Retorna defaults se não existir.
- */
-export async function getNotificationPrefs(uid) {
-  if (!db || !uid) return { ...DEFAULT_PREFS };
-  try {
-    const snap = await getDoc(prefsRef(uid));
-    if (!snap.exists()) return { ...DEFAULT_PREFS };
-    return { ...DEFAULT_PREFS, ...snap.data() };
-  } catch (err) {
-    console.warn('[notifPrefs] getNotificationPrefs falhou:', err);
-    return { ...DEFAULT_PREFS };
-  }
 }
 
 /**
@@ -82,5 +63,3 @@ export function subscribeNotificationPrefs(uid, cb) {
     return () => {};
   }
 }
-
-export { DEFAULT_PREFS };

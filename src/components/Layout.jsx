@@ -3,9 +3,9 @@ import { SkipLink } from '@/components/ui/skip-link';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   CalendarDays, LifeBuoy,
-  PawPrint, Heart, Building2, MessageCircle, User, Menu, X, BookHeart,
-  Plus, Shield, ShieldCheck, AlertTriangle, LogOut, Radar, Users, HeartHandshake,
-  Sun, Moon, ShoppingBag,
+  PawPrint, Heart, Building2, MessageCircle, User, Menu, X, Settings,
+  Shield, AlertTriangle, LogOut, Radar, Users, HeartHandshake,
+  ShoppingBag,
 } from 'lucide-react';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import NotificationsMenu from '@/modules/notifications/components/NotificationsMenu';
@@ -33,7 +33,6 @@ import { cn } from '@/core/lib/utils';
 import { usePlatformSettings, useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
-import { useColorMode } from '@/core/hooks/useColorMode';
 
 const STANDALONE_PAGES = ['Home', 'Login', 'OnboardingQuestionnaire'];
 
@@ -54,29 +53,12 @@ const NAV_ITEMS = [
 // BUG ALTO-NAV-11 (2026-07-20): agora inclui /perfil, /preferencias, /radar
 // (antes só tinha /meus-pets — user mobile perdia acesso a essas rotas).
 const MOBILE_MENU_EXTRA_ITEMS = [
-  { label: 'Meu Perfil', icon: User, to: '/perfil', auth: true },
-  { label: 'Preferências', icon: ShieldCheck, to: '/preferencias', auth: true },
-  { label: 'Meus Pets', icon: Heart, to: '/meus-pets', auth: true },
+  { label: 'Meu perfil', icon: User, to: '/perfil', auth: true },
+  { label: 'Minhas adoções', icon: Heart, to: '/meu-painel', auth: true },
+  { label: 'Meus pets', icon: PawPrint, to: '/meus-pets', auth: true },
   { label: 'Radar de pets', icon: Radar, to: '/radar', auth: true },
+  { label: 'Preferências', icon: Settings, to: '/preferencias', auth: true },
 ];
-
-/** Botão de toggle dark/light mode no header — TASK-618 */
-function ColorModeToggle() {
-  const { isDark, setMode } = useColorMode();
-  return (
-    <button
-      onClick={() => setMode(isDark ? 'light' : 'dark')}
-      className="flex h-9 w-9 items-center justify-center rounded-full text-foreground/60 hover:bg-secondary hover:text-foreground transition-colors"
-      aria-label={isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
-      title={isDark ? 'Modo claro' : 'Modo escuro'}
-    >
-      {isDark
-        ? <Sun className="h-4 w-4" />
-        : <Moon className="h-4 w-4" />
-      }
-    </button>
-  );
-}
 
 export default function Layout({ children, currentPageName }) {
   const navigate = useNavigate();
@@ -255,29 +237,34 @@ export default function Layout({ children, currentPageName }) {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
                       <Link to="/perfil" className="flex items-center gap-2 cursor-pointer">
-                        <User className="w-4 h-4" /> Meu Perfil
+                        <User className="w-4 h-4" /> Meu perfil
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/meu-painel" className="flex items-center gap-2 cursor-pointer">
+                        <Heart className="w-4 h-4" /> Minhas adoções
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link to="/meus-pets" className="flex items-center gap-2 cursor-pointer">
-                        <Heart className="w-4 h-4" /> Meus Pets
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/meus-interesses" className="flex items-center gap-2 cursor-pointer">
-                        <BookHeart className="w-4 h-4" /> Meus Interesses
+                        <PawPrint className="w-4 h-4" /> Meus pets
                       </Link>
                     </DropdownMenuItem>
                     {storeEnabled && (
                       <DropdownMenuItem asChild>
                         <Link to="/meus-pedidos" className="flex items-center gap-2 cursor-pointer">
-                          <ShoppingBag className="w-4 h-4" /> Meus pedidos
+                          <ShoppingBag className="w-4 h-4" /> Minhas compras
                         </Link>
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem asChild>
                       <Link to="/radar" className="flex items-center gap-2 cursor-pointer">
                         <Radar className="w-4 h-4" /> Radar de pets
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/preferencias" className="flex items-center gap-2 cursor-pointer">
+                        <Settings className="w-4 h-4" /> Preferências
                       </Link>
                     </DropdownMenuItem>
                     {helpEnabled && (
@@ -297,7 +284,7 @@ export default function Layout({ children, currentPageName }) {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
                           <Link to="/admin" className="flex items-center gap-2 cursor-pointer text-accent">
-                            <Shield className="w-4 h-4" /> Admin
+                            <Shield className="w-4 h-4" /> Administração
                           </Link>
                         </DropdownMenuItem>
                       </>

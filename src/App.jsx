@@ -35,10 +35,7 @@ const VolunteerTermPreview = lazy(() => import('@/pages/VolunteerTermPreview'));
 const LegalPageViewer = lazy(() => import('@/pages/legal/LegalPageViewer'));
 const SearchPage = lazy(() => import('@/pages/SearchPage'));
 const EventsUnified = lazy(() => import('@/pages/EventsUnified'));
-// AdopterDashboard é export nomeado (não default) → interop com React.lazy.
-const AdopterDashboard = lazy(() =>
-  import('@/modules/adopter/pages/AdopterDashboard').then((m) => ({ default: m.AdopterDashboard })),
-);
+const MyAdoptions = lazy(() => import('@/modules/adopter/pages/MyAdoptions'));
 const PublicExhibitionDetail = lazy(() => import('@/pages/PublicExhibitionDetail'));
 const PublicFosterPrograms = lazy(() => import('@/pages/PublicFosterPrograms'));
 const PublicMuralFeed = lazy(() => import('@/pages/PublicMuralFeed'));
@@ -49,7 +46,6 @@ const PageNotFound = lazy(() => import('@/pages/PageNotFound'));
 const PersonaSelection = lazy(() => import('@/pages/PersonaSelection'));
 const ShelterEntry = lazy(() => import('@/pages/onboarding/ShelterEntry'));
 const CommunityEntry = lazy(() => import('@/pages/onboarding/CommunityEntry'));
-const DonorDashboard = lazy(() => import('@/pages/DonorDashboard'));
 const BannedNotice = lazy(() => import('@/pages/BannedNotice'));
 // BUG CRÍTICO-1 (2026-07-20): rota /public-debug foi REMOVIDA.
 // Renderizava OrganizationAdminPanel + KanbanPage + VolunteersRoster
@@ -66,13 +62,11 @@ const PetDetail = lazy(() => import('@/modules/pets/pages/PetDetail'));
 const PetDetailView = lazy(() => import('@/modules/pets/pages/PetDetailView'));
 const CreatePet = lazy(() => import('@/modules/pets/pages/CreatePet'));
 const MyPets = lazy(() => import('@/modules/pets/pages/MyPets'));
-const MyInterests = lazy(() => import('@/modules/pets/pages/MyInterests'));
 const RadarSettings = lazy(() => import('@/modules/pets/pages/RadarSettings'));
 
 // ─── Organizações ─────────────────────────────────────────────────────────────
 // `/organizacoes` = diretório de ONGs e hub de gestão.
 const OrganizationsDirectory = lazy(() => import('@/modules/organizations/pages/ClubsDirectory'));
-const OrganizationsHub = lazy(() => import('@/modules/organizations/pages/OrganizationsHub'));
 const CreateOrganization = lazy(() => import('@/modules/organizations/pages/CreateClub'));
 const OrganizationDetail = lazy(() => import('@/modules/organizations/pages/ClubDetail'));
 const MarketplacePage = lazy(() => import('@/modules/shelter/pages/MarketplacePage'));
@@ -341,11 +335,9 @@ export default function App() {
                 <Route path="/vitrines" element={<Navigate to="/eventos?tipo=feiras" replace />} />
                 <Route path="/eventos" element={withLayout('EventsUnified', EventsUnified)} />
                 <Route path="/lares-temporarios/dashboard" element={<Navigate to="/perfil#lares-temporarios" replace />} />
-                {/* TASK-339: painel unificado do adotante (auto-gated pela flag
-                    SHELTER_ADOPTER_DASHBOARD_V1; exibe aviso "em breve" se OFF). */}
                 <Route
                   path="/meu-painel"
-                  element={<ProtectedRoute>{withLayout('AdopterDashboard', AdopterDashboard)}</ProtectedRoute>}
+                  element={<ProtectedRoute>{withLayout('MyAdoptions', MyAdoptions)}</ProtectedRoute>}
                 />
                 <Route
                   path="/abrigo/:clubId/onboarding"
@@ -408,10 +400,7 @@ export default function App() {
                   path="/meus-pets"
                   element={<ProtectedRoute><DonorGate>{withLayout('MyPets', MyPets)}</DonorGate></ProtectedRoute>}
                 />
-                <Route
-                  path="/meus-interesses"
-                  element={<ProtectedRoute><AdopterGate>{withLayout('MyInterests', MyInterests)}</AdopterGate></ProtectedRoute>}
-                />
+                <Route path="/meus-interesses" element={<Navigate to="/meu-painel" replace />} />
                 <Route
                   path="/radar"
                   element={<ProtectedRoute><AdopterGate>{withLayout('RadarSettings', RadarSettings)}</AdopterGate></ProtectedRoute>}
@@ -441,10 +430,7 @@ export default function App() {
 
                 {/* ── Organizações (ONGs) ───────────────────────────────── */}
                 <Route path="/organizacoes" element={withLayout('OrganizationsDirectory', OrganizationsDirectory)} />
-                <Route
-                  path="/organizacoes/hub"
-                  element={<ProtectedRoute>{withLayout('OrganizationsHub', OrganizationsHub)}</ProtectedRoute>}
-                />
+                <Route path="/organizacoes/hub" element={<Navigate to="/entrar/abrigo" replace />} />
                 <Route
                   path="/organizacoes/criar"
                   element={<ProtectedRoute>{withLayout('CreateOrganization', CreateOrganization)}</ProtectedRoute>}
@@ -507,7 +493,7 @@ export default function App() {
                   path="/perfil/voluntario"
                   element={<ProtectedRoute>{withLayout('VolunteerProfile', VolunteerProfile)}</ProtectedRoute>}
                 />
-                <Route path="/perfil/contratos" element={<Navigate to="/perfil#adocoes" replace />} />
+                <Route path="/perfil/contratos" element={<Navigate to="/meu-painel" replace />} />
                 <Route
                   path="/adocoes/:clubId/:applicationId"
                   element={<ProtectedRoute>{withLayout('AdoptionDetail', AdoptionDetail)}</ProtectedRoute>}
@@ -520,7 +506,7 @@ export default function App() {
                   path="/quero-adotar/:petId"
                   element={<ProtectedRoute>{withLayout('AdoptionWizard', AdoptionWizard)}</ProtectedRoute>}
                 />
-                <Route path="/adoptions" element={<Navigate to="/perfil#adocoes" replace />} />
+                <Route path="/adoptions" element={<Navigate to="/meu-painel" replace />} />
 
                 {/* ── Admin ─────────────────────────────────────────────── */}
                 <Route
@@ -607,13 +593,7 @@ export default function App() {
                     <ProtectedRoute>{withLayout('CommunityEntry', CommunityEntry)}</ProtectedRoute>
                   }
                 />
-                {/* DonorDashboard: home do doador */}
-                <Route
-                  path="/dashboard/doador"
-                  element={
-                    <ProtectedRoute><DonorGate>{withLayout('DonorDashboard', DonorDashboard)}</DonorGate></ProtectedRoute>
-                  }
-                />
+                <Route path="/dashboard/doador" element={<Navigate to="/meus-pets" replace />} />
                 <Route path="/voluntarios/pool" element={<Navigate to="/voluntarios/seja" replace />} />
                 {/* ── Redirects legados ─────────────────────────────────── */}
                 <Route path="/inicio" element={<Navigate to="/feed" replace />} />

@@ -64,7 +64,7 @@ async function sheltersWithoutOtherAdmin(uid) {
 }
 
 export async function deleteMyAccount(user) {
-  if (!db || !auth?.currentUser || !user?.uid) throw new Error('Usuário não autenticado.');
+  if (!db || !auth?.currentUser || !user?.uid) throw new Error('Entre na sua conta para continuar.');
   const uid = user.uid;
 
   // O Firebase só exclui a conta com login feito há menos de 5 minutos. Conferir

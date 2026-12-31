@@ -29,7 +29,7 @@ test('abrir a loja, vender e combinar o frete', async ({ browser }) => {
   await edu.getByRole('button', { name: 'Comprar' }).click();
   await edu.getByLabel('Endereço de entrega').fill('Rua das Flores, 10');
   await edu.getByRole('button', { name: 'Enviar pedido' }).click();
-  await edu.getByRole('link', { name: 'Ver meus pedidos' }).click();
+  await edu.getByRole('link', { name: 'Ver minhas compras' }).click();
   await expect(edu.getByText(/Pague só depois disso/)).toBeVisible();
   await expect(edu.getByText('abrigo@example.org')).toHaveCount(0);
 

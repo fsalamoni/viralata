@@ -18,7 +18,7 @@ test('convite por link, acesso a voluntários e pausa', async ({ browser }) => {
   await signIn(teo, 'teo');
   await teo.goto(`/entrar/abrigo?codigo=${code}`);
   await acceptTerms(teo);
-  await teo.getByRole('button', { name: 'Entrar no abrigo' }).click();
+  await teo.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(teo.getByText('Você já faz parte da equipe.')).toBeVisible();
 
   await nara.reload();

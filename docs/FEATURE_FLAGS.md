@@ -21,13 +21,13 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_REPORTS);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 50 | 21 | 29 |
+| 50 | 20 | 30 |
 
 As páginas redesenhadas (V3) deixaram de ter flag em 2026-12-31: só existe uma
 versão de cada tela. `V4_PERSONA_*` e `PLATFORM_MARKETPLACE_V1` seguem OFF por
 padrão; quem liga é o admin em `/admin/flags`.
 
-## Flags OFF por default (29)
+## Flags OFF por default (30)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -60,8 +60,9 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `V4_PERSONA_SWITCHER` | `v4_persona_switcher` | OFF | Perfis de uso: botão de trocar | Botão no topo para mudar de perfil, para quem tem mais de um. Depende de Perfis de uso. | 1 |
 | `V4_PERSONA_VOLUNTEER` | `v4_persona_volunteer` | OFF | Perfis de uso: voluntário | Menus para quem é voluntário em um ou mais abrigos. Depende de Perfis de uso. | 1 |
 | `V4_PERSONA_VOLUNTEER_POOL` | `v4_persona_volunteer_pool` | OFF | — | — | 1 |
+| `VOLUNTEER_HOURS_PDF_V1` | `volunteer_hours_pdf_v1` | OFF | Voluntários: declaração de horas | Na página do voluntário, um PDF por abrigo com as datas e as horas registradas, com espaço para o abrigo assinar. É gerado no aparelho da pessoa. Depende de Voluntários. | 1 |
 
-## Flags ON por default (21)
+## Flags ON por default (20)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -69,7 +70,6 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `MOCK_DATA_PANEL` | `mock_data_panel` | **ON** | Dados de demonstração | Mostra, na Administração, a tela que coloca e tira pets, abrigos e pessoas de exemplo. | 2 |
 | `PUBLIC_PARTNER_BANNERS_V1` | `public_partner_banners_v1` | **ON** | Parceiros: banners para o público | Mostra os banners que estão no ar na lista de pets, na página do pet e na página da comunidade. O cadastro fica em Administração, Parceiros. | 1 |
 | `SHELTER_ACTIONABLE_NOTIFICATIONS_V1` | `shelter_actionable_notifications_v1` | **ON** | Responder convite pelo sino | Aceitar ou recusar um convite sem sair da tela. | 1 |
-| `SHELTER_ADOPTER_DASHBOARD_V1` | `shelter_adopter_dashboard_v1` | **ON** | Painel de quem adota | Reúne adoções, favoritos, perfil e avisos em uma página. | 1 |
 | `SHELTER_ADOPTION_WORKFLOW` | `shelter_adoption_workflow` | **ON** | Abrigos: etapas da adoção | Do pedido à entrega: conversa, visita, aprovação, adaptação e devolução. | 2 |
 | `SHELTER_DASHBOARD` | `shelter_dashboard` | **ON** | Abrigos: para resolver hoje | Lista no início do painel do abrigo com o que espera pela equipe: pedidos de adoção, conversas do dia, remédios, tarefas, rotina, estoque, lares temporários, comprovantes e pedidos da loja. Cada linha abre a aba onde se resolve. | 1 |
 | `SHELTER_DOCUMENTS_V1` | `shelter_documents_v1` | **ON** | Abrigos: documentos | Formulários, termos e contratos com versões e quem já aceitou. | 1 |

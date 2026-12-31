@@ -18,14 +18,9 @@ export function MyTasksSection({ userUid }) {
   const names = useMemo(() => new Map(clubs.map((c) => [c.id, c.name])), [clubs]);
 
   return (
-    <section className="arena-section-card rounded-[24px] p-6 lg:p-7">
-      <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex items-center gap-2 text-base font-bold">
-          <CheckSquare className="h-[19px] w-[19px] text-primary" aria-hidden="true" /> Minhas tarefas
-        </h3>
-        <p className="arena-section-card-description">Tarefas dos abrigos que estão com você.</p>
-      </div>
-      <div className="arena-section-card-body p-0">
+    <section className="space-y-3">
+      <h2 className="text-lg font-bold text-foreground">Minhas tarefas</h2>
+      <div>
         {isLoading && <Skeleton className="h-16 w-full" />}
         {isError && <p className="text-sm text-muted-foreground">Não foi possível carregar suas tarefas agora. Tente de novo em instantes.</p>}
         {!isLoading && !isError && tasks.length === 0 && (

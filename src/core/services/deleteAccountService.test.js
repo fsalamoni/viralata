@@ -48,7 +48,7 @@ beforeEach(() => {
 describe('deleteMyAccount', () => {
   it('exige alguém conectado', async () => {
     m.auth.currentUser = null;
-    await expect(deleteMyAccount(user)).rejects.toThrow('Usuário não autenticado.');
+    await expect(deleteMyAccount(user)).rejects.toThrow('Entre na sua conta para continuar.');
   });
 
   it('login antigo: recusa sem apagar nada', async () => {

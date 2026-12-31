@@ -74,6 +74,8 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_ANNOUNCEMENTS_V1: 'shelter_announcements_v1',
   // Presença de voluntários pelo QR do abrigo. Default OFF.
   SHELTER_QR_CHECKIN_V1: 'shelter_qr_checkin_v1',
+  // Declaração de horas em PDF para o voluntário baixar. Default OFF.
+  VOLUNTEER_HOURS_PDF_V1: 'volunteer_hours_pdf_v1',
   // Padrinhos: contribuição mensal combinada, por PIX direto. Default OFF.
   SHELTER_GODPARENTS_V1: 'shelter_godparents_v1',
   // Selo de abrigo verificado pela plataforma. Default OFF.
@@ -111,11 +113,6 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   // Com a flag OFF, nada é lido/escrito e o painel atual permanece inalterado.
   // Default OFF. Ver docs/ROADMAP_SHELTER_ADMIN_V2.md.
   SHELTER_DOCUMENTS_V1: 'shelter_documents_v1',
-  // TASK-339 — Dashboard unificado do Adotante (rota /meu-painel): adoções
-  // concluídas e em andamento, pets favoritos, % de perfil completo, próximas
-  // milestones de pós-adoção e notificações não lidas. Com a flag OFF, a rota
-  // mostra o placeholder "Painel do adotante em breve". Default OFF.
-  SHELTER_ADOPTER_DASHBOARD_V1: 'shelter_adopter_dashboard_v1',
 });
 
 /**
@@ -196,6 +193,10 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
     label: 'Abrigos: presença por QR',
     description: 'Cartaz com QR em Voluntários > Participações; o voluntário registra a chegada e a saída pelo celular, inclusive em visita sem escala. Depende de Voluntários.',
   },
+  [SHELTER_FEATURE_FLAG.VOLUNTEER_HOURS_PDF_V1]: {
+    label: 'Voluntários: declaração de horas',
+    description: 'Na página do voluntário, um PDF por abrigo com as datas e as horas registradas, com espaço para o abrigo assinar. É gerado no aparelho da pessoa. Depende de Voluntários.',
+  },
   [SHELTER_FEATURE_FLAG.SHELTER_GODPARENTS_V1]: {
     label: 'Abrigos: padrinhos mensais',
     description: 'Aba em Financeiro com quem contribui todo mês, confirmação que já lança a receita e lembrete; convite na aba Doações da página pública. O PIX vai direto para o abrigo, sem cobrança automática.',
@@ -227,10 +228,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: {
     label: 'Abrigos: documentos',
     description: 'Formulários, termos e contratos com versões e quem já aceitou.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_ADOPTER_DASHBOARD_V1]: {
-    label: 'Painel de quem adota',
-    description: 'Reúne adoções, favoritos, perfil e avisos em uma página.',
   },
 });
 

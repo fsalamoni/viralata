@@ -60,7 +60,7 @@
 | `/meus-pets/criar` | CreatePet | pets | Criar pet |
 | `/meus-pets/:id/editar` | EditPet | pets | Editar pet |
 | `/pets/:id` | PetDetail | pets | Detalhe admin do pet |
-| `/meus-interesses` | MyInterests | pets | Meus interesses de adoção |
+| `/meu-painel` | MyAdoptions | adopter | Minhas adoções: pedidos a abrigos e tutores, acompanhamentos e favoritos (`/meus-interesses` redireciona para cá) |
 | `/meus-interesses/:id` | InterestDetail | pets | Detalhe do interesse |
 | `/minhas-adoções` | MyAdoptions | adoption | Adoções ativas |
 | `/minhas-adoções/:id` | AdoptionDetail | adoption | Detalhe da adoção |

@@ -29,13 +29,21 @@ export function useToggleFavorite() {
   });
 }
 
-/** Os pets favoritos em si, do mais recente ao mais antigo. Quem saiu do ar é omitido. */
-export function useFavoritePets() {
-  const { data: ids = [], isLoading } = useFavoriteIds();
+/** Os pets de uma lista de ids, cada um lido uma vez. `petOf`: undefined enquanto carrega, null se saiu do ar. */
+export function usePetsById(ids) {
+  const unique = [...new Set(ids)];
   const results = useQueries({
-    queries: [...ids].reverse().map((id) => ({
+    queries: unique.map((id) => ({
       queryKey: ['pets', id], queryFn: () => getPetById(id), staleTime: 1000 * 60 * 5,
     })),
   });
-  return { pets: results.map((r) => r.data).filter(Boolean), isLoading: isLoading || results.some((r) => r.isLoading) };
+  const pets = new Map(unique.map((id, i) => [id, results[i].data]));
+  return { petOf: (id) => pets.get(id), isLoading: results.some((r) => r.isLoading) };
+}
+
+/** Os pets favoritos em si, do mais recente ao mais antigo. Quem saiu do ar é omitido. */
+export function useFavoritePets() {
+  const { data: ids = [], isLoading } = useFavoriteIds();
+  const { petOf, isLoading: petsLoading } = usePetsById(ids);
+  return { pets: [...ids].reverse().map(petOf).filter(Boolean), isLoading: isLoading || petsLoading };
 }

@@ -59,7 +59,7 @@ export async function getClubDonation(donationId) {
 }
 
 export async function createClubDonation(clubId, data, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const norm = normalizeDonationInput(data);
   const id = doc(collection(db, COL.donations)).id;
   await setDoc(doc(db, COL.donations, id), {
@@ -122,7 +122,7 @@ export async function listAllDonationReceipts(clubId) {
 }
 
 export async function createDonationReceipt(donationId, input, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const norm = normalizeReceiptInput({ ...input, donation_id: donationId });
   // Confere que a doação tem `enable_receipt_upload === true`.
   const donation = await getClubDonation(donationId);

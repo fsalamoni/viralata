@@ -70,7 +70,6 @@ D-HASH-ROUTER-PET-TABS, D-PET-PUBLIC-V2-SEM-ADMIN, D-PET-PUBLIC-V2-HERO.
 | `CreatePet.jsx` | Form de criação |
 | `EditPet.jsx` | Form de edição |
 | `MyPets.jsx` | Lista de pets do user |
-| `MyInterests.jsx` | Interesses de adoção do user |
 | `RadarSettings.jsx` | Configuração de radar |
 | `PetLog.jsx` | Log imutável |
 | `PetNotes.jsx` | Anotações |

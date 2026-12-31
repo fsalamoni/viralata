@@ -319,42 +319,6 @@ export function useMyClubInvites() {
   });
 }
 
-export function useMyClubInvite(clubId) {
-  const { user } = useAuth();
-  return useQuery({
-    queryKey: ['club-invite', clubId, user?.uid],
-    queryFn: () => getMyClubInvite(clubId, user?.uid),
-    enabled: !!clubId && !!user?.uid,
-  });
-}
-
-export function useAcceptClubInvite(clubId) {
-  const { user, userProfile } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (invite) => acceptClubInvite(invite, user, userProfile),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['club-invite', clubId] });
-      qc.invalidateQueries({ queryKey: ['my-club-invites'] });
-      qc.invalidateQueries({ queryKey: ['club-membership', clubId] });
-      qc.invalidateQueries({ queryKey: ['my-clubs'] });
-      qc.invalidateQueries({ queryKey: ['club-members', clubId] });
-    },
-  });
-}
-
-export function useDeclineClubInvite(clubId) {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (invite) => declineClubInvite(invite, user),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['club-invite', clubId] });
-      qc.invalidateQueries({ queryKey: ['my-club-invites'] });
-    },
-  });
-}
-
 /**
  * Fase 0 — responde a um convite de membro a partir da notificação acionável.
  * Recebe apenas o `clubId` (extraído de `notification.action_ref`), busca o
@@ -367,7 +331,7 @@ export function useRespondClubInviteFromNotification() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ clubId, decision }) => {
-      if (!user?.uid) throw new Error('Usuário não autenticado.');
+      if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
       if (!clubId) throw new Error('Convite inválido.');
       const invite = await getMyClubInvite(clubId, user.uid);
       // Convite já respondido/cancelado: não é erro — a UI marca como resolvido.

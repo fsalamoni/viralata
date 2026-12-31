@@ -3,17 +3,18 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Seo from '@/components/Seo';
 import { Button } from '@/components/ui/button';
+import { PERSONA_TYPE } from '@/core/domain/personas';
+import { useEnterGroup } from '@/core/hooks/useEnterGroup';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { run } from '@/modules/shelter/components/operations/shared';
 import CommunityForm from '../components/CommunityForm';
 import { useCreateCommunity } from '../hooks/useCommunities';
-import { useEnterCommunity } from '../hooks/useEnterCommunity';
 
 export default function CreateCommunity() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const create = useCreateCommunity();
-  const enter = useEnterCommunity();
+  const enter = useEnterGroup(PERSONA_TYPE.COMMUNITY_STAFF);
   const page = useArenaPageClasses('arena-page mx-auto w-full max-w-2xl space-y-6 px-4 py-6 pb-12');
 
   const submit = async (data) => {

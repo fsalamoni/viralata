@@ -31,6 +31,7 @@ import { hasConsent } from '@/modules/onboarding/domain/profileCompletion';
 import { logger } from '@/core/lib/logger';
 import { plural } from '@/core/utils/plural';
 
+// /perfil e /preferencias: quem não aceita os termos ainda pode sair, baixar os dados e excluir a conta.
 const LEGAL_ALLOWED_PATHS = [
   '/onboarding',
   '/login',
@@ -39,6 +40,7 @@ const LEGAL_ALLOWED_PATHS = [
   '/legislacao',
   '/legal',
   '/perfil',
+  '/preferencias',
   '/logout',
 ];
 
