@@ -92,7 +92,7 @@ const STATUS = {
   available: {
     label: 'Disponível para adoção',
     shortLabel: 'Disponível',
-    color: 'bg-emerald-500 text-white border-emerald-600',
+    color: 'bg-emerald-700 text-white border-emerald-800',
     dot: 'bg-emerald-400',
     ring: 'ring-emerald-200 dark:ring-emerald-900/40',
     gradient: 'from-emerald-500 to-teal-600',
@@ -100,7 +100,7 @@ const STATUS = {
   in_process: {
     label: 'Em processo de adoção',
     shortLabel: 'Em processo',
-    color: 'bg-amber-500 text-white border-amber-600',
+    color: 'bg-amber-700 text-white border-amber-800',
     dot: 'bg-amber-400',
     ring: 'ring-amber-200 dark:ring-amber-900/40',
     gradient: 'from-amber-500 to-orange-600',
@@ -108,7 +108,7 @@ const STATUS = {
   adopted: {
     label: 'Já foi adotado',
     shortLabel: 'Adotado',
-    color: 'bg-slate-500 text-white border-slate-600',
+    color: 'bg-slate-700 text-white border-slate-800',
     dot: 'bg-slate-300',
     ring: 'ring-slate-200 dark:ring-slate-800',
     gradient: 'from-slate-500 to-slate-700',
@@ -116,7 +116,7 @@ const STATUS = {
   unavailable: {
     label: 'Indisponível',
     shortLabel: 'Indisponível',
-    color: 'bg-rose-500 text-white border-rose-600',
+    color: 'bg-rose-700 text-white border-rose-800',
     dot: 'bg-rose-300',
     ring: 'ring-rose-200 dark:ring-rose-900/40',
     gradient: 'from-rose-500 to-pink-600',
@@ -807,9 +807,9 @@ function PetHero({
 function StatCard({ icon: Icon, label, value, color = 'primary' }) {
   const colorMap = {
     primary: { text: 'text-primary', bg: 'bg-primary/10', ring: 'ring-primary/20' },
-    rose: { text: 'text-rose-600', bg: 'bg-rose-100 dark:bg-rose-900/30', ring: 'ring-rose-200 dark:ring-rose-900/40' },
-    amber: { text: 'text-amber-600', bg: 'bg-amber-100 dark:bg-amber-900/30', ring: 'ring-amber-200 dark:ring-amber-900/40' },
-    sky: { text: 'text-sky-600', bg: 'bg-sky-100 dark:bg-sky-900/30', ring: 'ring-sky-200 dark:ring-sky-900/40' },
+    rose: { text: 'text-rose-700 dark:text-rose-300', bg: 'bg-rose-100 dark:bg-rose-900/30', ring: 'ring-rose-200 dark:ring-rose-900/40' },
+    amber: { text: 'text-amber-700 dark:text-amber-300', bg: 'bg-amber-100 dark:bg-amber-900/30', ring: 'ring-amber-200 dark:ring-amber-900/40' },
+    sky: { text: 'text-sky-700 dark:text-sky-300', bg: 'bg-sky-100 dark:bg-sky-900/30', ring: 'ring-sky-200 dark:ring-sky-900/40' },
     emerald: { text: 'text-emerald-600', bg: 'bg-emerald-100 dark:bg-emerald-900/30', ring: 'ring-emerald-200 dark:ring-emerald-900/40' },
   };
   const c = colorMap[color] || colorMap.primary;
@@ -838,9 +838,9 @@ function StatCard({ icon: Icon, label, value, color = 'primary' }) {
 function SectionCard({ icon: Icon, title, accent = 'primary', compact = false, children }) {
   const accentMap = {
     primary: 'text-primary bg-primary/10',
-    rose: 'text-rose-600 bg-rose-100 dark:bg-rose-900/30',
-    amber: 'text-amber-600 bg-amber-100 dark:bg-amber-900/30',
-    sky: 'text-sky-600 bg-sky-100 dark:bg-sky-900/30',
+    rose: 'text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-900/30',
+    amber: 'text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/30',
+    sky: 'text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-900/30',
     emerald: 'text-emerald-600 bg-emerald-100 dark:bg-emerald-900/30',
   };
   const a = accentMap[accent] || accentMap.primary;
@@ -896,7 +896,7 @@ function HealthBadge({ label, value, status }) {
         <c.icon className="h-5 w-5" aria-hidden="true" />
       </span>
       <div>
-        <p className={cn('text-[10.5px] font-bold uppercase tracking-wider', c.text, 'opacity-80')}>
+        <p className={cn('text-[10.5px] font-bold uppercase tracking-wider', c.text)}>
           {label}
         </p>
         <p className={cn('text-base font-extrabold', c.text)}>{value}</p>

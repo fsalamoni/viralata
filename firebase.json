@@ -5,6 +5,9 @@
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       { "source": "/api/health", "function": { "functionId": "healthCheck", "region": "southamerica-east1" } },
+      { "source": "/pet/*", "function": { "functionId": "pageMeta", "region": "southamerica-east1" } },
+      { "source": "/organizacoes/*", "function": { "functionId": "pageMeta", "region": "southamerica-east1" } },
+      { "source": "/sitemap-pets.xml", "function": { "functionId": "pageMeta", "region": "southamerica-east1" } },
       { "source": "**", "destination": "/index.html" }
     ],
     "headers": [

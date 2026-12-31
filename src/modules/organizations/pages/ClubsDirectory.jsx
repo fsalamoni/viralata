@@ -264,7 +264,7 @@ export default function ClubsDirectory() {
       {myClubs.length > 0 && (
         <section className="space-y-4">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Meus abrigos</div>
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Meus abrigos</div>
             <h3 className="mt-2 text-2xl font-semibold text-foreground">Abrigos em que você participa</h3>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -398,7 +398,7 @@ export default function ClubsDirectory() {
       ) : (
         <section className="space-y-4">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Catálogo</div>
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Catálogo</div>
             <h3 className="mt-2 text-2xl font-semibold text-foreground">Todos os abrigos</h3>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -420,7 +420,7 @@ export default function ClubsDirectory() {
       {visibleCommunities.length > 0 && (
         <section className="space-y-4">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Comunidades</div>
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Comunidades</div>
             <h3 className="mt-2 text-2xl font-semibold text-foreground">Frentes e redes em destaque</h3>
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
