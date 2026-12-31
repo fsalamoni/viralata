@@ -1306,4 +1306,9 @@ Portado do cofre de certidões das federações do pickleball, atrás de
 
 - **Histórico do animal**: `pets/{id}/adopters_history` e `pets/{id}/devolutions` têm contato de pessoas. A leitura é de quem cuida do animal (`canManagePet`), da administração e da própria pessoa citada. Saúde, consultas, tratamentos e cuidados continuam públicos.
 - Na interface, só `PetDetailV3` (rota protegida por `PetAdminRoute`) usa essas coleções.
+- **Pessoas**: `users` é lido só pela própria pessoa e pela administração. Para nome, foto e cidade de outra pessoa, usar `getPublicProfile` ou `useChatUserDirectory` (coleção `public_profiles`, gravada por cada um ao entrar e ao editar o perfil). Nunca ler `users/{outra pessoa}` na interface.
+- **Equipe do abrigo**: `club_members` é lido só pela equipe do próprio abrigo. Para quem é de fora, `listPublicClubMembers` (coleção `club_public_members`, feita por `toPublicMember`). Mudou um membro, chamar `publishMember`. Para avisar a equipe, `listClubStaffIds`.
+- As duas cópias aparecem quando a pessoa entra no app; conta parada fica sem cópia até lá.
+- `PetAdminRoute` espera `usePetPermissions().isLoading`: antes, quem cuida do animal caía na página pública ao abrir o endereço direto.
+- As rules de convite e de pedido de entrada aceitam documento inexistente (`resource == null`): remover alguém que nunca teve convite terminava em erro.
 - Coleção nova com contato de pessoas entra na lista de `src/core/config/firestoreRules.test.js`.

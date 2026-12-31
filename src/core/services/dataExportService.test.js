@@ -20,7 +20,7 @@ vi.mock('firebase/firestore', () => ({
   query: (ref) => ref,
   where: vi.fn(),
   orderBy: vi.fn(),
-  getDoc: vi.fn(async () => ({ data: () => ({ email: 'a@demo.test' }) })),
+  getDoc: vi.fn(async () => ({ exists: () => true, data: () => ({ email: 'a@demo.test' }) })),
   getDocs,
 }));
 vi.mock('@/core/services/auditService', () => ({ createAuditLog: vi.fn(async () => {}) }));

@@ -22,9 +22,10 @@ import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';
  * service layer e UI.
  *
  * @param {object|null} pet
- * @returns {{ canEdit: boolean, canDelete: boolean, reason: string|null }}
+ * @returns {{ canEdit: boolean, canDelete: boolean, reason: string|null, isLoading?: boolean }}
  *   `reason` descreve POR QUE o usuário não pode editar (string PT-BR ou null
- *   quando pode). Útil pra UX explicar o bloqueio.
+ *   quando pode). Útil pra UX explicar o bloqueio. `isLoading`: ainda não dá
+ *   para dizer que não pode; quem redireciona precisa esperar.
  */
 export function usePetPermissions(pet) {
   const { user, isPlatformAdmin } = useAuth();
@@ -33,7 +34,7 @@ export function usePetPermissions(pet) {
   const targetClubId = isOrgPet ? pet.owner_id : null;
 
   // Membership na ONG dona do pet (apenas quando relevante)
-  const { data: myMembership } = useQuery({
+  const { data: myMembership, isLoading: loadingMembership } = useQuery({
     queryKey: ['pet-perm', 'membership', targetClubId, user?.uid],
     queryFn: () => getMembership(targetClubId, user.uid),
     enabled: Boolean(isOrgPet && user?.uid && targetClubId),
@@ -41,7 +42,7 @@ export function usePetPermissions(pet) {
   });
 
   // Documento do clube (necessário para checar se user é owner do clube)
-  const { data: club } = useQuery({
+  const { data: club, isLoading: loadingClub } = useQuery({
     queryKey: ['pet-perm', 'club', targetClubId],
     queryFn: () => getClub(targetClubId),
     enabled: Boolean(isOrgPet && targetClubId),
@@ -96,6 +97,7 @@ export function usePetPermissions(pet) {
   return {
     canEdit: false,
     canDelete: false,
+    isLoading: loadingMembership || loadingClub,
     reason: isOrgPet
       ? 'Apenas membros do abrigo responsável podem gerenciar este pet.'
       : 'Você não é o responsável por este pet.',

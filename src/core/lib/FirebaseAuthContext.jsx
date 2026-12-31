@@ -7,7 +7,9 @@ import {
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, googleProvider, db, firebaseDisabledReason } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
+import { savePublicProfile } from '@/core/services/publicProfileService';
 import { createAuditLog } from '@/core/services/auditService';
+import { publishMyMemberships } from '@/modules/organizations/services/clubStaffService';
 import { isAdopterProfileComplete } from '@/modules/onboarding/domain/profileCompletion';
 
 const AuthContext = createContext(null);
@@ -16,6 +18,10 @@ const PLATFORM_OWNER_EMAIL = 'fsalamoni@gmail.com';
 function isPlatformOwnerEmail(email) {
   return String(email || '').toLowerCase() === PLATFORM_OWNER_EMAIL;
 }
+
+/** Atualiza o que os outros veem. Se falhar, a próxima entrada tenta de novo. */
+const publish = (uid, profile) => savePublicProfile(uid, profile)
+  .catch((error) => logger.warn('Perfil público não atualizado:', error));
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -55,6 +61,9 @@ export const AuthProvider = ({ children }) => {
             const mergedProfile = { uid: firebaseUser.uid, ...existingProfile, ...autoAdminUpdates };
             mergedProfile.profile_completed = isAdopterProfileComplete(mergedProfile);
             setUserProfile(mergedProfile);
+            publish(firebaseUser.uid, mergedProfile);
+            publishMyMemberships(firebaseUser.uid)
+              .catch((error) => logger.warn('Cartão público da equipe não atualizado:', error));
           } else {
             const isOwner = isPlatformOwnerEmail(firebaseUser.email);
             const newProfile = {
@@ -90,6 +99,7 @@ export const AuthProvider = ({ children }) => {
             };
             await setDoc(userDocRef, newProfile);
             setUserProfile(newProfile);
+            publish(firebaseUser.uid, newProfile);
             logger.info('Novo perfil de usuário criado:', firebaseUser.uid);
           }
         } else {
@@ -158,6 +168,7 @@ export const AuthProvider = ({ children }) => {
       { ...normalizedUpdates, updated_at: serverTimestamp() },
       { merge: true },
     );
+    publish(user.uid, nextProfile);
     await createAuditLog({
       action: 'user_profile_updated',
       actor: user,

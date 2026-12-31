@@ -24,8 +24,7 @@ import React, { useRef, useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/core/config/firebase';
+import { getPublicProfile } from '@/core/services/publicProfileService';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 
 // Hooks V1 (reutilizados)
@@ -132,8 +131,8 @@ const TABS = [
   { id: 'care', label: 'Cuidados', icon: Bath },
   { id: 'history', label: 'Histórico', icon: History },
   { id: 'notes', label: 'Anotações', icon: MessageSquare },
-  { id: 'log', label: 'Log', icon: ListChecks },
-  { id: 'timeline', label: 'Timeline', icon: Clock },
+  { id: 'log', label: 'Alterações', icon: ListChecks },
+  { id: 'timeline', label: 'Linha do tempo', icon: Clock },
 ];
 
 // ============================================================================
@@ -142,11 +141,8 @@ const TABS = [
 
 function useOwnerProfile(ownerId, enabled) {
   return useQuery({
-    queryKey: ['users', ownerId],
-    queryFn: async () => {
-      const snap = await getDoc(doc(db, 'users', ownerId));
-      return snap.exists() ? { uid: snap.id, ...snap.data() } : null;
-    },
+    queryKey: ['public-profiles', ownerId],
+    queryFn: () => getPublicProfile(ownerId),
     enabled: Boolean(ownerId) && Boolean(enabled),
     staleTime: 1000 * 60 * 5,
   });
@@ -842,7 +838,7 @@ export default function PetDetailV3() {
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h2 className="mb-2 flex items-center gap-2 text-lg font-extrabold">
               <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
-              Timeline do pet
+              Linha do tempo
             </h2>
             <p className="mb-4 text-sm text-muted-foreground">
               Visão cronológica de todos os eventos relevantes: cadastro, mudanças, saúde, cuidados, histórico de adoções e anotações.

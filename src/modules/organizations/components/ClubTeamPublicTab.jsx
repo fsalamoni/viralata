@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { listClubMembers } from '../services/clubService';
+import { listPublicClubMembers } from '../services/clubStaffService';
 import { filterMemberForViewer, hiddenFields } from '../domain/privacy';
 import { PRIVACY_LEVEL_LABELS } from '../domain/constants';
 import ClubPublicChatDialog from './ClubPublicChatDialog';
@@ -30,8 +31,8 @@ export default function ClubTeamPublicTab({ clubId, club, viewerMembership }) {
   const [chatFor, setChatFor] = useState(null);
 
   const { data: members = [], isLoading } = useQuery({
-    queryKey: ['club-members-public', clubId],
-    queryFn: () => listClubMembers(clubId),
+    queryKey: ['club-members-public', clubId, Boolean(viewerMembership)],
+    queryFn: () => (viewerMembership ? listClubMembers(clubId) : listPublicClubMembers(clubId)),
     enabled: !!clubId,
   });
 

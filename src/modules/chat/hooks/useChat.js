@@ -14,14 +14,14 @@ import {
   sendMessage,
   editMessage,
   deleteMessage,
-  listUsersForChat,
 } from '../services/chatService';
+import { listPublicProfiles } from '@/core/services/publicProfileService';
 
 /** Lista de usuários da plataforma, para iniciar uma nova conversa. */
 export function useChatUserDirectory() {
   return useQuery({
-    queryKey: ['chat-user-directory'],
-    queryFn: listUsersForChat,
+    queryKey: ['public-profiles'],
+    queryFn: listPublicProfiles,
     staleTime: 1000 * 60 * 2,
   });
 }

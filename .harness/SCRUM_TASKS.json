@@ -19499,10 +19499,10 @@
       "branch": "claude/project-thread-g5o0eu",
       "flag": null,
       "worktree": null,
-      "pr": 276,
+      "pr": null,
       "blockedBy": [],
       "createdAt": "2026-12-31",
-      "updatedAt": "2026-12-31T04:35:00",
+      "updatedAt": "2026-12-31T04:50:00",
       "tags": [
         "projeto-2026-q4",
         "lgpd"

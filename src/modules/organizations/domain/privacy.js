@@ -14,8 +14,8 @@
  * A regra de privacidade é aplicada em DOIS lugares:
  *  1. Aqui no cliente, antes de renderizar o card do membro — para não
  *     mostrar dados que o viewer não pode ver.
- *  2. No Firestore (regras de segurança), para impedir que alguém leia o
- *     documento inteiro com `where` e burle o filtro do cliente.
+ *  2. No Firestore: `club_members` só abre para a equipe do abrigo. Quem é de
+ *     fora lê `club_public_members`, gravado com `toPublicMember`.
  *
  * Este módulo exporta helpers puros, testáveis, sem dependência de
  * Firebase. O caller passa:
@@ -94,6 +94,22 @@ export function filterMemberForViewer(member, { viewer, club } = {}) {
     if (!viewer?.isMemberOfClub && !isSelf) out.address = '';
   }
   return out;
+}
+
+/** Campos de `club_public_members`. As rules recusam qualquer outro. */
+const PUBLIC_MEMBER_KEYS = [
+  'club_id', 'user_id', 'role', 'permissions', 'privacy_map',
+  'user_name', 'photo_url', 'title', 'bio', 'history', 'user_email', 'phone', 'whatsapp',
+];
+
+/** O que uma pessoa de fora da equipe pode ver deste membro. */
+export function toPublicMember(member) {
+  const visible = filterMemberForViewer(member, { viewer: null });
+  // Contas sem nome gravaram o e-mail no lugar dele.
+  if (String(visible.user_name || '').includes('@')) visible.user_name = 'Equipe do abrigo';
+  return Object.fromEntries(
+    PUBLIC_MEMBER_KEYS.filter((key) => visible[key]).map((key) => [key, visible[key]]),
+  );
 }
 
 /** Lista de campos visíveis (para badges / "informações ocultas"). */

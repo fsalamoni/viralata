@@ -51,7 +51,7 @@ export default function PetAdminRoute({ children }) {
   const canManage = petPermissions.canEdit;
 
   // LOADING: auth ou pet
-  if (isLoadingAuth || petQuery.isLoading) {
+  if (isLoadingAuth || petQuery.isLoading || petPermissions.isLoading) {
     return <FullScreenSpinner />;
   }
 

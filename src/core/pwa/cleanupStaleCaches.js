@@ -94,8 +94,8 @@ const STALE_SW_NAMES = [
   'sw-v97.js',
   'sw-v98.js', 'sw-v99.js', 'sw-v100.js', 'sw-v101.js', 'sw-v102.js', 'sw-v103.js',
   'sw-v104.js', 'sw-v105.js',
-  'sw-v106.js', 'sw-v107.js',
-  // sw-v108.js é o atual — preserva
+  'sw-v106.js', 'sw-v107.js', 'sw-v108.js',
+  // sw-v109.js é o atual — preserva
 ];
 
 /**

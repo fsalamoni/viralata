@@ -121,6 +121,10 @@ service cloud.firestore {
     function isClubMemberAfter(clubId) {
       return isAuth() && existsAfter(/databases/$(database)/documents/club_members/$(clubId + '_' + request.auth.uid));
     }
+    function canReadClubMember(data) {
+      return data.user_id == request.auth.uid || isClubMember(data.club_id)
+        || isClubOwnerOrAdmin(data.club_id) || isPlatformAdmin();
+    }
     // ─── Entrada em abrigos ─────────────────────────────────────────────
     // Os helpers acima confiam no ID `{clubId}_{uid}`, então todo documento de
     // vínculo, pedido ou convite precisa ter o conteúdo igual ao ID.
@@ -247,8 +251,20 @@ service cloud.firestore {
     }
 
     // ─── Usuários ─────────────────────────────────────────────────────────────
-    match /users/{userId} {
+    // O que as outras pessoas veem de alguém: nome, foto e cidade.
+    match /public_profiles/{userId} {
       allow read: if isAuth();
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['uid', 'platform_name', 'photo_url', 'city', 'state', 'updated_at'])
+        && request.resource.data.uid == userId
+        && request.resource.data.platform_name is string
+        && request.resource.data.platform_name.size() <= 120;
+      allow delete: if isOwner(userId) || isPlatformAdmin();
+    }
+
+    match /users/{userId} {
+      // E-mail, telefone e moradia: só a própria pessoa e a administração.
+      allow read: if isOwner(userId) || isPlatformAdmin();
       // role só pode ser 'platform_admin' na criação se for o dono fixo da
       // plataforma — evita que qualquer usuário se autopromova a admin.
       allow create: if isOwner(userId) && (
@@ -1614,8 +1630,11 @@ service cloud.firestore {
       }
     }
 
+    // E-mail, telefone e endereço da equipe: só o próprio abrigo e a administração.
+    // `resource == null`: conferir se alguém já é membro, antes de convidar.
     match /club_members/{memberId} {
-      allow read: if isAuth();
+      allow get: if isAuth() && (resource == null || canReadClubMember(resource.data));
+      allow list: if isAuth() && canReadClubMember(resource.data);
       // Autoingresso exige convite pendente ou código válido, e só pode criar a
       // própria associação como membro comum, sem `permissions` — impede que
       // o usuário se autopromova a admin ou se autoconceda permissões
@@ -1651,8 +1670,28 @@ service cloud.firestore {
       );
     }
 
+    // Cópia do que cada membro deixou público (toPublicMember). Papel e
+    // permissões precisam ser os do vínculo: são eles que dizem quem é avisado.
+    match /club_public_members/{memberId} {
+      allow read: if isAuth();
+      allow create, update: if isAuth()
+        && clubUserIdMatches(memberId, request.resource.data)
+        && request.resource.data.keys().hasOnly(['club_id', 'user_id', 'role', 'permissions', 'privacy_map',
+          'user_name', 'photo_url', 'title', 'bio', 'history', 'user_email', 'phone', 'whatsapp'])
+        && (request.resource.data.user_id == request.auth.uid ||
+          isClubOwnerOrAdmin(request.resource.data.club_id) ||
+          isPlatformAdmin())
+        && request.resource.data.get('role', '') == get(/databases/$(database)/documents/club_members/$(memberId)).data.get('role', '')
+        && request.resource.data.get('permissions', {}) == get(/databases/$(database)/documents/club_members/$(memberId)).data.get('permissions', {});
+      allow delete: if isAuth() && (resource == null ||
+        resource.data.user_id == request.auth.uid ||
+        isClubOwnerOrAdmin(resource.data.club_id) ||
+        isPlatformAdmin());
+    }
+
     match /club_join_requests/{requestId} {
       allow read: if isAuth() && (
+        resource == null || // conferir se já existe
         resource.data.user_id == request.auth.uid ||
         isClubOwnerOrAdmin(resource.data.club_id) ||
         isPlatformAdmin()
@@ -1683,6 +1722,7 @@ service cloud.firestore {
 
     match /club_member_invites/{inviteId} {
       allow read: if isAuth() && (
+        resource == null || // conferir se já existe
         resource.data.user_id == request.auth.uid ||
         isClubOwnerOrAdmin(resource.data.club_id) ||
         isPlatformAdmin()
@@ -1695,7 +1735,9 @@ service cloud.firestore {
           request.resource.data.status in ['accepted', 'declined'] &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at'])) ||
         (isClubOwnerOrAdmin(resource.data.club_id) && request.resource.data.invited_by == request.auth.uid));
-      allow delete: if isClubOwnerOrAdmin(resource.data.club_id) || isPlatformAdmin();
+      // `resource == null`: remover da equipe apaga o convite, e quem entrou
+      // por pedido ou código nunca teve um.
+      allow delete: if isAuth() && (resource == null || isClubOwnerOrAdmin(resource.data.club_id) || isPlatformAdmin());
     }
 
     match /club_events/{eventId} {

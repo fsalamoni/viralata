@@ -21,6 +21,7 @@ import {
 import { deleteUser } from 'firebase/auth';
 import { db, auth } from '@/core/config/firebase';
 import { createAuditLog } from '@/core/services/auditService';
+import { deletePublicProfile } from '@/core/services/publicProfileService';
 import { logger } from '@/core/lib/logger';
 import { removeCommunityMember } from '@/modules/communities/services/communityService';
 import { listClubMembers, listMyClubs, leaveClub } from '@/modules/organizations/services/clubService';
@@ -111,6 +112,8 @@ export async function deleteMyAccount(user) {
     platform_name: ANONYMIZED_NAME,
     updated_at: serverTimestamp(),
   });
+
+  await deletePublicProfile(uid);
 
   await deleteUser(auth.currentUser);
 }

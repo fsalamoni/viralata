@@ -24,6 +24,7 @@
  * **Rota**: `/pet/:petId` (singular, sem 's' — pública)
  * A rota `/pets/:petId` (plural) é a autenticada, com botões de gestão.
  */
+import { getPublicProfile } from '@/core/services/publicProfileService';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -93,10 +94,8 @@ export default function PublicPet() {
         } else if (data.owner_id) {
           // user profile — só tenta se houver user (regra users é autenticada)
           if (user) {
-            const userSnap = await getDoc(doc(db, 'users', data.owner_id));
-            if (alive && userSnap.exists()) {
-              setOwner({ id: userSnap.id, ...userSnap.data() });
-            }
+            const person = await getPublicProfile(data.owner_id);
+            if (alive && person) setOwner(person);
           }
         }
       } catch (err) {
