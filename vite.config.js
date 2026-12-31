@@ -87,15 +87,6 @@ export default defineConfig(({ mode }) => {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;
             const n = id.replace(/\\/g, '/');
-            // Libs de geração de imagem/compartilhamento — carregadas sob demanda
-            if (
-              n.includes('/html-to-image/') ||
-              n.includes('/jspdf/') ||
-              n.includes('/qrcode/') ||
-              n.includes('/dijkstrajs/') ||
-              n.includes('/encode-utf8/') ||
-              n.includes('/pngjs/')
-            ) return 'vendor-sharing';
             // SheetJS — só é importado dinamicamente na importação/exportação de
             // planilhas de animais (aba Animais do painel de organização), nunca
             // no carregamento inicial.
@@ -109,7 +100,10 @@ export default defineConfig(({ mode }) => {
             if (n.includes('@firebase/storage')   || n.includes('/firebase/storage'))   return 'vendor-firebase-storage';
             if (n.includes('@firebase/functions') || n.includes('/firebase/functions')) return 'vendor-firebase-functions';
             if (n.includes('@firebase')           || n.includes('/firebase/'))          return 'vendor-firebase-core';
-            return 'vendor';
+            // Só o que toda página usa. O resto (gráficos, markdown, arrastar) fica
+            // por conta do Rollup, junto das telas que o importam.
+            if (/\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run\/router|@tanstack\/[^/]+)\//.test(n)) return 'vendor';
+            return undefined;
           },
         },
       },
