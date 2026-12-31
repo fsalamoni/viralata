@@ -461,7 +461,7 @@ export default function ProfileV3() {
 
         <TabsContent value="volunteer" className="mt-5">
           {user?.uid ? (
-            <VolunteerSection userUid={user.uid} />
+            <VolunteerSection />
           ) : (
             <div className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
               Faça login para acessar o painel de voluntário.

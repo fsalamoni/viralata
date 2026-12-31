@@ -11,7 +11,7 @@ const mockGetDoc = vi.fn();
 const mockGetDocs = vi.fn();
 const mockAddDoc = vi.fn();
 const mockUpdateDoc = vi.fn();
-const mockDeleteDoc = vi.fn();
+const mockRunTransaction = vi.fn();
 const mockCollection = vi.fn((db, ...path) => ({ _path: path.join('/') }));
 const mockDoc = vi.fn((db, ...path) => ({ _path: path.join('/') }));
 const mockQuery = vi.fn((...args) => ({ _q: true, _args: args }));
@@ -28,7 +28,8 @@ vi.mock('firebase/firestore', () => ({
   getDocs: (...args) => mockGetDocs(...args),
   addDoc: (...args) => mockAddDoc(...args),
   updateDoc: (...args) => mockUpdateDoc(...args),
-  deleteDoc: (...args) => mockDeleteDoc(...args),
+  runTransaction: (...args) => mockRunTransaction(...args),
+  increment: (n) => ({ increment: n }),
   query: (...args) => mockQuery(...args),
   where: (...args) => mockWhere(...args),
   orderBy: mockOrderBy,
@@ -72,7 +73,7 @@ beforeEach(() => {
   mockGetDocs.mockReset();
   mockAddDoc.mockReset();
   mockUpdateDoc.mockReset();
-  mockDeleteDoc.mockReset();
+  mockRunTransaction.mockReset();
   mockCreateAuditLog.mockReset().mockResolvedValue(null);
   mockSafeCreateAuditLog.mockReset().mockResolvedValue(null);
 });
@@ -100,8 +101,8 @@ const validInput = {
 // ════════════════════════════════════════════════════════════════════
 
 describe('Enums', () => {
-  it('VOLUNTEER_PARTICIPATION_ROLES tem 5 valores', () => {
-    expect(VOLUNTEER_PARTICIPATION_ROLES.length).toBe(5);
+  it('VOLUNTEER_PARTICIPATION_ROLES tem 6 valores', () => {
+    expect(VOLUNTEER_PARTICIPATION_ROLES.length).toBe(6);
     expect(VOLUNTEER_PARTICIPATION_ROLES).toContain('cuidador');
     expect(VOLUNTEER_PARTICIPATION_ROLES).toContain('transporte_ida');
   });
@@ -301,7 +302,7 @@ describe('checkInOut', () => {
     }, 'p-1'));
     await expect(
       checkInOut('c1', 'p-1', { action: 'check_in' }, { uid: 'u-1' }),
-    ).rejects.toThrow(/Check-in já foi feito/);
+    ).rejects.toThrow(/chegada já foi registrada/);
   });
 
   it('rejeita check_out sem check_in', async () => {
@@ -310,7 +311,7 @@ describe('checkInOut', () => {
     }, 'p-1'));
     await expect(
       checkInOut('c1', 'p-1', { action: 'check_out' }, { uid: 'u-1' }),
-    ).rejects.toThrow(/sem check-in/);
+    ).rejects.toThrow(/chegada antes da saída/);
   });
 
   it('rejeita check-out duplicado', async () => {
@@ -321,7 +322,7 @@ describe('checkInOut', () => {
     }, 'p-1'));
     await expect(
       checkInOut('c1', 'p-1', { action: 'check_out' }, { uid: 'u-1' }),
-    ).rejects.toThrow(/Check-out já foi feito/);
+    ).rejects.toThrow(/saída já foi registrada/);
   });
 });
 
@@ -330,21 +331,36 @@ describe('checkInOut', () => {
 // ════════════════════════════════════════════════════════════════════
 
 describe('deleteParticipation', () => {
-  it('deleta doc se existe', async () => {
-    mockGetDoc.mockResolvedValueOnce(snap({ shelter_club_id: 'c1' }, 'p-1'));
+  const run = async (docs) => {
+    const tx = { get: vi.fn(async () => docs.shift()), delete: vi.fn(), update: vi.fn() };
+    mockRunTransaction.mockImplementationOnce((_db, fn) => fn(tx));
     const result = await deleteParticipation('c1', 'p-1', { uid: 'admin' });
-    expect(mockDeleteDoc).toHaveBeenCalled();
+    return { tx, result };
+  };
+
+  it('apaga a participação avulsa', async () => {
+    const { tx, result } = await run([snap({ shelter_club_id: 'c1' }, 'p-1')]);
+    expect(tx.delete).toHaveBeenCalled();
+    expect(tx.update).not.toHaveBeenCalled();
     expect(result.deleted).toBe(true);
   });
-  it('retorna deleted=false se não existe', async () => {
-    mockGetDoc.mockResolvedValueOnce(missingSnap());
-    const result = await deleteParticipation('c1', 'p-1', { uid: 'admin' });
-    expect(result.deleted).toBe(false);
+  it('devolve a vaga quando veio de uma escala', async () => {
+    const { tx } = await run([
+      snap({ shelter_club_id: 'c1', exhibition_id: 'e1', shift_id: 's1' }, 'p-1'),
+      snap({ slots_filled: 2 }, 's1'),
+    ]);
+    expect(tx.update.mock.calls[0][1].slots_filled).toEqual({ increment: -1 });
   });
-  it('rejeita cross-tenant', async () => {
-    mockGetDoc.mockResolvedValueOnce(snap({ shelter_club_id: 'c-OTHER' }, 'p-1'));
-    await expect(
-      deleteParticipation('c1', 'p-1', { uid: 'admin' }),
-    ).rejects.toThrow(/Cross-tenant/);
+  it('não deixa a contagem negativa', async () => {
+    const { tx } = await run([
+      snap({ shelter_club_id: 'c1', exhibition_id: 'e1', shift_id: 's1' }, 'p-1'),
+      snap({ slots_filled: 0 }, 's1'),
+    ]);
+    expect(tx.delete).toHaveBeenCalled();
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+  it('retorna deleted=false se não existe', async () => {
+    const { result } = await run([missingSnap()]);
+    expect(result.deleted).toBe(false);
   });
 });

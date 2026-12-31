@@ -1,0 +1,83 @@
+import { CalendarCheck } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import { formatExhibitionDateTime } from '@/modules/shelter/domain/operational/exhibition';
+import { VOLUNTEER_PARTICIPATION_ROLE_LABELS } from '@/modules/shelter/domain/operational/volunteerProfile';
+import { useMyCheckInOut, useMyParticipations } from '@/modules/shelter/hooks/useVolunteerShifts';
+
+const MAX_VISIBLE = 5;
+
+/** Participações da pessoa: o que falta marcar primeiro, depois o histórico. */
+export function VolunteerAgenda({ actor, shelterNames }) {
+  const { data: participations = [], isLoading } = useMyParticipations(actor.uid);
+  const check = useMyCheckInOut();
+
+  if (isLoading) return <Skeleton className="h-24 w-full rounded-2xl" />;
+  if (participations.length === 0) {
+    return (
+      <EmptyState
+        icon={CalendarCheck}
+        title="Nenhuma participação marcada"
+        description="Escolha uma escala abaixo. Ela aparece aqui para você marcar a chegada e a saída."
+      />
+    );
+  }
+
+  const pending = participations.filter((p) => !p.check_out).reverse();
+  const done = participations.filter((p) => p.check_out);
+  const hours = done.reduce((sum, p) => sum + (p.hours_logged || 0), 0);
+
+  const handleCheck = async (participation, action) => {
+    try {
+      await check.mutateAsync({ participation, action, actor });
+      toast.success(action === 'check_in' ? 'Chegada registrada.' : 'Saída registrada. Obrigado pela ajuda!');
+    } catch (err) {
+      toast.error(err?.message || 'Não foi possível registrar. Tente de novo.');
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      {done.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {done.length === 1 ? '1 participação concluída' : `${done.length} participações concluídas`}
+          {hours > 0 && `, ${hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h de ajuda`}
+        </p>
+      )}
+      <ul className="space-y-3">
+      {[...pending, ...done].slice(0, Math.max(MAX_VISIBLE, pending.length)).map((p) => (
+        <li
+          key={`${p.shelter_club_id}/${p.id}`}
+          className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0">
+            <p className="font-semibold text-foreground">{p.event_label}</p>
+            <p className="text-sm text-muted-foreground">
+              {[
+                shelterNames.get(p.shelter_club_id),
+                formatExhibitionDateTime(p.event_date),
+                VOLUNTEER_PARTICIPATION_ROLE_LABELS[p.role],
+              ].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          {p.check_out ? (
+            <p className="text-sm font-medium text-accent">
+              Concluída, {Number(p.hours_logged || 0).toLocaleString('pt-BR')} h
+            </p>
+          ) : (
+            <Button
+              variant={p.check_in ? 'default' : 'outline'}
+              disabled={check.isPending}
+              onClick={() => handleCheck(p, p.check_in ? 'check_out' : 'check_in')}
+            >
+              {p.check_in ? 'Marcar saída' : 'Marcar chegada'}
+            </Button>
+          )}
+        </li>
+      ))}
+      </ul>
+    </div>
+  );
+}

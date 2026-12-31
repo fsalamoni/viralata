@@ -9,14 +9,14 @@
  *   4. Confirmar + submit (com captcha) → useJoinShelterAsVolunteer
  *
  * Auth obrigatória (anônimo é redirecionado para /login com `from`).
- * Gateada pela flag `shelter_volunteer_profile_v1` (default OFF) —
- * quando OFF, mostra "Feature em breve" e nenhum documento é criado.
+ * Com a flag `shelter_volunteer_profile_v1` desligada, só avisa que a
+ * inscrição ainda não abriu.
  *
- * Sucesso → redireciona para /perfil#voluntariadas.
+ * Sucesso → /perfil/voluntario.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   HeartHandshake, ScrollText, ClipboardList, Building2, CheckCircle2,
   ChevronRight, ChevronLeft, ShieldCheck, AlertCircle, Loader2,
@@ -72,7 +72,7 @@ function Stepper({ current }) {
             className={cn(
               'flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors',
               active && 'border-primary bg-primary/10 text-primary',
-              done && 'border-emerald-200 bg-emerald-50 text-emerald-800',
+              done && 'border-accent/30 bg-accent/10 text-accent',
               !active && !done && 'border-border bg-muted/40 text-muted-foreground',
             )}
           >
@@ -87,16 +87,14 @@ function Stepper({ current }) {
 
 function SoonMessage() {
   return (
-    <section className="arena-section-card border-amber-300 bg-amber-50">
+    <section className="arena-section-card">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex items-center gap-2 text-amber-900">
-          <AlertCircle className="h-5 w-5" aria-hidden="true" />
-          Inscrição de voluntários em breve
+        <h3 className="arena-section-card-title flex items-center gap-2">
+          <AlertCircle className="h-5 w-5 text-primary" aria-hidden="true" />
+          A inscrição ainda não abriu
         </h3>
-        <p className="arena-section-card-description text-amber-800">
-          A plataforma de inscrição pública de voluntários está em rollout gradual. Se você
-          faz parte de um abrigo parceiro, peça ao seu administrador que habilite a
-          feature flag <code>shelter_volunteer_profile_v1</code>.
+        <p className="arena-section-card-description">
+          Enquanto isso, fale direto com o abrigo que você quer ajudar.
         </p>
       </div>
       <div className="arena-section-card-body flex flex-wrap gap-2">
@@ -112,20 +110,21 @@ function SoonMessage() {
 }
 
 function NotAuthed() {
+  const location = useLocation();
   return (
     <section className="arena-section-card">
       <div className="arena-section-card-header">
         <h3 className="arena-section-card-title flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
-          Você precisa estar logado(a)
+          Entre para se inscrever
         </h3>
         <p className="arena-section-card-description">
-          Para se inscrever como voluntário, entre com sua conta Google. Leva menos de 1 minuto.
+          Use sua conta Google. Depois de entrar, você volta para esta página.
         </p>
       </div>
       <div className="arena-section-card-body">
         <Button asChild>
-          <Link to="/login" state={{ from: { pathname: '/voluntarios/seja' } }}>
+          <Link to="/login" state={{ from: location }}>
             Entrar para continuar
           </Link>
         </Button>
@@ -271,17 +270,18 @@ export default function VolunteerSignup() {
     && profile?.terms_version === VOLUNTEER_TERMS_VERSION;
   const hasProfile = Boolean(profile?.skills || profile?.availability);
 
-  // Pré-avança o stepper se o estado do servidor já cobre um passo.
-  useEffect(() => {
-    if (!flagEnabled || isProfileLoading) return;
-    if (step === 'terms' && hasAcceptedTerms) setStep('profile');
-    if (step === 'profile' && hasProfile) setStep('shelter');
-  }, [flagEnabled, isProfileLoading, hasAcceptedTerms, hasProfile, step]);
+  // Quem veio da página de um abrigo já escolheu: pula o passo da escolha.
+  const afterProfile = clubs.some((c) => c.id === preselectedShelter) ? 'confirm' : 'shelter';
 
-  // FIX (2026-07-20): Se o termo já foi aceito no servidor e o user voltou
-  // pra step 'terms', NÃO mostrar a trava de scroll. Aceite anterior = OK.
-  // (Quando hasAcceptedTerms for true, useEffect acima já move pra 'profile',
-  //  mas isso serve de safety net.)
+  // Abre no primeiro passo que falta. Só na chegada, senão o "Voltar" não volta.
+  const positioned = useRef(false);
+  useEffect(() => {
+    if (positioned.current || !user?.uid || isProfileLoading || isClubsLoading) return;
+    positioned.current = true;
+    if (hasAcceptedTerms) setStep(hasProfile ? afterProfile : 'profile');
+  }, [user?.uid, isProfileLoading, isClubsLoading, hasAcceptedTerms, hasProfile, afterProfile]);
+
+  // Quem já aceitou esta versão não precisa rolar o termo de novo.
   const allowAccept = scrolledToEnd || hasAcceptedTerms;
 
   if (!flagEnabled) {
@@ -308,14 +308,12 @@ export default function VolunteerSignup() {
     );
   }
 
-  const goTo = (next) => setStep(next);
-
   const handleAcceptTerms = async () => {
     if (!signatureText || signatureText.trim().length < 3) {
       toast.error('Digite seu nome completo para assinar (mínimo 3 caracteres).');
       return;
     }
-    if (!scrolledToEnd) {
+    if (!allowAccept) {
       toast.error('Role até o fim do termo antes de aceitar.', {
         description: 'Conforme a Lei 14.063/2020, a leitura integral é obrigatória.',
       });
@@ -337,8 +335,7 @@ export default function VolunteerSignup() {
   };
 
   const handleProfileSaved = () => {
-    toast.success('Perfil salvo.');
-    setStep('shelter');
+    setStep(afterProfile);
   };
 
   const handleSubmitJoin = async () => {
@@ -384,15 +381,13 @@ export default function VolunteerSignup() {
       // FIX DEFINITIVO (sw-v85): se já existia, mostrar mensagem específica
       // (D-IDEMPOTENT-JOIN: chamar 2x = mesmo resultado)
       if (joinResult?._alreadyExisted) {
-        toast.success('Você já está na rostagem deste abrigo!', {
-          description: `Sua inscrição em ${club?.name || 'este abrigo'} já foi confirmada anteriormente.`,
-        });
+        toast.success(`Você já é voluntário em ${club?.name || 'este abrigo'}.`);
       } else {
         toast.success('Inscrição confirmada!', { description: `Você agora faz parte do ${club?.name || 'abrigo'}.` });
       }
       // D-VOLUNTEER-SIGN-PERSIST: limpar cache após sucesso
       setSignatureText('');
-      navigate('/perfil#voluntariadas', { replace: true });
+      navigate('/perfil/voluntario', { replace: true });
     } catch (err) {
       toast.error('Erro na inscrição', { description: String(err?.message || err) });
     }
@@ -406,10 +401,10 @@ export default function VolunteerSignup() {
         </div>
         <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground sm:text-3xl">
           <HeartHandshake className="h-6 w-6 text-primary" aria-hidden="true" />
-          Vamos lá
+          Seja voluntário
         </h1>
         <p className="text-sm text-muted-foreground">
-          Em quatro passos você sai do termo aceito para a rostagem do abrigo.
+          Leia o termo, conte como pode ajudar e escolha o abrigo.
         </p>
       </header>
 
@@ -421,7 +416,7 @@ export default function VolunteerSignup() {
           <div className="arena-section-card-header">
             <h3 className="arena-section-card-title">1. Leia e aceite o termo de voluntariado</h3>
             <p className="arena-section-card-description">
-              Versão {VOLUNTEER_TERMS_VERSION}. Rolagem até o fim é obrigatória.
+              Role até o fim para liberar o aceite.
             </p>
           </div>
           <div className="arena-section-card-body space-y-3">
@@ -435,7 +430,7 @@ export default function VolunteerSignup() {
               <pre className="whitespace-pre-wrap font-mono">{VOLUNTEER_TERMS_TEXT_V2}</pre>
             </div>
             {!allowAccept && (
-              <p className="text-xs text-amber-700">
+              <p className="text-xs text-muted-foreground">
                 Role até o fim do termo para habilitar o aceite.
               </p>
             )}
@@ -494,8 +489,7 @@ export default function VolunteerSignup() {
           <div className="arena-section-card-header">
             <h3 className="arena-section-card-title">2. Seu perfil de voluntário</h3>
             <p className="arena-section-card-description">
-              Habilidades, disponibilidade, raio de atuação e logística. O abrigo usa isso para
-              convocá-lo(a) nas atividades certas.
+              O abrigo usa isso para chamar você para as atividades certas.
             </p>
           </div>
           <div className="arena-section-card-body space-y-4">
@@ -509,14 +503,12 @@ export default function VolunteerSignup() {
               <Button variant="ghost" size="sm" onClick={() => setStep('terms')}>
                 <ChevronLeft className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Voltar
               </Button>
-              <Button size="sm" onClick={() => setStep('shelter')}>
-                Continuar para abrigo <ChevronRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
+              {hasProfile && (
+                <Button variant="outline" size="sm" onClick={() => setStep(afterProfile)}>
+                  Continuar sem mudar <ChevronRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              💡 Salve o perfil acima antes de avançar. Use o botão “Continuar” se já estiver
-              tudo preenchido.
-            </p>
           </div>
         </section>
       )}
@@ -527,7 +519,7 @@ export default function VolunteerSignup() {
           <div className="arena-section-card-header">
             <h3 className="arena-section-card-title">3. Escolha um abrigo parceiro</h3>
             <p className="arena-section-card-description">
-              Você vai entrar na rostagem deste abrigo. Pode mudar de ideia depois pelo seu perfil.
+              Você pode ajudar mais de um: basta repetir a inscrição.
             </p>
           </div>
           <div className="arena-section-card-body space-y-4">
@@ -559,7 +551,7 @@ export default function VolunteerSignup() {
           <div className="arena-section-card-header">
             <h3 className="arena-section-card-title">4. Confirme sua inscrição</h3>
             <p className="arena-section-card-description">
-              Revise os dados e conclua a inscrição na rostagem do abrigo.
+              Confira os dados. O abrigo recebe seu nome, seus contatos e sua disponibilidade.
             </p>
           </div>
           <div className="arena-section-card-body space-y-4">
@@ -573,8 +565,8 @@ export default function VolunteerSignup() {
                 <dd className="text-sm">{user.email}</dd>
               </div>
               <div>
-                <dt className="text-xs font-medium text-muted-foreground">Termo aceito</dt>
-                <dd className="text-sm">v{VOLUNTEER_TERMS_VERSION}</dd>
+                <dt className="text-xs font-medium text-muted-foreground">Termo de voluntariado</dt>
+                <dd className="text-sm">Aceito</dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-muted-foreground">Abrigo escolhido</dt>
@@ -610,10 +602,6 @@ export default function VolunteerSignup() {
                 )}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Ao confirmar, criamos seu registro na rostagem do abrigo e disparamos um
-              e-mail de boas-vindas (Lei 9.608/98 art. 2º-B).
-            </p>
           </div>
         </section>
       )}

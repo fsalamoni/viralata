@@ -313,11 +313,25 @@ export async function joinShelterAsVolunteer(input, actor) {
   }
   // Join IDEMPOTENTE: se o voluntário JÁ ESTÁ na rostagem, isso é sucesso
   // (não erro). Devolvemos o doc existente e o UI navega para o sucesso.
-  if (existing) {
+  if (existing && existing.data().status !== 'left') {
     return { id: existing.id, ...existing.data(), _alreadyExisted: true };
   }
 
   const now = new Date().toISOString();
+  if (existing) {
+    const back = {
+      status: 'active',
+      joined_at: now,
+      left_at: null,
+      exit_at: null,
+      terms_accepted_at: profile.terms_accepted_at,
+      terms_version: parsed.terms_version,
+      signature_text: parsed.signature_text,
+      updated_at: serverTimestamp(),
+    };
+    await updateDoc(ref, back);
+    return { id: existing.id, ...existing.data(), ...back };
+  }
   const doc_data = {
     shelter_club_id: parsed.shelter_club_id,
     volunteer_uid: parsed.volunteer_uid,

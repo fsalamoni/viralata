@@ -1,5 +1,5 @@
 /**
- * @fileoverview FosterCtaCard — bloco "Quero ser Lar Temporário" no
+ * @fileoverview FosterCtaCard — bloco "Lar temporário" no
  * perfil público do abrigo (TASK-132).
  *
  * Renderizado na aba Geral do ClubDetail, gated pela flag
@@ -18,13 +18,13 @@ export function FosterCtaCard({ clubId, clubName }) {
   if (!enabled || !clubId) return null;
 
   return (
-    <section className="rounded-[24px] border-emerald-200 bg-emerald-50" data-testid="foster-cta-card">
+    <section className="arena-section-card rounded-[24px] border-accent/20 bg-accent/5" data-testid="foster-cta-card">
       <div className="arena-section-card-body flex flex-wrap items-center gap-4 p-5 sm:p-6">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100">
-          <HomeIcon className="h-6 w-6 text-emerald-700" />
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10">
+          <HomeIcon className="h-6 w-6 text-accent" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-base font-semibold text-foreground">Quero ser Lar Temporário</h3>
+          <h3 className="text-base font-semibold text-foreground">Lar temporário</h3>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Acolha temporariamente pets de {clubName || 'este abrigo'} enquanto eles esperam por um lar definitivo.
           </p>
@@ -34,7 +34,7 @@ export function FosterCtaCard({ clubId, clubName }) {
             <Link to="/lares-temporarios">Saiba mais</Link>
           </Button>
           <Button asChild size="sm">
-            <Link to={`/lares-temporarios/novo?abrigo=${clubId}`}>Quero ser LT</Link>
+            <Link to={`/lares-temporarios/novo?abrigo=${clubId}`}>Quero ser lar temporário</Link>
           </Button>
         </div>
       </div>

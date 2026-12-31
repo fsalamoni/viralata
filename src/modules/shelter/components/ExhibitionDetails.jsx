@@ -10,6 +10,7 @@
  * Feature flag: `shelter_exhibition_workflow_v1` (default OFF).
  */
 
+import { ParticipationsList } from '@/modules/shelter/components/ParticipationsList';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -120,10 +121,14 @@ function ShiftRow({ shift, exhibitionId, shelterClubId, actor, disabled }) {
   };
 
   const handleDelete = async () => {
-    if (!(await confirmDialog({ title: 'Remover esta escala?' }))) return;
+    if (!(await confirmDialog({
+      title: 'Remover esta escala?',
+      description: 'Quem se inscreveu nela recebe um aviso de cancelamento.',
+      confirmLabel: 'Remover',
+    }))) return;
     try {
       await deleteMutation.mutateAsync({ exhibitionId, shiftId: shift.id, actor });
-      toast({ title: '✓ Escala removida.' });
+      toast({ title: 'Escala removida.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
@@ -536,14 +541,14 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
       {exhibition.requires_volunteers && (
         <section className="arena-section-card">
           <div className="arena-section-card-header">
-            <h3 className="arena-section-card-title">Escalas ({shifts.filter((s) => !s.deleted_at).length})</h3>
+            <h3 className="arena-section-card-title">Escalas ({shifts.length})</h3>
           </div>
           <div className="arena-section-card-body space-y-3">
-            {shifts.filter((s) => !s.deleted_at).length === 0 ? (
+            {shifts.length === 0 ? (
               <p className="text-xs text-muted-foreground">Nenhuma escala cadastrada.</p>
             ) : (
               <ul className="space-y-2">
-                {shifts.filter((s) => !s.deleted_at).map((s) => (
+                {shifts.map((s) => (
                   <ShiftRow
                     key={s.id}
                     shift={s}
@@ -599,6 +604,12 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
                 </Button>
               </form>
             )}
+            <ParticipationsList
+              shelterClubId={shelterClubId}
+              exhibitionId={exhibitionId}
+              actor={actor}
+              canManage
+            />
           </div>
         </section>
       )}

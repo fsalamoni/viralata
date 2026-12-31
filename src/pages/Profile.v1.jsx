@@ -36,7 +36,6 @@ import { MyFostersSection } from '@/modules/shelter/components/MyFostersSection'
 import { CrossRosterSection } from '@/modules/shelter/components/CrossRosterSection';
 import { AppearanceSettings } from '@/components/AppearanceSettings';
 import { VolunteerProfileForm } from '@/modules/shelter/components/VolunteerProfileForm';
-import { VolunteerMetricsCard } from '@/modules/shelter/components/VolunteerMetricsCard';
 import {
   useVolunteerProfile,
   useUserVolunteerRosters,
