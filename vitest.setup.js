@@ -15,6 +15,7 @@ if (typeof window !== 'undefined') {
       dispatchEvent: () => false,
     });
   }
+  Element.prototype.scrollIntoView ||= () => {};
   if (typeof globalThis.ResizeObserver === 'undefined') {
     globalThis.ResizeObserver = class {
       observe() {}

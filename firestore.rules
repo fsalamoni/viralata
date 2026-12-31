@@ -2144,19 +2144,23 @@ service cloud.firestore {
         || isPlatformAdmin()
       );
       // Qualquer usuário autenticado pode enviar um comprovante, desde que:
-      //  - o user_id seja ele mesmo;
-      //  - a doação tenha `enable_receipt_upload == true`.
+      //  - o user_id seja ele mesmo e o comprovante entre na fila (nunca já confirmado);
+      //  - o abrigo seja o da campanha, e a campanha aceite comprovantes.
+      function campaign() {
+        return get(/databases/$(database)/documents/club_donations/$(request.resource.data.donation_id)).data;
+      }
       allow create: if isAuth()
         && request.resource.data.user_id == request.auth.uid
-        && get(/databases/$(database)/documents/club_donations/$(request.resource.data.donation_id)).data.get('enable_receipt_upload', false) == true;
-      // Apenas a equipe da ONG pode atualizar o status (confirmar/rejeitar).
-      // Restringe os campos alteráveis a status/updated_at/reviewed_by.
+        && request.resource.data.status == 'pending'
+        && request.resource.data.club_id == campaign().club_id
+        && campaign().get('enable_receipt_upload', true) == true;
+      // Apenas a equipe da ONG decide: situação, valor recebido e lançamento.
       allow update: if isAuth() && (
         (isClubOwnerOrAdmin(resource.data.club_id)
          || hasClubPermission(resource.data.club_id, 'donations')
          || isPlatformAdmin())
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-          ['status', 'updated_at', 'reviewed_by', 'reviewed_at', 'admin_note']
+          ['status', 'updated_at', 'reviewed_by', 'reviewed_at', 'admin_note', 'confirmed_amount', 'entry_id']
         )
       );
       allow delete: if isAuth() && (

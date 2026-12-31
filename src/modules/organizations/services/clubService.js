@@ -331,13 +331,17 @@ export async function joinClubByCode(code, user, profile) {
   return club;
 }
 
+/** Sem `userId`, ainda fica alguém na administração? Quem criou o abrigo sempre é, seja qual for o papel gravado. */
+const adminsWithout = (club, members, userId) => members.some(
+  (m) => m.user_id !== userId && (m.role === CLUB_ROLE.ADMIN || m.user_id === club?.created_by),
+);
+
 export async function leaveClub(clubId, user) {
   if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
-  const members = await listClubMembers(clubId);
+  const [club, members] = await Promise.all([getClub(clubId), listClubMembers(clubId)]);
   const me = members.find((m) => m.user_id === user.uid);
   if (!me) return;
-  const admins = members.filter((m) => m.role === CLUB_ROLE.ADMIN);
-  if (me.role === CLUB_ROLE.ADMIN && admins.length === 1 && members.length > 1) {
+  if (me.role === CLUB_ROLE.ADMIN && members.length > 1 && !adminsWithout(club, members, user.uid)) {
     throw new Error('Só você administra este abrigo. Passe a administração a outra pessoa da equipe antes de sair.');
   }
 
@@ -361,9 +365,7 @@ export async function setMemberRole(clubId, member, role, actor) {
   }
   if (role !== CLUB_ROLE.ADMIN && member.role === CLUB_ROLE.ADMIN) {
     // Impede remover o último administrador.
-    const members = await listClubMembers(clubId);
-    const admins = members.filter((m) => m.role === CLUB_ROLE.ADMIN);
-    if (admins.length <= 1) throw new Error('O abrigo precisa de pelo menos uma pessoa na administração.');
+    if (!adminsWithout(club, await listClubMembers(clubId), member.user_id)) throw new Error('O abrigo precisa de pelo menos uma pessoa na administração.');
   }
   const updates = { role, updated_at: serverTimestamp() };
   // Administrador sem `permissions` pode tudo; quem deixa de ser recomeça sem acesso.
@@ -414,9 +416,7 @@ export async function removeMember(clubId, member, actor) {
     throw new Error('Quem criou o abrigo não pode ser removido da equipe.');
   }
   if (member.role === CLUB_ROLE.ADMIN) {
-    const members = await listClubMembers(clubId);
-    const admins = members.filter((m) => m.role === CLUB_ROLE.ADMIN);
-    if (admins.length <= 1) throw new Error('O abrigo precisa de pelo menos uma pessoa na administração.');
+    if (!adminsWithout(club, await listClubMembers(clubId), member.user_id)) throw new Error('O abrigo precisa de pelo menos uma pessoa na administração.');
   }
   await deleteDoc(doc(db, COL.members, memberDocId(clubId, member.user_id)));
   await publishQuietly(clubId, member.user_id);

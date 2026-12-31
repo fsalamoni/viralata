@@ -108,22 +108,26 @@ export function normalizeCommentInput(input = {}) {
   return { text };
 }
 
-/* ============================== Chamado de doação ============================== */
+/* ============================== Campanha de doação ============================== */
 
 export function normalizeDonationInput(input = {}) {
   const title = cap(trimOrEmpty(input.title), ORG_DONATION_LIMITS.TITLE_MAX);
-  assert(title, 'Informe o título do chamado de doação.');
+  assert(title, 'Informe o nome da campanha.');
   const goal = Number(input.goal) || 0;
   assert(goal > 0, 'A meta precisa ser maior que zero.');
+  const payment = {
+    pix_key: cap(trimOrEmpty(input.pix_key), ORG_DONATION_LIMITS.PIX_KEY_MAX),
+    pix_qr_url: trimOrEmpty(input.pix_qr_url),
+    bank_info: cap(trimOrEmpty(input.bank_info), ORG_DONATION_LIMITS.BANK_INFO_MAX),
+  };
+  assert(payment.pix_key || payment.pix_qr_url || payment.bank_info, 'Informe a chave PIX ou os dados da conta que vai receber.');
   return {
     title,
     description: cap(trimOrEmpty(input.description), ORG_DONATION_LIMITS.DESCRIPTION_MAX),
     goal,
     raised: Number(input.raised) || 0,
     deadline: trimOrNull(input.deadline),
-    pix_key: cap(trimOrEmpty(input.pix_key), ORG_DONATION_LIMITS.PIX_KEY_MAX),
-    pix_qr_url: trimOrEmpty(input.pix_qr_url),
-    bank_info: cap(trimOrEmpty(input.bank_info), ORG_DONATION_LIMITS.BANK_INFO_MAX),
+    ...payment,
     enable_receipt_upload: input.enable_receipt_upload !== false,
   };
 }
@@ -131,14 +135,10 @@ export function normalizeDonationInput(input = {}) {
 /* ============================== Comprovante de contribuição ============================== */
 
 export function normalizeReceiptInput(input = {}) {
-  const fileUrl = trimOrEmpty(input.file_url);
-  assert(fileUrl, 'Envie o comprovante (imagem ou PDF).');
+  const amount = Number(input.amount) || 0;
+  assert(amount > 0, 'Informe quanto você doou.');
   return {
-    donation_id: trimOrEmpty(input.donation_id),
-    file_url: fileUrl,
-    file_name: cap(trimOrEmpty(input.file_name), 200),
-    file_type: trimOrEmpty(input.file_type),
-    file_size: Number(input.file_size) || 0,
+    amount,
     note: cap(trimOrEmpty(input.note), ORG_DONATION_LIMITS.RECEIPT_NOTE_MAX),
   };
 }

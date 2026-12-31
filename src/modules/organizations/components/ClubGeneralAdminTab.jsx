@@ -319,7 +319,7 @@ export default function ClubGeneralAdminTab({ club }) {
         </div>
       </section>
 
-      {/* Chat */}
+      {/* Conversas */}
       <section className="arena-section-card">
         <header className="arena-section-card-header">
           <div className="flex items-center gap-2.5">
@@ -327,8 +327,8 @@ export default function ClubGeneralAdminTab({ club }) {
               <MessageCircle className="h-4 w-4" />
             </span>
             <div>
-              <h3 className="arena-section-card-title">Chat com visitantes</h3>
-              <p className="arena-section-card-description">Permitir que visitantes abram conversa com o abrigo.</p>
+              <h3 className="arena-section-card-title">Conversas</h3>
+              <p className="arena-section-card-description">Quem visita a página pode escrever para o abrigo.</p>
             </div>
           </div>
         </header>
@@ -337,10 +337,10 @@ export default function ClubGeneralAdminTab({ club }) {
             <ToggleRight className="mt-0.5 h-4 w-4 text-muted-foreground" />
             <div>
               <Label htmlFor="chat_enabled" className="text-[13px] font-semibold">
-                Chat habilitado
+                Receber conversas
               </Label>
               <p className="text-[12px] text-muted-foreground">
-                Quando ativo, visitantes podem abrir uma conversa com o abrigo.
+                As mensagens chegam em Comunicação, Conversas.
               </p>
             </div>
           </div>

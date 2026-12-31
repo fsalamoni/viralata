@@ -216,16 +216,9 @@ export const POST_INTERACTION = Object.freeze({
 /** Estado de um comprovante de contribuição. */
 export const RECEIPT_STATUS = Object.freeze({
   PENDING: 'pending',     // enviado pelo usuário, ainda não visto
-  REVIEWED: 'reviewed',   // visto pela equipe
+  REVIEWED: 'reviewed',   // só em comprovantes antigos: ninguém decidiu ainda
   CONFIRMED: 'confirmed', // contribuição confirmada pela equipe
   REJECTED: 'rejected',   // não reconhecido / inválido
-});
-
-export const RECEIPT_STATUS_LABELS = Object.freeze({
-  [RECEIPT_STATUS.PENDING]: 'Aguardando análise',
-  [RECEIPT_STATUS.REVIEWED]: 'Visualizado',
-  [RECEIPT_STATUS.CONFIRMED]: 'Confirmado',
-  [RECEIPT_STATUS.REJECTED]: 'Rejeitado',
 });
 
 /** Tipos de chat dedicado entre usuário e ONG. */

@@ -6,7 +6,7 @@
  * acontece no painel (/organizacoes/:orgId/admin), por isso todo `canManage*`
  * aqui é falso.
  */
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -118,6 +118,19 @@ export default function ClubDetail() {
     setSearchParams(next, { replace: true });
   };
 
+  // Link direto para uma aba (campanha, loja): no celular a capa toma a primeira tela inteira.
+  const tabBar = useRef(null);
+  const [linked] = useState(Boolean(urlTab));
+  const ready = !isLoading && !loadingMembership && Boolean(club);
+  useEffect(() => {
+    if (ready && linked) tabBar.current?.scrollIntoView({ block: 'center' });
+  }, [ready, linked]);
+  useEffect(() => {
+    const list = tabBar.current?.querySelector('[role=tablist]');
+    const active = list?.querySelector('[data-state=active]');
+    if (active) list.scrollLeft = active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2;
+  }, [ready, activeTab]);
+
   if (isLoading || loadingMembership) {
     return (
       <div className={`${PAGE} space-y-6 py-6`} aria-busy="true">
@@ -209,7 +222,7 @@ export default function ClubDetail() {
         {invite && <TeamInvite invite={invite} />}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <div className="mt-2 overflow-x-auto border-b border-border/60 pb-1">
+          <div ref={tabBar} className="mt-2 overflow-x-auto border-b border-border/60 pb-1">
             <TabsList className="arena-admin-tabs">
               {tabs.map((tab) => (
                 <TabsTrigger

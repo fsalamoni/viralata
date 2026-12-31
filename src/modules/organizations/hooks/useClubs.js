@@ -3,7 +3,7 @@ import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import {
   createClub, getClub, listClubs, listMyClubs, updateClub, deleteClub,
   getClubInviteCode, regenerateInviteCode, listClubMembers, getMembership,
-  joinClubByCode, setMemberRole, setMemberPermissions, removeMember,
+  joinClubByCode, leaveClub, setMemberRole, setMemberPermissions, removeMember,
   updateMemberProfile, requestToJoinClub, listMyJoinRequests, listJoinRequests,
   approveJoinRequest, rejectJoinRequest, inviteMemberToClub, cancelClubInvite,
   listClubInvites, listMyClubInvites, getMyClubInvite, acceptClubInvite,
@@ -123,6 +123,18 @@ export function useJoinClub() {
   });
 }
 
+export function useLeaveClub(clubId) {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => leaveClub(clubId, user),
+    onSuccess: () => {
+      qc.setQueriesData({ queryKey: ['club-membership', clubId] }, null);
+      ['my-clubs', 'club-members', 'club-members-public', 'club'].forEach((key) => qc.invalidateQueries({ queryKey: [key] }));
+    },
+  });
+}
+
 export function useSetMemberRole(clubId) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -160,6 +172,7 @@ export function useUpdateMemberProfile(clubId) {
     mutationFn: ({ member, input }) => updateMemberProfile(clubId, member, input, user),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['club-members', clubId] });
+      qc.invalidateQueries({ queryKey: ['club-members-public', clubId] });
       qc.invalidateQueries({ queryKey: ['club-membership', clubId] });
     },
   });

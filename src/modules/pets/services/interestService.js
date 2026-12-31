@@ -41,7 +41,7 @@ export async function createInterest(petId, userId, actor, formAnswers = null, a
   // loops de UI — o dono aparece na própria lista de interessados e o botão
   // "Conversar" tenta abrir chat consigo mesmo).
   if (pet.owner_id && pet.owner_id === userId) {
-    throw new Error('Você é o responsável por este pet. Demonstre interesse apenas em pets de outros usuários.');
+    throw new Error('Você é o responsável por este pet. O interesse é para pets de outras pessoas.');
   }
 
   // search_keywords: tokens normalizados do nome do adotante para busca

@@ -1,5 +1,7 @@
 import React, { forwardRef } from 'react';
+import { PawPrint } from 'lucide-react';
 import { QrCode } from '@/components/ui/qr-code';
+import { petDisplayName } from '../domain/petSummary';
 
 const SPECIES_LABEL = { dog: 'Cachorro', cat: 'Gato', rabbit: 'Coelho', bird: 'Pássaro', other: 'Outro' };
 const SIZE_LABEL = { mini: 'Mini', small: 'Pequeno', medium: 'Médio', large: 'Grande', giant: 'Gigante' };
@@ -26,7 +28,7 @@ const PetShareCard = forwardRef(({ pet, shareUrl }, ref) => {
       }}
     >
       <div style={{ padding: '64px 64px 0' }}>
-        <span style={{ fontSize: 56, fontWeight: 800 }}>🐾 Viralata</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: 56, fontWeight: 800 }}><PawPrint size={56} /> Viralata</span>
       </div>
 
       <div style={{ flex: 1, margin: '32px 64px', borderRadius: 40, overflow: 'hidden', background: '#00000020' }}>
@@ -40,7 +42,7 @@ const PetShareCard = forwardRef(({ pet, shareUrl }, ref) => {
 
       <div style={{ padding: '0 64px 64px' }}>
         <h1 style={{ fontSize: 72, fontWeight: 800, margin: 0, lineHeight: 1.1 }}>
-          {pet.name || pet.title}
+          {petDisplayName(pet)}
         </h1>
         <div style={{ display: 'flex', gap: 16, marginTop: 24, flexWrap: 'wrap' }}>
           {[SPECIES_LABEL[pet.species], SIZE_LABEL[pet.size], [pet.city, pet.state].filter(Boolean).join('/')]
