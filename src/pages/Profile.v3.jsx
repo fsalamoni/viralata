@@ -17,19 +17,14 @@
  * @see docs/REGENCY_PROFILE_V3.md
  * @see .harness/v3-redesign/DIRECTIVE.md
  */
-import React, { useEffect, useState, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  User, Heart, Calendar, Shield, AlertCircle, LogOut,
-  Edit, Camera, Award, TrendingUp, Sparkles, ChevronRight,
-  Home as HomeIcon, Bell, Lock, Download, Trash2,
+  User, Heart, Calendar, Shield, Edit, Award, ChevronRight, Bell, Download, Trash2, Star, CheckSquare,
 } from 'lucide-react';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useConfirm } from '@/components/ui/confirm-provider';
-import { useQuery } from '@tanstack/react-query';
-import { collection, getCountFromServer, query, where } from 'firebase/firestore';
-import { db } from '@/core/config/firebase';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -43,6 +38,10 @@ import { MyFostersSection } from '@/modules/shelter/components/MyFostersSection'
 import { MyTasksSection } from '@/modules/shelter/components/MyTasksSection';
 import { CrossRosterSection } from '@/modules/shelter/components/CrossRosterSection';
 import { UpcomingEventsSection } from '@/modules/communities/components/UpcomingEventsSection';
+import { useFavoriteIds } from '@/modules/pets/hooks/useFavorites';
+import { useMyApplications } from '@/modules/shelter/hooks/useAdoptionApplications';
+import { useMyShelterTasks } from '@/modules/shelter/hooks/useShelterTasks';
+import { useUserVolunteerRosters } from '@/modules/shelter/hooks/useVolunteerProfile';
 import { exportMyData, downloadDataExport } from '@/core/services/dataExportService';
 import { deleteMyAccount } from '@/core/services/deleteAccountService';
 import { toast } from 'sonner';
@@ -52,11 +51,15 @@ import { toast } from 'sonner';
 // ============================================================================
 
 const STAT_CARDS = [
-  { key: 'adoptions', label: 'Adoções concluídas', icon: Heart, color: 'text-rose-500' },
-  { key: 'fosters', label: 'Lares temporários', icon: HomeIcon, color: 'text-amber-500' },
-  { key: 'tasks', label: 'Tarefas voluntário', icon: Award, color: 'text-emerald-500' },
-  { key: 'events', label: 'Eventos próximos', icon: Calendar, color: 'text-sky-500' },
+  { key: 'adoptions', label: 'Pedidos de adoção', icon: Heart, to: '/perfil#adocoes' },
+  { key: 'favorites', label: 'Pets favoritos', icon: Star, to: '/meu-painel#favoritos' },
+  { key: 'tasks', label: 'Tarefas com você', icon: CheckSquare, to: '/perfil#tarefas' },
+  { key: 'shelters', label: 'Abrigos como voluntário', icon: Award, to: '/perfil/voluntario' },
 ];
+
+const TABS = ['overview', 'volunteer', 'adoptions', 'events', 'privacy'];
+/** Âncoras usadas em links de outras telas: abrem a aba onde a seção mora. */
+const HASH_TAB = { adocoes: 'adoptions', tarefas: 'adoptions', 'lares-temporarios': 'adoptions' };
 
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
@@ -72,55 +75,30 @@ const stagger = {
 // HOOKS AUXILIARES
 // ============================================================================
 
-/**
- * Busca contadores agregados do usuário (adoções, lares, tarefas, eventos).
- * Usa Firestore count queries com cache 5min.
- */
+/** Números do topo: as mesmas consultas das seções da página, sem leitura extra. */
 function useProfileStats(uid) {
-  return useQuery({
-    queryKey: ['profile-stats', uid],
-    queryFn: async () => {
-      if (!db || !uid) return { adoptions: 0, fosters: 0, tasks: 0, events: 0 };
-
-      try {
-        // Adoções: collection 'adoptions' onde userUid == uid
-        const adoptionsQ = query(collection(db, 'adoptions'), where('userUid', '==', uid));
-        const adoptionsSnap = await getCountFromServer(adoptionsQ);
-
-        // Lares temporários: 'fosters' onde userUid == uid
-        const fostersQ = query(collection(db, 'fosters'), where('userUid', '==', uid));
-        const fostersSnap = await getCountFromServer(fostersQ);
-
-        // Tarefas voluntário: 'volunteerTasks' onde volunteerUid == uid
-        const tasksQ = query(collection(db, 'volunteerTasks'), where('volunteerUid', '==', uid));
-        const tasksSnap = await getCountFromServer(tasksQ);
-
-        return {
-          adoptions: adoptionsSnap.data().count,
-          fosters: fostersSnap.data().count,
-          tasks: tasksSnap.data().count,
-          events: 0, // Eventos é dinâmico, calculado em UpcomingEventsSection
-        };
-      } catch (err) {
-        console.warn('[useProfileStats] Firestore fetch falhou:', err);
-        return { adoptions: 0, fosters: 0, tasks: 0, events: 0 };
-      }
+  const applications = useMyApplications(uid);
+  const favorites = useFavoriteIds();
+  const tasks = useMyShelterTasks(uid);
+  const rosters = useUserVolunteerRosters(uid);
+  return {
+    isLoading: [applications, favorites, tasks, rosters].some((q) => q.isLoading),
+    stats: {
+      adoptions: applications.data?.length ?? 0,
+      favorites: favorites.data?.length ?? 0,
+      tasks: tasks.data?.length ?? 0,
+      shelters: (rosters.data ?? []).filter((v) => v.status === 'active').length,
     },
-    enabled: !!uid,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
-    retry: 1,
-  });
+  };
 }
 
 // ============================================================================
 // SUB-COMPONENTS
 // ============================================================================
 
-function ProfileHero({ user, stats, reduce }) {
+function ProfileHero({ user, isVolunteer, reduce }) {
   const fullName = user?.displayName || user?.email?.split('@')[0] || 'Usuário';
   const email = user?.email || '';
-  const isVolunteer = !!stats?.isVolunteer;
 
   return (
     <section
@@ -135,14 +113,7 @@ function ProfileHero({ user, stats, reduce }) {
         className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7"
       >
         <motion.div variants={fadeUp} className="relative flex-shrink-0">
-          <UserAvatar user={user} size="2xl" className="ring-4 ring-white/30" />
-          <button
-            type="button"
-            className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-card text-foreground shadow-md transition-transform hover:scale-110"
-            aria-label="Alterar foto de perfil"
-          >
-            <Camera className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <UserAvatar name={fullName} photoUrl={user?.photoURL} size="lg" className="ring-4 ring-white/30" />
         </motion.div>
         <div className="flex-1 min-w-0">
           <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-2">
@@ -205,14 +176,15 @@ function StatsRow({ stats, loading, reduce }) {
         const Icon = card.icon;
         const value = stats?.[card.key] ?? 0;
         return (
-          <motion.div
-            key={card.key}
-            variants={fadeUp}
-            className="rounded-xl border border-border bg-card p-4 transition-shadow hover:shadow-sm"
-          >
-            <Icon className={`h-5 w-5 ${card.color}`} aria-hidden="true" />
-            <div className="mt-2 text-2xl font-extrabold text-foreground">{value}</div>
-            <div className="mt-0.5 text-xs text-muted-foreground">{card.label}</div>
+          <motion.div key={card.key} variants={fadeUp}>
+            <Link
+              to={card.to}
+              className="block h-full rounded-xl border border-border bg-card p-4 transition-shadow hover:shadow-md"
+            >
+              <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+              <span className="mt-2 block text-2xl font-extrabold text-foreground">{value}</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">{card.label}</span>
+            </Link>
           </motion.div>
         );
       })}
@@ -220,7 +192,7 @@ function StatsRow({ stats, loading, reduce }) {
   );
 }
 
-function OverviewTab({ user, stats, reduce }) {
+function OverviewTab({ reduce }) {
   return (
     <motion.div
       initial="hidden"
@@ -228,31 +200,6 @@ function OverviewTab({ user, stats, reduce }) {
       variants={reduce ? undefined : stagger}
       className="space-y-5"
     >
-      <motion.section variants={fadeUp} className="rounded-xl border border-border bg-card p-5 sm:p-6">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-          <h2 className="text-base font-bold text-foreground">Resumo</h2>
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Acompanhe sua jornada na plataforma. Adoções, lares temporários e atividades
-          de voluntário aparecem aqui e nas abas dedicadas.
-        </p>
-        <ul className="mt-4 space-y-2 text-sm">
-          <li className="flex items-center gap-2 text-foreground/90">
-            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-            <span>{stats?.adoptions ?? 0} adoções realizadas</span>
-          </li>
-          <li className="flex items-center gap-2 text-foreground/90">
-            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-            <span>{stats?.fosters ?? 0} lares temporários oferecidos</span>
-          </li>
-          <li className="flex items-center gap-2 text-foreground/90">
-            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-            <span>{stats?.tasks ?? 0} tarefas de voluntário</span>
-          </li>
-        </ul>
-      </motion.section>
-
       <motion.section variants={fadeUp} className="rounded-xl border border-border bg-card p-5 sm:p-6">
         <div className="flex items-center gap-2">
           <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -287,6 +234,7 @@ function PrivacyTab({ user, reduce }) {
       downloadDataExport(data);
     } catch (err) {
       console.error('Export falhou:', err);
+      toast.error('Não foi possível exportar agora. Tente de novo em instantes.');
     } finally {
       setExporting(false);
     }
@@ -378,17 +326,22 @@ function ProfileSkeleton() {
 
 export default function ProfileV3() {
   const reduce = useReducedMotion();
-  const { user, isLoadingAuth, isProfileComplete } = useAuth();
+  const { user, isLoadingAuth } = useAuth();
+  const { hash } = useLocation();
   const [activeTab, setActiveTab] = useState('overview');
 
   // Stats do Firestore
-  const { data: stats, isLoading: statsLoading } = useProfileStats(user?.uid);
+  const { stats, isLoading: statsLoading } = useProfileStats(user?.uid);
 
-  // Detectar se é voluntário (heurística simples — se tem tasks > 0 ou foster > 0)
-  const isVolunteer = useMemo(
-    () => (stats?.tasks ?? 0) > 0 || (stats?.fosters ?? 0) > 0,
-    [stats]
-  );
+  // Links como /perfil#adocoes abrem a aba certa e rolam até a seção.
+  useEffect(() => {
+    const id = hash.slice(1);
+    const tab = HASH_TAB[id] || (TABS.includes(id) ? id : null);
+    if (!tab || !user) return undefined;
+    setActiveTab(tab);
+    const timer = setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
+    return () => clearTimeout(timer);
+  }, [hash, user]);
 
   // Skeleton se carregando auth
   if (isLoadingAuth) {
@@ -418,7 +371,7 @@ export default function ProfileV3() {
         description="Gerencie seu perfil, adoções, atividades de voluntário e configurações de privacidade."
       />
 
-      <ProfileHero user={user} stats={{ ...stats, isVolunteer }} reduce={reduce} />
+      <ProfileHero user={user} isVolunteer={stats.shelters > 0} reduce={reduce} />
 
       <div className="mt-6">
         <StatsRow stats={stats} loading={statsLoading} reduce={reduce} />
@@ -456,7 +409,7 @@ export default function ProfileV3() {
         </div>
 
         <TabsContent value="overview" className="mt-5">
-          <OverviewTab user={user} stats={stats} reduce={reduce} />
+          <OverviewTab reduce={reduce} />
         </TabsContent>
 
         <TabsContent value="volunteer" className="mt-5">
@@ -473,8 +426,8 @@ export default function ProfileV3() {
           {user?.uid ? (
             <>
               <MyAdoptionsSection userUid={user.uid} />
-              <MyFostersSection userUid={user.uid} />
-              <MyTasksSection userUid={user.uid} />
+              <div id="tarefas" className="scroll-mt-32"><MyTasksSection userUid={user.uid} /></div>
+              <div id="lares-temporarios" className="scroll-mt-32"><MyFostersSection userUid={user.uid} /></div>
               <CrossRosterSection userUid={user.uid} />
             </>
           ) : (

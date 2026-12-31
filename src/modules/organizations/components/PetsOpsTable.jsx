@@ -31,6 +31,7 @@ import {
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
 } from '@/components/ui/table';
 import { daysInShelter, CURRENT_LOCATION_LABELS } from '@/modules/shelter/domain/core/animal';
+import { parseTimestamp } from '@/core/utils/timestamp';
 
 const SPECIES_LABEL = { dog: 'Cachorro', cat: 'Gato', rabbit: 'Coelho', bird: 'Pássaro', other: 'Outro' };
 const SIZE_LABEL = { mini: 'Mini', small: 'Pequeno', medium: 'Médio', large: 'Grande', giant: 'Gigante' };
@@ -39,14 +40,7 @@ const AGE_LABEL = { puppy: 'Filhote', adult: 'Adulto', senior: 'Idoso' };
 
 /** Formata uma data (ISO ou 'YYYY-MM-DD' ou Firestore Timestamp) em pt-BR curto. */
 function formatShortDate(value) {
-  if (!value) return null;
-  try {
-    const d = value?.seconds ? new Date(value.seconds * 1000) : new Date(value);
-    if (Number.isNaN(d.getTime())) return null;
-    return d.toLocaleDateString('pt-BR');
-  } catch {
-    return null;
-  }
+  return parseTimestamp(value)?.toLocaleDateString('pt-BR') ?? null;
 }
 
 const STATUS_BADGE = {

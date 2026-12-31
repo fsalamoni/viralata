@@ -8,6 +8,7 @@
  */
 import { Calendar, Syringe, Scissors, Home, CheckCircle2, Heart } from 'lucide-react';
 import { cn } from '@/core/lib/utils';
+import { parseTimestamp } from '@/core/utils/timestamp';
 
 const ICON_MAP = {
   registered: Calendar,
@@ -32,7 +33,7 @@ const LABEL_MAP = {
 function formatDate(iso) {
   if (!iso) return '';
   try {
-    const d = iso.toDate ? iso.toDate() : new Date(iso);
+    const d = parseTimestamp(iso);
     return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
   } catch {
     return '';
