@@ -103,6 +103,7 @@ const CreateReport = lazy(() => import('@/modules/reports/pages/CreateReport'));
 const Profile = lazy(() => import('@/pages/Profile'));
 const Preferences = lazy(() => import('@/pages/Preferences'));
 // TASK-266: página dedicada /perfil/voluntario
+const VolunteerPresence = lazy(() => import('@/pages/VolunteerPresence'));
 const VolunteerProfile = lazy(() => import('@/pages/VolunteerProfile'));
 // TASK-130: página individual do pedido de adoção (timeline).
 const AdoptionDetail = lazy(() => import('@/pages/AdoptionDetail'));
@@ -502,6 +503,10 @@ export default function App() {
                 <Route
                   path="/preferencias"
                   element={<ProtectedRoute>{withLayout('Preferences', Preferences)}</ProtectedRoute>}
+                />
+                <Route
+                  path="/voluntarios/presenca/:clubId"
+                  element={<ProtectedRoute>{withLayout('VolunteerPresence', VolunteerPresence)}</ProtectedRoute>}
                 />
                 <Route
                   path="/perfil/voluntario"

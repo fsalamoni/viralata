@@ -1349,3 +1349,14 @@ Portado das mensalidades de clube do pickleball, atrás de `SHELTER_GODPARENTS_V
 - **Eventos da equipe** (`SHELTER_EVENTS_V1`, desligada): a tela existia sem caminho até ela. Agora `/organizacoes/:id/eventos`, com atalho na Agenda. As datas mandam: `starts_at` do evento acompanha a próxima (`syncEventStart`). A resposta numa data atualiza `event_invites`, de onde saem os lembretes.
 - **Rules de evento**: qualquer conta conseguia criar o próprio convite e ler evento privado; membro comum mudava datas e respondia por outra pessoa. Agora `canSeeEvent` e `isEventManager`.
 - **Certificado**: PDF feito no navegador por quem cuida do evento, uma página por pessoa. Nada é gravado; a função `generateEventCertificate` nunca foi publicada e não é usada.
+
+---
+
+## §29. Presença por QR (2026-12-31)
+
+Portado do check-in das arenas do pickleball, atrás de `SHELTER_QR_CHECKIN_V1` (OFF; pede `SHELTER_VOLUNTEER_PROFILE_V1`). Cartaz A4 em Voluntários, Participações; o QR abre `/voluntarios/presenca/:clubId`.
+
+- Chegada e saída na escala do dia ou, sem escala, uma visita avulsa (`isOwnVisitCheckIn` nas rules).
+- Em `volunteer_participations`, a alternativa nova do `create` vem **antes** de `isOwnShiftSignup`: esta falha quando falta `shift_id`, e erro numa alternativa nega as seguintes.
+- O QR não prova que a pessoa está no local. A equipe continua podendo corrigir horas.
+- Chegada há mais de 14 h sem saída pede a hora real (`ForgottenExit`), também na agenda e na lista da equipe. As rules limitam a 48 h o que o voluntário grava, uma vez só.

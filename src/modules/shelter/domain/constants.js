@@ -109,6 +109,8 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_OPERATIONS_V1: 'shelter_operations_v1',
   // Certidões e licenças com aviso de vencimento. Default OFF.
   SHELTER_CERTIFICATES_V1: 'shelter_certificates_v1',
+  // Presença de voluntários pelo QR do abrigo. Default OFF.
+  SHELTER_QR_CHECKIN_V1: 'shelter_qr_checkin_v1',
   // Padrinhos: contribuição mensal combinada, por PIX direto. Default OFF.
   SHELTER_GODPARENTS_V1: 'shelter_godparents_v1',
   // BUG-15 fix (2026-07-20): Dashboard pessoal do admin do abrigo
@@ -509,6 +511,13 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'arquivo privado, histórico e aviso na Visão Geral 30 dias antes de '
       + 'vencer. Só para quem cuida do financeiro. Requer SHELTER_FOUNDATION. '
       + 'Default OFF.',
+  },
+  [SHELTER_FEATURE_FLAG.SHELTER_QR_CHECKIN_V1]: {
+    label: 'Abrigos · presença por QR',
+    description:
+      'Cartaz com QR em Voluntários > Participações; o voluntário registra a '
+      + 'chegada e a saída pelo celular, inclusive em visita sem escala. Requer '
+      + 'SHELTER_VOLUNTEER_PROFILE_V1. Default OFF.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_GODPARENTS_V1]: {
     label: 'Abrigos · padrinhos mensais',

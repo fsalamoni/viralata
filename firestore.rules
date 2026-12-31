@@ -198,6 +198,22 @@ service cloud.firestore {
         && d.event_date == get(shift).data.start_at
         && getAfter(shift).data.slots_filled == get(shift).data.slots_filled + 1;
     }
+    // Voluntário que chegou sem escala e abriu o QR do abrigo: visita em nome
+    // próprio, já com a chegada e com a hora do servidor para conferência.
+    function isOwnVisitCheckIn() {
+      let d = request.resource.data;
+      return d.volunteer_uid == request.auth.uid
+        && d.created_by == request.auth.uid
+        && d.created_at == request.time
+        && d.event_type == 'shelter_visit'
+        && d.event_label == 'Ajuda no abrigo'
+        && d.role == 'outro'
+        && d.hours_logged == 0
+        && d.check_in == d.event_date
+        && d.volunteer_name.size() <= 120
+        && d.keys().hasOnly(['shelter_club_id', 'volunteer_uid', 'volunteer_name', 'event_type',
+          'event_label', 'event_date', 'role', 'check_in', 'hours_logged', 'created_by', 'created_at', 'updated_at']);
+    }
     // Quem pode gerenciar um pet (dono pessoa física, ou clube dono via admin/permissão).
     function canManagePet(petData) {
       return isPlatformOwnerAuth() ||
@@ -1559,7 +1575,8 @@ service cloud.firestore {
       //
       // - read: abrigo (admin/owner/animals) + o próprio voluntário
       // - create: abrigo (admin/owner/animals) OU o próprio voluntário, ao
-      //   entrar numa escala com vaga (isOwnShiftSignup)
+      //   entrar numa escala com vaga (isOwnShiftSignup) ou chegar para uma
+      //   visita sem escala (isOwnVisitCheckIn)
       // - update: abrigo (notas, event_date) OU o próprio voluntário
       //   (check-in / check-out self-service)
       // - delete: abrigo OU o próprio voluntário antes do check-in
@@ -1588,6 +1605,7 @@ service cloud.firestore {
            isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
            hasClubPermission(clubId, 'volunteers') ||
+           isOwnVisitCheckIn() ||
            isOwnShiftSignup(clubId, participationId))
         );
         allow update: if isAuth() && (
@@ -1609,6 +1627,11 @@ service cloud.firestore {
            // check_in / check_out / updated_at. hasOnly garante que ele
            // não toque em event_date, role, notes, etc.
            (resource.data.volunteer_uid == request.auth.uid &&
+            // Depois da saída, só a equipe corrige; 48 h é o teto do schema.
+            resource.data.get('check_out', null) == null &&
+            (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['hours_logged']) ||
+             (request.resource.data.hours_logged is number &&
+              request.resource.data.hours_logged >= 0 && request.resource.data.hours_logged <= 48)) &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['check_in', 'check_out', 'hours_logged', 'updated_at'])))
         );
         // A equipe corrige registros; o voluntário desiste antes de chegar.

@@ -24,6 +24,7 @@ import {
   participationCheckSchema,
   calculateParticipationHours,
 } from '@/modules/shelter/domain/operational/volunteerProfile';
+import { isForgotten } from '@/modules/shelter/domain/operational/volunteerPresence';
 
 const CLUBS_COLLECTION = 'clubs';
 const PARTICIPATIONS_SUBCOLLECTION = 'volunteer_participations';
@@ -136,6 +137,39 @@ export async function createParticipation(input, actor) {
   return { id: ref.id, ...doc_data };
 }
 
+/**
+ * Voluntário que chegou sem escala marcada: cria a visita de hoje já com a
+ * chegada. As regras exigem inscrição ativa e estes valores exatos.
+ */
+export async function checkInVisit(clubId, actor) {
+  if (!db) throw new Error('Firebase não disponível');
+  if (!actor?.uid) throw new Error('Entre na sua conta para registrar a presença.');
+  const now = new Date().toISOString();
+  const visit = createVolunteerParticipationSchema.parse({
+    shelter_club_id: clubId,
+    volunteer_uid: actor.uid,
+    volunteer_name: actor.name || 'Voluntário',
+    event_type: 'shelter_visit',
+    event_label: 'Ajuda no abrigo',
+    event_date: now,
+    role: 'outro',
+  });
+  const ref = await addDoc(participationsCollection(clubId), {
+    ...visit,
+    check_in: now,
+    hours_logged: 0,
+    created_by: actor.uid,
+    created_at: serverTimestamp(),
+    updated_at: serverTimestamp(),
+  });
+  await safeCreateAuditLog({
+    action: 'volunteer_check_in',
+    actor,
+    details: { participation_id: ref.id, at: now },
+  });
+  return ref.id;
+}
+
 // ════════════════════════════════════════════════════════════════════
 // UPDATE (notas / event_date / etc — sem check-in/out)
 // ════════════════════════════════════════════════════════════════════
@@ -235,6 +269,9 @@ export async function checkInOut(shelterClubId, participationId, input, actor) {
     }
     if (prev.check_out) {
       throw new Error('A saída já foi registrada.');
+    }
+    if (!parsed.at && isForgotten(prev)) {
+      throw new Error('A chegada foi há muito tempo. Atualize a página e informe a hora da saída.');
     }
     const hours = calculateParticipationHours(prev.check_in, at);
     await updateDoc(ref, {

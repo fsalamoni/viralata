@@ -4,8 +4,10 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatExhibitionDateTime } from '@/modules/shelter/domain/operational/exhibition';
+import { forgottenExitAt, isForgotten } from '@/modules/shelter/domain/operational/volunteerPresence';
 import { VOLUNTEER_PARTICIPATION_ROLE_LABELS } from '@/modules/shelter/domain/operational/volunteerProfile';
 import { useMyCheckInOut, useMyParticipations } from '@/modules/shelter/hooks/useVolunteerShifts';
+import { ForgottenExit } from './ForgottenExit';
 
 const MAX_VISIBLE = 5;
 
@@ -29,9 +31,10 @@ export function VolunteerAgenda({ actor, shelterNames }) {
   const done = participations.filter((p) => p.check_out);
   const hours = done.reduce((sum, p) => sum + (p.hours_logged || 0), 0);
 
-  const handleCheck = async (participation, action) => {
+  const handleCheck = async (participation, action, hhmm) => {
     try {
-      await check.mutateAsync({ participation, action, actor });
+      const at = hhmm === undefined ? undefined : forgottenExitAt(participation.check_in, hhmm);
+      await check.mutateAsync({ participation, action, at, actor });
       toast.success(action === 'check_in' ? 'Chegada registrada.' : 'Saída registrada. Obrigado pela ajuda!');
     } catch (err) {
       toast.error(err?.message || 'Não foi possível registrar. Tente de novo.');
@@ -66,6 +69,8 @@ export function VolunteerAgenda({ actor, shelterNames }) {
             <p className="text-sm font-medium text-accent">
               Concluída, {Number(p.hours_logged || 0).toLocaleString('pt-BR')} h
             </p>
+          ) : isForgotten(p) ? (
+            <ForgottenExit busy={check.isPending} onSave={(hhmm) => handleCheck(p, 'check_out', hhmm)} />
           ) : (
             <Button
               variant={p.check_in ? 'default' : 'outline'}
