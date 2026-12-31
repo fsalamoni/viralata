@@ -152,7 +152,7 @@ export default function VolunteerPresence() {
         </QueryState>
       )}
       <p className="text-center text-sm">
-        <Link to="/perfil/voluntario" className="text-primary underline-offset-4 hover:underline">Ver minha agenda</Link>
+        <Link to="/perfil/voluntario" className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Ver minha agenda</Link>
       </p>
     </div>
   );

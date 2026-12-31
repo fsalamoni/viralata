@@ -236,7 +236,7 @@ export default function ClubDetail() {
             {ombud && (
               <p className="text-sm text-muted-foreground">
                 Tem uma reclamação, denúncia, sugestão ou elogio?{' '}
-                <Link to={`/organizacoes/${orgId}/ouvidoria`} className="text-primary underline-offset-4 hover:underline">
+                <Link to={`/organizacoes/${orgId}/ouvidoria`} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">
                   Fale com a ouvidoria
                 </Link>
                 . Pode ser anônimo.

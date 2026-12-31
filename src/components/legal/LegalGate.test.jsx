@@ -11,13 +11,19 @@ vi.mock('@/core/lib/FirebaseAuthContext', () => ({
   useAuth: vi.fn(),
 }));
 vi.mock('@/modules/shelter/services/termsAcceptanceService', () => ({
-  getCurrentAcceptances: vi.fn(() => Promise.resolve([])),
-  recordAcceptance: vi.fn(() => Promise.resolve({ id: 'fake' })),
+  getPendingTypes: vi.fn(() => Promise.resolve([])),
+  acceptTerms: vi.fn(() => Promise.resolve({ lgpd_consent: true })),
 }));
 
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
-import { getCurrentAcceptances, recordAcceptance } from '@/modules/shelter/services/termsAcceptanceService';
+import { acceptTerms, getPendingTypes } from '@/modules/shelter/services/termsAcceptanceService';
 import LegalGate from './LegalGate';
+
+const updateUserProfile = vi.fn(() => Promise.resolve());
+const signedIn = (over = {}) => useAuth.mockReturnValue({
+  user: { uid: 'u1', displayName: 'Maria Silva' }, userProfile: { full_name: 'Maria Silva' },
+  isAuthenticated: true, isLoadingAuth: false, isProfileComplete: true, updateUserProfile, signOut: vi.fn(), ...over,
+});
 
 let container;
 let root;
@@ -31,7 +37,7 @@ beforeEach(() => {
 function renderAt(initialPath = '/feed') {
   act(() => {
     root.render(
-      <MemoryRouter initialEntries={[initialPath]}>
+      <MemoryRouter key={initialPath} initialEntries={[initialPath]}>
         <Routes>
           <Route path="/feed" element={<LegalGate><div data-testid="child">child</div></LegalGate>} />
           <Route path="/onboarding" element={<LegalGate><div data-testid="child">onboarding</div></LegalGate>} />
@@ -41,66 +47,47 @@ function renderAt(initialPath = '/feed') {
   });
 }
 
-describe('LegalGate — guard de autenticação', () => {
-  it('renderiza children se não autenticado', async () => {
+const child = () => container.querySelector('[data-testid="child"]');
+const dialog = () => document.querySelector('[role="dialog"]');
+
+describe('LegalGate', () => {
+  it('não checa quem não entrou, quem não tem cadastro e as páginas liberadas', async () => {
     useAuth.mockReturnValue({ user: null, isAuthenticated: false, isLoadingAuth: false, isProfileComplete: false });
     await act(async () => { renderAt('/feed'); });
-    expect(container.querySelector('[data-testid="child"]')).toBeTruthy();
-  });
-
-  it('renderiza children se ainda não completou profile', async () => {
-    useAuth.mockReturnValue({ user: { uid: 'u1' }, isAuthenticated: true, isLoadingAuth: false, isProfileComplete: false });
-    await act(async () => { renderAt('/onboarding'); });
-    expect(container.querySelector('[data-testid="child"]')).toBeTruthy();
-  });
-
-  it('renderiza children em path permitido (onboarding/login/legal)', async () => {
-    useAuth.mockReturnValue({ user: { uid: 'u1' }, isAuthenticated: true, isLoadingAuth: false, isProfileComplete: true });
-    getCurrentAcceptances.mockResolvedValue([]);
-    await act(async () => { renderAt('/onboarding'); });
-    expect(container.querySelector('[data-testid="child"]')).toBeTruthy();
-  });
-});
-
-describe('LegalGate — aceite de termos', () => {
-  it('renderiza children se aceites estão em dia', async () => {
-    useAuth.mockReturnValue({ user: { uid: 'u1' }, isAuthenticated: true, isLoadingAuth: false, isProfileComplete: true });
-    // Aceites de todas as versões atuais
-    getCurrentAcceptances.mockResolvedValue([
-      { terms_type: 'general', terms_version: '2026-07-10' },
-      { terms_type: 'privacy', terms_version: '2026-07-10' },
-      { terms_type: 'conduct', terms_version: '2026-07-10' },
-    ]);
+    signedIn({ isProfileComplete: false });
     await act(async () => { renderAt('/feed'); });
-    // Children visíveis
-    expect(container.querySelector('[data-testid="child"]')).toBeTruthy();
+    signedIn();
+    await act(async () => { renderAt('/onboarding'); });
+    expect(child()).toBeTruthy();
+    expect(getPendingTypes).not.toHaveBeenCalled();
   });
-});
 
-describe('LegalGate — fluxo de aceite (regressão #117)', () => {
-  it('passa items no formato snake_case esperado por recordAcceptance', async () => {
-    useAuth.mockReturnValue({ user: { uid: 'u1', displayName: 'Maria' }, isAuthenticated: true, isLoadingAuth: false, isProfileComplete: true });
-    // O modal envia items com snake_case (terms_type, terms_version, document_hash)
-    const itemsFromModal = [
-      { terms_type: 'general', terms_version: '2026-07-10', document_hash: 'abc123' },
-      { terms_type: 'privacy', terms_version: '2026-07-10', document_hash: 'def456' },
-    ];
-    // O LegalGate.handleAccept deve passar para recordAcceptance COM os campos certos
-    // (regressão: antes era item.termsType camelCase e dava erro de schema)
-    // Verificamos que o recordAcceptance mock é chamado com terms_type (não termsType)
-    recordAcceptance.mockClear();
-    recordAcceptance.mockResolvedValue({ id: 'fake' });
-    getCurrentAcceptances.mockResolvedValue([
-      { terms_type: 'general', terms_version: '2026-07-10' },
-      { terms_type: 'privacy', terms_version: '2026-07-10' },
-      { terms_type: 'conduct', terms_version: '2026-07-10' },
-    ]);
-    // Importante: LegalGate precisa re-validar os items no formato esperado
-    expect(itemsFromModal[0].terms_type).toBe('general');
-    expect(itemsFromModal[0].terms_version).toBe('2026-07-10');
-    expect(itemsFromModal[0].document_hash).toBe('abc123');
-    // Verifica que NÃO há campos camelCase
-    expect(itemsFromModal[0].termsType).toBeUndefined();
-    expect(itemsFromModal[0].documentVersion).toBeUndefined();
+  it('com os aceites em dia, só completa o consentimento que faltou no perfil', async () => {
+    signedIn({ userProfile: { lgpd_consent: true } });
+    await act(async () => { renderAt('/feed'); });
+    expect(dialog()).toBeNull();
+    expect(updateUserProfile).not.toHaveBeenCalled();
+    act(() => root.unmount());
+    root = createRoot(container);
+    signedIn();
+    await act(async () => { renderAt('/feed'); });
+    expect(updateUserProfile).toHaveBeenCalledWith({ lgpd_consent: true });
+  });
+
+  it('aceite pendente bloqueia até a pessoa aceitar', async () => {
+    getPendingTypes.mockResolvedValueOnce(['privacy']);
+    signedIn();
+    await act(async () => { renderAt('/feed'); });
+    expect(dialog().textContent).toContain('Sair da conta');
+    await act(async () => { await new Promise((r) => { setTimeout(r, 20); }); });
+    dialog().querySelectorAll('input[type="checkbox"]').forEach((box) => { act(() => box.click()); });
+    const accept = [...dialog().querySelectorAll('button')].find((b) => b.textContent === 'Aceitar e continuar');
+    await act(async () => { accept.click(); });
+    // Campos no formato que o banco espera (regressão #117)
+    expect(acceptTerms.mock.calls[0][1].items[0]).toMatchObject({
+      terms_type: 'privacy', signature_text: 'Maria Silva', document_hash: expect.any(String), terms_version: expect.any(String),
+    });
+    expect(updateUserProfile).toHaveBeenCalledWith({ lgpd_consent: true });
+    expect(dialog()).toBeNull();
   });
 });

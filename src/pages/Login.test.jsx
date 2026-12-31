@@ -12,13 +12,12 @@ import Login from './Login';
 const show = (over = {}) => {
   auth.value = {
     signInWithGoogle: vi.fn().mockResolvedValue(), isAuthenticated: false, isLoadingAuth: false,
-    authError: null, isAuthAvailable: true, isProfileComplete: true, ...over,
+    authError: null, isAuthAvailable: true, ...over,
   };
   return render(
     <MemoryRouter initialEntries={['/login']}>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/onboarding" element={<p>cadastro</p>} />
         <Route path="*" element={<p>dentro</p>} />
       </Routes>
     </MemoryRouter>,
@@ -39,11 +38,8 @@ describe('Login', () => {
     expect(screen.getByRole('alert').textContent).toContain('Janela fechada');
   });
 
-  it('quem já entrou sai desta tela; perfil incompleto vai para o cadastro', () => {
+  it('quem já entrou sai desta tela', () => {
     show({ isAuthenticated: true });
     expect(screen.getByText('dentro')).toBeTruthy();
-    document.body.innerHTML = '';
-    show({ isAuthenticated: true, isProfileComplete: false });
-    expect(screen.getByText('cadastro')).toBeTruthy();
   });
 });

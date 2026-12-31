@@ -1383,7 +1383,17 @@ Atrás de `SHELTER_ANNOUNCEMENTS_V1` (OFF). Engajamento, "Comunicados", só para
 
 ---
 
-## §32. Ouvidoria anônima (2026-12-31)
+## §32. Primeiro acesso mais curto (2026-12-31)
+
+- **O que falta no perfil** é decidido em `src/modules/onboarding/domain/profileCompletion.js`. Nome e cidade bastam para usar a plataforma; as perguntas da casa só aparecem para o feed e o radar (`MATCH_PATH`). Página nova que use moradia ou rotina entra ali.
+- **Dois "completos"**: `isProfileComplete` (contexto) é o básico. `userProfile.profile_completed` (gravado) é o de adotante, com casa e aceite.
+- **Aceite dos termos**: um só, no fim do cadastro, pelo `TermsAcceptanceModal` com `acceptTerms()`. Antes o cadastro pedia três aceites e a tela seguinte pedia os mesmos de novo. O `LegalGate` cobra quem ficou sem aceitar e quando um termo muda de versão.
+- **`/acesso`** é a primeira tela de quem acabou de criar a conta e não veio de um link. Quem veio de um link responde o básico e volta para ele.
+- Quem escolhe "Doar um pet" vai direto para `/meus-pets`: o questionário do doador saiu porque nenhuma tela lia as respostas.
+
+---
+
+## §33. Ouvidoria anônima (2026-12-31)
 
 Atrás de `SHELTER_OMBUD_V1` (OFF). Página `/organizacoes/:orgId/ouvidoria`, com link na aba Sobre; respostas em Engajamento, "Ouvidoria".
 

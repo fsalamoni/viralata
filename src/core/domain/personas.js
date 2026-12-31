@@ -182,9 +182,9 @@ export function personaHome(persona) {
 }
 
 /**
- * Rota de ENTRADA de uma persona ao ativá-la (Fatia D do §18): se a persona
- * ainda não completou o onboarding dela, vai para a tela de cadastro
- * correspondente; caso contrário, vai para a home (`personaHome`).
+ * Rota de ENTRADA de uma persona ao ativá-la: abrigo, comunidade e voluntariado
+ * sem vínculo vão para a tela de entrada; os demais, para a home (`personaHome`).
+ * O que falta no perfil é perguntado pela página de destino (OnboardingGate).
  *
  * Personas com escopo (abrigo/comunidade) detectadas por vínculo já vêm com
  * `hasOnboarding = true` (o user é dono/membro), então caem direto no painel.
@@ -196,10 +196,6 @@ export function personaEntryRoute(persona) {
   const p = typeof persona === 'string' ? parsePersonaKey(persona) : (persona || {});
   if (!p.hasOnboarding) {
     switch (p.type) {
-      case PERSONA_TYPE.ADOPTER:
-        return '/onboarding/adotante';
-      case PERSONA_TYPE.DONOR:
-        return '/onboarding/doador';
       case PERSONA_TYPE.SHELTER_STAFF:
         return '/entrar/abrigo';
       case PERSONA_TYPE.COMMUNITY_STAFF:

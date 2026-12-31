@@ -2,7 +2,9 @@ import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/core/lib/FirebaseAuthContext';
-import { FeatureFlagsProvider } from '@/core/lib/FeatureFlagsContext';
+import { FeatureFlagsProvider, useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
+import { FEATURE_FLAG } from '@/core/featureFlags';
+import { isProfileReadyFor } from '@/modules/onboarding/domain/profileCompletion';
 import { ConfirmProvider } from '@/components/ui/confirm-provider';
 import Layout from '@/components/Layout';
 import { CookieBanner } from '@/components/CookieBanner';
@@ -48,8 +50,6 @@ const PageNotFound = lazy(() => import('@/pages/PageNotFound'));
 const PersonaSelection = lazy(() => import('@/pages/PersonaSelection'));
 const ShelterEntry = lazy(() => import('@/pages/onboarding/ShelterEntry'));
 const CommunityEntry = lazy(() => import('@/pages/onboarding/CommunityEntry'));
-const DonorOnboarding = lazy(() => import('@/pages/onboarding/DonorOnboarding'));
-const AdopterOnboarding = lazy(() => import('@/pages/onboarding/AdopterOnboarding'));
 const DonorDashboard = lazy(() => import('@/pages/DonorDashboard'));
 const AdminPersonaView = lazy(() => import('@/modules/admin/pages/AdminPersonaView'));
 const BannedNotice = lazy(() => import('@/pages/BannedNotice'));
@@ -195,7 +195,6 @@ const ONBOARDING_ALLOWED_PATHS = [
   '/acesso',
   '/entrar/abrigo',
   '/entrar/comunidade',
-  '/onboarding/doador',
   '/legal/',
 ];
 
@@ -210,14 +209,20 @@ function ProtectedRoute({ children }) {
 
 function OnboardingGate({ children }) {
   const location = useLocation();
-  const { isAuthenticated, isLoadingAuth, isProfileComplete } = useAuth();
+  const { isAuthenticated, isLoadingAuth, isProfileComplete, userProfile } = useAuth();
+  const personaSelection = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_SELECTION);
   const isAllowedPath = ONBOARDING_ALLOWED_PATHS.some((path) => location.pathname.startsWith(path));
   if (isLoadingAuth) return isAllowedPath ? children : <FullScreenSpinner />;
   if (!isAuthenticated) return children;
-  if (!isProfileComplete && !isAllowedPath) {
-    return <Navigate to="/onboarding" state={{ from: location }} replace />;
+  if (!isAllowedPath && !isProfileReadyFor(userProfile, location.pathname)) {
+    // Primeiro acesso sem destino certo: perguntar antes o que a pessoa quer
+    // fazer, para não pedir as perguntas da casa a quem veio cuidar de um abrigo.
+    const chooseFirst = personaSelection && !isProfileComplete && !userProfile?.active_persona
+      && !location.state?.personaChosen && ['/', '/feed'].includes(location.pathname);
+    return chooseFirst
+      ? <Navigate to="/acesso" replace />
+      : <Navigate to="/onboarding" state={{ from: location }} replace />;
   }
-  // Profile completo: envolve com LegalGate para checar aceites
   return <LegalGate>{children}</LegalGate>;
 }
 
@@ -376,6 +381,8 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
+                <Route path="/onboarding/adotante" element={<Navigate to="/feed" replace />} />
+                <Route path="/onboarding/doador" element={<Navigate to="/meus-pets" replace />} />
 
                 {/* ── Feed público de pets (auth opcional) ─────────────── */}
                 <Route path="/feed" element={<AdopterGate>{withLayout('PetFeed', PetFeed)}</AdopterGate>} />
@@ -633,20 +640,6 @@ export default function App() {
                   path="/entrar/comunidade"
                   element={
                     <ProtectedRoute>{withLayout('CommunityEntry', CommunityEntry)}</ProtectedRoute>
-                  }
-                />
-                {/* DonorOnboarding: questionário do doador */}
-                <Route
-                  path="/onboarding/doador"
-                  element={
-                    <ProtectedRoute>{withLayout('DonorOnboarding', DonorOnboarding)}</ProtectedRoute>
-                  }
-                />
-                {/* AdopterOnboarding: alias do questionário existente (Q23) */}
-                <Route
-                  path="/onboarding/adotante"
-                  element={
-                    <ProtectedRoute>{withLayout('AdopterOnboarding', AdopterOnboarding)}</ProtectedRoute>
                   }
                 />
                 {/* DonorDashboard: home do doador */}

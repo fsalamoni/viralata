@@ -10,7 +10,7 @@ import { logger } from '@/core/lib/logger';
 import { savePublicProfile } from '@/core/services/publicProfileService';
 import { createAuditLog } from '@/core/services/auditService';
 import { publishMyMemberships } from '@/modules/organizations/services/clubStaffService';
-import { isAdopterProfileComplete } from '@/modules/onboarding/domain/profileCompletion';
+import { isAdopterProfileComplete, isBasicProfileComplete } from '@/modules/onboarding/domain/profileCompletion';
 
 const AuthContext = createContext(null);
 const PLATFORM_OWNER_EMAIL = 'fsalamoni@gmail.com';
@@ -189,7 +189,8 @@ export const AuthProvider = ({ children }) => {
     signOut,
     updateUserProfile,
     isPlatformAdmin: isPlatformOwnerEmail(user?.email) && userProfile?.role === 'platform_admin',
-    isProfileComplete: isAdopterProfileComplete(userProfile),
+    // Básico (nome e cidade). `userProfile.profile_completed` é o de adotante.
+    isProfileComplete: isBasicProfileComplete(userProfile),
     // TASK-178: banimento temporário expira sozinho — banned_until no
     // passado deixa de bloquear (o doc é saneado no próximo unban/admin).
     isBanned: userProfile?.banned === true

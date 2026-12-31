@@ -169,7 +169,7 @@ export default function ShelterOmbud() {
       )}
       <p className="text-sm text-muted-foreground">
         Viu um animal em perigo?{' '}
-        <Link to="/denuncias/nova" className="text-primary underline-offset-4 hover:underline">Denuncie maus-tratos</Link>
+        <Link to="/denuncias/nova" className="font-medium text-foreground underline underline-offset-4 hover:text-primary">Denuncie maus-tratos</Link>
       </p>
     </div>
   );

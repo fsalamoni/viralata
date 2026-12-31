@@ -1203,10 +1203,15 @@ rebaixar. Proteção contra auto-rebaixamento.
 
 ### D-PERSONA-ADOPTER-ONBOARDING (Q23)
 
-`AdopterOnboarding` é o `OnboardingQuestionnaire` renomeado.
-Libera feed após `profile_completed = true`.
+O `OnboardingQuestionnaire` libera o feed. Desde 2026-12-31 ele pergunta só o
+que a página de destino usa (`profileCompletion.js`): nome e cidade para usar a
+plataforma; casa e rotina só para o feed e o radar.
 
 ### D-PERSONA-DONOR-ONBOARDING (Q24)
+
+> Suspensa em 2026-12-31: nenhuma tela lia estas respostas e o questionário
+> voltava a cada troca de acesso. Quem vai doar cai direto em "Meus pets". Os
+> dados já gravados em `donor_profile` foram mantidos.
 
 `DonorOnboarding` (novo) com campos:
 - `donor_motivation` (texto)

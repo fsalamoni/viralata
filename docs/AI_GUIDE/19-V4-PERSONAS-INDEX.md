@@ -119,8 +119,8 @@ const { active, available, setActive, enablePersona, isLoading } = useActivePers
 - `/acesso` — PersonaSelection (primeira escolha, Q11)
 - `/entrar/abrigo` — ShelterEntry (Q25)
 - `/entrar/comunidade` — CommunityEntry
-- `/onboarding/adotante` — AdopterOnboarding (Q23)
-- `/onboarding/doador` — DonorOnboarding (Q24, 9 campos)
+- `/onboarding/adotante` — leva ao `/feed` (Q23)
+- `/onboarding/doador` — leva a `/meus-pets` (Q24, suspensa)
 
 ### §4.5. Dashboards
 
@@ -207,10 +207,8 @@ src/
 │   ├── DonorDashboard.jsx          # /dashboard/doador
 │   ├── VolunteerPool.jsx           # /voluntarios/pool
 │   └── onboarding/
-│       ├── AdopterOnboarding.jsx
 │       ├── ShelterEntry.jsx
-│       ├── CommunityEntry.jsx
-│       └── DonorOnboarding.jsx
+│       └── CommunityEntry.jsx
 └── modules/
     ├── admin/pages/AdminPersonaView.jsx
     ├── pets/components/PetTransferDialog.jsx
