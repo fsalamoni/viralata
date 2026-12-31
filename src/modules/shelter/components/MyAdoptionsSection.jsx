@@ -18,7 +18,7 @@ import {
     APPLICATION_STATUS_LABELS,
   APPLICATION_STATUS_TONES,
 } from '@/modules/shelter/domain/operational/adoption';
-import { useFCMRequest } from '@/modules/notifications/hooks/useFCMRequest';
+import { PushToggle } from '@/modules/notifications/components/PushToggle';
 
 function formatDate(value) {
   const d = value?.toDate ? parseTimestamp(value) : (value ? new Date(value) : null);
@@ -28,16 +28,6 @@ function formatDate(value) {
 
 export function MyAdoptionsSection({ userUid }) {
   const { data: applications = [], isLoading, isError, refetch } = useMyApplications(userUid);
-
-  // TASK-292: solicita push permission após 1ª ação relevante (ver own applications)
-  const { requestPushIfAppropriate } = useFCMRequest();
-
-  // Após carregar applications (ação relevante = candidato se importa com status),
-  // solicita push permission silenciosamente (sem banner invasivo).
-  // O user já está logado e visualizando suas aplicações — momento ideal.
-  if (!isLoading && applications.length > 0) {
-    requestPushIfAppropriate(userUid);
-  }
 
   return (
     <section id="adocoes" className="rounded-[24px] p-6 lg:p-7">
@@ -49,6 +39,7 @@ export function MyAdoptionsSection({ userUid }) {
           Histórico dos seus pedidos de adoção em todos os abrigos.
         </p>
       </div>
+      {applications.length > 0 && <PushToggle uid={userUid} invite />}
       <div className="arena-section-card-body p-0 pt-4">
         {isLoading && (
           <div className="space-y-2">

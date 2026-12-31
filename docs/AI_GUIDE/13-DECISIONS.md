@@ -1336,6 +1336,23 @@ Toda feature grande DEVE fazer **varredura completa pós-merge**
 **Aplicação**: V4 encontrou 11 bugs em 12 etapas — 1 de segurança
 (firestore rules), 1 de validação (service), 8 de lint, 1 de a11y.
 
+### D-PUSH-FCM (2026-12-31)
+
+Avisos no celular usam o **Firebase Cloud Messaging**. Revoga a P2 ("não usar
+FCM"): o FCM já está no projeto, é gratuito e dá para trocar depois.
+
+- A pessoa liga em `/preferencias` ou em "Minhas adoções" (`PushToggle`). Nunca pedir permissão sem um toque.
+- `public/sw-push.js` mostra o aviso; o Workbox o importa. Ao sair da conta, o aparelho é desvinculado.
+- Nos pedidos de adoção o app grava o sino e o servidor manda só o push.
+
+**Para ligar** (envia avisos a pessoas reais, só com autorização do Flavio):
+1. Console do Firebase > Configurações do projeto > Cloud Messaging > Certificados push da Web: gerar o par e copiar a chave pública.
+2. GitHub > Settings > Variables: `VITE_FIREBASE_VAPID_KEY`; publicar de novo.
+3. Firestore `platform_config/feature_flags`: `shelter_fcm_v1: true`.
+4. Testar em dois aparelhos, um deles com o PWA instalado.
+
+**Para desligar**: `shelter_fcm_v1: false` nesse documento. Vale na hora.
+
 ---
 
 **Próxima leitura**: `docs/PLAN_PERSONAS_V4.md` (documento-guia

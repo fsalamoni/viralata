@@ -47,9 +47,6 @@ vi.mock('@/core/hooks/useFeatureFlag', () => ({
   useFeatureFlag: vi.fn(() => true),
 }));
 
-vi.mock('@/core/hooks/useFCMRequest', () => ({
-  useFCMRequest: vi.fn(() => ({ requestPushIfAppropriate: vi.fn() })),
-}));
 
 vi.mock('@/core/hooks/useArenaPageClasses', () => ({
   useArenaPageClasses: vi.fn(() => 'arena-page'),

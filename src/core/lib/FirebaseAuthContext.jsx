@@ -133,6 +133,12 @@ export const AuthProvider = ({ children }) => {
   };
 
   const signOut = async () => {
+    // Num aparelho compartilhado, quem entrar depois não pode receber estes avisos.
+    // A rede não pode prender a saída: no máximo 4 segundos.
+    await Promise.race([
+      import('@/modules/notifications/services/fcmService').then((m) => m.disablePush(user?.uid)).catch(() => {}),
+      new Promise((resolve) => { setTimeout(resolve, 4000); }),
+    ]);
     await firebaseSignOut(auth);
     setUser(null);
     setUserProfile(null);

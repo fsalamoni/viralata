@@ -31,6 +31,7 @@ import {
 } from '@/core/services/notificationPrefsService';
 import { exportMyData, downloadDataExport } from '@/core/services/dataExportService';
 import { cn } from '@/core/lib/utils';
+import { PushToggle } from '@/modules/notifications/components/PushToggle';
 
 const PREF_META = [
   {
@@ -288,6 +289,7 @@ export default function Preferences() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
+            <PushToggle uid={user?.uid} />
             {PREF_META.map((meta) => (
               <NotificationRow
                 key={meta.key}
