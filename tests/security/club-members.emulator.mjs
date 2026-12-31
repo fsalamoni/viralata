@@ -128,5 +128,30 @@ await ok('admin promove membro', () => updateDoc(CM(dona, 'k1', 'ana'), { role: 
 await no('entrar já como admin', () => setDoc(CM(intruso, 'k1', 'intruso'), comMember('k1', 'intruso', 'admin')));
 await no('id de uma comunidade com conteúdo de outra', () => setDoc(CM(intruso, 'k1', 'intruso'), comMember('k2', 'intruso', 'admin')));
 
+console.log('== comunidades: mural, conversas e eventos');
+const post = (com, uid) => ({ community_id: com, author_id: uid, text: 'oi', comments_count: 0, likes_count: 0, created_at: serverTimestamp() });
+const event = (com, uid) => ({ community_id: com, created_by: uid, title: 'Passeio', starts_at: '2030-01-01T10:00:00Z', created_at: serverTimestamp() });
+await ok('entrar como participante', () => setDoc(CM(bia, 'k1', 'bia'), comMember('k1', 'bia')));
+await no('participante sem a tarefa publica', () => setDoc(doc(bia, 'community_posts/p1'), post('k1', 'bia')));
+await no('participante sem a tarefa marca evento', () => setDoc(doc(bia, 'community_events/e1'), event('k1', 'bia')));
+await no('participante se dá a tarefa', () => updateDoc(CM(bia, 'k1', 'bia'), { permissions: { feed: true } }));
+await ok('quem administra dá a tarefa', () => updateDoc(CM(ana, 'k1', 'bia'), { permissions: { feed: true, events: true } }));
+await ok('com a tarefa, publica', () => setDoc(doc(bia, 'community_posts/p1'), post('k1', 'bia')));
+await ok('com a tarefa, marca evento', () => setDoc(doc(bia, 'community_events/e1'), event('k1', 'bia')));
+await no('publicar em nome de outra pessoa', () => setDoc(doc(bia, 'community_posts/p2'), post('k1', 'ana')));
+await no('mudar a publicação para outra comunidade', () => updateDoc(doc(bia, 'community_posts/p1'), { community_id: 'k2' }));
+await ok('de fora comenta', () => setDoc(doc(caio, 'community_post_comments/c1'), { post_id: 'p1', author_id: 'caio', text: 'oi', created_at: serverTimestamp() }));
+await no('de fora apaga comentário alheio', () => deleteDoc(doc(davi, 'community_post_comments/c1')));
+await ok('quem publicou apaga comentário na própria publicação', () => deleteDoc(doc(bia, 'community_post_comments/c1')));
+await no('de fora abre conversa', () => setDoc(doc(caio, 'community_forum_threads/t1'), { community_id: 'k1', author_id: 'caio', title: 'oi' }));
+await ok('participante abre conversa', () => setDoc(doc(bia, 'community_forum_threads/t1'), { community_id: 'k1', author_id: 'bia', title: 'oi', messages_count: 0 }));
+await no('de fora responde', () => setDoc(doc(caio, 'community_forum_messages/m1'), { thread_id: 't1', author_id: 'caio', text: 'oi' }));
+await ok('quem administra responde', () => setDoc(doc(ana, 'community_forum_messages/m1'), { thread_id: 't1', author_id: 'ana', text: 'oi' }));
+await ok('quem administra muda os dados', () => updateDoc(doc(ana, 'communities/k1'), { name: 'Turma' }));
+await no('quem administra muda o dono ou se põe em destaque', () => updateDoc(doc(ana, 'communities/k1'), { owner_id: 'ana', featured: true }));
+await no('quem administra exclui a comunidade', () => deleteDoc(doc(ana, 'communities/k1')));
+await ok('quem administra apaga publicação de outra pessoa', () => deleteDoc(doc(ana, 'community_posts/p1')));
+await ok('quem criou exclui a comunidade', () => deleteDoc(doc(dona, 'communities/k1')));
+
 console.log(bad ? `${bad} FALHAS` : 'TUDO CERTO');
 process.exit(bad ? 1 : 0);

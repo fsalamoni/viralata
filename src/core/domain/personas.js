@@ -170,7 +170,7 @@ export function personaHome(persona) {
     case PERSONA_TYPE.SHELTER_STAFF:
       return scopeId ? `/organizacoes/${scopeId}/admin` : '/organizacoes';
     case PERSONA_TYPE.COMMUNITY_STAFF:
-      return scopeId ? `/comunidade/${scopeId}/admin` : '/comunidade';
+      return scopeId ? `/comunidade/${scopeId}` : '/comunidade';
     case PERSONA_TYPE.VOLUNTEER:
       return '/perfil/voluntario';
     case PERSONA_TYPE.PLATFORM_ADMIN:

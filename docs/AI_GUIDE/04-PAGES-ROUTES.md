@@ -19,14 +19,14 @@
 | `/quero-adotar/:petId` | AdoptionWizard | adoption | Wizard de adoção |
 | `/quero-adotar/:petId/detalhes` | AdoptionWizard | adoption | Wizard - detalhes |
 | `/quero-adotar/:petId/revisao` | AdoptionWizard | adoption | Wizard - revisão |
-| `/comunidades` | CommunitiesDirectory | communities | Diretório de comunidades |
-| `/comunidades/:id` | CommunityDetailV3 | communities | Detalhe da comunidade |
-| `/comunidades/:id/forum/:topicId` | CommunityForumTopic | communities | Tópico do fórum |
+| `/comunidade` | CommunitiesDirectory | communities | Lista de comunidades |
+| `/comunidade/:communityId` | CommunityDetail | communities | Mural, conversas, eventos, pessoas e configurações (`?tab=`) |
+| `/comunidade/:communityId/eventos/:eventId` | CommunityEventDetail | communities | Evento e presença |
+| `/mural` | PublicMuralFeed | communities | Publicações de abrigos e comunidades juntas |
 | `/organizacoes` | ClubsDirectory | organizations | Diretório de ONGs |
 | `/organizacoes/:id` | ClubDetailV3 | organizations | Detalhe da ONG |
 | `/organizacoes/:slug/doacoes` | ClubDonationsPublic | organizations | Doações |
 | `/organizacoes/:slug/eventos` | ClubEventsPublic | organizations | Eventos |
-| `/organizacoes/:slug/mural` | PublicMuralFeedV3 | organizations | Mural público |
 | `/organizacoes/:slug/forum` | ClubForumPublic | organizations | Fórum público |
 | `/parceiros` | PartnersListPublic | partners | Lista de parceiros |
 | `/parceiros/:slug` | PartnerDetailPublic | partners | Detalhe do parceiro |
@@ -70,9 +70,7 @@
 | `/chat/:threadId` | ChatPageV3 | chat | Thread |
 | `/radar` | RadarSettings | pets | Configurar radar |
 | `/denuncias` | MyReports | reports | Minhas denúncias |
-| `/comunidades/minhas` | MyCommunities | communities | Minhas comunidades |
-| `/comunidades/:id/mural/criar` | MuralCreate | communities | Criar post |
-| `/comunidades/:id/forum/criar` | ForumCreate | communities | Criar tópico |
+| `/comunidade/criar` | CreateCommunity | communities | Criar comunidade |
 
 ## §4. Rotas Admin de ONG (`withLayout` + `OrgAdminRoute`)
 

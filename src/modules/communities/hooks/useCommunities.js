@@ -1,12 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { communityAccess } from '@/modules/communities/domain/permissions';
 import {
   createCommunity,
+  createCommunityEvent,
   deleteCommunity,
+  deleteCommunityEvent,
   getCommunity,
+  getCommunityEvent,
+  getCommunityEventRsvps,
+  getCommunityMembership,
+  joinCommunity,
+  joinCommunityByCode,
   listCommunities,
+  listCommunityEvents,
+  listCommunityMembers,
   listMyCommunities,
+  listMyUpcomingCommunityEvents,
+  listUpcomingCommunityEvents,
+  removeCommunityEventRsvp,
+  removeCommunityMember,
+  setCommunityEventRsvp,
+  setCommunityMemberPermissions,
+  setCommunityMemberRole,
   updateCommunity,
+  updateCommunityEvent,
 } from '@/modules/communities/services/communityService';
 
 export function useCommunities() {
@@ -35,68 +53,26 @@ export function useCommunity(id) {
   return useQuery({ queryKey: ['community', id], queryFn: () => getCommunity(id), enabled: !!id });
 }
 
-export function useCreateCommunity() {
+/**
+ * Mutação que mexe na comunidade ou em quem participa dela. Atualiza tudo o que
+ * mostra a comunidade, inclusive as listas de abrigos ligados e o menu de acessos.
+ */
+function useCommunityAction(mutationFn) {
   const qc = useQueryClient();
   const { user } = useAuth();
   return useMutation({
-    mutationFn: (data) => createCommunity(data, user),
+    mutationFn: (vars) => mutationFn(vars, user),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['communities'] });
-      qc.invalidateQueries({ queryKey: ['admin-communities'] });
-      qc.invalidateQueries({ queryKey: ['admin-clubs'] });
+      ['community', 'communities', 'my-communities', 'admin-communities', 'communityMembers', 'communityMembership', 'clubs', 'my-clubs', 'admin-clubs']
+        .forEach((key) => qc.invalidateQueries({ queryKey: [key] }));
     },
   });
 }
 
-export function useUpdateCommunity(id) {
-  const qc = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: (data) => updateCommunity(id, data, user),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['community', id] });
-      qc.invalidateQueries({ queryKey: ['communities'] });
-      qc.invalidateQueries({ queryKey: ['admin-communities'] });
-      qc.invalidateQueries({ queryKey: ['admin-clubs'] });
-      qc.invalidateQueries({ queryKey: ['clubs'] });
-      qc.invalidateQueries({ queryKey: ['my-clubs'] });
-    },
-  });
-}
-
-export function useDeleteCommunity() {
-  const qc = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: (id) => deleteCommunity(id, user),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['communities'] });
-      qc.invalidateQueries({ queryKey: ['admin-communities'] });
-      qc.invalidateQueries({ queryKey: ['admin-clubs'] });
-      qc.invalidateQueries({ queryKey: ['clubs'] });
-      qc.invalidateQueries({ queryKey: ['my-clubs'] });
-    },
-  });
-}
-
-import {
-  getCommunityMembership,
-  listCommunityMembers,
-  setCommunityMemberRole,
-  setCommunityMemberPermissions,
-  removeCommunityMember,
-  joinCommunity,
-  listMyUpcomingCommunityEvents,
-  listCommunityEvents,
-  listUpcomingCommunityEvents,
-  createCommunityEvent,
-  updateCommunityEvent,
-  deleteCommunityEvent,
-  getCommunityEvent,
-  getCommunityEventRsvps,
-  setCommunityEventRsvp,
-  removeCommunityEventRsvp,
-} from '../services/communityService';
+/** Devolve o id da comunidade criada. */
+export const useCreateCommunity = () => useCommunityAction(createCommunity);
+export const useUpdateCommunity = (id) => useCommunityAction((data, user) => updateCommunity(id, data, user));
+export const useDeleteCommunity = () => useCommunityAction(deleteCommunity);
 
 export function useMyCommunityMembership(communityId) {
   const { user } = useAuth();
@@ -107,6 +83,13 @@ export function useMyCommunityMembership(communityId) {
   });
 }
 
+/** O que a pessoa pode fazer na comunidade (ver `communityAccess`). */
+export function useCommunityAccess(community) {
+  const { user } = useAuth();
+  const { data: membership } = useMyCommunityMembership(community?.id);
+  return communityAccess(community, membership, user?.uid);
+}
+
 export function useCommunityMembers(communityId) {
   return useQuery({
     queryKey: ['communityMembers', communityId],
@@ -115,51 +98,19 @@ export function useCommunityMembers(communityId) {
   });
 }
 
-export function useJoinCommunity(communityId) {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: () => joinCommunity(communityId, user.uid),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['communityMembers', communityId] });
-      queryClient.invalidateQueries({ queryKey: ['communityMembership', communityId] });
-    },
-  });
-}
-
-export function useSetCommunityMemberRole(communityId) {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: ({ targetUserId, role }) => setCommunityMemberRole(communityId, targetUserId, role, user),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['communityMembers', communityId] });
-    },
-  });
-}
-
-export function useSetCommunityMemberPermissions(communityId) {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: ({ targetUserId, permissions }) => setCommunityMemberPermissions(communityId, targetUserId, permissions, user),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['communityMembers', communityId] });
-    },
-  });
-}
-
-export function useRemoveCommunityMember(communityId) {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: (targetUserId) => removeCommunityMember(communityId, targetUserId, user),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['communityMembers', communityId] });
-      queryClient.invalidateQueries({ queryKey: ['communityMembership', communityId] });
-    },
-  });
-}
+export const useJoinCommunity = (communityId) => useCommunityAction((_, user) => joinCommunity(communityId, user.uid));
+/** Devolve a comunidade do código. */
+export const useJoinCommunityByCode = () => useCommunityAction(joinCommunityByCode);
+export const useSetCommunityMemberRole = (communityId) => useCommunityAction(
+  ({ uid, role }, user) => setCommunityMemberRole(communityId, uid, role, user),
+);
+export const useSetCommunityMemberPermissions = (communityId) => useCommunityAction(
+  ({ uid, permissions }, user) => setCommunityMemberPermissions(communityId, uid, permissions, user),
+);
+/** Remove alguém ou, com o próprio uid, sai da comunidade. */
+export const useRemoveCommunityMember = (communityId) => useCommunityAction(
+  (uid, user) => removeCommunityMember(communityId, uid, user),
+);
 
 // ─── Community Event ──────────────────────────────────────────────────────────
 

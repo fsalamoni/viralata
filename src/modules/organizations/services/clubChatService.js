@@ -29,6 +29,7 @@ import {
   orderBy,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { personName } from '@/core/utils/person';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
 import { notifyUsers, NOTIFICATION_TYPE } from '@/core/services/notificationService';
@@ -76,7 +77,7 @@ export async function openOrCreateChatThread(club, user, profile) {
     club_id: club.id,
     club_name: trimmed(club.name),
     user_id: user.uid,
-    user_name: profile?.platform_name || profile?.full_name || user.displayName || user.email || 'Usuário',
+    user_name: personName(user, profile, 'Usuário'),
     user_email: user.email || '',
     user_photo: profile?.photo_url || user.photoURL || '',
     status: CHAT_THREAD_STATUS.OPEN,
@@ -121,7 +122,7 @@ export async function sendClubChatMessage(threadId, input, user, profile) {
     id: ref.id,
     thread_id: threadId,
     sender_id: user.uid,
-    sender_name: profile?.platform_name || profile?.full_name || user.displayName || user.email || 'Usuário',
+    sender_name: personName(user, profile, 'Usuário'),
     sender_photo: profile?.photo_url || user.photoURL || '',
     sender_role: profile?.__role || 'user', // 'user' ou 'ong_member' — setado pelo caller
     text: text.slice(0, ORG_CHAT_LIMITS.MESSAGE_MAX),

@@ -33,7 +33,7 @@ describe('personaCapabilities', () => {
     expect(shelter.topbarNav).toHaveLength(0);
     expect(tos(shelter.bottomNav)).toContain('/organizacoes/club1/admin');
     const community = getPersonaCapabilities({ type: PERSONA_TYPE.COMMUNITY_STAFF, scopeId: 'com1' });
-    expect(tos(community.topbarNav)).toContain('/comunidade/com1/admin');
+    expect(tos(community.bottomNav)).toContain('/comunidade/com1');
   });
 
   it('aceita PersonaKey string', () => {

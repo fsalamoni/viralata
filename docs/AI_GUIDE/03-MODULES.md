@@ -22,7 +22,7 @@ src/modules/<name>/
 |---|--------|------|-----------|--------|------|
 | 01 | `pets` | `src/modules/pets/` | Pets (feed, detalhe, CRUD, log, anotações) | ~3000 | [modules/01-PETS.md](modules/01-PETS.md) |
 | 02 | `organizations` | `src/modules/organizations/` | ONGs/abrigos (público + admin) | ~5000 | [modules/02-ORGANIZATIONS.md](modules/02-ORGANIZATIONS.md) |
-| 03 | `communities` | `src/modules/communities/` | Comunidades (mural, fórum, eventos) | ~3000 | [modules/03-COMMUNITIES.md](modules/03-COMMUNITIES.md) |
+| 03 | `communities` | `src/modules/communities/` | Comunidades (mural, conversas, eventos) | ~1900 | [modules/03-COMMUNITIES.md](modules/03-COMMUNITIES.md) |
 | 04 | `shelter` | `src/modules/shelter/` | Gestão abrigos (kanban, entrevista, post-adoção) | ~8000 | [modules/04-SHELTER.md](modules/04-SHELTER.md) |
 | 05 | `admin` | `src/modules/admin/` | Painel plataforma (métricas, auditoria, flags) | ~4000 | [modules/05-ADMIN.md](modules/05-ADMIN.md) |
 | 06 | `partners` | `src/modules/partners/` | Quem anuncia e os banners na lista de pets, no pet e na comunidade | ~490 | [modules/06-PARTNERS.md](modules/06-PARTNERS.md) |
@@ -58,8 +58,8 @@ src/modules/<name>/
 | Painel admin ONG | organizations | `OrganizationAdminPanel.jsx` |
 | Listar comunidades | communities | `CommunitiesDirectory.jsx` |
 | Perfil de comunidade | communities | `CommunityDetail.jsx` |
-| Mural da comunidade | communities | `PublicMuralFeed.jsx` |
-| Fórum | communities | `CommunityForumPublic.jsx` |
+| Mural de abrigos e comunidades | communities | `PublicMuralFeed.jsx` |
+| Conversas da comunidade | communities | `components/ForumTab.jsx` |
 | Painel abrigo (admin) | shelter | `ShelterAdminDashboard.v3.jsx` |
 | Kanban do abrigo | shelter | `KanbanPage.jsx` |
 | Entrevistas | shelter | `ShelterInterviewsList.jsx` |

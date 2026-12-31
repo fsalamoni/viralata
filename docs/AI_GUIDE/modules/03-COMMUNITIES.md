@@ -1,74 +1,51 @@
-# Module 03 — Communities (Comunidades)
+# Module 03: Communities (Comunidades)
 
-> Comunidades independentes de usuários. Mural, fórum, eventos.
+> Grupos por cidade ou por causa: mural, conversas e eventos. `src/modules/communities/`.
 
-## §1. Visão Geral
+## §1. Telas
 
-**Path**: `src/modules/communities/`
-**Linhas**: ~3000
-**Tests**: 104
+| Rota | Página | O que faz |
+|------|--------|-----------|
+| `/comunidade` | `CommunitiesDirectory` | Lista com busca e filtro de lugar (`PlaceFilter`) |
+| `/comunidade/criar` | `CreateCommunity` | Formulário único (`CommunityForm`) |
+| `/comunidade/:communityId` | `CommunityDetail` | A mesma página para visitante, participante e quem administra |
+| `/comunidade/:communityId/eventos/:eventId` | `CommunityEventDetail` | Evento e presença |
+| `/entrar/comunidade` | `pages/onboarding/CommunityEntry` | Suas comunidades, código de convite, criar |
+| `/mural` | `pages/PublicMuralFeed` | Publicações de abrigos e comunidades juntas |
+| `/admin/comunidades` | `AdminCommunities` | Destaque, posição e exclusão, pela plataforma |
 
-## §2. Funcionalidades
+Abas (`?tab=`): `mural`, `forum` (na tela, "Conversas"; `&topico=<id>` abre uma), `eventos`, `pessoas` e `config`.
+Não existe painel separado: `/comunidade/:id/admin` leva para a página, e as abas antigas são traduzidas em `CommunityDetail`.
 
-### §2.1. Diretório (`/comunidades`)
+## §2. Quem pode o quê
 
-- Lista de comunidades
-- Filtros: type (public, private, invite-only)
-- Cards com cover, nome, member count
+`communityAccess(community, membership, uid)` em `domain/permissions.js`, usado pela tela por `useCommunityAccess`. As regras repetem em `canManageCommunity` e `communityCan`.
 
-### §2.2. Detalhe (`/comunidades/:id`)
+| | Visitante | Participante | Com tarefa | Administra | Criou |
+|---|---|---|---|---|---|
+| Ler tudo, curtir e comentar no mural (com conta) | sim | sim | sim | sim | sim |
+| Abrir e responder conversas | não | sim | sim | sim | sim |
+| Publicar no mural (`feed`) / cuidar dos eventos (`events`) | não | não | a que recebeu | sim | sim |
+| Moderar, mudar dados, cuidar das pessoas | não | não | não | sim | sim |
+| Excluir a comunidade | não | não | não | não | sim |
 
-- Cover, descrição
-- Mural (posts)
-- Fórum (tópicos)
-- Membros
+A plataforma pode tudo. Destaque e posição na lista são só dela.
 
-### §2.3. Fórum (`/comunidades/:id/forum/:topicId`)
+## §3. Código
 
-- Tópico com replies
-- Markdown suportado
-- Tags
+- `services/communityService.js`: comunidade, participantes, eventos e presença.
+- `services/communityContentService.js`: mural, comentários, conversas, respostas e enquete.
+- `hooks/useCommunities.js` e `hooks/useCommunityContent.js`: uma ação por hook, que relê as listas certas.
+- `components/`: uma aba por arquivo (`MuralTab`, `ForumTab`, `EventsTab`, `PeopleTab`, `SettingsTab`).
+- Publicação e comentários são os mesmos do abrigo: `src/components/PostCard.jsx` e `PostComments.jsx`.
 
-### §2.4. Mural criar (`/comunidades/:id/mural/criar`)
+## §4. Dados
 
-- Form com text + media
-- Posts podem ter imagens/vídeos
+`communities`, `community_members` (`{comunidade}_{uid}`), `community_posts`, `community_post_likes`, `community_post_comments`, `community_forum_threads` (com `poll_votes`), `community_forum_messages`, `community_events`, `community_event_rsvps`.
 
-## §3. Componentes Principais
-
-| Componente | Descrição |
-|------------|-----------|
-| `CommunitiesDirectory.jsx` | Diretório |
-| `CommunityDetail.jsx` | Detalhe |
-| `CommunityCard.jsx` | Card |
-| `CommunityForumTopic.jsx` | Tópico do fórum |
-| `MuralCreate.jsx` | Criar post |
-| `MyCommunities.jsx` | Minhas comunidades |
-
-## §4. Services
-
-| Service | Responsabilidade |
-|---------|------------------|
-| `communityService.js` | CRUD de comunidade |
-| `communityMemberService.js` | Membros |
-| `muralService.js` | Posts do mural |
-| `forumService.js` | Tópicos + replies |
-| `communityPermissions.js` | Helpers |
-
-## §5. Hooks
-
-| Hook | O que faz |
-|------|-----------|
-| `useCommunity` | Query |
-| `useCommunities` | Lista |
-| `useMyCommunities` | Minhas comunidades |
-| `useCommunityMembers` | Membros |
-| `useMural` | Posts do mural |
-| `useForum` | Tópicos do fórum |
-
-## §6. Schema
-
-Ver `02-DATA-MODEL.md` §2.7.
+- Excluir apaga o conteúdo antes e o documento da comunidade por último, porque as regras consultam o documento.
+- O nome gravado com o texto vem de `personName` (`core/utils/person`): nunca o e-mail.
+- "Só abre quem tem o link" tira da lista, da busca e do mural aberto. Não é sigilo: o conteúdo continua público para quem tem o endereço.
 
 ---
 

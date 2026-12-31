@@ -26,15 +26,24 @@ service cloud.firestore {
       return isCommunityMember(communityId)
         && get(/databases/$(database)/documents/community_members/$(communityId + '_' + request.auth.uid)).data.role == 'admin';
     }
-    function canManageCommunity(community) {
+    function community(communityId) {
+      return get(/databases/$(database)/documents/communities/$(communityId)).data;
+    }
+    // Quem administra: a plataforma, o dono (mesmo sem documento de participante)
+    // e quem tem o papel 'admin'.
+    function canManageCommunity(communityId) {
       return isAuth() && (
-        // Plataforma sempre pode
         isPlatformAdmin()
-        // Dono (mesmo sem doc de member)
-        || (community.owner_id != null && community.owner_id == request.auth.uid)
-        // Admin da comunidade via membership
-        || isCommunityAdmin(community.id)
+        || community(communityId).get('owner_id', null) == request.auth.uid
+        || isCommunityAdmin(communityId)
       );
+    }
+    // Participante comum com uma tarefa: 'feed' publica no mural, 'events' cuida dos eventos.
+    function communityCan(communityId, key) {
+      return canManageCommunity(communityId)
+        || (isCommunityMember(communityId)
+          && get(/databases/$(database)/documents/community_members/$(communityId + '_' + request.auth.uid)).data
+            .get('permissions', {}).get(key, false) == true);
     }
     function isClubAdmin(clubId) {
       return isAuth() && exists(/databases/$(database)/documents/club_members/$(clubId + '_' + request.auth.uid))
@@ -1104,12 +1113,6 @@ service cloud.firestore {
       allow write: if false; // Cloud Function / CI only
     }
 
-    // ─── Comunidades (entidade editorial/global) ───────────────────────────────
-    match /communities/{communityId} {
-      allow read: if true;
-      allow write: if isPlatformAdmin();
-    }
-
     // ─── Selo de abrigo verificado (SHELTER_VERIFIED_V1) ───────────────────
     // Só a plataforma concede. Fica fora de `clubs/{id}`, que o abrigo edita.
     match /club_verifications/{clubId} {
@@ -1968,30 +1971,27 @@ service cloud.firestore {
     
     match /communities/{communityId} {
       allow read: if true;
-      allow create: if isAuth() && request.resource.data.owner_id == request.auth.uid;
-      // Update pelo owner: NÃO pode trocar owner_id (apenas platform_admin).
-      // Exceção: "claim" de comunidade órfã (owner_id legado === null) —
-      // o user pode se declarar dono UMA VEZ (resource.data.owner_id == null
-      // && request.resource.data.owner_id == auth.uid). Depois disso, o
-      // user passa a ser o owner oficial e o caminho normal se aplica.
+      // Destaque e posição na lista são escolha da plataforma.
+      allow create: if isAuth() && request.resource.data.owner_id == request.auth.uid
+        && (isPlatformAdmin()
+          || (request.resource.data.get('featured', false) == false && request.resource.data.get('priority', 0) == 0));
       allow update: if isAuth() && (
-        (request.auth.uid == resource.data.owner_id
-          && request.resource.data.owner_id == resource.data.owner_id)
-        || (resource.data.owner_id == null
-          && request.resource.data.owner_id == request.auth.uid)
-        || isPlatformAdmin()
+        isPlatformAdmin()
+        || (canManageCommunity(communityId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'description', 'city', 'state', 'cover_url', 'visibility', 'updated_at']))
         // Contador de membros: +1 só junto com a própria entrada; -1 só junto
         // com a própria saída ou quando um admin da comunidade remove alguém.
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_count', 'updated_at']) && (
           (request.resource.data.member_count == resource.data.get('member_count', 0) + 1
             && !isCommunityMember(communityId) && isCommunityMemberAfter(communityId))
           || (request.resource.data.member_count == resource.data.get('member_count', 0) - 1
-            && ((isCommunityMember(communityId) && !isCommunityMemberAfter(communityId)) || isCommunityAdmin(communityId)))
+            && ((isCommunityMember(communityId) && !isCommunityMemberAfter(communityId)) || canManageCommunity(communityId)))
         ))
       );
-      allow delete: if isPlatformAdmin();
+      allow delete: if isAuth() && (isPlatformAdmin() || resource.data.get('owner_id', null) == request.auth.uid);
     }
-    
+
     match /community_members/{memberId} {
       allow read: if true;
       // Defeito de segurança: 'create, update, delete: if isAuth()' permitia
@@ -2012,32 +2012,29 @@ service cloud.firestore {
         && (
           (request.resource.data.user_id == request.auth.uid && request.resource.data.role == 'member'
             && request.resource.data.keys().hasOnly(['community_id', 'user_id', 'role', 'joined_at'])) ||
-          canManageCommunity(get(/databases/$(database)/documents/communities/$(request.resource.data.community_id)).data)
+          canManageCommunity(request.resource.data.community_id)
         );
       allow update: if isAuth()
         && request.resource.data.community_id == resource.data.community_id
         && request.resource.data.user_id == resource.data.user_id && (
-        canManageCommunity(get(/databases/$(database)/documents/communities/$(resource.data.community_id)).data) ||
+        canManageCommunity(resource.data.community_id) ||
         (resource.data.user_id == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last_seen', 'updated_at']))
       );
       allow delete: if isAuth() && (
-        canManageCommunity(get(/databases/$(database)/documents/communities/$(resource.data.community_id)).data) ||
+        canManageCommunity(resource.data.community_id) ||
         resource.data.user_id == request.auth.uid
       );
     }
     
     match /community_posts/{postId} {
       allow read: if true;
-      // Antes: 'create: if isAuth()' permitia QUALQUER usuário criar posts
-      // em QUALQUER comunidade. Agora exige ser membro OU admin da
-      // comunidade-alvo.
-      allow create: if isAuth() && (
-        canManageCommunity(get(/databases/$(database)/documents/communities/$(request.resource.data.community_id)).data) ||
-        isCommunityMember(request.resource.data.community_id)
-      );
+      // Publica quem administra ou recebeu a tarefa do mural, sempre em nome próprio.
+      allow create: if isAuth()
+        && request.resource.data.author_id == request.auth.uid
+        && communityCan(request.resource.data.community_id, 'feed');
       allow update: if isAuth() && (
-        request.auth.uid == resource.data.author_id ||
-        canManageCommunity(get(/databases/$(database)/documents/communities/$(resource.data.community_id)).data) ||
+        (request.auth.uid == resource.data.author_id
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['community_id', 'author_id', 'created_at'])) ||
         // Curtir/comentar: qualquer usuário logado pode atualizar SOMENTE os
         // contadores denormalizados (a transação de like/comment incrementa
         // likes_count/comments_count no post). O doc de like é gated à parte.
@@ -2045,8 +2042,7 @@ service cloud.firestore {
       );
       allow delete: if isAuth() && (
         request.auth.uid == resource.data.author_id ||
-        canManageCommunity(get(/databases/$(database)/documents/communities/$(resource.data.community_id)).data) ||
-        isPlatformAdmin()
+        canManageCommunity(resource.data.community_id)
       );
     }
 
@@ -2056,6 +2052,10 @@ service cloud.firestore {
       allow delete: if isAuth() && resource.data.user_id == request.auth.uid;
     }
     
+    function communityPost(postId) {
+      return get(/databases/$(database)/documents/community_posts/$(postId)).data;
+    }
+
     match /community_post_comments/{commentId} {
       allow read: if true;
       // TASK-329: validação de author_id + post_id no create. O post deve
@@ -2076,34 +2076,25 @@ service cloud.firestore {
         && request.resource.data.created_at == resource.data.created_at
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'author_name', 'author_photo'])
       );
-      allow delete: if isAuth() && (isPlatformAdmin() || request.auth.uid == resource.data.author_id);
+      // Quem comentou, quem publicou e quem administra a comunidade.
+      allow delete: if isAuth() && (
+        request.auth.uid == resource.data.author_id
+        || request.auth.uid == communityPost(resource.data.post_id).author_id
+        || canManageCommunity(communityPost(resource.data.post_id).community_id)
+      );
     }
 
     match /community_events/{eventId} {
       allow read: if true;
-      // TASK-329: validação de community_id + created_by no create.
-      // Sem isso, qualquer user autenticado podia criar eventos em
-      // QUALQUER comunidade (cross-tenant + vandalismo).
-      allow create: if isAuth() && (
-        request.resource.data.created_by == request.auth.uid
-        && exists(/databases/$(database)/documents/communities/$(request.resource.data.community_id))
-        && (canManageCommunity(get(/databases/$(database)/documents/communities/$(request.resource.data.community_id)).data)
-            || isCommunityMember(request.resource.data.community_id))
-      );
-      // Update: só o created_by ou admin. community_id, created_by e
-      // created_at são IMUTÁVEIS.
-      allow update: if isAuth() && (
-        (request.auth.uid == resource.data.created_by
-          && request.resource.data.created_by == resource.data.created_by
-          && request.resource.data.community_id == resource.data.community_id
-          && request.resource.data.created_at == resource.data.created_at)
-        || isPlatformAdmin()
-      );
-      allow delete: if isAuth() && (
-        isPlatformAdmin()
-        || request.auth.uid == resource.data.created_by
-        || canManageCommunity(get(/databases/$(database)/documents/communities/$(resource.data.community_id)).data)
-      );
+      allow create: if isAuth()
+        && request.resource.data.created_by == request.auth.uid
+        && communityCan(request.resource.data.community_id, 'events');
+      // Quem criou ou quem cuida dos eventos. Comunidade, autoria e data de criação não mudam.
+      allow update: if isAuth()
+        && (request.auth.uid == resource.data.created_by || communityCan(resource.data.community_id, 'events'))
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['community_id', 'created_by', 'created_at']);
+      allow delete: if isAuth()
+        && (request.auth.uid == resource.data.created_by || communityCan(resource.data.community_id, 'events'));
     }
 
     // Presença em evento: uma resposta por pessoa ({eventId}_{uid}).
@@ -2121,30 +2112,19 @@ service cloud.firestore {
 
     match /community_forum_threads/{threadId} {
       allow read: if true;
-      // TASK-329: validação de community_id + author_id no create.
-      allow create: if isAuth() && (
-        request.resource.data.author_id == request.auth.uid
-        && exists(/databases/$(database)/documents/communities/$(request.resource.data.community_id))
-        && (canManageCommunity(get(/databases/$(database)/documents/communities/$(request.resource.data.community_id)).data)
-            || isCommunityMember(request.resource.data.community_id))
-      );
-      // Update: author, platform admin, ou apenas contadores (likes_count,
-      // messages_count, updated_at). Demais campos IMUTÁVEIS.
+      // Abre conversa quem participa ou administra, em nome próprio.
+      allow create: if isAuth()
+        && request.resource.data.author_id == request.auth.uid
+        && (canManageCommunity(request.resource.data.community_id) || isCommunityMember(request.resource.data.community_id));
+      // Quem abriu muda o texto; os outros só mexem no contador de respostas.
       allow update: if isAuth() && (
-        isPlatformAdmin()
-        || (request.auth.uid == resource.data.author_id
-            && request.resource.data.author_id == resource.data.author_id
-            && request.resource.data.community_id == resource.data.community_id
-            && request.resource.data.created_at == resource.data.created_at)
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes_count', 'messages_count', 'updated_at']))
+        (request.auth.uid == resource.data.author_id
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['community_id', 'author_id', 'created_at']))
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages_count', 'updated_at'])
       );
-      allow delete: if isAuth() && (isPlatformAdmin() || request.auth.uid == resource.data.author_id);
+      allow delete: if isAuth() && (request.auth.uid == resource.data.author_id || canManageCommunity(resource.data.community_id));
 
-      match /likes/{likeId} {
-        allow read: if true;
-        allow create: if isAuth();
-        allow delete: if isAuth() && likeId == request.auth.uid;
-      }
+      // Enquete da conversa: um voto por pessoa.
       match /poll_votes/{voteUid} {
         allow read: if true;
         allow create, update: if isAuth() && voteUid == request.auth.uid;
@@ -2152,37 +2132,26 @@ service cloud.firestore {
       }
     }
 
+    function forumThread(threadId) {
+      return get(/databases/$(database)/documents/community_forum_threads/$(threadId)).data;
+    }
+
     match /community_forum_messages/{messageId} {
       allow read: if true;
-      // TASK-329: validação de author_id + thread_id no create.
-      // O thread deve existir (FK) e o author_id do message DEVE ser o
-      // próprio usuário.
-      allow create: if isAuth() && (
-        request.resource.data.author_id == request.auth.uid
-        && exists(/databases/$(database)/documents/community_forum_threads/$(request.resource.data.thread_id))
+      // Responde quem participa ou administra, em nome próprio, numa conversa que existe.
+      allow create: if isAuth()
+        && request.resource.data.author_id == request.auth.uid
+        && (isCommunityMember(forumThread(request.resource.data.thread_id).community_id)
+          || canManageCommunity(forumThread(request.resource.data.thread_id).community_id));
+      allow update: if isAuth()
+        && request.auth.uid == resource.data.author_id
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['thread_id', 'author_id', 'created_at']);
+      // Quem respondeu, quem abriu a conversa e quem administra.
+      allow delete: if isAuth() && (
+        request.auth.uid == resource.data.author_id
+        || request.auth.uid == forumThread(resource.data.thread_id).author_id
+        || canManageCommunity(forumThread(resource.data.thread_id).community_id)
       );
-      // Update: author, platform admin, ou apenas likes_count.
-      // Demais campos IMUTÁVEIS.
-      allow update: if isAuth() && (
-        isPlatformAdmin()
-        || (request.auth.uid == resource.data.author_id
-            && request.resource.data.author_id == resource.data.author_id
-            && request.resource.data.thread_id == resource.data.thread_id
-            && request.resource.data.created_at == resource.data.created_at)
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes_count']))
-      );
-      allow delete: if isAuth() && (isPlatformAdmin() || request.auth.uid == resource.data.author_id);
-
-      match /likes/{likeId} {
-        allow read: if true;
-        allow create: if isAuth();
-        allow delete: if isAuth() && likeId == request.auth.uid;
-      }
-      match /poll_votes/{voteUid} {
-        allow read: if true;
-        allow create, update: if isAuth() && voteUid == request.auth.uid;
-        allow delete: if isAuth() && voteUid == request.auth.uid;
-      }
     }
 
     // =========================================================================

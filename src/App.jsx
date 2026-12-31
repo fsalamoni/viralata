@@ -14,7 +14,7 @@ import { recordPageView } from '@/core/services/observabilityService';
 import ErrorBoundary from '@/components/ErrorBoundary.jsx';
 import PetAdminRoute from '@/components/guards/PetAdminRoute';
 import {
-  ShelterAdminGate, CommunityAdminGate,
+  ShelterAdminGate,
   AdopterGate, DonorGate, PetManageGate,
 } from '@/components/guards/PersonaRouteGates';
 
@@ -85,7 +85,6 @@ const ClubEvents = lazy(() => import('@/modules/organizations/pages/ClubEvents')
 // ─── Comunidades ──────────────────────────────────────────────────────────────
 const CommunitiesDirectory = lazy(() => import('@/modules/communities/pages/CommunitiesDirectory'));
 const CommunityDetail = lazy(() => import('@/modules/communities/pages/CommunityDetail'));
-const CommunityAdminPanel = lazy(() => import('@/modules/communities/pages/CommunityAdminPanel'));
 const CommunityEventDetail = lazy(() => import('@/modules/communities/pages/CommunityEventDetail'));
 
 const CreateCommunity = lazy(() => import('@/modules/communities/pages/CreateCommunity'));
@@ -226,6 +225,13 @@ function AdminRoute({ children }) {
 function ShelterPanelRedirect() {
   const { clubId } = useParams();
   return <Navigate to={`/organizacoes/${clubId}/admin`} replace />;
+}
+
+/** O painel separado da comunidade acabou; a aba pedida continua valendo na página. */
+function OldCommunityPanelLink() {
+  const { communityId } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/comunidade/${communityId}${search}`} replace />;
 }
 
 function OldCommunityLink({ tab }) {
@@ -426,8 +432,8 @@ export default function App() {
                   path="/comunidade/:communityId/eventos/:eventId"
                   element={withLayout('CommunityEventDetail', CommunityEventDetail)}
                 />
-                <Route path="/comunidade/:communityId/admin" element={<ProtectedRoute><CommunityAdminGate>{withLayout('CommunityAdminPanel', CommunityAdminPanel)}</CommunityAdminGate></ProtectedRoute>} />
-                {/* Links antigos: a página da comunidade é a mesma para quem entrou e para visitante. */}
+                {/* Links antigos: a página da comunidade é a mesma para visitante, participante e quem administra. */}
+                <Route path="/comunidade/:communityId/admin" element={<OldCommunityPanelLink />} />
                 <Route path="/comunidades" element={<Navigate to="/comunidade" replace />} />
                 <Route path="/comunidades/:slug" element={<OldCommunityLink />} />
                 <Route path="/comunidades/:slug/forum" element={<OldCommunityLink tab="forum" />} />

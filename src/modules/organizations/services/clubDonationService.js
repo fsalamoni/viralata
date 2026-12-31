@@ -30,6 +30,7 @@ import {
   increment,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { personName } from '@/core/utils/person';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
 import { CLUB_COLLECTIONS, RECEIPT_STATUS, CAMPAIGN_STATUS, ORG_DONATION_LIMITS } from '../domain/constants.js';
@@ -135,7 +136,7 @@ export async function createDonationReceipt(donationId, input, user, profile) {
     donation_id: donationId,
     club_id: donation.club_id,
     user_id: user.uid,
-    user_name: profile?.platform_name || profile?.full_name || user.displayName || user.email || 'Usuário',
+    user_name: personName(user, profile, 'Usuário'),
     user_photo: profile?.photo_url || user.photoURL || '',
     file_url: norm.file_url,
     file_name: norm.file_name,

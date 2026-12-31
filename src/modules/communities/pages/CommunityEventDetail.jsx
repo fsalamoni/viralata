@@ -17,10 +17,8 @@ import { eventWhen } from '@/core/utils/time';
 import { run } from '@/modules/shelter/components/operations/shared';
 import CommunityEventParticipantsPanel from '../components/CommunityEventParticipantsPanel';
 import { CommunityEventForm } from '../components/CommunityEventForm';
-import { COMMUNITY_PERMISSION } from '../domain/constants';
-import { hasCommunityPermission } from '../domain/permissions';
 import {
-  useCommunity, useCommunityEvent, useDeleteCommunityEvent, useMyCommunityMembership,
+  useCommunity, useCommunityAccess, useCommunityEvent, useDeleteCommunityEvent,
 } from '../hooks/useCommunities';
 
 export default function CommunityEventDetail() {
@@ -30,7 +28,7 @@ export default function CommunityEventDetail() {
   const page = useArenaPageClasses('arena-page mx-auto max-w-3xl space-y-4 px-4 py-6 pb-12');
   const [editing, setEditing] = useState(false);
   const { data: community } = useCommunity(communityId);
-  const { data: membership } = useMyCommunityMembership(communityId);
+  const { canEvents } = useCommunityAccess(community);
   const { data: event, isLoading, isError, refetch } = useCommunityEvent(communityId, eventId);
   const remove = useDeleteCommunityEvent();
   const listPath = `/comunidade/${communityId}?tab=eventos`;
@@ -60,10 +58,7 @@ export default function CommunityEventDetail() {
 
   const when = eventWhen(event.starts_at);
   const isPast = parseTimestamp(event.starts_at) < new Date().setHours(0, 0, 0, 0);
-  // Editar é de quem criou; excluir, também de quem cuida dos eventos da comunidade.
-  const canEdit = Boolean(user) && event.created_by === user.uid;
-  const canDelete = canEdit || (Boolean(user) && (community?.owner_id === user.uid
-    || hasCommunityPermission(community, membership, COMMUNITY_PERMISSION.EVENTS, user.uid)));
+  const canManage = canEvents || (Boolean(user) && event.created_by === user.uid);
 
   const handleDelete = async () => {
     const ok = await confirmDialog({ title: 'Excluir este evento?', description: 'As respostas de quem ia também se perdem.', confirmLabel: 'Excluir evento' });
@@ -105,8 +100,8 @@ export default function CommunityEventDetail() {
               text={`${event.title}: ${when}.${event.location ? ` ${event.location}` : ''}`}
             />
           )}
-          {canEdit && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" /> Editar</Button>}
-          {canDelete && <Button variant="ghost" className="text-destructive" onClick={handleDelete}><Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" /> Excluir</Button>}
+          {canManage && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" /> Editar</Button>}
+          {canManage && <Button variant="ghost" className="text-destructive" onClick={handleDelete}><Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" /> Excluir</Button>}
         </div>
       </section>
 

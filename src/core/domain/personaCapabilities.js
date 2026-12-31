@@ -84,15 +84,12 @@ const CAPABILITIES = {
   // ── Comunidade (escopo = communityId): sem pets/doações/finanças. ──
   // Sem scopeId (ainda não entrou em uma comunidade), sem navegação escopada.
   [PERSONA_TYPE.COMMUNITY_STAFF]: (scopeId) => (!scopeId ? EMPTY_CAPS : {
-    topbarNav: [
-      { label: 'Painel', to: `/comunidade/${scopeId}/admin`, icon: Home },
-      { label: 'Mural', to: `/comunidade/${scopeId}?tab=mural`, icon: MessageCircle },
-      { label: 'Eventos', to: `/comunidade/${scopeId}?tab=eventos`, icon: Calendar },
-    ],
+    // No computador, as abas da própria página já são a navegação.
+    topbarNav: [],
     headerCTAs: [],
     bottomNav: [
-      { label: 'Painel', icon: Home, to: `/comunidade/${scopeId}/admin` },
-      { label: 'Mural', icon: MessageCircle, to: `/comunidade/${scopeId}?tab=mural` },
+      { label: 'Mural', icon: Home, to: `/comunidade/${scopeId}` },
+      { label: 'Conversas', icon: MessageCircle, to: `/comunidade/${scopeId}?tab=forum` },
       { label: 'Eventos', icon: Calendar, to: `/comunidade/${scopeId}?tab=eventos` },
       { label: 'Perfil', icon: User, to: '/perfil' },
     ],

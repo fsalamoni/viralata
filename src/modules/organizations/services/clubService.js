@@ -25,6 +25,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { personName } from '@/core/utils/person';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
 import { notifyUsers, NOTIFICATION_TYPE, NOTIFICATION_ACTION_KIND, NOTIFICATION_ACTION_STATE } from '@/core/services/notificationService';
@@ -90,7 +91,7 @@ function memberPayload(clubId, user, profile, role) {
   return {
     club_id: clubId,
     user_id: user.uid,
-    user_name: profile?.platform_name || profile?.full_name || user.displayName || user.email || 'Usuário',
+    user_name: personName(user, profile, 'Usuário'),
     user_email: user.email || '',
     photo_url: profile?.photo_url || user.photoURL || '',
     role,
@@ -124,7 +125,7 @@ export async function createClub(creator, profile, data) {
     community_id: '',
     community_name: '',
     created_by: creator.uid,
-    creator_name: profile?.platform_name || creator.displayName || creator.email || '',
+    creator_name: personName(creator, profile, ''),
     created_at: serverTimestamp(),
     updated_at: serverTimestamp(),
   };
@@ -483,7 +484,7 @@ export async function requestToJoinClub(club, user, profile) {
   if (existingMember) return { alreadyMember: true };
 
   const id = memberDocId(club.id, user.uid);
-  const requesterName = profile?.platform_name || profile?.full_name || user.displayName || user.email || 'Usuário';
+  const requesterName = personName(user, profile, 'Usuário');
   await setDoc(doc(db, COL.joinRequests, id), {
     id,
     club_id: club.id,
@@ -591,7 +592,7 @@ export async function inviteMemberToClub(club, target, inviter, profile) {
   if (existingMember) throw new Error('Este usuário já é membro da organização.');
 
   const id = memberDocId(club.id, target.user_id);
-  const inviterName = profile?.platform_name || inviter.displayName || inviter.email || 'Um administrador';
+  const inviterName = personName(inviter, profile, 'Um administrador');
   await setDoc(doc(db, COL.memberInvites, id), {
     id,
     club_id: club.id,
@@ -661,7 +662,7 @@ export async function acceptClubInvite(invite, user, profile) {
     updated_at: serverTimestamp(),
   }).catch(() => {});
   await updateDoc(doc(db, COL.clubs, invite.club_id), { member_count: increment(1), updated_at: serverTimestamp() }).catch(() => {});
-  const me = profile?.platform_name || user.displayName || user.email || 'Um usuário';
+  const me = personName(user, profile, 'Um usuário');
   if (invite.invited_by) {
     notifyUsers([invite.invited_by], {
       title: `${me} aceitou o convite e entrou em "${trimmed(invite.club_name).slice(0, 50)}"`,
@@ -757,7 +758,7 @@ export async function createClubEvent(clubId, data, user) {
     starts_at: toIso(data.starts_at),
     visibility,
     created_by: user.uid,
-    created_by_name: data.created_by_name || user.displayName || user.email || '',
+    created_by_name: data.created_by_name || user.displayName || '',
     created_at: serverTimestamp(),
     updated_at: serverTimestamp(),
   });
@@ -768,7 +769,7 @@ export async function createClubEvent(clubId, data, user) {
       event_id: id,
       club_id: clubId,
       user_id: user.uid,
-      user_name: data.created_by_name || user.displayName || user.email || 'Usuário',
+      user_name: data.created_by_name || user.displayName || 'Usuário',
       user_photo: data.created_by_photo || user.photoURL || '',
       status: INVITE_STATUS.GOING,
       source: INVITE_SOURCE.CLUB,
@@ -793,7 +794,7 @@ export async function createClubEvent(clubId, data, user) {
   if (visibility === EVENT_VISIBILITY.PUBLIC) {
     try {
       const memberIds = (await listClubMembers(clubId)).map((m) => m.user_id).filter(Boolean);
-      const creatorName = data.created_by_name || user.displayName || user.email || 'Um membro';
+      const creatorName = data.created_by_name || user.displayName || 'Um membro';
       notifyUsers(memberIds, {
         title: `Novo evento do abrigo: "${trimmed(data.title).slice(0, 60)}"`,
         message: `${creatorName} criou um evento. Toque para ver e responder.`,
@@ -905,7 +906,7 @@ export async function inviteToEvent(event, target, inviter, profile) {
   };
   await setDoc(doc(db, COL.eventInvites, id), payload);
 
-  const inviterName = profile?.platform_name || inviter.displayName || inviter.email || 'Um usuário';
+  const inviterName = personName(inviter, profile, 'Um usuário');
   notifyUsers([target.user_id], {
     title: `${inviterName} convidou você para "${trimmed(event.title).slice(0, 60)}"`,
     message: 'Toque para ver o evento e responder: Vou, Talvez ou Não vou.',
@@ -927,7 +928,7 @@ async function setMyEventResponse(event, status, user, profile) {
       event_id: event.id,
       club_id: event.club_id,
       user_id: user.uid,
-      user_name: profile?.platform_name || user.displayName || user.email || 'Usuário',
+      user_name: personName(user, profile, 'Usuário'),
       user_photo: profile?.photo_url || user.photoURL || '',
       status,
       source: INVITE_SOURCE.CLUB,
@@ -1040,7 +1041,7 @@ export async function setEventDateRsvp(event, dateId, status, user, profile) {
     event_id: event.id,
     date_id: dateId,
     user_id: user.uid,
-    user_name: profile?.platform_name || user.displayName || user.email || 'Usuário',
+    user_name: personName(user, profile, 'Usuário'),
     user_photo: profile?.photo_url || user.photoURL || '',
     status,
     updated_at: serverTimestamp(),
@@ -1070,7 +1071,7 @@ export async function sendEventMessage(eventId, text, user, profile) {
     event_id: eventId,
     text: body,
     sender_id: user.uid,
-    sender_name: profile?.platform_name || user.displayName || user.email || 'Usuário',
+    sender_name: personName(user, profile, 'Usuário'),
     sender_photo: profile?.photo_url || user.photoURL || '',
     edited: false,
     created_at_ms: Date.now(),

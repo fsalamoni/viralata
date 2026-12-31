@@ -18,7 +18,7 @@ export const contentTextSchema = z
   .min(1, 'Escreva um texto.')
   .max(10000, 'Texto muito longo (máximo 10.000 caracteres).');
 
-/** Título de tópico do fórum. */
+/** Título da conversa. */
 export const threadTitleSchema = z
   .string({ required_error: 'Informe um título.' })
   .trim()
@@ -43,16 +43,14 @@ export const attachmentsSchema = z
   .max(10, 'Máximo de 10 anexos.')
   .default([]);
 
-/** Enquete opcional em thread/mensagem do fórum. */
+/** Enquete opcional da conversa. A pergunta é o título. */
 export const pollSchema = z
   .object({
-    question: z.string().trim().min(1, 'Enquete precisa de pergunta.').max(300),
     options: z
-      .array(z.string().trim().min(1).max(120))
-      .min(2, 'Enquete precisa de pelo menos 2 opções.')
-      .max(10, 'Enquete aceita no máximo 10 opções.'),
+      .array(z.string().trim().min(1, 'Escreva todas as opções da enquete.').max(120, 'Opção da enquete muito longa (máximo 120 caracteres).'))
+      .min(2, 'A enquete precisa de pelo menos 2 opções.')
+      .max(10, 'A enquete aceita no máximo 10 opções.'),
   })
-  .passthrough()
   .nullable();
 
 export const postInputSchema = z.object({
@@ -74,7 +72,6 @@ export const threadInputSchema = z.object({
 export const threadMessageInputSchema = z.object({
   text: contentTextSchema,
   attachments: attachmentsSchema,
-  poll: pollSchema.default(null),
 });
 
 /**

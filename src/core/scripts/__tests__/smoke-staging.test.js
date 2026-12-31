@@ -46,7 +46,7 @@ describe('smoke-staging.mjs — ROUTE_MATRIX', () => {
       { role: 'anonymous', path: '/comunidade' },
       { role: 'applicant', path: '/comunidade/test' },
       { role: 'communityMember', path: '/comunidade/test' },
-      { role: 'communityAdmin', path: '/comunidade/test/admin' },
+      { role: 'communityAdmin', path: '/comunidade/test?tab=config' },
       { role: 'shelterAdmin', path: '/comunidade/test' },
       { role: 'platformAdmin', path: '/admin/comunidades' },
     ];
