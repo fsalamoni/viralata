@@ -19601,7 +19601,7 @@
       "branch": "claude/project-thread-g5o0eu",
       "flag": "shelter_dashboard",
       "worktree": null,
-      "pr": null,
+      "pr": 285,
       "blockedBy": [],
       "createdAt": "2026-12-31",
       "updatedAt": "2026-12-31T07:00:00",
