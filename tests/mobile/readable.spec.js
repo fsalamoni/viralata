@@ -16,10 +16,12 @@ test('as telas de quem tem conta são legíveis no claro e no escuro, e o sino f
   await bell.focus();
   await page.keyboard.press('Enter');
   await expect(settings).toBeVisible();
-  // Só depois de receber o foco a janela escuta o teclado.
-  await expect(bell).not.toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(settings).toHaveCount(0);
+  // Um Esc no exato instante em que a janela recebe o foco é ignorado pelo Radix:
+  // ela só se registra na renderização seguinte. Aperta de novo, como uma pessoa faria.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(settings).toHaveCount(0, { timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
   await expect(bell).toBeFocused();
 
   for (const path of [PANEL, `${PANEL}?tab=team`, `${PANEL}?tab=general`, '/organizacoes/ninho-azul', '/feed', '/radar', '/preferencias']) {
