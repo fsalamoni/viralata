@@ -181,7 +181,7 @@ exports.onKanbanTaskCreated = onDocumentCreated(
         type: 'kanban_task_created',
         title: `Nova ${taskType}: ${truncatedTitle}`,
         body: `Uma tarefa foi atribuída a você no abrigo. Verifique os detalhes e o prazo.`,
-        link: `/organizacoes/${clubId}/admin?tab=engagement:kanban`,
+        link: `/organizacoes/${clubId}/admin?tab=operational:tasks`,
         data: {
           clubId,
           taskId,

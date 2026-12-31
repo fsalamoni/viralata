@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => {
         // 'MessageSquare is not defined' quebrando /pets/<id>. O fix
         // adicionou MessageSquare ao import do lucide-react em
         // PetDetailV3.jsx (D-PET-OPS-LUCIDE-IMPORT).
-        filename: 'sw-v101.js',
+        filename: 'sw-v102.js',
         includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'pwa-192.png', 'pwa-512.png', 'scrum.html'],
         manifest: {
           name: 'Viralata - Adoção Responsável',
@@ -55,6 +55,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          importScripts: ['sw-push.js'], // avisos push
           // CleanupOutdatedCaches: limpa caches de SWs antigos ao ativar.
           // Combina com skipWaiting:true para forçar o SW novo imediatamente.
           cleanupOutdatedCaches: true,
