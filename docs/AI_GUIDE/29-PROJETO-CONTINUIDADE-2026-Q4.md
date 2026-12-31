@@ -171,7 +171,7 @@ Legenda de prioridade: 🔴 critical · 🟠 high · 🟡 medium · ⚪ low. Own
 | TASK-931..938 | 🟠/🟡 | 8 flags V2 | Validação pós-cutover (smoke + critério + 24h) por fase | TASK-950 ajuda |
 | TASK-939 | 🟠 | EXHIBITION_OPS | Writer do espelho `exhibitions_public` (Function onWrite) | — |
 | TASK-940 | 🟠 | EXHIBITION_OPS | Regra de leitura anônima de vitrines publicadas | TASK-939 |
-| TASK-949 | 🟠 | FOSTER_V2 | Writer + regra de `foster_placements_public` | — |
+| TASK-949 | 🟠 | FOSTER_V2 | Encerrada em 2026-12-31: nenhuma tela lia o espelho, removido (15-RECENT-FIXES §54) | — |
 | TASK-941 | 🟡 | DOCUMENTS_V1 | Formulário de adoção in-app → `adoption_workflow` | — |
 | TASK-943 | ✅ | STORE_V1 | Pix com chave e QR em Meus pedidos, depois que o abrigo confirma | PR 299 |
 | TASK-944 | ⚪ | STORE_V1 | Carrinho por usuário (Firestore) | avaliar custo |

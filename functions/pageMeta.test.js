@@ -10,6 +10,16 @@ const db = memoryDb({
   'pets/p2': { name: 'Rex', status: 'adopted' },
   'clubs/c1': { name: 'Abrigo Sol', directory_status: 'active' },
   'clubs/c2': { name: 'Oculto', directory_status: 'suspended' },
+  'clubs/c1/store_products/s1': { name: 'Caneca', status: 'active', images: [{ type: 'video', url: 'https://f.example/v.mp4' }, { type: 'image', url: 'https://f.example/caneca.jpg' }] },
+  'clubs/c1/store_products/s2': { name: 'Pausado', status: 'paused' },
+  'clubs/c1/documents/d1': { title: 'Regras de adoção', body: 'Leia antes de adotar um pet.', published: true },
+  'clubs/c1/documents/d2': { title: 'Rascunho', body: 'Ainda não.', published: false },
+  'clubs/c2/documents/d3': { title: 'Oculto', body: 'Abrigo suspenso.', published: true },
+  'exhibitions_public/f1': { title: 'Feira da Praça', status: 'scheduled', datetime_start: '2027-01-09T12:00:00.000Z', location: 'Praça XV', shelter_name: 'Abrigo Sol', cover_url: 'https://f.example/feira.jpg' },
+  'communities/m1': { name: 'Protetores', visibility: 'public' },
+  'communities/m2': { name: 'Fechada', visibility: 'hidden' },
+  'community_events/e1': { community_id: 'm1', title: 'Mutirão', starts_at: '2027-01-10T13:00:00.000Z', location: 'Centro' },
+  'community_events/e2': { community_id: 'm2', title: 'Reunião fechada' },
 });
 
 describe('etiquetas de link por página', () => {
@@ -31,8 +41,28 @@ describe('etiquetas de link por página', () => {
     expect(injectMeta(html, await metaForPath(db, '/organizacoes/c1'))).toContain('https://viralata.web.app/pwa-512.png');
   });
 
+  it('feira, evento, comunidade, documento, produto e doação têm prévia própria', async () => {
+    const page = async (p, query) => injectMeta(html, await metaForPath(db, p, query));
+    const fair = await page('/vitrines/f1');
+    expect(fair).toContain('<title>Feira da Praça · Viralata</title>');
+    expect(fair).toMatch(/09\/01, 09:00, Praça XV\. Organizada por Abrigo Sol\./);
+    expect(fair).toContain('content="https://f.example/feira.jpg"');
+    expect(await page('/comunidade/m1')).toContain('<title>Protetores · Viralata</title>');
+    expect(await page('/comunidade/m1/eventos/e1')).toContain('<title>Mutirão · Viralata</title>');
+    expect(await page('/organizacoes/c1/documentos/d1')).toContain('<title>Regras de adoção · Abrigo Sol</title>');
+    const product = await page('/organizacoes/c1', { tab: 'store', produto: 's1' });
+    expect(product).toContain('<title>Caneca · Abrigo Sol</title>');
+    expect(product).toContain('content="https://f.example/caneca.jpg"');
+    expect(product).toContain('/organizacoes/c1?tab=store&#38;produto=s1');
+    expect(await page('/organizacoes/c1', { tab: 'donations' })).toContain('<title>Ajude Abrigo Sol · Viralata</title>');
+    for (const produto of ['s2', 'nada', '../x', ['s1']]) {
+      expect(await page('/organizacoes/c1', { tab: 'store', produto })).toContain('<title>Abrigo Sol · Viralata</title>');
+    }
+  });
+
   it('página sem dados públicos sai igual ao site', async () => {
-    for (const p of ['/pet/nada', '/organizacoes/c2', '/organizacoes/hub', '/constructor/x', '/pet/a/b']) {
+    for (const p of ['/pet/nada', '/organizacoes/c2', '/organizacoes/hub', '/constructor/x', '/pet/a/b', '/comunidade/criar', '/comunidade/m2', '/comunidade/m2/eventos/e2',
+      '/comunidade/m1/eventos/e2', '/organizacoes/c1/documentos/d2', '/organizacoes/c2/documentos/d3', '/vitrines/nada']) {
       expect(injectMeta(html, await metaForPath(db, p))).toBe(html);
     }
   });

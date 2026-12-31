@@ -1,6 +1,7 @@
 /**
- * Título, descrição e foto de cada pet e abrigo para o Google e para a prévia
- * de link do WhatsApp, que não executam o app. Devolve o mesmo index.html do
+ * Título, descrição e foto das páginas públicas (pet, abrigo, produto, doação,
+ * documento, feira, comunidade e evento) para o Google e para a prévia de link
+ * do WhatsApp, que não executam o app. Devolve o mesmo index.html do
  * site com as etiquetas trocadas, e o mapa do site com pets e abrigos.
  *
  * Só usa dados públicos (o que a página mostra sem login). Se algo falhar, a
@@ -9,6 +10,7 @@
 'use strict';
 
 const { SITE_URL } = require('./sendPushNotificationCore.cjs');
+const { parseAt } = require('./dailyReminders');
 
 const SPECIES = { dog: 'Cachorro', cat: 'Gato', rabbit: 'Coelho', bird: 'Pássaro' };
 const SITEMAP_LIMIT = 5000;
@@ -48,18 +50,128 @@ function clubMeta(id, club) {
   };
 }
 
-const PAGES = {
-  pet: ['pets', petMeta],
-  organizacoes: ['clubs', clubMeta],
+/** "sáb., 10/01, 09:00", no horário de Brasília. */
+function whenText(value) {
+  const at = parseAt(value);
+  return at ? at.toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+  }) : '';
+}
+const joined = (...parts) => parts.filter(Boolean).join(', ');
+
+function fairMeta(id, fair) {
+  const by = fair.shelter_name ? ` Organizada por ${fair.shelter_name}.` : '';
+  return {
+    title: `${fair.title || 'Feira de adoção'} · Viralata`,
+    description: short(`Feira de adoção: ${joined(whenText(fair.datetime_start), fair.location)}.${by}`),
+    image: httpsUrl(fair.cover_url) || httpsUrl(fair.shelter_logo_url),
+    path: `/vitrines/${id}`,
+    index: fair.status !== 'completed',
+  };
+}
+
+/** Mesma regra de `isCommunityPubliclyVisible` no app. */
+const isPublicCommunity = (community) => Boolean(community) && community.visibility !== 'hidden';
+
+function communityMeta(id, community) {
+  if (!isPublicCommunity(community)) return null;
+  const name = community.name || 'Comunidade';
+  return {
+    title: `${name} · Viralata`,
+    description: short(community.description || `Comunidade ${name} na Viralata.`),
+    image: httpsUrl(community.cover_url),
+    path: `/comunidade/${id}`,
+    index: true,
+  };
+}
+
+function eventMeta(id, event, communityId, community) {
+  if (event.community_id !== communityId || !isPublicCommunity(community)) return null;
+  return {
+    title: `${event.title || 'Evento'} · Viralata`,
+    description: short(`${joined(whenText(event.starts_at), event.location)}. ${event.description || `Evento da comunidade ${community.name || ''}`}`),
+    image: httpsUrl(community.cover_url),
+    path: `/comunidade/${communityId}/eventos/${id}`,
+    index: true,
+  };
+}
+
+function documentMeta(id, document, clubId, club) {
+  if (document.published !== true || !club || !isPublicClub(club)) return null;
+  return {
+    title: `${document.title} · ${club.name || 'Abrigo'}`,
+    description: short(document.body),
+    image: httpsUrl(club.logo_url),
+    path: `/organizacoes/${clubId}/documentos/${id}`,
+    index: true,
+  };
+}
+
+function productMeta(id, product, clubId, club) {
+  if (product.status !== 'active') return null;
+  return {
+    title: `${product.name} · ${club.name || 'Loja do abrigo'}`,
+    description: short(product.description || `À venda na loja de ${club.name || 'um abrigo'}. A compra ajuda os animais.`),
+    image: httpsUrl((product.images || []).find((m) => m?.type !== 'video')?.url) || httpsUrl(club.logo_url),
+    path: `/organizacoes/${clubId}?tab=store&produto=${id}`,
+    index: true,
+  };
+}
+
+const ID = '([A-Za-z0-9_-]{1,128})';
+const isId = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+const route = (pattern) => new RegExp(`^${pattern.replaceAll(':id', ID)}/?$`);
+
+async function read(db, collection, id) {
+  const snap = await db.collection(collection).doc(id).get();
+  return snap.exists ? snap.data() : null;
+}
+const simple = (collection, build) => async (db, [id]) => {
+  const data = await read(db, collection, id);
+  return data && build(id, data);
 };
 
+async function clubPage(db, [id], query) {
+  const club = await read(db, 'clubs', id);
+  const meta = club && clubMeta(id, club);
+  if (!meta) return null;
+  if (query.tab === 'store' && isId(query.produto)) {
+    const product = await read(db, `clubs/${id}/store_products`, query.produto);
+    return (product && productMeta(query.produto, product, id, club)) || meta;
+  }
+  if (query.tab === 'donations') {
+    return {
+      ...meta,
+      title: `Ajude ${club.name || 'este abrigo'} · Viralata`,
+      description: short(`Veja as campanhas e como doar para ${club.name || 'este abrigo'}.`),
+      path: `/organizacoes/${id}?tab=donations`,
+    };
+  }
+  return meta;
+}
+
+/** Página com dono: lê o item e quem o publica. */
+const owned = (itemCollection, ownerCollection, build) => async (db, [ownerId, id]) => {
+  const [item, owner] = await Promise.all([read(db, itemCollection(ownerId), id), read(db, ownerCollection, ownerId)]);
+  return item && build(id, item, ownerId, owner);
+};
+
+const PAGES = [
+  [route('/pet/:id'), simple('pets', petMeta)],
+  [route('/organizacoes/:id'), clubPage],
+  [route('/organizacoes/:id/documentos/:id'), owned((clubId) => `clubs/${clubId}/documents`, 'clubs', documentMeta)],
+  [route('/vitrines/:id'), simple('exhibitions_public', fairMeta)],
+  [route('/comunidade/:id'), simple('communities', communityMeta)],
+  [route('/comunidade/:id/eventos/:id'), owned(() => 'community_events', 'communities', eventMeta)],
+];
+
 /** Etiquetas da página, ou null para manter as padrão. */
-async function metaForPath(db, path) {
-  const [, page, id] = /^\/([a-z]+)\/([A-Za-z0-9_-]{1,128})\/?$/.exec(path) || [];
-  if (!Object.hasOwn(PAGES, page || '')) return null;
-  const [collection, build] = PAGES[page];
-  const snap = await db.collection(collection).doc(id).get();
-  return snap.exists ? build(id, snap.data()) : null;
+async function metaForPath(db, path, query = {}) {
+  for (const [pattern, build] of PAGES) {
+    const match = pattern.exec(path);
+    if (match) return build(db, match.slice(1), query);
+  }
+  return null;
 }
 
 function injectMeta(html, meta) {

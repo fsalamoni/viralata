@@ -1718,3 +1718,15 @@ Qualquer conta pode iniciar conversa com qualquer outra, e a única saída era t
 - Grupo e conversa com abrigo ficam como estavam: do grupo a pessoa sai, e o abrigo encerra a conversa.
 
 Testes: `tests/security/chat.emulator.mjs`, `tests/mobile/chat.spec.js`.
+
+---
+
+## §54. Radar por estado, prévia de link, feira e exclusão de conta (2026-12-31)
+
+- **Radar**: o servidor avisa só de pet do mesmo estado da pessoa, e só quem já respondeu sobre a casa (`matchesRadar` em `functions/matching.js`). Pet sem estado não é barrado.
+- **Prévia de link** (`functions/pageMetaCore.cjs`): além de pet e abrigo, cobre feira, comunidade, evento, documento publicado, produto (`?tab=store&produto=`) e doação (`?tab=donations`). Abrigo fora da lista pública e comunidade oculta continuam sem prévia. Página pública nova precisa de uma linha em `PAGES` e de um `rewrite` no `firebase.json`.
+- **Feira pública**: mostra os animais escolhidos para ela. O espelho `exhibitions_public` leva só os ids (`pet_ids`), e a página lê cada pet na hora. Feira antiga mostra os animais do abrigo até ser salva de novo.
+- **Exclusão de conta** (`functions/accountLeftovers.js`): tira nome e contato de pedido encerrado, avaliação, pergunta e comprovante de doação, sem apagar documento. Nasce desligada (`account_leftovers_v1`, 09-DEPLOY §7.1).
+- **Saíram**: `accountPurgeCron` (nunca publicada; apagaria também os aceites de termos), `galleryPurgeCron` (nunca publicada) e o espelho `foster_placements_public`, que nenhuma tela lia. `onKanbanTaskCreated` e `onFosterWriteMirror` ficam sem efeito em `functions/retired.js`, porque tirar do código uma função publicada para o deploy.
+
+Testes: `functions/pageMeta.test.js`, `matching.test.js`, `accountLeftovers.test.js`, `publicMirrorsCore.test.js`.

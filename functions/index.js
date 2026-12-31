@@ -18,7 +18,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { logger } = require('firebase-functions');
-const { isCompatible } = require('./matching');
+const { matchesRadar } = require('./matching');
 const {
   onPetWrite,
   onClubWrite,
@@ -58,7 +58,7 @@ async function notifyRadarMatches(pet, petId) {
     const profileSnap = await db.collection('users').doc(uid).get();
     if (!profileSnap.exists) continue;
     const profile = profileSnap.data();
-    if (isCompatible(profile, pet)) matchedUids.push(uid);
+    if (matchesRadar(profile, pet)) matchedUids.push(uid);
   }
   if (matchedUids.length === 0) return;
   const title = `Novo pet no seu Radar: ${pet.title || pet.name || 'um animal'}`;
@@ -111,10 +111,8 @@ exports.onClubWrite = onClubWrite;
 exports.onFosterWrite = onFosterWrite;
 exports.onVolunteerWrite = onVolunteerWrite;
 
-// Espelhos públicos (TASK-939 / TASK-949): exhibitions_public, foster_placements_public
-const { onExhibitionWriteMirror, onFosterWriteMirror } = require('./publicMirrors');
-exports.onExhibitionWriteMirror = onExhibitionWriteMirror;
-exports.onFosterWriteMirror = onFosterWriteMirror;
+// Espelho público das feiras (TASK-939): exhibitions_public
+exports.onExhibitionWriteMirror = require('./publicMirrors').onExhibitionWriteMirror;
 
 // TASK-952: HTTP GET em /api/health (firebase.json). Não usar /healthz: o Google
 // reserva esse caminho no Cloud Run e responde 404 antes da função.
@@ -275,16 +273,12 @@ exports.onCommunityEventCreated = onDocumentCreated(
 
 // ─── TASK-292: avisos no celular e por e-mail ──────────────────────────────────────────
 const { sendPushNotification } = require('./sendPushNotification');
-const {
-  onNotificationCreated,
-  onKanbanTaskCreated,
-} = require('./pushNotificationTriggers');
+const { onNotificationCreated } = require('./pushNotificationTriggers');
 
 exports.sendPushNotification = sendPushNotification;
 exports.onNotificationCreated = onNotificationCreated;
-exports.onKanbanTaskCreated = onKanbanTaskCreated;
 
-// ─── Prévia de link e Google: páginas de pet e abrigo ──────────────────
+// ─── Prévia de link e Google: páginas públicas (pageMetaCore.cjs) ─────
 exports.pageMeta = require('./pageMeta').pageMeta;
 
 // ─── TASK-022: LLM parser para importação de planilha ──────────────────

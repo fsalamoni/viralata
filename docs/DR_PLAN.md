@@ -48,7 +48,6 @@ Backup do Firestore não inclui o Storage (fotos e documentos) nem o Auth.
 Coordena com a janela noturna dos outros crons:
 - `auditLogPurgeCron` — diário 03:00 BRT (06:00 UTC)
 - `materializePostAdoptionTasks` — diário 03:00 BRT
-- `galleryPurgeCron` — diário 04:00 BRT (07:00 UTC)
 - **`scheduledFirestoreBackup` — semanal domingo 05:00 UTC** (fora do horário de pico)
 
 ## 2. Restore procedure (runbook)

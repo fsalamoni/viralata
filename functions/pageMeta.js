@@ -1,4 +1,4 @@
-/** Páginas de pet e abrigo prontas para o Google e o WhatsApp (pageMetaCore.cjs). */
+/** Páginas públicas prontas para o Google e o WhatsApp (pageMetaCore.cjs). */
 'use strict';
 
 const { onRequest } = require('firebase-functions/v2/https');
@@ -36,7 +36,7 @@ exports.pageMeta = onRequest(
     try {
       const [html, meta] = await Promise.all([
         loadIndex(req.get('x-forwarded-host')),
-        metaForPath(db, req.path).catch((err) => {
+        metaForPath(db, req.path, req.query).catch((err) => {
           logger.error('pageMeta: dados', { err: String(err) });
           return null;
         }),

@@ -1,10 +1,7 @@
 /**
- * @fileoverview Public mirrors — pure builders (TASK-939 / TASK-949).
- *
- * Projeta documentos multi-tenant (clubs/{clubId}/exhibitions, clubs/{clubId}/fosters)
- * em coleções públicas lidas anonimamente (exhibitions_public,
- * foster_placements_public). ALLOWLIST estrita: nenhum campo de PII do lar
- * temporário (nome, CPF, telefone, endereço) ou interno do abrigo sai daqui.
+ * @fileoverview Espelho público das feiras (TASK-939): projeta
+ * clubs/{clubId}/exhibitions em exhibitions_public, lida sem conta. Lista
+ * fechada de campos: nada interno do abrigo sai daqui.
  *
  * Testável sem firebase-admin — recebe os docs já lidos.
  */
@@ -12,9 +9,6 @@
 'use strict';
 
 const EXHIBITION_PUBLIC_STATUSES = ['scheduled', 'active', 'completed'];
-const FOSTER_PUBLIC_STATUSES = ['pending', 'active'];
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function str(v, max = 2000) {
   return typeof v === 'string' && v ? v.slice(0, max) : null;
@@ -48,6 +42,8 @@ function buildExhibitionPublicDoc({ id, clubId, exhibition, club }) {
     datetime_end: str(exhibition.datetime_end, 40),
     status: exhibition.status,
     cover_url: str(exhibition.cover_url, 1000),
+    // Só o id: a página lê o pet na hora, e quem já foi adotado sai da lista.
+    pet_ids: petIds.filter((p) => typeof p === 'string').slice(0, 60),
     internal_pets_count: petIds.length,
     external_pets_count: external.length,
     requires_volunteers: exhibition.requires_volunteers === true,
@@ -56,43 +52,4 @@ function buildExhibitionPublicDoc({ id, clubId, exhibition, club }) {
   };
 }
 
-/**
- * @param {{id:string, clubId:string, placement:object|null, pet:object|null, club:object|null}} p
- * @returns {object|null}
- */
-function buildFosterPublicDoc({ id, clubId, placement, pet, club }) {
-  if (!placement) return null;
-  if (!FOSTER_PUBLIC_STATUSES.includes(placement.status)) return null;
-  const start = Date.parse(placement.start_date || '');
-  const end = Date.parse(placement.end_date || '');
-  const durationDays = Number.isFinite(start) && Number.isFinite(end) && end > start
-    ? Math.round((end - start) / DAY_MS)
-    : null;
-  const photos = Array.isArray(pet?.photos) ? pet.photos.filter(Boolean) : [];
-  return {
-    id,
-    shelter_club_id: clubId,
-    pet_id: str(placement.pet_id, 128),
-    pet_name: str(pet?.name, 120) || str(pet?.title, 120) || 'Pet',
-    pet_species: str(pet?.species, 20),
-    pet_size: str(pet?.size, 20),
-    pet_age: str(pet?.age_group, 20),
-    pet_photo_url: str(photos[0], 1000),
-    status: placement.status,
-    duration_days: durationDays,
-    start_date: str(placement.start_date, 40),
-    end_date: str(placement.end_date, 40),
-    accepted_at: str(placement.accepted_at, 40),
-    required_skills: [],
-    ...shelterFields(club),
-    created_at: placement.created_at ?? null,
-    mirrored_at: new Date().toISOString(),
-  };
-}
-
-module.exports = {
-  EXHIBITION_PUBLIC_STATUSES,
-  FOSTER_PUBLIC_STATUSES,
-  buildExhibitionPublicDoc,
-  buildFosterPublicDoc,
-};
+module.exports = { buildExhibitionPublicDoc };
