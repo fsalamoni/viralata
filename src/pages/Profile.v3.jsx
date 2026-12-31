@@ -59,7 +59,7 @@ const STAT_CARDS = [
 
 const TABS = ['overview', 'volunteer', 'adoptions', 'events', 'privacy'];
 /** Âncoras usadas em links de outras telas: abrem a aba onde a seção mora. */
-const HASH_TAB = { adocoes: 'adoptions', tarefas: 'adoptions', 'lares-temporarios': 'adoptions' };
+const HASH_TAB = { adocoes: 'adoptions', tarefas: 'adoptions', 'lares-temporarios': 'adoptions', 'excluir-conta': 'privacy' };
 
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
@@ -103,9 +103,8 @@ function ProfileHero({ user, isVolunteer, reduce }) {
   return (
     <section
       aria-labelledby="profile-hero-title"
-      className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary/90 to-primary/70 p-6 text-white shadow-lg sm:p-8"
+      className="arena-panel-strong relative overflow-hidden rounded-2xl p-6 sm:p-8"
     >
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.18),_transparent_60%)]" aria-hidden="true" />
       <motion.div
         initial="hidden"
         animate="show"
@@ -206,7 +205,7 @@ function OverviewTab({ reduce }) {
           <h2 className="text-base font-bold text-foreground">Notificações</h2>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
-          Receba alertas de pets compatíveis, mensagens de ONGs e atualizações de
+          Receba alertas de pets compatíveis, mensagens de abrigos e atualizações de
           adoções em andamento. Configurável no menu de preferências.
         </p>
         <Button asChild variant="outline" size="sm" className="mt-3">
@@ -242,8 +241,8 @@ function PrivacyTab({ user, reduce }) {
 
   const handleDeleteAccount = async () => {
     const ok = await confirm({
-      title: 'Excluir conta permanentemente?',
-      description: 'Esta ação é IRREVERSÍVEL. Todos os seus dados serão removidos, incluindo adoções em andamento, mensagens e configurações de privacidade.',
+      title: 'Excluir sua conta?',
+      description: 'Não dá para desfazer. Seu nome, foto, contatos e cidade são apagados e você perde o acesso aos seus pedidos de adoção.',
       confirmLabel: 'Sim, excluir minha conta',
       cancelLabel: 'Cancelar',
       destructive: true,
@@ -257,7 +256,7 @@ function PrivacyTab({ user, reduce }) {
     } catch (err) {
       console.error('Delete account failed:', err);
       toast.error(err?.code === 'auth/requires-recent-login'
-        ? 'Por segurança, saia e entre novamente antes de excluir sua conta.'
+        ? 'Por segurança, saia da conta, entre de novo e repita a exclusão em seguida. Nada foi apagado ainda.'
         : 'Erro ao excluir conta. Tente novamente.');
     } finally {
       setDeleting(false);
@@ -271,32 +270,33 @@ function PrivacyTab({ user, reduce }) {
       variants={reduce ? undefined : stagger}
       className="space-y-5"
     >
-      <motion.section variants={fadeUp}>
+      <motion.section variants={fadeUp} className="rounded-xl border border-border bg-card p-5 sm:p-6">
+        <h2 className="mb-4 text-base font-bold text-foreground">Aparência</h2>
         <AppearanceSettings />
       </motion.section>
 
       <motion.section variants={fadeUp} className="rounded-xl border border-border bg-card p-5 sm:p-6">
         <div className="flex items-center gap-2">
           <Download className="h-4 w-4 text-primary" aria-hidden="true" />
-          <h2 className="text-base font-bold text-foreground">Seus dados (LGPD)</h2>
+          <h2 className="text-base font-bold text-foreground">Seus dados</h2>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
-          Exporte todos os dados que armazenamos sobre você em formato JSON. Inclui
-          perfil, adoções, mensagens, avaliações e configurações.
+          Baixe um arquivo com o que guardamos sobre você: perfil, adoções, mensagens,
+          avaliações e configurações.
         </p>
         <Button onClick={handleExport} disabled={exporting} size="sm" className="mt-3">
-          {exporting ? 'Exportando...' : 'Exportar meus dados'}
+          {exporting ? 'Preparando…' : 'Baixar meus dados'}
         </Button>
       </motion.section>
 
-      <motion.section variants={fadeUp} className="rounded-xl border border-destructive/30 bg-destructive/[0.04] p-5 sm:p-6">
+      <motion.section id="excluir-conta" variants={fadeUp} className="scroll-mt-32 rounded-xl border border-destructive/30 bg-destructive/[0.04] p-5 sm:p-6">
         <div className="flex items-center gap-2">
           <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
           <h2 className="text-base font-bold text-destructive">Excluir conta</h2>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
-          Esta ação é <strong>permanente e irreversível</strong>. Todos os seus dados
-          serão removidos, incluindo adoções em andamento e mensagens.
+          Não dá para desfazer. Seu nome, foto, contatos e cidade são apagados na hora. O que você
+          publicou ou combinou com outras pessoas pode continuar aparecendo para elas.
         </p>
         <Button onClick={handleDeleteAccount} disabled={deleting} variant="destructive" size="sm" className="mt-3">
           <Trash2 className="mr-2 h-3.5 w-3.5" aria-hidden="true" />

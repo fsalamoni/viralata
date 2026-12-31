@@ -103,7 +103,7 @@ export default function ClubMemberEditorDialog({ open, onOpenChange, member, can
             </PrivacyField>
           </div>
           <div className="space-y-2">
-            <Label>Histórico na ONG</Label>
+            <Label>Histórico no abrigo</Label>
             <PrivacyField field={MEMBER_FIELD.HISTORY} value={form.privacy_map[MEMBER_FIELD.HISTORY]} onChange={setPrivacy(MEMBER_FIELD.HISTORY)}>
               <Textarea value={form.history} onChange={setField('history')} rows={3} maxLength={4000} placeholder="Ex.: Cuida dos animais desde 2018" />
             </PrivacyField>

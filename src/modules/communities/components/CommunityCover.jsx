@@ -74,7 +74,7 @@ export default function CommunityCover({ community, stats, isAdmin }) {
       </div>
 
       {/* ÁREA DE IDENTIDADE — sobreposta, alinhada à esquerda, restrita
-          ao conteúdo útil (max-w + padding do app). Mesmo `pb-6` da ONG
+          ao conteúdo útil (max-w + padding do app). Mesmo `pb-6` do abrigo
           pra dar "respiro" entre o card de identidade e a próxima seção. */}
       <div className="relative z-10 mx-auto -mt-14 max-w-5xl px-4 pb-6 sm:-mt-16 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-start sm:gap-6">
@@ -135,7 +135,7 @@ function InfoChip({ icon: Icon, label }) {
 }
 
 /** Marca d'água com silhuetas de pessoas — duas silhuetas grandes em
-    opacidade baixa (espelha o `PawWatermark` da ONG, com ícone coerente
+    opacidade baixa (espelha o `PawWatermark` do abrigo, com ícone coerente
     com o domínio de comunidades). */
 function PeopleWatermark() {
   return (

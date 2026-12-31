@@ -8,7 +8,6 @@
  *
  * Funcionalidades:
  *  - Hero impactante com gradiente coral→amber
- *  - 3 stat cards de impacto (voluntários, abrigos, horas)
  *  - 4 steps "Como funciona" com ícones numerados
  *  - Grid de benefícios com ícones
  *  - FAQ com details/summary acessível
@@ -24,8 +23,8 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   HeartHandshake, ClipboardList, Building2, HelpCircle,
-  CalendarCheck, ShieldCheck, ScrollText, Users, Award,
-  Clock, Sparkles, ArrowRight, Check, BookOpen,
+  CalendarCheck, ShieldCheck, ScrollText, Award,
+  Sparkles, ArrowRight, Check, BookOpen,
 } from 'lucide-react';
 import { Seo } from '@/components/Seo';
 import { Button } from '@/components/ui/button';
@@ -42,7 +41,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Posso ser voluntário em mais de um abrigo?',
-    a: 'Sim. Você pode entrar na rostagem de quantos abrigos quiser, desde que aceite o termo de voluntariado uma única vez e mantenha sua disponibilidade atualizada.',
+    a: 'Sim. Você pode entrar na equipe de quantos abrigos quiser, desde que aceite o termo de voluntariado uma única vez e mantenha sua disponibilidade atualizada.',
   },
   {
     q: 'Existe custo ou contraprestação envolvida?',
@@ -78,7 +77,7 @@ const HOW_IT_WORKS = [
   {
     icon: Building2,
     title: 'Escolha um abrigo',
-    description: 'Veja os abrigos parceiros na sua região e entre na rostagem daquele que combina com você.',
+    description: 'Veja os abrigos parceiros na sua região e entre na equipe daquele que combina com você.',
     accent: 'from-emerald-100 to-emerald-50',
   },
   {
@@ -93,17 +92,17 @@ const BENEFITS = [
   {
     icon: HeartHandshake,
     title: 'Impacto direto',
-    description: 'Cada turno registrado aumenta a taxa de adoção e reduz o tempo de permanência dos animais no abrigo.',
+    description: 'Seu turno vira passeio, banho, remédio na hora certa e mais tempo de convívio para os animais.',
   },
   {
     icon: ShieldCheck,
     title: 'Segurança jurídica',
-    description: 'Termo formalizado, com clareza sobre a ausência de vínculo empregatício e cobertura securitária (Lei 9.608/98).',
+    description: 'Termo formalizado, com clareza sobre a ausência de vínculo empregatício (Lei 9.608/98).',
   },
   {
     icon: ClipboardList,
     title: 'Tudo organizado',
-    description: 'Escalas, RSVPs, check-in/out e declarações de horas em um só lugar — sem caderno físico.',
+    description: 'Escalas, confirmações, entrada e saída e declaração de horas em um só lugar, sem caderno.',
   },
   {
     icon: CalendarCheck,
@@ -118,7 +117,7 @@ const BENEFITS = [
   {
     icon: BookOpen,
     title: 'Capacitação',
-    description: 'Acesso a workshops, materiais de manejo, comportamento animal e primeiros socorros.',
+    description: 'O abrigo orienta sobre manejo, comportamento animal e segurança antes dos primeiros turnos.',
   },
 ];
 
@@ -200,7 +199,7 @@ export default function VolunteerProgramV3() {
     <div className="arena-page mx-auto max-w-6xl px-4 py-6 pb-12 sm:px-6" data-testid="volunteer-page">
       <Seo
         title="Seja voluntário — Viralata"
-        description="Programa de voluntariado da Viralata: cadastre-se, escolha um abrigo e comece a ajudar. Sem vínculo empregatício, com seguro, capacitação e certificado de horas."
+        description="Programa de voluntariado da Viralata: cadastre-se, escolha um abrigo e comece a ajudar. Sem vínculo empregatício, com orientação do abrigo e certificado de horas."
       />
 
       {/* HERO */}
@@ -208,10 +207,9 @@ export default function VolunteerProgramV3() {
         initial="hidden"
         animate="show"
         variants={reduce ? undefined : { show: { transition: { staggerChildren: 0.08 } } }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500 via-rose-600 to-amber-700 p-6 text-white shadow-lg sm:p-10"
+        className="arena-panel-strong relative overflow-hidden rounded-3xl p-5 sm:p-8"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.18),_transparent_60%)]" aria-hidden="true" />
-        <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <div className="relative">
           <div>
             <motion.div variants={ANIM}>
               <Badge variant="secondary" className="border-0 bg-white/20 text-white backdrop-blur">
@@ -219,16 +217,16 @@ export default function VolunteerProgramV3() {
                 Programa de Voluntariado
               </Badge>
             </motion.div>
-            <motion.h1 variants={ANIM} className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+            <motion.h1 variants={ANIM} className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
               Transforme cuidado em horas que valem
             </motion.h1>
             <motion.p variants={ANIM} className="mt-3 max-w-2xl text-base text-white/90 sm:text-lg">
               A Viralata conecta pessoas a abrigos parceiros. Cadastre-se, escolha um abrigo
-              e comece a ajudar — sem vínculo empregatício, com seguro, capacitação e
-              certificado de horas.
+              e comece a ajudar — sem vínculo empregatício, com orientação do abrigo
+              e certificado de horas.
             </motion.p>
             <motion.div variants={ANIM} className="mt-5 flex flex-wrap items-center gap-2">
-              <Button asChild size="lg" className="border-0 bg-white text-rose-700 hover:bg-white/90">
+              <Button asChild size="lg">
                 <Link to="/voluntarios/seja">
                   Quero ser voluntário
                   <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
@@ -250,51 +248,10 @@ export default function VolunteerProgramV3() {
               className="mt-5 flex flex-wrap items-center gap-2"
               aria-label="Benefícios do programa"
             >
-              <li><StatPill icon={ShieldCheck} value="" label="Seguro Lei 9.608/98" /></li>
               <li><StatPill icon={ScrollText} value="" label="Termo Lei 14.063/2020" /></li>
               <li><StatPill icon={Award} value="" label="Certificado anual" /></li>
             </motion.ul>
           </div>
-
-          {/* Stats decorativos no hero */}
-          <motion.div
-            variants={ANIM}
-            className="relative hidden lg:flex lg:flex-col lg:justify-center lg:gap-3"
-          >
-            <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20">
-                  <Users className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-2xl font-extrabold leading-none">2.847</p>
-                  <p className="text-xs text-white/80">voluntários ativos</p>
-                </div>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20">
-                  <Building2 className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-2xl font-extrabold leading-none">186</p>
-                  <p className="text-xs text-white/80">abrigos parceiros</p>
-                </div>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20">
-                  <Clock className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-2xl font-extrabold leading-none">41.2k</p>
-                  <p className="text-xs text-white/80">horas em 2025</p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
         </div>
       </motion.section>
 
@@ -348,11 +305,7 @@ export default function VolunteerProgramV3() {
             Perguntas frequentes
           </h2>
           <p className="text-sm text-muted-foreground">
-            Se a sua dúvida não estiver aqui, escreva para{' '}
-            <a className="text-primary underline underline-offset-2" href="mailto:voluntarios@viralata.org">
-              voluntarios@viralata.org
-            </a>
-            .
+            Se a sua dúvida não estiver aqui, pergunte ao abrigo pelo chat antes de se cadastrar.
           </p>
         </div>
         <div className="space-y-2">
@@ -382,7 +335,7 @@ export default function VolunteerProgramV3() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-100px' }}
         transition={{ duration: 0.5 }}
-        className="mt-10 overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-rose-50 via-amber-50 to-rose-50 p-6 text-center sm:p-10 dark:from-rose-950/20 dark:via-amber-950/10 dark:to-rose-950/20"
+        className="mt-10 overflow-hidden rounded-3xl border border-border bg-muted/40 p-6 text-center sm:p-8"
         aria-labelledby="cta-title"
       >
         <h2 id="cta-title" className="text-2xl font-extrabold text-foreground sm:text-3xl">
@@ -400,10 +353,6 @@ export default function VolunteerProgramV3() {
           <li className="flex items-center gap-1.5">
             <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
             Sem vínculo
-          </li>
-          <li className="flex items-center gap-1.5">
-            <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-            Com seguro
           </li>
           <li className="flex items-center gap-1.5">
             <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />

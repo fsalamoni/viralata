@@ -68,12 +68,12 @@ export default function EventDetail() {
           description={
             membership
               ? 'O evento que você procura não existe ou foi removido.'
-              : 'Este evento é privado ou foi removido. Você precisa de um convite ou de ser membro da organização para acessá-lo.'
+              : 'Este evento é privado ou foi removido. Você precisa de um convite ou de ser membro do abrigo para acessá-lo.'
           }
           action={
             <Button asChild>
               <Link to={membership ? `/organizacoes/${clubId}?tab=events` : `/organizacoes/${clubId}`}>
-                {membership ? 'Voltar para eventos' : 'Ir para a organização'}
+                {membership ? 'Voltar para eventos' : 'Ir para o abrigo'}
               </Link>
             </Button>
           }

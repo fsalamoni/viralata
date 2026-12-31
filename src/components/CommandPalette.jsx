@@ -20,8 +20,8 @@ import { normalizeText } from '@/modules/shelter/domain/search';
 const COMMANDS = [
   { id: 'busca', label: 'Ir para a Busca', keywords: 'buscar procurar search', to: '/busca', icon: Search },
   { id: 'feed', label: 'Pets para adoção', keywords: 'pets feed animais adotar', to: '/feed', icon: PawPrint },
-  { id: 'orgs', label: 'ONGs e abrigos', keywords: 'organizacoes ongs abrigos', to: '/organizacoes', icon: Building2 },
-  { id: 'comunidades', label: 'Comunidades', keywords: 'comunidades forum mural', to: '/comunidades', icon: Users },
+  { id: 'orgs', label: 'Abrigos', keywords: 'organizacoes ongs abrigos', to: '/organizacoes', icon: Building2 },
+  { id: 'comunidades', label: 'Comunidades', keywords: 'comunidades forum mural', to: '/comunidade', icon: Users },
   { id: 'voluntarios', label: 'Seja voluntário', keywords: 'voluntarios voluntariado ajudar', to: '/voluntarios', icon: Heart },
   { id: 'perfil', label: 'Meu perfil', keywords: 'perfil conta adocoes voluntariadas', to: '/perfil', icon: User },
   { id: 'admin', label: 'Painel admin', keywords: 'admin dashboard flags', to: '/admin', icon: LayoutDashboard },

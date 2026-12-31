@@ -100,7 +100,7 @@ describe('canCurrentUserEditPet', () => {
       orgMembership: membership('u1', 'member', { edit_pets: false }),
     });
     expect(out.canEdit).toBe(false);
-    expect(out.reason).toMatch(/organização/i);
+    expect(out.reason).toMatch(/abrigo/i);
   });
 
   it('bloqueia usuário não-membro tentando editar pet de ONG', () => {
@@ -112,7 +112,7 @@ describe('canCurrentUserEditPet', () => {
       orgMembership: null,
     });
     expect(out.canEdit).toBe(false);
-    expect(out.reason).toMatch(/membros da organiza/i);
+    expect(out.reason).toMatch(/membros do abrigo/i);
   });
 
   it('bloqueia platform_admin quando service é chamado com profile sem role platform_admin', () => {
@@ -174,6 +174,6 @@ describe('canCurrentUserEditPet', () => {
       orgMembership: null,
     });
     expect(out.canEdit).toBe(false);
-    expect(out.reason).toMatch(/membros da organiza/i);
+    expect(out.reason).toMatch(/membros do abrigo/i);
   });
 });

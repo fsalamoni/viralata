@@ -24,17 +24,17 @@ export const CLUB_THEME_FIELDS = Object.freeze([
   { key: 'primary', label: 'Cor principal', hint: 'Botões primários, ações destacadas, badges.', defaultHsl: '17 72% 45%', section: 'principal' },
   { key: 'highlight', label: 'Cor de destaque', hint: 'Selos, gradientes e pontos de realce.', defaultHsl: '40 88% 54%', section: 'principal' },
   { key: 'accent', label: 'Cor de apoio', hint: 'Suaviza contrastes e auxilia em estados secundários.', defaultHsl: '86 30% 32%', section: 'principal' },
-  { key: 'background', label: 'Fundo da página', hint: 'Cor de fundo principal da área da ONG.', defaultHsl: '38 45% 97%', section: 'superfície' },
+  { key: 'background', label: 'Fundo da página', hint: 'Cor de fundo principal da área do abrigo.', defaultHsl: '38 45% 97%', section: 'superfície' },
   { key: 'card', label: 'Fundo dos cards', hint: 'Superfícies elevadas, caixas de conteúdo.', defaultHsl: '30 45% 99%', section: 'superfície' },
-  { key: 'cover_from', label: 'Gradiente — cor inicial', hint: 'Cor de partida do gradiente do card da ONG.', defaultHsl: '20 90% 50%', section: 'card' },
-  { key: 'cover_to', label: 'Gradiente — cor final', hint: 'Cor de chegada do gradiente do card da ONG.', defaultHsl: '350 80% 55%', section: 'card' },
-  { key: 'cover_name', label: 'Cor do nome da ONG', hint: 'Cor do título da ONG no card da home.', defaultHsl: '0 0% 100%', section: 'card' },
+  { key: 'cover_from', label: 'Gradiente — cor inicial', hint: 'Cor de partida do gradiente do card do abrigo.', defaultHsl: '20 90% 50%', section: 'card' },
+  { key: 'cover_to', label: 'Gradiente — cor final', hint: 'Cor de chegada do gradiente do card do abrigo.', defaultHsl: '350 80% 55%', section: 'card' },
+  { key: 'cover_name', label: 'Cor do nome do abrigo', hint: 'Cor do título do abrigo no card da home.', defaultHsl: '0 0% 100%', section: 'card' },
 ]);
 
 export const CLUB_THEME_SECTIONS = Object.freeze([
   { key: 'principal', title: 'Cores principais', description: 'Botões, destaques e elementos de interação.' },
   { key: 'superfície', title: 'Superfície', description: 'Fundo da página e dos cards.' },
-  { key: 'card', title: 'Card da ONG', description: 'Cores do card colorido que aparece logo abaixo da barra superior.' },
+  { key: 'card', title: 'Card do abrigo', description: 'Cores do card colorido que aparece logo abaixo da barra superior.' },
 ]);
 
 /** Tema padrão derivado dos campos acima + :root do `index.css`. */

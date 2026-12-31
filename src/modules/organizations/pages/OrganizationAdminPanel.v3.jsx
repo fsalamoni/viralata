@@ -27,14 +27,13 @@ import {
   ArrowLeft, Building2, LayoutGrid, PawPrint, MessageSquare, HandCoins, Wallet, Users, ShieldCheck, Info, MessageCircle, BarChart2, TrendingUp,
   LayoutDashboard, Eye, Heart, Stethoscope, Pill, Clock, Home,
   Compass, Users2, Megaphone, Receipt, Settings as SettingsIcon,
-  AlertCircle, RefreshCw, Sparkles, ListTodo, ClipboardCheck, Store,
+  AlertCircle, RefreshCw, Sparkles, ListTodo, ClipboardCheck, FileCheck, Store,
   Activity, Server, Database, ServerCog, FileText,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ErrorState';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import Seo from '@/components/Seo';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
@@ -98,6 +97,8 @@ const ClubMuralTabV2 = lazy(() => import('@/modules/shelter/components/ClubMural
 const ShelterDonationsTab = lazy(() => import('@/modules/shelter/components/ShelterDonationsTab'));
 const ShelterOperationsTab = lazy(() => import('@/modules/shelter/components/ShelterOperationsTab'));
 const ShelterFinanceTab = lazy(() => import('@/modules/shelter/components/ShelterFinanceTab'));
+const ShelterCertificatesTab = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab'));
+const CertificatesNotice = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab').then((m) => ({ default: m.CertificatesNotice })));
 const ShelterDocumentsCentral = lazy(() => import('@/modules/shelter/components/ShelterDocumentsCentral'));
 
 // ============================================================================
@@ -127,6 +128,7 @@ const TAB_ICONS = {
   foster: Home,
   store: Store,
   documents: FileText,
+  certificates: FileCheck,
 };
 
 const TAB_TO_GROUP = {
@@ -149,11 +151,12 @@ const TAB_TO_GROUP = {
   donations: { group: 'finance', label: 'Doações', icon: HandCoins },
   shelter_donations: { group: 'finance', label: 'Campanhas', icon: HandCoins },
   shelter_finance: { group: 'finance', label: 'Prestação', icon: Wallet },
-  finance: { group: 'finance', label: 'Prestação ONGs', icon: Wallet },
+  finance: { group: 'finance', label: 'Prestação', icon: Wallet },
   reports: { group: 'finance', label: 'Relatórios', icon: BarChart2 },
   indicators: { group: 'finance', label: 'Indicadores', icon: TrendingUp },
   settings: { group: 'settings', label: 'Configurações', icon: ShieldCheck },
   documents: { group: 'settings', label: 'Documentos', icon: FileText },
+  certificates: { group: 'settings', label: 'Certidões', icon: FileCheck },
   // Tabelas operacionais V1 (SHELTER_PET_OPS_TABLES_V1) — Medicações,
   // Consultas, Tratamentos, Vacinas, Cuidados, Adoções, Devoluções.
   ...Object.fromEntries(PET_OPS_TAB_ORDER.map((v) => {
@@ -172,13 +175,6 @@ const TAB_GROUPS = [
   { key: 'store', label: 'Loja', icon: Store, shortLabel: 'Loja' },
   { key: 'finance', label: 'Financeiro', icon: Receipt, shortLabel: 'Financeiro' },
   { key: 'settings', label: 'Configurações', icon: SettingsIcon, shortLabel: 'Ajustes' },
-];
-
-const STAT_CARDS = [
-  { id: 'members', icon: Users2, label: 'Membros', color: 'sky' },
-  { id: 'pets', icon: PawPrint, label: 'Pets cadastrados', color: 'amber' },
-  { id: 'adoptions', icon: Heart, label: 'Adoções', color: 'rose' },
-  { id: 'events', icon: Activity, label: 'Eventos', color: 'emerald' },
 ];
 
 // ============================================================================
@@ -223,33 +219,6 @@ function SafeTab({ label, children }) {
 // ============================================================================
 // SUB-COMPONENTS
 // ============================================================================
-
-function StatCard({ icon: Icon, value, label, color, reduce }) {
-  const colorMap = {
-    primary: { text: 'text-primary', bg: 'bg-primary/10' },
-    amber: { text: 'text-amber-600', bg: 'bg-amber-100 dark:bg-amber-900/30' },
-    sky: { text: 'text-sky-600', bg: 'bg-sky-100 dark:bg-sky-900/30' },
-    rose: { text: 'text-rose-600', bg: 'bg-rose-100 dark:bg-rose-900/30' },
-    emerald: { text: 'text-emerald-600', bg: 'bg-emerald-100 dark:bg-emerald-900/30' },
-  };
-  const c = colorMap[color] || colorMap.primary;
-  return (
-    <motion.div
-      variants={ANIM}
-      className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm"
-    >
-      <div className="flex items-center gap-3">
-        <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', c.bg)}>
-          <Icon className={cn('h-4 w-4', c.text)} aria-hidden="true" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">{label}</p>
-          <p className="text-xl font-extrabold text-white sm:text-2xl">{value || '—'}</p>
-        </div>
-      </div>
-    </motion.div>
-  );
-}
 
 /** Card de KPI do dashboard da Visão Geral (clicável quando `onClick`). */
 function DashKpi({ icon: Icon, label, value, hint, accent = 'primary', onClick }) {
@@ -465,13 +434,13 @@ export default function OrganizationAdminPanelV3() {
   const shelterMuralV2 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_MURAL_V2);
   const shelterExhibitionOpsV1 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_EXHIBITION_OPS_V1);
   const shelterDocumentsV1 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1);
+  const shelterCertificates = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_CERTIFICATES_V1);
 
   // Item 7: no acesso de abrigo (persona shelter_staff), esconde os "escapes"
   // para a visão pública — o usuário está no painel privado do abrigo.
   const inShelterPersona = useIsStaffPersonaActive(PERSONA_TYPE.SHELTER_STAFF);
 
   const isLoading = loadingClub || loadingMembership;
-  const owner = isClubOwner(club, membership, user?.uid);
   const isAdmin = isClubOwner(club, membership, user?.uid) || membership?.role === 'admin';
   const canAccess = hasAnyClubPermission(club, membership, user?.uid);
 
@@ -532,12 +501,14 @@ export default function OrganizationAdminPanelV3() {
     if (shelterFoundation && shelterReports) tabs.push({ key: 'reports', label: 'Relatórios', icon: TAB_ICONS.reports });
     if (shelterFoundation && shelterIndicators) tabs.push({ key: 'indicators', label: 'Indicadores', icon: TAB_ICONS.indicators });
     if (shelterFoundation && shelterDocumentsV1) tabs.push({ key: 'documents', label: 'Documentos', icon: TAB_ICONS.documents });
+    if (shelterFoundation && shelterCertificates && canManageFinance) tabs.push({ key: 'certificates', label: 'Certidões', icon: TAB_ICONS.certificates });
     return tabs;
   }, [
     shelterFoundation, shelterOperations, shelterAdoptions, canManageAnimals, shelterDashboard, shelterExhibitions,
     shelterVolunteers, shelterVolunteerProfileV1, canViewVolunteers,
     shelterHealthRecords, shelterMedication, shelterPetTimeline, shelterPetOpsTables, shelterFoster,
     shelterDonations, shelterFinance, shelterReports, shelterIndicators, shelterDocumentsV1,
+    shelterCertificates, canManageFinance,
   ]);
 
   // All visible tabs
@@ -602,7 +573,7 @@ export default function OrganizationAdminPanelV3() {
   useEffect(() => {
     if (isLoading || !isAuthenticated) return;
     if (!club || !membership || !canAccess) {
-      toast.error('Você não tem permissão para administrar esta organização.');
+      toast.error('Você não tem permissão para administrar este abrigo.');
       navigate(`/organizacoes/${orgId}`, { replace: true });
     }
   }, [isLoading, isAuthenticated, club, membership, canAccess, navigate, orgId, toast]);
@@ -612,7 +583,7 @@ export default function OrganizationAdminPanelV3() {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     name: club?.name ? `Admin — ${club.name}` : 'Admin — Viralata',
-    description: 'Painel administrativo da organização.',
+    description: 'Painel administrativo do abrigo.',
     url: `https://viralata.web.app/organizacoes/${orgId}/admin`,
     isPartOf: {
       '@type': 'WebSite',
@@ -625,7 +596,7 @@ export default function OrganizationAdminPanelV3() {
   if (isLoading) {
     return (
       <div className="arena-page mx-auto max-w-6xl space-y-6 px-4 py-6 pb-24 sm:px-6" data-testid="org-admin-page">
-        <Seo title="Admin ONG — Viralata" description="Painel administrativo da organização." />
+        <Seo title="Painel do abrigo — Viralata" description="Painel administrativo do abrigo." />
         <OrgAdminSkeleton />
       </div>
     );
@@ -637,7 +608,7 @@ export default function OrganizationAdminPanelV3() {
     const errMsg = clubError?.message || membershipError?.message || 'Erro desconhecido';
     return (
       <div className="arena-page mx-auto max-w-2xl space-y-6 px-4 py-12 sm:px-6" data-testid="org-admin-page">
-        <Seo title="Erro — Admin ONG" description="Erro ao carregar painel." />
+        <Seo title="Erro — Painel do abrigo" description="Erro ao carregar painel." />
         <ErrorState
           title="Não foi possível carregar este painel"
           description={`Erro ${errLabel}: ${errMsg}. Verifique sua conexão e tente recarregar.`}
@@ -648,7 +619,7 @@ export default function OrganizationAdminPanelV3() {
                 Tentar novamente
               </Button>
               <Button asChild variant="ghost">
-                <Link to="/organizacoes">Voltar para Organizações</Link>
+                <Link to="/organizacoes">Voltar para Abrigos</Link>
               </Button>
             </div>
           }
@@ -660,11 +631,11 @@ export default function OrganizationAdminPanelV3() {
   if (!club) {
     return (
       <div className="arena-page mx-auto max-w-2xl space-y-6 px-4 py-12 sm:px-6" data-testid="org-admin-page">
-        <Seo title="ONG não encontrada" description="Organização não encontrada." />
+        <Seo title="Abrigo não encontrado" description="Abrigo não encontrado." />
         <EmptyState
           icon={Building2}
-          title="Organização não encontrada"
-          description="A organização que você procura não existe ou foi removida."
+          title="Abrigo não encontrado"
+          description="O abrigo que você procura não existe ou foi removido."
           action={<Button asChild><Link to="/organizacoes">Voltar</Link></Button>}
         />
       </div>
@@ -679,8 +650,8 @@ export default function OrganizationAdminPanelV3() {
   return (
     <ClubThemedScope club={club} className={cn('arena-page mx-auto max-w-6xl space-y-6 px-4 pb-24 sm:px-6', inShelterPersona ? 'pt-3' : 'pt-6')} data-testid="org-admin-page">
       <Seo
-        title={`Admin ${club.name || 'ONG'} — Viralata`}
-        description={`Painel administrativo de ${club.name || 'organização'}.`}
+        title={`Painel: ${club.name || 'Abrigo'} — Viralata`}
+        description={`Painel administrativo de ${club.name || 'abrigo'}.`}
       />
       <script
         type="application/ld+json"
@@ -689,21 +660,21 @@ export default function OrganizationAdminPanelV3() {
       />
 
       {/* Breadcrumb + back — SOMENTE fora do acesso de abrigo. No acesso de
-          abrigo (item 7) o usuário já está no painel: sem "voltar para a ONG"
+          abrigo (item 7) o usuário já está no painel: sem "voltar para o abrigo"
           e sem breadcrumb (redundante, o hero já identifica o abrigo). */}
       {!inShelterPersona && (
         <div className="flex flex-col gap-2">
           <Button asChild variant="ghost" size="sm" className="self-start">
             <Link to={`/organizacoes/${orgId}`}>
               <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Voltar para a ONG
+              Voltar para o abrigo
             </Link>
           </Button>
           <Breadcrumb
             items={[
               { label: 'Início', href: '/', icon: Home },
-              { label: 'Organizações', href: '/organizacoes' },
-              { label: club.name || 'Organização', href: `/organizacoes/${orgId}` },
+              { label: 'Abrigos', href: '/organizacoes' },
+              { label: club.name || 'Abrigo', href: `/organizacoes/${orgId}` },
               { label: 'Administração' },
             ]}
           />
@@ -715,76 +686,27 @@ export default function OrganizationAdminPanelV3() {
         initial="hidden"
         animate="show"
         variants={reduce ? undefined : stagger}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-500 via-indigo-600 to-violet-600 p-6 text-white shadow-2xl sm:p-10"
+        className="arena-panel-strong relative overflow-hidden rounded-3xl p-5 sm:p-8"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.15),_transparent_60%)]" aria-hidden="true" />
         <div className="relative">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <Badge variant="secondary" className="border-0 bg-white/20 text-white backdrop-blur">
-              <ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />
-              Administração
-            </Badge>
-            {owner && (
-              <Badge variant="secondary" className="border-0 bg-amber-500/20 text-amber-100 backdrop-blur">
-                <Sparkles className="mr-1 h-3 w-3" aria-hidden="true" />
-                Proprietário
-              </Badge>
-            )}
-          </div>
-
           <motion.div
             variants={ANIM}
-            className="flex items-start gap-4"
+            className="flex items-center gap-4"
           >
             <div
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl font-extrabold backdrop-blur-sm sm:h-20 sm:w-20"
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-xl font-extrabold"
               aria-hidden="true"
             >
               {initials || <Building2 className="h-7 w-7" />}
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl lg:text-4xl">
-                {club.name || 'Organização'}
+              <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+                {club.name || 'Abrigo'}
               </h1>
               <p className="mt-1 text-sm text-white/90 sm:text-base">
-                Painel interno de gestão{location ? ` · ${location}` : ''}
+                {['Painel do abrigo', location, !loadingPets && pets && `${pets.length} ${pets.length === 1 ? 'pet' : 'pets'}`].filter(Boolean).join(' · ')}
               </p>
             </div>
-          </motion.div>
-
-          {/* Stats */}
-          <motion.div
-            variants={ANIM}
-            className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4"
-          >
-            <StatCard
-              icon={Users2}
-              value={club.member_count || 0}
-              label="Membros"
-              color="sky"
-              reduce={reduce}
-            />
-            <StatCard
-              icon={PawPrint}
-              value={loadingPets ? '...' : (pets?.length || 0)}
-              label="Pets"
-              color="amber"
-              reduce={reduce}
-            />
-            <StatCard
-              icon={Heart}
-              value={club.adoption_count ?? '—'}
-              label="Adoções"
-              color="rose"
-              reduce={reduce}
-            />
-            <StatCard
-              icon={Activity}
-              value="—"
-              label="Eventos"
-              color="emerald"
-              reduce={reduce}
-            />
           </motion.div>
         </div>
       </motion.section>
@@ -847,7 +769,14 @@ export default function OrganizationAdminPanelV3() {
       {/* CONTENT */}
       <Suspense fallback={<OrgAdminSkeleton />}>
         {activeGroupKey === 'overview' && (
-          <OverviewTab club={club} pets={pets} loadingPets={loadingPets} navigate={navigate} />
+          <>
+            {shelterFoundation && shelterCertificates && canManageFinance && (
+              <Suspense fallback={null}>
+                <CertificatesNotice clubId={orgId} onOpen={() => setActiveTab('settings', 'certificates')} />
+              </Suspense>
+            )}
+            <OverviewTab club={club} pets={pets} loadingPets={loadingPets} navigate={navigate} />
+          </>
         )}
 
         {activeGroupKey === 'store' && shelterFoundation && shelterStore && (
@@ -996,6 +925,9 @@ export default function OrganizationAdminPanelV3() {
           <SafeTab label="settings">
             <ClubAdminTab club={club} />
           </SafeTab>
+        )}
+        {activeGroupKey === 'settings' && activeSubKey === 'certificates' && (
+          <SafeTab label="certificates"><ShelterCertificatesTab clubId={orgId} isAdmin={isAdmin} /></SafeTab>
         )}
         {activeGroupKey === 'settings' && activeSubKey === 'documents' && shelterFoundation && shelterDocumentsV1 && (
           <SafeTab label="documents">

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyFeedFilters } from './feedFilters.js';
+import { applyFeedFilters, sortByNewest } from './feedFilters.js';
 
 // Coleção de pets com distâncias aproximadas a partir de São Paulo:
 //   - campinas  ≈ 95km
@@ -85,5 +85,29 @@ describe('pets/feedFilters domain', () => {
     const { pets, locationFallback } = applyFeedFilters(PETS, { cityText: 'Cidade Inexistente', radiusKm: 100 });
     expect(pets).toHaveLength(PETS.length);
     expect(locationFallback).toBe(true);
+  });
+
+  it('filtra por idade e sexo com os campos gravados no cadastro', () => {
+    const lista = [
+      { id: 'a', age_group: 'puppy', gender: 'female' },
+      { id: 'b', age_group: 'adult', gender: 'male' },
+      { id: 'c', age_group: 'puppy', gender: 'male' },
+    ];
+    expect(applyFeedFilters(lista, { age: 'puppy' }).pets.map((p) => p.id)).toEqual(['a', 'c']);
+    expect(applyFeedFilters(lista, { age: 'puppy', sex: 'male' }).pets.map((p) => p.id)).toEqual(['c']);
+  });
+
+  it('cidade ainda sendo digitada já encontra os pets', () => {
+    expect(applyFeedFilters(PETS, { cityText: 'campi' }).pets.map((p) => p.id)).toEqual(['campinas-cat', 'no-state-cat']);
+  });
+
+  it('ordena do mais novo para o mais antigo em qualquer formato de data', () => {
+    const lista = [
+      { id: 'a', created_at: { seconds: 10 } },
+      { id: 'b', created_at: '2026-01-02T00:00:00Z' },
+      { id: 'c', created_at: { toMillis: () => 20_000 } },
+      { id: 'd' },
+    ];
+    expect(sortByNewest(lista).map((p) => p.id)).toEqual(['b', 'c', 'a', 'd']);
   });
 });

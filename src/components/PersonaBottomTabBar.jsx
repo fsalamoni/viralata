@@ -20,7 +20,7 @@ import { useActivePersona } from '@/core/hooks/useActivePersona';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { useUiPreferences, BOTTOM_TAB_MODES } from '@/core/hooks/useUiPreferences';
 import { FEATURE_FLAG } from '@/core/featureFlags';
-import { getPersonaCapabilities } from '@/core/domain/personaCapabilities';
+import { activeNavIndex, getPersonaCapabilities } from '@/core/domain/personaCapabilities';
 import { isPersonaGatewayPath } from '@/core/domain/personaGatewayRoutes';
 import { cn } from '@/core/lib/utils';
 
@@ -116,6 +116,7 @@ export function PersonaBottomTabBar() {
   if (items.length === 0) return null;
 
   const isAutohide = mode === BOTTOM_TAB_MODES.AUTOHIDE;
+  const activeIndex = activeNavIndex(items, location);
 
   return (
     <nav
@@ -131,10 +132,9 @@ export function PersonaBottomTabBar() {
         ),
       )}
     >
-      {items.map((item) => {
+      {items.map((item, index) => {
         const Icon = item.icon;
-        const isActive = location.pathname === item.to.split('?')[0] ||
-          location.pathname.startsWith(item.to.split('?')[0] + '/');
+        const isActive = index === activeIndex;
         return (
           <Link
             key={`${item.to}-${item.label}`}
@@ -142,7 +142,7 @@ export function PersonaBottomTabBar() {
             aria-current={isActive ? 'page' : undefined}
             aria-label={item.label}
             className={cn(
-              'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] font-medium transition',
+              'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-medium transition',
               item.center && 'relative -top-2',
               isActive
                 ? 'text-primary'

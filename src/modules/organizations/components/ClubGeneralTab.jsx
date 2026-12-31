@@ -36,7 +36,7 @@ export default function ClubGeneralTab({ club }) {
       {hasDescription && (
         <section className="pt-2 sm:pt-3">
           <h2 className="mb-3 text-lg font-bold text-foreground sm:text-xl">
-            Sobre a organização
+            Sobre o abrigo
           </h2>
           <p className="text-base leading-relaxed text-foreground/85">
             {club.description}
@@ -46,7 +46,7 @@ export default function ClubGeneralTab({ club }) {
 
       {/* CTA DOAÇÃO — bg sutil derivado das cores personalizadas
           (cover_from/cover_to com opacidade) + ícone com o gradiente
-          completo. Mantém o brand consistente com o card da ONG. */}
+          completo. Mantém o brand consistente com o card do abrigo. */}
       {club.donation_link && (
         <div
           className="flex flex-col items-center gap-3 rounded-2xl border border-border/60 p-6 text-center sm:flex-row sm:gap-4 sm:text-left"

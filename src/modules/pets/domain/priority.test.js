@@ -62,8 +62,8 @@ describe('priority domain', () => {
     it('should return correct labels based on score', () => {
       expect(getPriorityLabel(0)).toBe('');
       expect(getPriorityLabel(1)).toBe('Esperando há 3 meses');
-      expect(getPriorityLabel(2)).toBe('Super Like — 6 meses');
-      expect(getPriorityLabel(3)).toBe('Urgente — 1 ano');
+      expect(getPriorityLabel(2)).toBe('Esperando há 6 meses');
+      expect(getPriorityLabel(3)).toBe('Esperando há 1 ano');
     });
 
     it('should return empty string for unknown scores', () => {

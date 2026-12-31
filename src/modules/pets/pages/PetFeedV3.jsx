@@ -10,7 +10,7 @@
  *  - Novos filtros: idade, sexo, castrado, vacinado
  *  - Ordenação (recentes/próximos/prioridade)
  *  - Paginação configurável (cards por página por viewport)
- *  - "Ver todos os pets" começa FECHADO (CollapsibleCard)
+ *  - Espécie sempre à vista; porte, idade, sexo e cidade em "Mais filtros"
  *  - UNDO no SwipeDeck
  *  - Haptic feedback (navigator.vibrate)
  *  - Skeleton / EmptyState / ErrorState padronizados
@@ -18,15 +18,13 @@
  *  - A11y completo
  *  - 0 uso de emerald/green/teal
  */
-import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react';
+import React, { useMemo, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, SwitchCamera } from 'lucide-react';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { usePetFeed, useCreateInterest } from '../hooks/usePets';
-import { haversineKm, hasKnownCoords, lookupCityCoordsByName, filterPetsByRadius, normalizePlaceText } from '../domain/geoDistance';
+import { haversineKm, hasKnownCoords, lookupCityCoordsByName } from '../domain/geoDistance';
 import PetCard from '../components/PetCard';
 import SwipeDeck from '../components/SwipeDeck';
-import AdSlotUnified from "@/components/AdSlotUnified";
 import LazyAdSlot from "@/components/LazyAdSlot";
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
@@ -45,9 +43,10 @@ import Seo from '@/components/Seo';
 import PageHero from '@/components/PageHero';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { usePlatformSettings } from '@/core/lib/FeatureFlagsContext';
-import { Search } from 'lucide-react';
+import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/core/lib/utils';
+import { applyFeedFilters, sortByNewest } from '../domain/feedFilters';
 
 const RADIUS_OPTIONS = [
   { value: null, label: 'Sem limite' },
@@ -101,10 +100,10 @@ export default function PetFeedV3() {
   const [feedPrefs, setFeedPrefs] = useFeedPreferences();
   const createInterest = useCreateInterest();
 
-  const firstName = (userProfile?.name || user?.displayName || '').split(' ')[0];
+  const firstName = (userProfile?.full_name || user?.displayName || '').split(' ')[0];
 
   // Filtros sincronizados com URL
-  const [filters, setFilter, setFilters, resetFilters] = useUrlFilters({
+  const [filters, setFilter, , resetFilters] = useUrlFilters({
     species: 'all',
     size: 'all',
     age: 'all',
@@ -120,16 +119,6 @@ export default function PetFeedV3() {
     city, radius, sort, page,
   } = filters;
 
-  // Cidade do user como default (só na primeira montagem)
-  const appliedProfileCity = useRef(Boolean(userProfile?.city));
-  useEffect(() => {
-    if (appliedProfileCity.current) return;
-    if (userProfile?.city && !city) {
-      appliedProfileCity.current = true;
-      setFilter('city', userProfile.city);
-    }
-  }, [userProfile?.city, city, setFilter]);
-
   // Cards por página (responsivo + user pref)
   const perPage = getCardsPerPageForViewport(uiPrefs, viewport);
   const colsPref = getGridColumnsForViewport(uiPrefs, viewport);
@@ -143,48 +132,27 @@ export default function PetFeedV3() {
   // Query
   const trimmedCity = (city || '').trim();
   const radiusActive = Boolean(radius && hasKnownCoords(trimmedCity));
-  const queryFilters = {
+  const activeFilters = [size !== 'all', age !== 'all', sex !== 'all', Boolean(trimmedCity)].filter(Boolean).length;
+  // Só a espécie vai para o Firestore; o resto é filtrado aqui, sem índice novo.
+  const { data: fetchedPets = [], isLoading, isError, refetch } = usePetFeed({
     species: species === 'all' ? undefined : species,
-    size: size === 'all' ? undefined : size,
-    age_group: age === 'all' ? undefined : age,
-    sex: sex === 'all' ? undefined : sex,
-    // V3 (TASK-V3-FEED-4): NÃO passamos city pro Firestore porque ele faz
-    // match EXATO (sem normalização de acentos/case). O filtro de cidade é
-    // feito CLIENTE-side abaixo, com normalizePlaceText (NFD + lowercase).
-    // Assim "porto alegre" ≡ "Porto Alegre" ≡ "PORTO ALEGRE".
-    limitCount: radiusActive ? 500 : undefined,
-  };
-  const { data: fetchedPets = [], isLoading, isError, refetch } = usePetFeed(queryFilters);
+    limitCount: activeFilters > 0 ? 500 : undefined,
+  });
 
-  // Filtra + ordena
+  const { pets: visiblePets, locationFallback } = useMemo(() => applyFeedFilters(fetchedPets, {
+    size: size === 'all' ? undefined : size,
+    age: age === 'all' ? undefined : age,
+    sex: sex === 'all' ? undefined : sex,
+    cityText: trimmedCity,
+    radiusKm: radius,
+    hideOwnerId: showOwnPets ? null : user?.uid,
+  }), [fetchedPets, size, age, sex, trimmedCity, radius, showOwnPets, user?.uid]);
+
   const pets = useMemo(() => {
-    let visiblePets = user?.uid && !showOwnPets
-      ? fetchedPets.filter((pet) => pet.owner_id !== user.uid)
-      : fetchedPets;
-    // V3 (TASK-V3-FEED-4): filtro de cidade cliente-side inteligente.
-    // Compara versão normalizada (sem acentos, lowercase) do texto digitado
-    // com a versão normalizada de pet.city. Aceita também match por prefixo.
-    if (trimmedCity && !radiusActive) {
-      const needle = normalizePlaceText(trimmedCity);
-      visiblePets = visiblePets.filter((pet) => {
-        const hay = normalizePlaceText(pet.city || '');
-        return hay.includes(needle);
-      });
-    }
-    if (radiusActive) {
-      const origin = lookupCityCoordsByName(trimmedCity);
-      visiblePets = filterPetsByRadius(visiblePets, origin, radius) ?? visiblePets;
-    }
-    // Ordena
+    if (sort === 'recent') return sortByNewest(visiblePets);
     const sorted = [...visiblePets];
     if (sort === 'priority') {
       sorted.sort((a, b) => (b.priority_score || 0) - (a.priority_score || 0));
-    } else if (sort === 'recent') {
-      sorted.sort((a, b) => {
-        const aTime = a.createdAt?.toMillis?.() || a.createdAt?.seconds * 1000 || 0;
-        const bTime = b.createdAt?.toMillis?.() || b.createdAt?.seconds * 1000 || 0;
-        return bTime - aTime;
-      });
     } else if (sort === 'closest' && trimmedCity) {
       const origin = lookupCityCoordsByName(trimmedCity);
       if (origin) {
@@ -198,7 +166,7 @@ export default function PetFeedV3() {
       }
     }
     return sorted;
-  }, [fetchedPets, radiusActive, trimmedCity, radius, showOwnPets, user?.uid, sort]);
+  }, [visiblePets, trimmedCity, sort]);
 
   // Highlight (curadoria) — primeiras N do feed
   const priorityPets = useMemo(() => pets.slice(0, 10), [pets]);
@@ -239,14 +207,13 @@ export default function PetFeedV3() {
   }
 
   // Helper text do filtro de cidade
-  const cityHelperText = !trimmedCity
-    ? 'Sem cidade definida — mostrando todos os pets disponíveis na plataforma.'
+  const cityHelperText = locationFallback
+    ? `Nenhum pet em ${trimmedCity} com esses filtros. Mostrando os de outras cidades.`
     : radiusActive
-      ? `Pets até ${radius} km de ${trimmedCity} (distância aproximada). Use "Sem limite" para ver pets de todo o Brasil.`
-      : !radius
-        ? 'Sem filtro de distância — mostrando pets de todo o Brasil.'
-        : `Não conhecemos a localização de "${trimmedCity}" para calcular distância — mostrando só pets cadastrados nessa cidade.`;
-
+    ? `Pets até ${radius} km de ${trimmedCity} (distância aproximada).`
+    : radius
+      ? `Não conhecemos a localização de "${trimmedCity}" para calcular distância, então aparecem só pets dessa cidade.`
+      : `Mostrando pets de ${trimmedCity}.`;
   // Grid columns class
   const gridColsClass = (() => {
     if (colsPref === 1) return 'grid-cols-1';
@@ -265,13 +232,12 @@ export default function PetFeedV3() {
         description="Feed de pets disponíveis para adoção responsável perto de você."
       />
       <PageHero
-        eyebrow="Feed"
         title={`Encontre seu novo melhor amigo${firstName ? `, ${firstName}` : ''}`}
         description={settings.ui_text.feed_hero_description}
       />
 
-      {/* Filtros: espécies, portes, idade, sexo */}
-      <div className="mb-3 mt-6 space-y-2.5">
+      {/* Espécie sempre à vista; o resto abre só para quem quer refinar. */}
+      <div className="mb-5 mt-6 space-y-2.5">
         <FilterChipsRow
           field="species"
           value={species}
@@ -279,66 +245,68 @@ export default function PetFeedV3() {
           options={SPECIES_FILTERS}
           ariaLabel="Filtrar por espécie"
         />
-        <FilterChipsRow
-          field="size"
-          value={size}
-          onChange={(v) => setFilter('size', v)}
-          options={SIZE_FILTERS}
-          ariaLabel="Filtrar por porte"
-        />
-        <FilterChipsRow
-          field="age"
-          value={age}
-          onChange={(v) => setFilter('age', v)}
-          options={AGE_FILTERS}
-          ariaLabel="Filtrar por idade"
-        />
-        <FilterChipsRow
-          field="sex"
-          value={sex}
-          onChange={(v) => setFilter('sex', v)}
-          options={SEX_FILTERS}
-          ariaLabel="Filtrar por sexo"
-        />
-      </div>
-
-      {/* Filtro cidade + raio */}
-      <div className="mb-3 flex flex-wrap items-center gap-2.5">
-        <div className="relative max-w-[280px] flex-1 min-w-[200px]">
-          <InputCityAutocomplete
-            value={city}
-            onChange={(v) => setFilter('city', v)}
-            userCity={userProfile?.city}
-            placeholder="Filtrar por cidade"
-            ariaLabel="Filtrar por cidade"
-          />
-        </div>
-        <FilterChipsRow
-          field="radius"
-          value={radius ?? 'null'}
-          onChange={(v) => setFilter('radius', v === 'null' ? null : Number(v))}
-          options={RADIUS_OPTIONS.map((o) => ({ value: o.value === null ? 'null' : String(o.value), label: o.label }))}
-          ariaLabel="Raio de busca"
-        />
-      </div>
-
-      {/* Toggle "Mostrar meus pets" */}
-      {user && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[1.15rem] border border-border/70 bg-card px-4 py-3">
-          <div>
-            <p className="text-sm font-semibold text-foreground">Mostrar meus pets no feed</p>
-            <p className="text-xs text-muted-foreground">
-              Use o controle para incluir ou ocultar pets cadastrados por você.
-            </p>
+        <details className="group rounded-2xl border border-border bg-card" open={activeFilters > 0}>
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" />
+            Mais filtros
+            {activeFilters > 0 && (
+              <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">{activeFilters}</span>
+            )}
+            <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="space-y-3 border-t border-border p-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative max-w-[280px] flex-1 min-w-[200px]">
+              <InputCityAutocomplete
+                value={city}
+                onChange={(v) => setFilter('city', v)}
+                userCity={userProfile?.city}
+                placeholder="Filtrar por cidade"
+                ariaLabel="Filtrar por cidade"
+              />
+            </div>
+            <FilterChipsRow
+              field="radius"
+              value={radius ?? 'null'}
+              onChange={(v) => setFilter('radius', v === 'null' ? null : Number(v))}
+              options={RADIUS_OPTIONS.map((o) => ({ value: o.value === null ? 'null' : String(o.value), label: o.label }))}
+              ariaLabel="Raio de busca"
+            />
+            </div>
+            {trimmedCity && <p className="text-xs text-muted-foreground">{cityHelperText}</p>}
+            <FilterChipsRow
+              field="size"
+              value={size}
+              onChange={(v) => setFilter('size', v)}
+              options={SIZE_FILTERS}
+              ariaLabel="Filtrar por porte"
+            />
+            <FilterChipsRow
+              field="age"
+              value={age}
+              onChange={(v) => setFilter('age', v)}
+              options={AGE_FILTERS}
+              ariaLabel="Filtrar por idade"
+            />
+            <FilterChipsRow
+              field="sex"
+              value={sex}
+              onChange={(v) => setFilter('sex', v)}
+              options={SEX_FILTERS}
+              ariaLabel="Filtrar por sexo"
+            />
+            {user && (
+              <label htmlFor="feed-own-pets" className="flex min-h-[44px] items-center justify-between gap-3 text-sm text-foreground">
+                Mostrar também os pets que eu cadastrei
+                <Switch id="feed-own-pets" checked={showOwnPets} onCheckedChange={handleToggleShowOwnPets} />
+              </label>
+            )}
+            {activeFilters > 0 && (
+              <Button type="button" variant="outline" size="sm" onClick={handleClearFilters}>Limpar filtros</Button>
+            )}
           </div>
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <span>{showOwnPets ? 'Exibindo' : 'Ocultando'}</span>
-            <Switch checked={showOwnPets} onCheckedChange={handleToggleShowOwnPets} />
-          </div>
-        </div>
-      )}
-
-      <p className="mb-5 text-[11.5px] text-muted-foreground">{cityHelperText}</p>
+        </details>
+      </div>
 
       {/* SwipeDeck (cartas destaque) */}
       {!isLoading && !isError && (
@@ -368,7 +336,7 @@ export default function PetFeedV3() {
       {/* Collapsible: "Ver todos os pets disponíveis" */}
       <CollapsibleCard
         title="Todos os pets disponíveis"
-        subtitle={`${totalItems} pets${totalItems !== 1 ? '' : ''} na plataforma`}
+        defaultOpen
         testId="all-pets-collapsible"
         badge={
           totalItems > 0 ? (

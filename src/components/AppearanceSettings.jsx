@@ -18,7 +18,7 @@
 
 import { useState } from 'react';
 import {
-  Monitor, Eye, EyeOff, MousePointer, Smartphone, Minimize2, Sparkles,
+  Monitor, Eye, EyeOff, MousePointer, Smartphone, Minimize2,
   PanelTop, LayoutGrid, Rows3,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -56,12 +56,12 @@ const BOTTOM_TAB_OPTIONS = [
   {
     value: BOTTOM_TAB_MODES.FIXED,
     label: 'Sempre visível',
-    description: 'Tab bar inferior fixa em todas as páginas.',
+    description: 'A barra de baixo aparece em todas as páginas.',
     icon: Monitor,
   },
   {
     value: BOTTOM_TAB_MODES.AUTOHIDE,
-    label: 'Aparece com scroll',
+    label: 'Aparece ao rolar para cima',
     description: 'Some quando você rola para baixo, aparece ao rolar para cima.',
     icon: MousePointer,
   },
@@ -78,12 +78,12 @@ const TOPBAR_OPTIONS = [
   {
     value: TOPBAR_MODES.FIXED,
     label: 'Sempre visível',
-    description: 'Header com logo e navegação principal fica fixo no topo.',
+    description: 'A barra de cima fica sempre no topo.',
     icon: PanelTop,
   },
   {
     value: TOPBAR_MODES.AUTOHIDE,
-    label: 'Aparece com scroll',
+    label: 'Aparece ao rolar para cima',
     description: 'Some quando você rola para baixo, aparece ao rolar para cima.',
     icon: MousePointer,
   },
@@ -140,34 +140,65 @@ export function AppearanceSettings() {
 
   return (
     <section data-testid="appearance-settings">
-      <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex items-center gap-2 text-base font-bold">
-          <Sparkles className="h-5 w-5 text-primary" aria-hidden="true" />
-          Aparência
-        </h3>
-        <p className="arena-section-card-description">
-          Personalize como os elementos do site aparecem. Mudanças são aplicadas imediatamente
-          e salvas automaticamente.
-        </p>
-      </div>
-      <div className="arena-section-card-body p-6 pt-2 space-y-5">
+      <div className="space-y-4">
+        {/* Compact mode */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Minimize2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <div>
+              <Label htmlFor="compact-mode" className="text-sm font-semibold">
+                Modo compacto
+              </Label>
+              <p className="text-xs text-muted-foreground">Mostra mais itens na tela, com menos espaço entre eles</p>
+            </div>
+          </div>
+          <Switch
+            id="compact-mode"
+            checked={prefs.compactMode === true}
+            onCheckedChange={setCompactMode}
+            data-testid="toggle-compact"
+          />
+        </div>
+
+        {/* Reduce motion */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Eye className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <div>
+              <Label htmlFor="reduce-motion" className="text-sm font-semibold">
+                Reduzir movimento
+              </Label>
+              <p className="text-xs text-muted-foreground">Desliga animações e transições</p>
+            </div>
+          </div>
+          <Switch
+            id="reduce-motion"
+            checked={prefs.reduceMotion === true}
+            onCheckedChange={setReduceMotion}
+            data-testid="toggle-motion"
+          />
+        </div>
+
+        <details className="rounded-xl border border-border p-4">
+          <summary className="cursor-pointer text-sm font-semibold">Mais ajustes de tela</summary>
+          <div className="mt-4 space-y-4">
         {/* Footer */}
         <div>
           <button
             type="button"
             onClick={() => setOpenSection(openSection === 'footer' ? null : 'footer')}
-            className="flex w-full items-center justify-between text-left"
+            className="flex w-full items-center justify-between gap-3 text-left"
             aria-expanded={openSection === 'footer'}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Monitor className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <span className="text-sm font-semibold">Rodapé (termos, privacidade…)</span>
+              <span className="text-sm font-semibold">Rodapé com os termos</span>
               <Badge variant="secondary" className="text-[10px]">
                 {FOOTER_OPTIONS.find((o) => o.value === prefs.footerMode)?.label || 'Sempre visível'}
               </Badge>
             </div>
             <span className="text-xs text-muted-foreground">
-              {openSection === 'footer' ? 'Ocultar' : 'Configurar'}
+              {openSection === 'footer' ? 'Fechar' : 'Mudar'}
             </span>
           </button>
           {openSection === 'footer' && (
@@ -190,18 +221,18 @@ export function AppearanceSettings() {
           <button
             type="button"
             onClick={() => setOpenSection(openSection === 'tabbar' ? null : 'tabbar')}
-            className="flex w-full items-center justify-between text-left"
+            className="flex w-full items-center justify-between gap-3 text-left"
             aria-expanded={openSection === 'tabbar'}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Smartphone className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <span className="text-sm font-semibold">Tab bar inferior (mobile)</span>
+              <span className="text-sm font-semibold">Barra de baixo, no celular</span>
               <Badge variant="secondary" className="text-[10px]">
                 {BOTTOM_TAB_OPTIONS.find((o) => o.value === prefs.bottomTabBarMode)?.label || 'Sempre visível'}
               </Badge>
             </div>
             <span className="text-xs text-muted-foreground">
-              {openSection === 'tabbar' ? 'Ocultar' : 'Configurar'}
+              {openSection === 'tabbar' ? 'Fechar' : 'Mudar'}
             </span>
           </button>
           {openSection === 'tabbar' && (
@@ -224,18 +255,18 @@ export function AppearanceSettings() {
           <button
             type="button"
             onClick={() => setOpenSection(openSection === 'topbar' ? null : 'topbar')}
-            className="flex w-full items-center justify-between text-left"
+            className="flex w-full items-center justify-between gap-3 text-left"
             aria-expanded={openSection === 'topbar'}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <PanelTop className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <span className="text-sm font-semibold">Barra superior (desktop)</span>
+              <span className="text-sm font-semibold">Barra de cima, no computador</span>
               <Badge variant="secondary" className="text-[10px]">
                 {TOPBAR_OPTIONS.find((o) => o.value === prefs.topBarMode)?.label || 'Sempre visível'}
               </Badge>
             </div>
             <span className="text-xs text-muted-foreground">
-              {openSection === 'topbar' ? 'Ocultar' : 'Configurar'}
+              {openSection === 'topbar' ? 'Fechar' : 'Mudar'}
             </span>
           </button>
           {openSection === 'topbar' && (
@@ -258,26 +289,26 @@ export function AppearanceSettings() {
           <button
             type="button"
             onClick={() => setOpenSection(openSection === 'cards' ? null : 'cards')}
-            className="flex w-full items-center justify-between text-left"
+            className="flex w-full items-center justify-between gap-3 text-left"
             aria-expanded={openSection === 'cards'}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Rows3 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <span className="text-sm font-semibold">Cards por página (feed)</span>
+              <span className="text-sm font-semibold">Pets por página</span>
               <Badge variant="secondary" className="text-[10px]">
-                {prefs.feedCardsPerPage?.desktop || 12} desktop · {prefs.feedCardsPerPage?.tablet || 12} tablet · {prefs.feedCardsPerPage?.mobile || 8} mobile
+                {prefs.feedCardsPerPage?.desktop || 12} computador · {prefs.feedCardsPerPage?.tablet || 12} tablet · {prefs.feedCardsPerPage?.mobile || 8} celular
               </Badge>
             </div>
             <span className="text-xs text-muted-foreground">
-              {openSection === 'cards' ? 'Ocultar' : 'Configurar'}
+              {openSection === 'cards' ? 'Fechar' : 'Mudar'}
             </span>
           </button>
           {openSection === 'cards' && (
             <div className="mt-3 space-y-3">
               {[
-                { key: 'mobile', label: 'Mobile (até 640px)', icon: Smartphone },
-                { key: 'tablet', label: 'Tablet (640px-1024px)', icon: Rows3 },
-                { key: 'desktop', label: 'Desktop (acima de 1024px)', icon: Monitor },
+                { key: 'mobile', label: 'Celular', icon: Smartphone },
+                { key: 'tablet', label: 'Tablet', icon: Rows3 },
+                { key: 'desktop', label: 'Computador', icon: Monitor },
               ].map(({ key, label, icon: VIcon }) => (
                 <div key={key}>
                   <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -310,26 +341,26 @@ export function AppearanceSettings() {
           <button
             type="button"
             onClick={() => setOpenSection(openSection === 'columns' ? null : 'columns')}
-            className="flex w-full items-center justify-between text-left"
+            className="flex w-full items-center justify-between gap-3 text-left"
             aria-expanded={openSection === 'columns'}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <LayoutGrid className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <span className="text-sm font-semibold">Colunas do grid (feed)</span>
+              <span className="text-sm font-semibold">Pets por linha</span>
               <Badge variant="secondary" className="text-[10px]">
-                {prefs.feedGridColumns?.desktop || 'auto'} desktop · {prefs.feedGridColumns?.tablet || 'auto'} tablet · {prefs.feedGridColumns?.mobile || 'auto'} mobile
+                {prefs.feedGridColumns?.desktop || 'auto'} computador · {prefs.feedGridColumns?.tablet || 'auto'} tablet · {prefs.feedGridColumns?.mobile || 'auto'} celular
               </Badge>
             </div>
             <span className="text-xs text-muted-foreground">
-              {openSection === 'columns' ? 'Ocultar' : 'Configurar'}
+              {openSection === 'columns' ? 'Fechar' : 'Mudar'}
             </span>
           </button>
           {openSection === 'columns' && (
             <div className="mt-3 space-y-3">
               {[
-                { key: 'mobile', label: 'Mobile (até 640px)' },
-                { key: 'tablet', label: 'Tablet (640px-1024px)' },
-                { key: 'desktop', label: 'Desktop (acima de 1024px)' },
+                { key: 'mobile', label: 'Celular' },
+                { key: 'tablet', label: 'Tablet' },
+                { key: 'desktop', label: 'Computador' },
               ].map(({ key, label }) => (
                 <div key={key}>
                   <p className="mb-1.5 text-xs font-medium text-muted-foreground">{label}</p>
@@ -350,7 +381,7 @@ export function AppearanceSettings() {
                           className="h-8 min-w-[48px]"
                           data-testid={`grid-cols-${key}-${k}`}
                         >
-                          {k === 'auto' ? 'Auto' : `${v} col`}
+                          {k === 'auto' ? 'Automático' : v}
                         </Button>
                       );
                     })}
@@ -361,43 +392,8 @@ export function AppearanceSettings() {
           )}
         </div>
 
-        {/* Compact mode */}
-        <div className="border-t pt-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Minimize2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            <div>
-              <Label htmlFor="compact-mode" className="text-sm font-semibold">
-                Modo compacto
-              </Label>
-              <p className="text-xs text-muted-foreground">Reduz paddings em listas e cards</p>
-            </div>
           </div>
-          <Switch
-            id="compact-mode"
-            checked={prefs.compactMode === true}
-            onCheckedChange={setCompactMode}
-            data-testid="toggle-compact"
-          />
-        </div>
-
-        {/* Reduce motion */}
-        <div className="border-t pt-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Eye className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            <div>
-              <Label htmlFor="reduce-motion" className="text-sm font-semibold">
-                Reduzir movimento
-              </Label>
-              <p className="text-xs text-muted-foreground">Desabilita transições e animações</p>
-            </div>
-          </div>
-          <Switch
-            id="reduce-motion"
-            checked={prefs.reduceMotion === true}
-            onCheckedChange={setReduceMotion}
-            data-testid="toggle-motion"
-          />
-        </div>
+        </details>
 
         {/* Status indicator */}
         {status.saving && (

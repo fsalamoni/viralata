@@ -37,7 +37,7 @@ const buttonVariants = cva(
           'bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-primary-foreground shadow-[0_18px_38px_-22px_rgba(64,34,18,0.7)] hover:-translate-y-0.5 hover:brightness-105',
         // DS_V2: secundário — branco translúcido + borda primária
         outline:
-          'border-2 border-primary/35 bg-white/75 text-stone-900 shadow-[0_12px_28px_-22px_rgba(64,34,18,0.5)] hover:-translate-y-0.5 hover:border-primary/60 hover:bg-white',
+          'border-2 border-primary/35 bg-card/75 text-foreground shadow-[0_12px_28px_-22px_rgba(64,34,18,0.5)] hover:-translate-y-0.5 hover:border-primary/60 hover:bg-card',
         // DS_V2: terciário — areia, dentro de cards
         secondary:
           'bg-secondary text-secondary-foreground shadow-[0_14px_28px_-24px_rgba(64,34,18,0.35)] hover:-translate-y-0.5 hover:bg-secondary/80',
@@ -49,7 +49,7 @@ const buttonVariants = cva(
           'bg-destructive text-destructive-foreground shadow-[0_16px_32px_-20px_rgba(185,28,28,0.55)] hover:-translate-y-0.5 hover:bg-destructive/95',
         // DS_V2: ghost (ação terciária inline — texto + leve hover)
         ghost:
-          'text-stone-700 hover:bg-white/70 hover:text-stone-950',
+          'text-foreground/80 hover:bg-secondary hover:text-foreground',
         // DS_V2: link (texto puro)
         link:
           'text-primary underline-offset-4 hover:underline rounded-none',

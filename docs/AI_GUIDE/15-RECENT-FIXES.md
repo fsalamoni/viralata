@@ -1252,3 +1252,37 @@ no pedido de devolução; `adoption_notes` é só da equipe; `post_adoption` exi
 
 **Saiu**: `src/modules/{adoption,contracts,interview}`, quadro kanban sem uso e as functions
 `createContract*`, nunca publicadas. Endereços antigos levam ao perfil ou à aba de pedidos.
+
+---
+
+---
+
+## §21. Certidões e licenças com vencimento (2026-12-31)
+
+Portado do cofre de certidões das federações do pickleball, atrás de
+`SHELTER_CERTIFICATES_V1` (OFF). Aba "Certidões" em Configurações
+(`ShelterCertificatesTab`) e aviso na Visão Geral (`CertificatesNotice`).
+
+- Coleção nova `clubs/{id}/certificates`, só para quem tem `finance`.
+- A atual de cada tipo é a de validade mais longa; renovar é anexar a nova.
+- O arquivo vai para a pasta fechada `shelter_receipts/` do Storage. Excluir o
+  registro não apaga o arquivo: a regra do Storage não permite.
+- O aviso é calculado na tela. Avisar por push ou e-mail depende de function.
+
+## §22. Visual, início, entrada e filtros (2026-12-31)
+
+| Causa raiz | Correção |
+|---|---|
+| Filtros de idade e sexo e a ordem "Mais recentes" do feed liam campos que não existem (`age_group`, `gender`, `created_at`) | `applyFeedFilters` e `sortByNewest` em `pets/domain/feedFilters.js`, com teste |
+| Início, Buscar, Entrar e Voluntários mostravam contadores e depoimentos inventados | Retirados; o início conta pets disponíveis no banco (`countAvailablePets`) |
+| Voluntários prometia seguro, que a lei citada não prevê e a plataforma não oferece | Promessa retirada da interface |
+| Quatro itens do menu do abrigo acendiam juntos | `activeNavIndex` escolhe só o endereço mais específico |
+| 1.949 cores literais do Tailwind em 165 arquivos | `BRAND_PALETTE` em `tailwind.config.js` (ver 05-DESIGN-SYSTEM §2.3) |
+| "ONG", "organização" e "abrigo" para a mesma coisa | "Abrigo" na interface inteira; textos legais não mudaram |
+| Mural mostrava "Comunidade" no lugar do nome: o post só guarda `community_id` | Nome vem de `useCommunities` |
+| Cartão de outro abrigo em `/organizacoes/hub` abria `/comunidade/{clubId}` (página vazia) | Abre `/organizacoes/{clubId}`; corrigidos também busca rápida, parceiros e links de `/termos` |
+| Excluir conta com login antigo apagava o perfil e deixava a conta viva | `deleteMyAccount` confere o horário do login antes de apagar qualquer dado |
+| Preferências mandava escrever um email para excluir a conta | Leva direto a `/perfil#excluir-conta` |
+
+**Páginas com versão única agora**: `Home.jsx` e `Login.jsx` (as `.v1` e `.v3` saíram). `V3_PAGE_HOME` e
+`V3_PAGE_LOGIN` ficaram sem efeito. Quem já entrou e abre `/` vai para o início do seu acesso.

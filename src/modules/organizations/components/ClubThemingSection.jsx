@@ -125,7 +125,7 @@ export default function ClubThemingSection({ club }) {
         </h3>
         <p className="arena-section-card-description">
           Escolha as cores dos botões, fundos, do card principal e do
-          nome da sua ONG. As mudanças entram em vigor quando você salvar.
+          nome do seu abrigo. As mudanças entram em vigor quando você salvar.
         </p>
       </div>
       <div className="arena-section-card-body space-y-5 p-6 pt-0 sm:p-7 sm:pt-0">
@@ -154,7 +154,7 @@ export default function ClubThemingSection({ club }) {
               className="mt-3 text-xl font-bold tracking-tight sm:text-2xl"
               style={{ color: 'hsl(var(--cover-name, 0 0% 100%))' }}
             >
-              {club.name || 'Nome da ONG'}
+              {club.name || 'Nome do abrigo'}
             </h3>
             <p
               className="mt-1 text-[11px] text-muted-foreground"

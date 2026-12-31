@@ -57,7 +57,7 @@ export default function ClubPublicChatDialog({ club, open, onOpenChange, initial
             <EmptyState
               icon={MessageCircle}
               title="Entre para iniciar a conversa"
-              description="Você precisa estar logado para enviar mensagens para a ONG."
+              description="Você precisa estar logado para enviar mensagens para o abrigo."
               action={<Button asChild><Link to="/login">Entrar na plataforma</Link></Button>}
             />
           </div>
@@ -66,7 +66,7 @@ export default function ClubPublicChatDialog({ club, open, onOpenChange, initial
             <EmptyState
               icon={MessageCircle}
               title="Chat indisponível no momento"
-              description="Esta ONG desabilitou temporariamente o atendimento por chat."
+              description="Este abrigo desabilitou temporariamente o atendimento por chat."
             />
           </div>
         ) : (

@@ -155,7 +155,7 @@ export default function Layout({ children, currentPageName }) {
           )}
           data-top-bar-mode={topBarMode}
         >
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 safe-px">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 safe-px sm:px-6">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 flex-shrink-0 group">
             <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-white shadow-[0_10px_24px_-12px_rgba(64,34,18,0.6)] transition-transform group-hover:-rotate-6">
@@ -239,7 +239,7 @@ export default function Layout({ children, currentPageName }) {
                     <button className="flex items-center gap-2 rounded-full focus:outline-none focus:ring-2 focus:ring-ring">
                       <Avatar className="w-8 h-8 ring-2 ring-white">
                         <AvatarImage src={photoURL} />
-                        <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-bold">{initials}</AvatarFallback>
+                        <AvatarFallback className="text-xs">{initials}</AvatarFallback>
                       </Avatar>
                     </button>
                   </DropdownMenuTrigger>

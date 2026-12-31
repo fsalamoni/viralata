@@ -194,7 +194,7 @@ export const EVENT_VISIBILITY = Object.freeze({
 });
 
 export const EVENT_VISIBILITY_LABELS = Object.freeze({
-  [EVENT_VISIBILITY.PUBLIC]: 'Público (toda a organização)',
+  [EVENT_VISIBILITY.PUBLIC]: 'Público (todo o abrigo)',
   [EVENT_VISIBILITY.PRIVATE]: 'Privado (somente convidados)',
 });
 
@@ -223,7 +223,7 @@ export const INVITE_STATUS_LABELS = Object.freeze({
 
 /** Origem do participante do evento. */
 export const INVITE_SOURCE = Object.freeze({
-  CLUB: 'club', // membro da organização
+  CLUB: 'club', // membro do abrigo
   PLATFORM: 'platform', // outro usuário da plataforma (convidado em evento privado)
 });
 
@@ -244,15 +244,15 @@ export const INVITE_SOURCE = Object.freeze({
 /** Privacidade de uma informação (campo) de um membro da equipe. */
 export const PRIVACY_LEVEL = Object.freeze({
   PUBLIC: 'public',         // visível para qualquer usuário da plataforma
-  FOLLOWERS: 'followers',   // visível para seguidores/membros da ONG
-  MEMBERS: 'members',       // visível apenas para a equipe da ONG
+  FOLLOWERS: 'followers',   // visível para seguidores/membros do abrigo
+  MEMBERS: 'members',       // visível apenas para a equipe do abrigo
   PRIVATE: 'private',       // visível apenas para o próprio membro
 });
 
 export const PRIVACY_LEVEL_LABELS = Object.freeze({
   [PRIVACY_LEVEL.PUBLIC]: 'Público (toda a plataforma)',
-  [PRIVACY_LEVEL.FOLLOWERS]: 'Apenas seguidores / membros da ONG',
-  [PRIVACY_LEVEL.MEMBERS]: 'Apenas para a equipe da ONG',
+  [PRIVACY_LEVEL.FOLLOWERS]: 'Apenas seguidores / membros do abrigo',
+  [PRIVACY_LEVEL.MEMBERS]: 'Apenas para a equipe do abrigo',
   [PRIVACY_LEVEL.PRIVATE]: 'Apenas para mim',
 });
 
@@ -300,7 +300,7 @@ export const MEMBER_FIELD_LABELS = Object.freeze({
   [MEMBER_FIELD.WHATSAPP]: 'WhatsApp',
   [MEMBER_FIELD.TITLE]: 'Função / cargo',
   [MEMBER_FIELD.BIO]: 'Descrição',
-  [MEMBER_FIELD.HISTORY]: 'Histórico na ONG',
+  [MEMBER_FIELD.HISTORY]: 'Histórico no abrigo',
 });
 
 /** Quais campos do member são visíveis por padrão em cada nível de privacidade. */

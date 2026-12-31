@@ -93,9 +93,9 @@ export default function CommunitiesDirectory() {
           <PageHero
             eyebrow="Comunidade"
             title="Junte-se à maior rede de apoio animal"
-            description="Conecte-se com ONGs, protetores e voluntários. Participe de eventos, tire dúvidas e ajude a transformar a vida de milhares de pets."
+            description="Conecte-se com abrigos, protetores e voluntários. Participe de eventos, tire dúvidas e ajude a transformar a vida de milhares de pets."
             actions={
-              <Button asChild className="bg-white text-foreground hover:bg-secondary">
+              <Button asChild>
                 <Link to="/comunidade/criar"><Plus className="mr-1.5 h-4 w-4" /> Nova Comunidade</Link>
               </Button>
             }
@@ -113,10 +113,10 @@ export default function CommunitiesDirectory() {
                   Junte-se à maior rede de apoio animal
                 </h2>
                 <p className="mt-4 max-w-xl text-sm leading-7 text-orange-50/75 sm:text-base">
-                  Conecte-se com ONGs, protetores e voluntários. Participe de eventos, tire dúvidas e ajude a transformar a vida de milhares de pets.
+                  Conecte-se com abrigos, protetores e voluntários. Participe de eventos, tire dúvidas e ajude a transformar a vida de milhares de pets.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Button asChild className="bg-white text-foreground hover:bg-secondary">
+                  <Button asChild>
                     <Link to="/comunidade/criar"><Plus className="mr-1.5 h-4 w-4" /> Nova Comunidade</Link>
                   </Button>
                 </div>

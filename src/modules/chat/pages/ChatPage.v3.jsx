@@ -89,39 +89,6 @@ function formatRelative(iso) {
 // SUB-COMPONENTS
 // ============================================================================
 
-function StatCard({ icon: Icon, value, label, accent }) {
-  const colorMap = {
-    primary: 'text-primary',
-    rose: 'text-rose-600',
-    amber: 'text-amber-600',
-    sky: 'text-sky-600',
-    emerald: 'text-emerald-600',
-  };
-  return (
-    <motion.div
-      variants={ANIM}
-      className="rounded-2xl border border-border bg-card p-3 transition-shadow hover:shadow-sm sm:p-4"
-    >
-      <div className="flex items-center gap-3">
-        <div className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10',
-          accent === 'primary' && 'bg-primary/10',
-          accent === 'rose' && 'bg-rose-100 dark:bg-rose-900/30',
-          accent === 'amber' && 'bg-amber-100 dark:bg-amber-900/30',
-          accent === 'sky' && 'bg-sky-100 dark:bg-sky-900/30',
-          accent === 'emerald' && 'bg-emerald-100 dark:bg-emerald-900/30',
-        )}>
-          <Icon className={cn('h-4 w-4 sm:h-5 sm:w-5', colorMap[accent])} aria-hidden="true" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
-          <p className={cn('text-xl font-extrabold sm:text-2xl', colorMap[accent])}>{value}</p>
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
 function FilterTab({ id, label, icon: Icon, count, active, onClick }) {
   return (
     <button
@@ -260,7 +227,7 @@ function EmptyChatHero({ onNew }) {
       </h3>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
         Converse com pessoas e grupos da comunidade Viralata.
-        Inicie uma nova conversa para falar com adotantes, ONGs,
+        Inicie uma nova conversa para falar com adotantes, abrigos,
         voluntários e outros membros.
       </p>
       <Button onClick={onNew} className="mt-5">
@@ -457,9 +424,8 @@ export default function ChatPageV3() {
         initial="hidden"
         animate="show"
         variants={reduce ? undefined : stagger}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-500 via-indigo-600 to-violet-600 p-6 text-white shadow-lg sm:p-10"
+        className="arena-panel-strong relative overflow-hidden rounded-3xl p-5 sm:p-8"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.18),_transparent_60%)]" aria-hidden="true" />
         <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
           <div>
             <motion.div variants={ANIM}>
@@ -470,7 +436,7 @@ export default function ChatPageV3() {
             </motion.div>
             <motion.h1
               variants={ANIM}
-              className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl"
+              className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl"
             >
               Chat
             </motion.h1>
@@ -485,7 +451,6 @@ export default function ChatPageV3() {
               <Button
                 onClick={() => setNewOpen(true)}
                 size="lg"
-                className="border-0 bg-white text-indigo-700 hover:bg-white/90"
               >
                 <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 Nova conversa
@@ -527,18 +492,6 @@ export default function ChatPageV3() {
             </div>
           </motion.div>
         </div>
-      </motion.section>
-
-      {/* STATS mobile */}
-      <motion.section
-        initial="hidden"
-        animate="show"
-        variants={reduce ? undefined : stagger}
-        className="grid grid-cols-3 gap-3 lg:hidden"
-      >
-        <StatCard icon={MessageCircle} value={stats.total} label="Total" accent="primary" />
-        <StatCard icon={UserIcon} value={stats.direct} label="Diretas" accent="sky" />
-        <StatCard icon={Sparkles} value={stats.unread} label="Não lidas" accent="amber" />
       </motion.section>
 
       {/* PREVIEW MODE */}
@@ -707,7 +660,7 @@ export default function ChatPageV3() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-50px' }}
           transition={{ duration: 0.4 }}
-          className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 p-6 text-center sm:p-10 dark:from-sky-950/20 dark:via-indigo-950/10 dark:to-violet-950/20"
+          className="overflow-hidden rounded-3xl border border-border bg-muted/40 p-6 text-center sm:p-8"
         >
           <MessageCircle className="mx-auto h-10 w-10 text-primary" aria-hidden="true" />
           <h2 className="mt-3 text-2xl font-extrabold text-foreground sm:text-3xl">

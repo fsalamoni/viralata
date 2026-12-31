@@ -161,7 +161,7 @@ export default function ClubPetsPublicTab({ clubId, clubName }) {
               </div>
               {locationFallback && (
                 <p className="mt-2 text-[11px] text-amber-600">
-                  Nenhum pet dentro do raio — mostrando todos os disponíveis da ONG.
+                  Nenhum pet dentro do raio — mostrando todos os disponíveis do abrigo.
                 </p>
               )}
             </div>
@@ -180,7 +180,7 @@ export default function ClubPetsPublicTab({ clubId, clubName }) {
           description={
             hasFilters
               ? 'Tente ajustar os filtros ou volte mais tarde.'
-              : 'Esta ONG ainda não cadastrou pets para adoção.'
+              : 'Este abrigo ainda não cadastrou pets para adoção.'
           }
           action={hasFilters ? (
             <Button

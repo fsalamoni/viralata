@@ -46,7 +46,7 @@ export default function ClubChatAdminTab({ club }) {
           <h3 className="arena-section-card-title flex items-center gap-2 text-base">
             <Users className="h-4 w-4 text-primary" /> Conversas
           </h3>
-          <p className="arena-section-card-description">Threads abertas pelo público com esta ONG.</p>
+          <p className="arena-section-card-description">Conversas que o público abriu com este abrigo.</p>
         </div>
         <div className="arena-section-card-body p-3 sm:p-4">
           {isLoading ? (

@@ -70,7 +70,7 @@ export const BANNER_POSITIONS = Object.freeze([
   { value: 'home_inline', label: 'Home (inline)', ratio: '5:1' },
   { value: 'search_inline', label: 'Busca (inline)', ratio: '5:1' },
   { value: 'pet_detail_inline', label: 'Detalhes do Pet', ratio: '5:1' },
-  { value: 'club_detail_inline', label: 'Detalhes da ONG', ratio: '5:1' },
+  { value: 'club_detail_inline', label: 'Detalhes do abrigo', ratio: '5:1' },
   { value: 'community_detail_inline', label: 'Detalhes da Comunidade', ratio: '5:1' },
 ]);
 

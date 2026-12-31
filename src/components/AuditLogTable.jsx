@@ -14,7 +14,7 @@ const PAGE_SIZES = [10, 50, 100];
 const MODULE_LABELS = Object.freeze({
   all: 'Todos',
   shelter: 'Abrigo',
-  community: 'Comunidade/ONG',
+  community: 'Comunidade/abrigo',
   admin: 'Admin master',
   core: 'Conta & legal',
 });

@@ -259,7 +259,7 @@ export default function AdminMockData() {
           <div className="arena-section-card-body space-y-3">
             <ul className="space-y-1 text-xs text-muted-foreground">
               <li>• 10 perfis de usuários (com perfis públicos e diretório)</li>
-              <li>• 3 ONGs e 2 comunidades editoriais com membros, eventos, mural, fórum, doações, prestação de contas</li>
+              <li>• 3 abrigos e 2 comunidades editoriais com membros, eventos, mural, fórum, doações, prestação de contas</li>
               <li>• 12 pets (cães, gatos, coelho) com interesses, adoções concluídas e avaliações</li>
               <li>• Chat (2 conversas + 11 mensagens), notificações, audit log, denúncias</li>
             </ul>

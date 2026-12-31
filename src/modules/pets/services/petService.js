@@ -5,6 +5,7 @@ import { buildSearchKeywords } from '@/modules/shelter/domain/search';
 import {
   collection, doc, getDoc, getDocs, addDoc, updateDoc,
   deleteDoc, query, where, orderBy, limit, serverTimestamp, writeBatch, runTransaction, arrayUnion, arrayRemove,
+  getCountFromServer,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
@@ -68,6 +69,13 @@ export async function getAvailablePets({ species, size, city, state, limitCount 
   constraints.push(limit(limitCount));
   const snap = await getDocs(query(collection(db, PETS_COLLECTION), ...constraints));
   return snap.docs.map((d) => normalizePetRecord(d.id, d.data()));
+}
+
+/** Quantos pets estão disponíveis agora (contagem agregada, não lê os documentos). */
+export async function countAvailablePets() {
+  if (!db) return 0;
+  const snap = await getCountFromServer(query(collection(db, PETS_COLLECTION), where('status', '==', 'available')));
+  return snap.data().count;
 }
 
 /** Lista pets de um dono (usuário ou organização). */
@@ -159,7 +167,7 @@ export async function ensureCanMutatePet(petId, actor) {
   // granular (canEditClubPets || hasClubPermission). Aqui bloqueamos
   // só casos obviously-wrong (uid vazio, pet órfão).
   if (!data.owner_id) {
-    throw new Error('Pet de ONG sem owner_id válido.');
+    throw new Error('Pet de abrigo sem owner_id válido.');
   }
   // Se chegou aqui e NÃO é o owner do pet (caso comum: pet de ONG
   // cadastrado por outro membro), a Firestore rule vai bloquear

@@ -132,45 +132,6 @@ function daysFromNow(iso) {
 // SUB-COMPONENTS
 // ============================================================================
 
-function StatCard({ icon: Icon, value, label, accent }) {
-  const colorMap = {
-    primary: 'text-primary',
-    emerald: 'text-emerald-600',
-    violet: 'text-violet-600',
-    amber: 'text-amber-600',
-    rose: 'text-rose-600',
-  };
-  return (
-    <motion.div
-      variants={ANIM}
-      className="rounded-2xl border border-border bg-card p-4 transition-shadow hover:shadow-sm sm:p-5"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
-            {label}
-          </p>
-          <p className={cn('mt-1 text-2xl font-extrabold sm:text-3xl', colorMap[accent])}>
-            {value}
-          </p>
-        </div>
-        <div
-          className={cn(
-            'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10',
-            accent === 'primary' && 'bg-primary/10',
-            accent === 'emerald' && 'bg-emerald-100 dark:bg-emerald-900/30',
-            accent === 'violet' && 'bg-violet-100 dark:bg-violet-900/30',
-            accent === 'amber' && 'bg-amber-100 dark:bg-amber-900/30',
-            accent === 'rose' && 'bg-rose-100 dark:bg-rose-900/30',
-          )}
-        >
-          <Icon className={cn('h-4 w-4 sm:h-5 sm:w-5', colorMap[accent])} aria-hidden="true" />
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
 function TypeChip({ value, label, icon: Icon, count, active, onClick, color }) {
   return (
     <button
@@ -587,9 +548,8 @@ export default function EventsUnifiedV3() {
         initial="hidden"
         animate="show"
         variants={reduce ? undefined : stagger}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-500 via-fuchsia-600 to-rose-600 p-6 text-white shadow-lg sm:p-10"
+        className="arena-panel-strong relative overflow-hidden rounded-3xl p-5 sm:p-8"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.18),_transparent_60%)]" aria-hidden="true" />
         <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
           <div>
             <motion.div variants={ANIM}>
@@ -600,7 +560,7 @@ export default function EventsUnifiedV3() {
             </motion.div>
             <motion.h1
               variants={ANIM}
-              className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl"
+              className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl"
             >
               Eventos da comunidade
             </motion.h1>
@@ -613,7 +573,7 @@ export default function EventsUnifiedV3() {
               pet friendly e ações perto de você.
             </motion.p>
             <motion.div variants={ANIM} className="mt-5 flex flex-wrap items-center gap-2">
-              <Button asChild size="lg" className="border-0 bg-white text-violet-700 hover:bg-white/90">
+              <Button asChild size="lg">
                 <Link to="/comunidade">
                   <Users className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   Ver comunidades
@@ -662,18 +622,6 @@ export default function EventsUnifiedV3() {
             </div>
           </motion.div>
         </div>
-      </motion.section>
-
-      {/* STATS mobile */}
-      <motion.section
-        initial="hidden"
-        animate="show"
-        variants={reduce ? undefined : stagger}
-        className="grid grid-cols-3 gap-3 lg:hidden"
-      >
-        <StatCard icon={Calendar} value={stats.upcoming} label="Futuros" accent="primary" />
-        <StatCard icon={Sparkles} value={stats.today} label="Hoje" accent="amber" />
-        <StatCard icon={Clock} value={stats.week} label="7 dias" accent="rose" />
       </motion.section>
 
       {/* FEATURED EVENT */}
@@ -907,7 +855,7 @@ export default function EventsUnifiedV3() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-50px' }}
           transition={{ duration: 0.4 }}
-          className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-violet-50 via-fuchsia-50 to-rose-50 p-6 text-center sm:p-10 dark:from-violet-950/20 dark:via-fuchsia-950/10 dark:to-rose-950/20"
+          className="overflow-hidden rounded-3xl border border-border bg-muted/40 p-6 text-center sm:p-8"
         >
           <PartyPopper className="mx-auto h-10 w-10 text-primary" aria-hidden="true" />
           <h2 className="mt-3 text-2xl font-extrabold text-foreground sm:text-3xl">
