@@ -36,6 +36,7 @@ import { Label } from '@/components/ui/label';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { listPublicMuralPosts } from '@/modules/communities/services/publicMuralService';
+import { useCommunities } from '@/modules/communities/hooks/useCommunities';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { parseTimestamp } from '@/core/utils/timestamp';
@@ -75,41 +76,6 @@ function extractHashtags(text) {
 // ============================================================================
 // SUB-COMPONENTS
 // ============================================================================
-
-function StatCard({ icon: Icon, value, label, accent }) {
-  const colorMap = {
-    primary: 'text-primary',
-    amber: 'text-amber-600',
-    rose: 'text-rose-600',
-    sky: 'text-sky-600',
-  };
-  return (
-    <motion.div
-      variants={ANIM}
-      className="rounded-2xl border border-border bg-card p-4 transition-shadow hover:shadow-sm sm:p-5"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
-          <p className={cn('mt-1 text-2xl font-extrabold sm:text-3xl', colorMap[accent])}>
-            {value}
-          </p>
-        </div>
-        <div
-          className={cn(
-            'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10',
-            accent === 'primary' && 'bg-primary/10',
-            accent === 'amber' && 'bg-amber-100 dark:bg-amber-900/30',
-            accent === 'rose' && 'bg-rose-100 dark:bg-rose-900/30',
-            accent === 'sky' && 'bg-sky-100 dark:bg-sky-900/30',
-          )}
-        >
-          <Icon className={cn('h-4 w-4 sm:h-5 sm:w-5', colorMap[accent])} aria-hidden="true" />
-        </div>
-      </div>
-    </motion.div>
-  );
-}
 
 function PostCard({ post, reduce }) {
   const tags = useMemo(() => extractHashtags(post.text), [post.text]);
@@ -258,7 +224,13 @@ function MuralSkeleton() {
 export default function PublicMuralFeedV3() {
   const reduce = useReducedMotion();
   const { user, isAuthenticated } = useAuth();
-  const [posts, setPosts] = useState([]);
+  const [rawPosts, setPosts] = useState([]);
+  // O post só guarda community_id: o nome vem da lista de comunidades.
+  const { data: communityList } = useCommunities();
+  const posts = useMemo(() => {
+    const names = new Map((communityList || []).map((c) => [c.id, c.name]));
+    return rawPosts.map((p) => ({ ...p, community_name: p.community_name || names.get(p.community_id) }));
+  }, [rawPosts, communityList]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -355,9 +327,8 @@ export default function PublicMuralFeedV3() {
         initial="hidden"
         animate="show"
         variants={reduce ? undefined : stagger}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500 via-pink-600 to-amber-600 p-6 text-white shadow-lg sm:p-10"
+        className="arena-panel-strong relative overflow-hidden rounded-3xl p-5 sm:p-8"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.18),_transparent_60%)]" aria-hidden="true" />
         <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
           <div>
             <motion.div variants={ANIM}>
@@ -368,7 +339,7 @@ export default function PublicMuralFeedV3() {
             </motion.div>
             <motion.h1
               variants={ANIM}
-              className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl"
+              className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl"
             >
               Acompanhe o que está acontecendo
             </motion.h1>
@@ -380,7 +351,7 @@ export default function PublicMuralFeedV3() {
               estão compartilhando — eventos, mutirões, histórias e novidades.
             </motion.p>
             <motion.div variants={ANIM} className="mt-5 flex flex-wrap items-center gap-2">
-              <Button asChild size="lg" className="border-0 bg-white text-rose-700 hover:bg-white/90">
+              <Button asChild size="lg">
                 <Link to="/comunidade">
                   <Users className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   Explorar comunidades
@@ -430,18 +401,6 @@ export default function PublicMuralFeedV3() {
             </div>
           </motion.div>
         </div>
-      </motion.section>
-
-      {/* STATS mobile */}
-      <motion.section
-        initial="hidden"
-        animate="show"
-        variants={reduce ? undefined : stagger}
-        className="grid grid-cols-3 gap-3 lg:hidden"
-      >
-        <StatCard icon={MessageSquare} value={stats.totalPosts} label="Posts" accent="primary" />
-        <StatCard icon={Users} value={stats.totalCommunities} label="Comunidades" accent="rose" />
-        <StatCard icon={Heart} value={stats.totalLikes} label="Curtidas" accent="amber" />
       </motion.section>
 
       {/* FILTROS + TRENDING */}
@@ -632,14 +591,14 @@ export default function PublicMuralFeedV3() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-50px' }}
           transition={{ duration: 0.4 }}
-          className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-rose-50 via-amber-50 to-rose-50 p-6 text-center sm:p-10 dark:from-rose-950/20 dark:via-amber-950/10 dark:to-rose-950/20"
+          className="overflow-hidden rounded-3xl border border-border bg-muted/40 p-6 text-center sm:p-8"
         >
           <Smile className="mx-auto h-10 w-10 text-primary" aria-hidden="true" />
           <h2 className="mt-3 text-2xl font-extrabold text-foreground sm:text-3xl">
             Sua comunidade também pode participar
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-sm text-foreground/80">
-            Você tem um abrigo, organização ou grupo? Crie uma comunidade
+            Você tem um abrigo ou grupo? Crie uma comunidade
             gratuitamente e compartilhe seu trabalho com o Brasil inteiro.
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">

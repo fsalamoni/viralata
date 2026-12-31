@@ -82,63 +82,9 @@ function isFuture(iso) {
   return d && d >= new Date();
 }
 
-function pickGradient(seed) {
-  const palette = [
-    ['from-rose-500', 'via-pink-600', 'to-amber-600'],
-    ['from-amber-500', 'via-orange-600', 'to-red-600'],
-    ['from-emerald-500', 'via-teal-600', 'to-cyan-600'],
-    ['from-sky-500', 'via-indigo-600', 'to-violet-600'],
-    ['from-violet-500', 'via-fuchsia-600', 'to-rose-600'],
-    ['from-cyan-500', 'via-sky-600', 'to-blue-600'],
-  ];
-  if (!seed) return palette[0];
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
-  return palette[Math.abs(h) % palette.length];
-}
-
 // ============================================================================
 // SUB-COMPONENTS
 // ============================================================================
-
-function StatCard({ icon: Icon, value, label, accent }) {
-  const colorMap = {
-    primary: 'text-primary',
-    rose: 'text-rose-600',
-    amber: 'text-amber-600',
-    sky: 'text-sky-600',
-    emerald: 'text-emerald-600',
-  };
-  return (
-    <motion.div
-      variants={ANIM}
-      className="rounded-2xl border border-border bg-card p-3 transition-shadow hover:shadow-sm sm:p-4"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            {label}
-          </p>
-          <p className={cn('mt-0.5 text-xl font-extrabold sm:text-2xl', colorMap[accent])}>
-            {value}
-          </p>
-        </div>
-        <div
-          className={cn(
-            'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9',
-            accent === 'primary' && 'bg-primary/10',
-            accent === 'rose' && 'bg-rose-100 dark:bg-rose-900/30',
-            accent === 'amber' && 'bg-amber-100 dark:bg-amber-900/30',
-            accent === 'sky' && 'bg-sky-100 dark:bg-sky-900/30',
-            accent === 'emerald' && 'bg-emerald-100 dark:bg-emerald-900/30',
-          )}
-        >
-          <Icon className={cn('h-4 w-4', colorMap[accent])} aria-hidden="true" />
-        </div>
-      </div>
-    </motion.div>
-  );
-}
 
 function TeamMemberCard({ member, isLeader }) {
   return (
@@ -283,7 +229,6 @@ export default function CommunityDetailV3() {
   }, [community]);
 
   // Gradient
-  const gradient = useMemo(() => pickGradient(community?.id), [community?.id]);
 
   const handleJoin = async () => {
     if (!isAuthenticated) {
@@ -397,13 +342,8 @@ export default function CommunityDetailV3() {
         initial="hidden"
         animate="show"
         variants={reduce ? undefined : stagger}
-        className={cn(
-          'relative overflow-hidden rounded-3xl p-6 text-white shadow-lg sm:p-10',
-          'bg-gradient-to-br',
-          gradient[0], gradient[1], gradient[2],
-        )}
+        className="arena-panel-strong relative overflow-hidden rounded-3xl p-5 sm:p-8"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.18),_transparent_60%)]" aria-hidden="true" />
         <div className="relative">
           {/* Topo: voltar + admin button */}
           <div className="mb-4 flex items-center justify-between gap-2">
@@ -444,7 +384,7 @@ export default function CommunityDetailV3() {
               </motion.div>
               <motion.h1
                 variants={ANIM}
-                className="mt-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl"
+                className="mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl"
               >
                 {community.name}
               </motion.h1>
@@ -485,7 +425,6 @@ export default function CommunityDetailV3() {
                     onClick={handleJoin}
                     disabled={joining}
                     size="lg"
-                    className="border-0 bg-white text-rose-700 hover:bg-white/90"
                   >
                     <UserPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
                     {joining ? 'Entrando...' : 'Participar'}
@@ -495,7 +434,6 @@ export default function CommunityDetailV3() {
                   <Button
                     onClick={() => setActiveSub('mural')}
                     size="lg"
-                    className="border-0 bg-white text-rose-700 hover:bg-white/90"
                   >
                     <MessageSquare className="mr-1.5 h-4 w-4" aria-hidden="true" />
                     Acessar mural
@@ -559,18 +497,6 @@ export default function CommunityDetailV3() {
             </motion.div>
           </div>
         </div>
-      </motion.section>
-
-      {/* STATS mobile */}
-      <motion.section
-        initial="hidden"
-        animate="show"
-        variants={reduce ? undefined : stagger}
-        className="grid grid-cols-3 gap-3 lg:hidden"
-      >
-        <StatCard icon={Users} value={stats.members} label="Membros" accent="primary" />
-        <StatCard icon={MessageSquare} value={stats.posts} label="Posts" accent="sky" />
-        <StatCard icon={PartyPopper} value={stats.events} label="Eventos" accent="emerald" />
       </motion.section>
 
       {/* TABS 2-LAYER */}
@@ -778,11 +704,7 @@ export default function CommunityDetailV3() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-50px' }}
           transition={{ duration: 0.4 }}
-          className={cn(
-            'overflow-hidden rounded-3xl border border-border p-6 text-center sm:p-10',
-            'bg-gradient-to-br',
-            gradient[0], gradient[1], gradient[2],
-          )}
+          className="arena-panel-strong overflow-hidden rounded-3xl p-6 text-center sm:p-8"
         >
           <Users className="mx-auto h-10 w-10 text-white" aria-hidden="true" />
           <h2 className="mt-3 text-2xl font-extrabold text-white sm:text-3xl">
@@ -797,7 +719,6 @@ export default function CommunityDetailV3() {
               onClick={handleJoin}
               disabled={joining}
               size="lg"
-              className="border-0 bg-white text-foreground hover:bg-white/90"
             >
               <UserPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
               {joining ? 'Entrando...' : 'Participar agora'}

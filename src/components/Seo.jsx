@@ -16,7 +16,7 @@ const DEFAULTS = {
   title: 'Viralata — adoção responsável de pets',
   description:
     'Viralata — plataforma gratuita de adoção responsável de pets no Brasil. ' +
-    'Encontre pets para adoção, converse com ONGs e responsáveis, e cadastre pets com segurança.',
+    'Encontre pets para adoção, converse com abrigos e responsáveis, e cadastre pets com segurança.',
   image: '/favicon.svg',
 };
 

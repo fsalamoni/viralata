@@ -43,15 +43,12 @@
 | `bg-destructive` | terracota-dark | Ações destrutivas |
 | `bg-border` | `bg-cinza-claro/20` | Bordas |
 
-### §2.3. Cores por Domínio
+### §2.3. Topo de página e cores do Tailwind
 
-| Domínio | Cor | Uso |
-|---------|-----|-----|
-| Pets (público) | rosa-laranja | `from-rose-500 via-orange-500 to-amber-500` (Hero) |
-| Adoção | verde-azul | `from-emerald-500 to-teal-500` (success) |
-| Comunidade | violeta | `from-violet-500 to-purple-500` |
-| Organização | amarelo | `from-yellow-500 to-orange-500` |
-| Admin | cinza | `from-slate-700 to-slate-900` |
+- Todo topo colorido usa `arena-panel-strong` (terracota escuro), igual em pets, abrigos, comunidade, eventos e painel. Não há cor por domínio.
+- `tailwind.config.js` (`BRAND_PALETTE`) converte as cores do Tailwind para tons da marca: `red/rose/pink` alerta, `orange` terracota, `amber/yellow` mostarda, `green/emerald/teal/lime` mata, `sky/blue/cyan` oliva, `indigo/violet/purple/fuchsia` cacau, `slate/gray/zinc/neutral/stone` cinza quente. Existe para as telas antigas; código novo usa os tokens da §2.2, `success` e `highlight`.
+- Só entra na tela número lido do banco. Sem contador, depoimento ou avaliação de exemplo.
+- Nome na interface: **abrigo** (não "ONG", "organização" nem "clube"). Coleções e rotas mantêm o nome antigo.
 
 ### §2.4. Não usar (regra absoluta)
 

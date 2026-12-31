@@ -60,7 +60,7 @@ export async function getClubChatThread(clubId, userId) {
  */
 export async function openOrCreateChatThread(club, user, profile) {
   if (!user?.uid) throw new Error('Usuário não autenticado.');
-  if (!club?.id) throw new Error('Organização inválida.');
+  if (!club?.id) throw new Error('Abrigo inválido.');
   const id = threadDocId(club.id, user.uid);
   const ref = doc(db, COL.chatThreads, id);
   const existing = await getDoc(ref);

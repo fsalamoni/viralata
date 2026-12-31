@@ -36,10 +36,10 @@ export default function ClubAdminTab({ club }) {
   const handleDelete = async () => {
     try {
       await deleteClub.mutateAsync();
-      toast.success('Organização excluída.');
+      toast.success('Abrigo excluído.');
       navigate('/organizacoes');
     } catch (err) {
-      toast.error(err.message || 'Não foi possível excluir a organização.');
+      toast.error(err.message || 'Não foi possível excluir o abrigo.');
     }
   };
 
@@ -53,12 +53,12 @@ export default function ClubAdminTab({ club }) {
         <div className="arena-section-card-header">
           <div>
             <h3 className="arena-section-card-title text-destructive">Zona de risco</h3>
-            <p className="arena-section-card-description">A exclusão da organização remove membros, eventos e mural. Não pode ser desfeita.</p>
+            <p className="arena-section-card-description">Excluir o abrigo remove membros, eventos e mural. Não dá para desfazer.</p>
           </div>
         </div>
         <div className="arena-section-card-body">
           <Button variant="destructive" onClick={() => setConfirmDelete(true)} disabled={deleteClub.isPending}>
-            <Trash2 className="mr-1.5 h-4 w-4" /> Excluir organização
+            <Trash2 className="mr-1.5 h-4 w-4" /> Excluir abrigo
           </Button>
         </div>
       </section>
@@ -66,7 +66,7 @@ export default function ClubAdminTab({ club }) {
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title="Excluir organização"
+        title="Excluir abrigo"
         description={`Tem certeza que deseja excluir "${club.name}"? Esta ação não pode ser desfeita.`}
         confirmLabel="Excluir definitivamente"
         destructive

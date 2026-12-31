@@ -537,7 +537,7 @@ export default function CreatePet() {
                       onClick={() => setValue('adoption_form_url', inheritableFormUrl, { shouldValidate: true })}
                       className="text-xs font-semibold text-primary underline"
                     >
-                      Usar o formulário padrão da organização
+                      Usar o formulário padrão do abrigo
                     </button>
                   )}
                   <p className="text-[11px] text-muted-foreground">

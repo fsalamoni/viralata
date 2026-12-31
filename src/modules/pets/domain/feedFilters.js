@@ -38,6 +38,8 @@ import {
  * @param {object} [options]
  * @param {string} [options.species]              'dog' | 'cat' | 'rabbit' | etc. Vazio = qualquer.
  * @param {string} [options.size]                 'mini' | 'small' | 'medium' | 'large' | 'giant'. Vazio = qualquer.
+ * @param {string} [options.age]                  'puppy' | 'adult' | 'senior'. Vazio = qualquer.
+ * @param {string} [options.sex]                  'male' | 'female'. Vazio = qualquer.
  * @param {string} [options.cityText]             Texto livre digitado pelo usuário.
  * @param {number|null} [options.radiusKm]        Raio em km. `null`/vazio = sem filtro de raio.
  * @param {string|null} [options.hideOwnerId]     UID a ser ocultado (pets do próprio usuário).
@@ -46,6 +48,8 @@ import {
 export function applyFeedFilters(pets, {
   species,
   size,
+  age,
+  sex,
   cityText = '',
   radiusKm = null,
   hideOwnerId = null,
@@ -57,6 +61,8 @@ export function applyFeedFilters(pets, {
     if (hideOwnerId && pet.owner_id === hideOwnerId) return false;
     if (species && pet.species !== species) return false;
     if (size && pet.size !== size) return false;
+    if (age && pet.age_group !== age) return false;
+    if (sex && pet.gender !== sex) return false;
     return true;
   });
 
@@ -69,7 +75,7 @@ export function applyFeedFilters(pets, {
 
   const localized = radiusActive
     ? (filterByRadius(base, originCoords, radiusKm, cityText) ?? [])
-    : base.filter((pet) => normalizePlaceText(pet.city) === originName);
+    : base.filter((pet) => normalizePlaceText(pet.city).includes(originName));
 
   if (localized.length > 0) return { pets: localized, locationFallback: false };
 
@@ -77,4 +83,16 @@ export function applyFeedFilters(pets, {
   //    demais filtros — devolve esses para o feed não ficar vazio.
   if (base.length > 0) return { pets: base, locationFallback: true };
   return { pets: [], locationFallback: false };
+}
+
+function toMillis(value) {
+  if (!value) return 0;
+  if (typeof value.toMillis === 'function') return value.toMillis();
+  if (typeof value.seconds === 'number') return value.seconds * 1000;
+  return new Date(value).getTime() || 0;
+}
+
+/** Mais recentes primeiro (`created_at`), sem alterar a lista recebida. */
+export function sortByNewest(pets) {
+  return [...pets].sort((a, b) => toMillis(b.created_at) - toMillis(a.created_at));
 }

@@ -127,7 +127,7 @@ export default function ClubFeedTab({ clubId, club, membership, canManageFeed })
         <EmptyState
           icon={MessageSquare}
           title="Mural vazio"
-          description={canPost ? 'Crie a primeira publicação para esta ONG.' : 'Esta ONG ainda não publicou nada.'}
+          description={canPost ? 'Crie a primeira publicação para este abrigo.' : 'Este abrigo ainda não publicou nada.'}
         />
       ) : (
         <div className="space-y-3">
@@ -276,7 +276,7 @@ function PostEditorDialog({ open, onOpenChange, post, user, onSubmit, isPending 
         <DialogHeader>
           <DialogTitle>{post ? 'Editar publicação' : 'Nova publicação'}</DialogTitle>
           <DialogDescription>
-            Compartilhe um aviso, fotos ou eventos com a comunidade da ONG.
+            Compartilhe um aviso, fotos ou eventos com a comunidade do abrigo.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">

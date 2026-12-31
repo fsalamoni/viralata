@@ -257,7 +257,7 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
         <p className="max-w-sm text-sm text-muted-foreground">
           {canManage
             ? 'Edite os animais diretamente na planilha ou importe um arquivo em massa.'
-            : 'Animais cadastrados por esta organização.'}
+            : 'Animais cadastrados por este abrigo.'}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {/* View mode toggle — only when pets exist */}
@@ -332,7 +332,7 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
       ) : pets.length === 0 ? (
         <EmptyState
           title="Nenhum animal cadastrado"
-          description={canManage ? 'Adicione uma linha ou importe uma planilha.' : 'Esta organização ainda não cadastrou animais.'}
+          description={canManage ? 'Adicione uma linha ou importe uma planilha.' : 'Este abrigo ainda não cadastrou animais.'}
         />
       ) : viewMode === 'ops' ? (
         // TASK-V3-PET-OPS-LOG: tabela operacional com ID + colunas funcionais

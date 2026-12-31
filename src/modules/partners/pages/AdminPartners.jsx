@@ -177,9 +177,8 @@ export default function AdminPartners() {
         initial="hidden"
         animate="show"
         variants={reduce ? undefined : stagger}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-700 via-indigo-800 to-violet-900 p-6 text-white shadow-2xl sm:p-10"
+        className="arena-panel-strong relative overflow-hidden rounded-3xl p-5 sm:p-8"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.15),_transparent_60%)]" aria-hidden="true" />
         <div className="relative">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="border-0 bg-white/20 text-white backdrop-blur">
@@ -194,7 +193,7 @@ export default function AdminPartners() {
 
           <motion.h1
             variants={ANIM}
-            className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl lg:text-4xl"
+            className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl"
           >
             Gerenciamento de Parceiros
           </motion.h1>
@@ -341,7 +340,7 @@ export default function AdminPartners() {
               key={partner.id}
               partner={partner}
               onView={() => navigate(`/admin/parceiros/${partner.id}`)}
-              onEdit={() => navigate(`/admin/parceiros/${partner.id}/editar`)}
+              onEdit={() => navigate(`/admin/parceiros/${partner.id}`)}
               onDelete={async () => {
                 if (window.confirm(`Excluir "${partner.name}"? Esta ação não pode ser desfeita e remove TODOS os banners.`)) {
                   await deleteMutation.mutateAsync(partner.id);

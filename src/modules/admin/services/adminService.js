@@ -72,7 +72,7 @@ export async function listAdminClubs() {
 
 /** Atualiza metadados globais de moderação/publicação de uma organização. */
 export async function updateAdminClub(id, updates, actor) {
-  if (!db || !id) throw new Error('Organização inválida.');
+  if (!db || !id) throw new Error('Abrigo inválido.');
 
   const payload = {};
   if (updates.directory_status !== undefined) {

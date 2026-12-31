@@ -26,7 +26,7 @@ export const BROADCAST_SEGMENTS = Object.freeze([
   { value: 'all', label: 'Todos os usuários' },
   { value: 'adopters', label: 'Adotantes ativos (com interesse registrado)' },
   { value: 'volunteers', label: 'Voluntários' },
-  { value: 'shelter_admins', label: 'Admins de abrigo/ONG' },
+  { value: 'shelter_admins', label: 'Admins de abrigos' },
   { value: 'city', label: 'Por cidade' },
 ]);
 

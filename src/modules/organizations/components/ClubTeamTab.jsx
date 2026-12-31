@@ -33,7 +33,7 @@ const PERMISSION_DESCRIPTIONS = {
   [CLUB_PERMISSION.ANIMALS]: 'Importar, editar e remover pets da planilha.',
   [CLUB_PERMISSION.FINANCE]: 'Criar e remover lançamentos, gerenciar categorias.',
   [CLUB_PERMISSION.DONATIONS]: 'Criar, editar e excluir chamados de doação. Registrar valor arrecadado e analisar comprovantes.',
-  [CLUB_PERMISSION.FEED]: 'Publicar, editar e remover posts do mural da ONG.',
+  [CLUB_PERMISSION.FEED]: 'Publicar, editar e remover posts do mural do abrigo.',
   [CLUB_PERMISSION.TEAM]: 'Admitir e remover membros, promover a admin, e atribuir permissões.',
 };
 
@@ -254,7 +254,7 @@ function ClubMembersCardsSection({ club, viewerMembership, viewerUid }) {
           <EmptyState
             icon={Users}
             title="Nenhum membro"
-            description="Convide membros para participar desta organização."
+            description="Convide membros para participar deste abrigo."
             className="py-4"
           />
         ) : (

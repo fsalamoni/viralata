@@ -99,7 +99,7 @@ export default function EventParticipantsPanel({ event, clubId }) {
               <p className="text-xs text-muted-foreground">
                 {isPrivate
                   ? 'Visível apenas para participantes e convidados.'
-                  : 'Visível para todos os membros da organização.'}
+                  : 'Visível para todos os membros do abrigo.'}
               </p>
             </div>
           </div>
@@ -168,7 +168,7 @@ export default function EventParticipantsPanel({ event, clubId }) {
           {isLoading ? (
             <Skeleton className="h-20 rounded-lg" />
           ) : invites.length === 0 ? (
-            <EmptyState icon={Users} title="Sem participantes ainda" description="Convide os membros da organização para integrarem o evento." />
+            <EmptyState icon={Users} title="Sem participantes ainda" description="Convide os membros do abrigo para integrarem o evento." />
           ) : (
             <div className="divide-y divide-border">
               {invites.map((inv) => {
@@ -250,12 +250,12 @@ function InviteDialog({ open, onClose, event, clubId, invites }) {
         <DialogHeader>
           <DialogTitle>Convidar pessoas</DialogTitle>
           <DialogDescription>
-            Convide membros da organização para o evento — eles recebem uma notificação para responder.
+            Convide membros do abrigo para o evento — eles recebem uma notificação para responder.
           </DialogDescription>
         </DialogHeader>
         <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome…" />
         <div className="max-h-[50vh] space-y-4 overflow-y-auto">
-          <Pool title="Membros da organização" people={clubPool.filter(f)} onInvite={handleInvite} emptyText="Todos os membros já participam." />
+          <Pool title="Membros do abrigo" people={clubPool.filter(f)} onInvite={handleInvite} emptyText="Todos os membros já participam." />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Fechar</Button>

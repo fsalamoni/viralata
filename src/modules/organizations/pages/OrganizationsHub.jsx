@@ -33,11 +33,11 @@ export default function OrganizationsHub() {
     <div className={useArenaPageClasses('arena-page mx-auto max-w-5xl space-y-8 px-5 py-6 pb-12')}>
       <PageHero
         eyebrow="Abrigos"
-        title="Administre suas organizações em um só lugar"
-        description="Acesse animais, equipe, mural, doações e finanças com o mesmo padrão visual das páginas públicas da plataforma."
+        title="Seus abrigos em um só lugar"
+        description="Animais, equipe, mural, doações e finanças de cada abrigo."
         actions={(
-          <Button asChild size="sm" className="border-0 bg-white text-foreground hover:bg-secondary">
-            <Link to="/organizacoes/criar"><Plus className="mr-1.5 h-4 w-4" /> Cadastrar organização</Link>
+          <Button asChild size="sm">
+            <Link to="/organizacoes/criar"><Plus className="mr-1.5 h-4 w-4" /> Cadastrar abrigo</Link>
           </Button>
         )}
       />
@@ -45,7 +45,7 @@ export default function OrganizationsHub() {
       <section className="space-y-4">
         <div>
           <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Minha gestão</div>
-          <h2 className="mt-2 text-[22px] font-semibold text-foreground">Minhas organizações</h2>
+          <h2 className="mt-2 text-[22px] font-semibold text-foreground">Meus abrigos</h2>
         </div>
         {loadingMine ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -54,13 +54,13 @@ export default function OrganizationsHub() {
         ) : myAdminClubs.length === 0 ? (
           <section className="arena-section-card rounded-[1.5rem] border-dashed">
             <div className="arena-section-card-body p-8 text-center text-sm text-muted-foreground">
-              Você ainda não administra nenhuma organização. Cadastre a sua ou peça acesso a uma existente.
+              Você ainda não administra nenhum abrigo. Cadastre o seu ou peça acesso a um existente.
             </div>
           </section>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {myAdminClubs.map((club) => (
-              <Link key={club.id} to={`/organizacoes/${club.id}/admin`} className="block h-full">
+              <Link key={club.id} to={`/organizacoes/${club.id}/admin`} className="block h-full min-w-0">
                 <section className="arena-section-card match-surface h-full rounded-[1.5rem]">
                   <div className="arena-section-card-body flex h-full flex-col gap-3 p-5">
                     <div className="flex items-center gap-3">
@@ -93,18 +93,18 @@ export default function OrganizationsHub() {
       <section className="space-y-4">
         <div>
           <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Comunidade</div>
-          <h2 className="mt-2 text-[22px] font-semibold text-foreground">Descobrir outras organizações</h2>
+          <h2 className="mt-2 text-[22px] font-semibold text-foreground">Descobrir outros abrigos</h2>
         </div>
         {loadingAll ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {[1, 2, 3].map((i) => <Skeleton key={i} className="h-20 rounded-[1.25rem]" />)}
           </div>
         ) : discoverClubs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhuma outra organização na plataforma ainda.</p>
+          <p className="text-sm text-muted-foreground">Nenhum outro abrigo na plataforma ainda.</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {discoverClubs.map((club) => (
-              <Link key={club.id} to={`/comunidade/${club.id}`} className="block">
+              <Link key={club.id} to={`/organizacoes/${club.id}`} className="block min-w-0">
                 <section className="arena-section-card rounded-[1.25rem]">
                   <div className="arena-section-card-body flex items-center gap-3 p-4">
                     {club.logo_url ? (

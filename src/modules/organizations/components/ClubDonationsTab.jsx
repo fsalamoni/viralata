@@ -111,7 +111,7 @@ export default function ClubDonationsTab({ clubId, canManage = false, club = nul
         <EmptyState
           icon={HandCoins}
           title="Nenhum chamado de doação ativo"
-          description="A ONG ainda não abriu uma campanha de arrecadação."
+          description="O abrigo ainda não abriu uma campanha de arrecadação."
         />
       ) : (
         <div className="space-y-3">
@@ -259,7 +259,7 @@ function DonationCard({ donation, club, canManage, onEdit, onDelete, onAddFunds 
         {!concluded && donation.enable_receipt_upload !== false && (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
             <p className="text-xs text-muted-foreground">
-              Já contribuiu? Envie seu comprovante para a ONG registrar.
+              Já contribuiu? Envie seu comprovante para o abrigo registrar.
             </p>
             <Button size="sm" onClick={() => setReceiptOpen(true)}>
               <ReceiptIcon className="mr-1.5 h-4 w-4" /> Informar contribuição
@@ -390,7 +390,7 @@ function DonationEditorDialog({ open, onOpenChange, clubId, donation }) {
               onChange={setField('bank_info')}
               maxLength={ORG_DONATION_LIMITS.BANK_INFO_MAX}
               rows={3}
-              placeholder={'Banco: 001\nAgência: 1234-5\nConta: 67890-1\nTitular: ONG X'}
+              placeholder={'Banco: 001\nAgência: 1234-5\nConta: 67890-1\nTitular: Nome do abrigo'}
             />
           </div>
           <div className="flex items-center justify-between rounded-lg border border-border p-3">
@@ -522,7 +522,7 @@ function ReceiptDialog({ open, onOpenChange, donation }) {
           terms_label: DONATION_TERMS_SHORT_LABEL,
         },
       }).catch(() => {});
-      toast.success('Comprovante enviado. A ONG irá analisar.');
+      toast.success('Comprovante enviado. O abrigo irá analisar.');
       onOpenChange(false);
     } catch (err) {
       toast.error(err?.message || 'Não foi possível enviar o comprovante.');
@@ -537,7 +537,7 @@ function ReceiptDialog({ open, onOpenChange, donation }) {
         <DialogHeader>
           <DialogTitle>Informar contribuição</DialogTitle>
           <DialogDescription>
-            Envie o comprovante de pagamento para {donation?.title}. A ONG recebe e registra internamente.
+            Envie o comprovante de pagamento para {donation?.title}. O abrigo recebe e registra internamente.
           </DialogDescription>
         </DialogHeader>
         {!isAuthenticated ? (

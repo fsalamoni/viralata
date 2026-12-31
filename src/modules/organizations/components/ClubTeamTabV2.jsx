@@ -402,7 +402,7 @@ function MembersTableCard({ club, viewerMembership, viewerUid, viewerCanManageTe
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Carregando…</p>
         ) : sorted.length === 0 ? (
-          <EmptyState icon={Users} title="Nenhum membro" description="Convide membros para participar desta organização." className="py-4" />
+          <EmptyState icon={Users} title="Nenhum membro" description="Convide membros para participar deste abrigo." className="py-4" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-sm">

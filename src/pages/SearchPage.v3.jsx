@@ -71,55 +71,9 @@ const POPULAR_SEARCHES = [
   'Curitiba',
 ];
 
-const ENTITY_STATS = [
-  { id: 'pet', label: 'Animais cadastrados', icon: PawPrint, value: '5.000+' },
-  { id: 'shelter', label: 'Abrigos parceiros', icon: Building2, value: '250+' },
-  { id: 'adopter', label: 'Adotantes ativos', icon: Users, value: '1.200+' },
-  { id: 'volunteer', label: 'Voluntários', icon: Heart, value: '800+' },
-];
-
 // ============================================================================
 // SUB-COMPONENTS
 // ============================================================================
-
-function EntityStatCard({ icon: Icon, value, label, accent }) {
-  const colorMap = {
-    primary: 'text-primary',
-    amber: 'text-amber-600',
-    sky: 'text-sky-600',
-    rose: 'text-rose-600',
-    emerald: 'text-emerald-600',
-  };
-  return (
-    <motion.div
-      variants={ANIM}
-      className="rounded-2xl border border-border bg-card p-4 transition-shadow hover:shadow-sm"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
-            {label}
-          </p>
-          <p className={cn('mt-1 text-2xl font-extrabold', colorMap[accent])}>
-            {value}
-          </p>
-        </div>
-        <div
-          className={cn(
-            'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
-            accent === 'primary' && 'bg-primary/10',
-            accent === 'amber' && 'bg-amber-100 dark:bg-amber-900/30',
-            accent === 'sky' && 'bg-sky-100 dark:bg-sky-900/30',
-            accent === 'rose' && 'bg-rose-100 dark:bg-rose-900/30',
-            accent === 'emerald' && 'bg-emerald-100 dark:bg-emerald-900/30',
-          )}
-        >
-          <Icon className={cn('h-4 w-4', colorMap[accent])} aria-hidden="true" />
-        </div>
-      </div>
-    </motion.div>
-  );
-}
 
 function EntityTab({ id, label, icon: Icon, count, active, onClick, color }) {
   return (
@@ -376,7 +330,7 @@ export default function SearchPageV3() {
   return (
     <div className="arena-page mx-auto max-w-6xl space-y-6 px-4 py-6 pb-24 sm:px-6" data-testid="search-page">
       <Seo
-        title="Buscar — Viralata"
+        title="Buscar"
         description="Encontre abrigos, animais para adoção, adotantes e voluntários no Viralata. Busca inteligente em toda a plataforma."
       />
       <script
@@ -385,109 +339,31 @@ export default function SearchPageV3() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* HERO */}
-      <motion.section
-        initial="hidden"
-        animate="show"
-        variants={reduce ? undefined : stagger}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-500 via-indigo-600 to-violet-600 p-6 text-white shadow-lg sm:p-10"
-      >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.18),_transparent_60%)]" aria-hidden="true" />
-        <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
-          <div>
-            <motion.div variants={ANIM}>
-              <Badge variant="secondary" className="border-0 bg-white/20 text-white backdrop-blur">
-                <Sparkles className="mr-1 h-3 w-3" aria-hidden="true" />
-                Busca inteligente
-              </Badge>
-            </motion.div>
-            <motion.h1
-              variants={ANIM}
-              className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl"
-            >
-              Encontre o que procura
-            </motion.h1>
-            <motion.p
-              variants={ANIM}
-              className="mt-3 max-w-2xl text-base text-white/90 sm:text-lg"
-            >
-              Busque em abrigos, animais para adoção, adotantes e
-              voluntários — tudo num só lugar, com busca tolerante a
-              acentos e partial match.
-            </motion.p>
-            <motion.div variants={ANIM} className="mt-5">
-              <div className="rounded-xl border border-white/20 bg-white/95 p-1 shadow-lg">
-                <SmartSearchBar
-                  initialValue={query}
-                  onSearch={setQuery}
-                  onChange={setQuery}
-                  placeholder="Buscar abrigos, animais, adotantes..."
-                  autoFocus
-                />
-              </div>
-            </motion.div>
-            <motion.div variants={ANIM} className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-white/80">
-                <TrendingUp className="mr-1 inline h-3 w-3" aria-hidden="true" />
-                Em alta:
-              </span>
-              {POPULAR_SEARCHES.slice(0, 4).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => handlePopularClick(s)}
-                  className="rounded-full border border-white/30 bg-white/10 px-2.5 py-0.5 text-[10.5px] font-medium text-white backdrop-blur transition-colors hover:bg-white/20"
-                >
-                  {s}
-                </button>
-              ))}
-            </motion.div>
-          </div>
-
-          <motion.div
-            variants={ANIM}
-            className="hidden lg:flex lg:flex-col lg:gap-2"
-          >
-            {ENTITY_STATS.map((s, i) => {
-              const Icon = s.icon;
-              return (
-                <div
-                  key={s.id}
-                  className="rounded-2xl border border-white/20 bg-white/10 p-3 backdrop-blur"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <p className="text-xl font-extrabold leading-none">{s.value}</p>
-                      <p className="mt-0.5 text-[10.5px] text-white/80">{s.label}</p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </motion.div>
-        </div>
-      </motion.section>
-
-      {/* STATS MOBILE */}
-      <motion.section
-        initial="hidden"
-        animate="show"
-        variants={reduce ? undefined : stagger}
-        className="grid grid-cols-2 gap-3 lg:hidden"
-      >
-        {ENTITY_STATS.map((s) => (
-          <EntityStatCard
-            key={s.id}
-            icon={s.icon}
-            value={s.value}
-            label={s.label}
-            accent={s.id === 'pet' ? 'amber' : s.id === 'shelter' ? 'sky' : s.id === 'adopter' ? 'rose' : 'emerald'}
+      <section className="arena-panel-strong rounded-3xl p-5 sm:p-8">
+        <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">Buscar na Viralata</h1>
+        <div className="mt-4 max-w-2xl rounded-xl bg-card p-1 text-foreground">
+          <SmartSearchBar
+            initialValue={query}
+            onSearch={setQuery}
+            onChange={setQuery}
+            placeholder="Nome, cidade ou espécie"
+            autoFocus
           />
-        ))}
-      </motion.section>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs text-white/80">Sugestões:</span>
+          {POPULAR_SEARCHES.slice(0, 4).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => handlePopularClick(s)}
+              className="min-h-[36px] rounded-full border border-white/30 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* FILTROS POR ENTITY */}
       <motion.section
@@ -722,7 +598,7 @@ export default function SearchPageV3() {
         <EmptyState
           icon={Search}
           title="Busca inteligente em breve"
-          description="Este recurso está em rollout gradual. Enquanto isso, navegue pelo feed de pets e pelo diretório de organizações."
+          description="Este recurso está em rollout gradual. Enquanto isso, navegue pelo feed de pets e pelo diretório de abrigos."
           action={
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline">
@@ -734,7 +610,7 @@ export default function SearchPageV3() {
               <Button asChild>
                 <Link to="/organizacoes">
                   <Building2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Ver organizações
+                  Ver abrigos
                 </Link>
               </Button>
             </div>
@@ -749,7 +625,7 @@ export default function SearchPageV3() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-50px' }}
           transition={{ duration: 0.4 }}
-          className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 p-6 text-center sm:p-10 dark:from-sky-950/20 dark:via-indigo-950/10 dark:to-violet-950/20"
+          className="overflow-hidden rounded-3xl border border-border bg-muted/40 p-6 text-center sm:p-8"
         >
           <Search className="mx-auto h-10 w-10 text-primary" aria-hidden="true" />
           <h2 className="mt-3 text-2xl font-extrabold text-foreground sm:text-3xl">

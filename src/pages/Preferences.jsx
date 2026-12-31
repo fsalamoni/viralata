@@ -37,7 +37,7 @@ const PREF_META = [
   {
     key: 'email_notifications',
     title: 'Receber notificações por email',
-    description: 'Master switch. Quando desligado, nenhuma notificação é enviada.',
+    description: 'Desligado, nenhum email é enviado.',
     icon: Mail,
     master: true,
   },
@@ -50,7 +50,7 @@ const PREF_META = [
   {
     key: 'interest_accepted',
     title: 'Meu interesse foi aceito',
-    description: 'Avisa quando o responsável aceita seu pedido de adoção ou LT.',
+    description: 'Avisa quando o responsável aceita seu pedido de adoção ou lar temporário.',
     icon: CheckCircle2,
   },
   {
@@ -118,9 +118,6 @@ function NotificationRow({ meta, value, onChange, disabled }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold text-foreground">{meta.title}</p>
-          {meta.master && (
-            <Badge variant="default" className="text-[10px]">Master</Badge>
-          )}
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">{meta.description}</p>
       </div>
@@ -250,28 +247,6 @@ export default function Preferences() {
         )}
       </motion.div>
 
-      {/* APARÊNCIA */}
-      <motion.section
-        initial={reduce ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.05 }}
-      >
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Palette className="h-5 w-5 text-primary" aria-hidden="true" />
-              <CardTitle>Aparência</CardTitle>
-            </div>
-            <CardDescription>
-              Como a plataforma aparece e se comporta no seu dispositivo.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AppearanceSettings />
-          </CardContent>
-        </Card>
-      </motion.section>
-
       {/* NOTIFICAÇÕES */}
       <motion.section
         initial={reduce ? false : { opacity: 0, y: 8 }}
@@ -316,7 +291,7 @@ export default function Preferences() {
               <CardTitle>Conta</CardTitle>
             </div>
             <CardDescription>
-              Seus dados na plataforma. Você tem direito a export e eliminação (LGPD).
+              Seus dados na plataforma. Você pode baixar uma cópia ou excluir a conta quando quiser.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -330,12 +305,12 @@ export default function Preferences() {
                 {exporting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Exportando…
+                    Preparando…
                   </>
                 ) : (
                   <>
                     <Download className="h-4 w-4" aria-hidden="true" />
-                    Exportar meus dados (LGPD)
+                    Baixar meus dados
                   </>
                 )}
               </Button>
@@ -351,15 +326,36 @@ export default function Preferences() {
                 <div>
                   <p className="font-semibold text-foreground">Excluir conta</p>
                   <p className="mt-0.5 text-foreground/75">
-                    Para excluir permanentemente sua conta, envie um email para{' '}
-                    <a className="text-primary underline underline-offset-2" href="mailto:dpo@viralata.org">
-                      dpo@viralata.org
-                    </a>{' '}
-                    com o assunto &quot;Exclusão de conta&quot;. Seus dados serão removidos em até 30 dias (LGPD).
+                    A exclusão é feita no seu perfil, na hora, e apaga seus dados pessoais.{' '}
+                    <Link className="font-medium text-primary underline underline-offset-2" to="/perfil#excluir-conta">
+                      Ir para excluir conta
+                    </Link>
                   </p>
                 </div>
               </div>
             </div>
+          </CardContent>
+        </Card>
+      </motion.section>
+
+      {/* APARÊNCIA */}
+      <motion.section
+        initial={reduce ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, delay: 0.05 }}
+      >
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Palette className="h-5 w-5 text-primary" aria-hidden="true" />
+              <CardTitle>Aparência</CardTitle>
+            </div>
+            <CardDescription>
+              Como a plataforma aparece e se comporta no seu dispositivo.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AppearanceSettings />
           </CardContent>
         </Card>
       </motion.section>

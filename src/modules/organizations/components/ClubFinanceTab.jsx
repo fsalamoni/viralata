@@ -318,7 +318,7 @@ export default function ClubFinanceTab({ clubId, canManage = false }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Novo lançamento</DialogTitle>
-            <DialogDescription>Registre uma receita ou despesa da organização.</DialogDescription>
+            <DialogDescription>Registre uma receita ou despesa do abrigo.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -574,7 +574,7 @@ function CategoriesDialog({ clubId, customCategories, onClose }) {
         <DialogHeader>
           <DialogTitle>Categorias customizadas</DialogTitle>
           <DialogDescription>
-            Categorias predefinidas (Doações, Alimentação etc.) já estão sempre disponíveis. Adicione categorias extras que a ONG utiliza.
+            Categorias predefinidas (Doações, Alimentação etc.) já estão sempre disponíveis. Adicione categorias extras que o abrigo utiliza.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleAdd} className="flex flex-wrap items-end gap-2">

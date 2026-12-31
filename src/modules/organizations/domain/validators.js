@@ -180,11 +180,11 @@ export function normalizeLedgerCategoryInput(input = {}) {
 
 export function normalizeClubInput(input = {}) {
   const name = cap(trimOrEmpty(input.name), 120);
-  assert(name, 'Informe o nome da organização.');
+  assert(name, 'Informe o nome do abrigo.');
   return {
     name,
     description: cap(trimOrEmpty(input.description), 2000),
-    history: cap(trimOrEmpty(input.history), 8000), // história da ONG pode ser longa
+    history: cap(trimOrEmpty(input.history), 8000), // história do abrigo pode ser longa
     city: cap(trimOrEmpty(input.city), 60),
     state: cap(trimOrEmpty(input.state), 2),
     home_venue: cap(trimOrEmpty(input.home_venue), 200),

@@ -23,7 +23,7 @@ export function PetStickyCta({
   return (
     <div
       className={cn(
-        'fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl sm:hidden',
+        'fixed inset-x-0 bottom-[var(--bottom-tab-bar-height,0px)] z-30 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-xl sm:hidden',
         className,
       )}
       role="region"

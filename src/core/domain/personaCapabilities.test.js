@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getPersonaCapabilities } from './personaCapabilities.js';
+import { activeNavIndex, getPersonaCapabilities } from './personaCapabilities.js';
 import { PERSONA_TYPE } from './personas.js';
 
 const tos = (nav) => nav.map((i) => i.to);
@@ -51,5 +51,24 @@ describe('personaCapabilities', () => {
       const cap = getPersonaCapabilities({ type, scopeId: 'x' });
       expect(tos(cap.bottomNav)).toContain('/perfil');
     }
+  });
+});
+
+describe('activeNavIndex', () => {
+  const items = getPersonaCapabilities({ type: 'shelter_staff', scopeId: 'c1' }).bottomNav;
+  const label = (location) => items[activeNavIndex(items, location)]?.label;
+
+  it('acende um item só, o da aba aberta', () => {
+    const pathname = '/organizacoes/c1/admin';
+    expect(label({ pathname })).toBe('Painel');
+    expect(label({ pathname, search: '?tab=operational:animals' })).toBe('Pets');
+    expect(label({ pathname, search: '?tab=operational:applications' })).toBe('Candidatos');
+    expect(label({ pathname, search: '?tab=feed' })).toBe('Painel');
+    expect(label({ pathname: '/organizacoes/c1', search: '?tab=feed' })).toBe('Mural');
+  });
+
+  it('subpágina acende o item de cima e página de fora não acende nada', () => {
+    expect(label({ pathname: '/perfil/voluntario' })).toBe('Perfil');
+    expect(label({ pathname: '/feed' })).toBeUndefined();
   });
 });

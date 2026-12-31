@@ -70,7 +70,7 @@ export default function ClubForumsTab({ clubId, isAdmin, initialThreadId, onThre
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          Discussões da organização: combine mutirões, faça enquetes e compartilhe avisos com formatação rica.
+          Discussões do abrigo: combine mutirões, faça enquetes e compartilhe avisos com formatação rica.
         </p>
         <Button size="sm" onClick={() => setCreateOpen(true)}>
           <Plus className="mr-1.5 h-4 w-4" /> Novo tópico
@@ -83,7 +83,7 @@ export default function ClubForumsTab({ clubId, isAdmin, initialThreadId, onThre
         <EmptyState
           icon={MessagesSquare}
           title="Nenhum tópico ainda"
-          description="Abra a primeira discussão da organização e convide os membros a participar."
+          description="Abra a primeira discussão do abrigo e convide os membros a participar."
           action={<Button size="sm" onClick={() => setCreateOpen(true)}><Plus className="mr-1.5 h-4 w-4" /> Criar tópico</Button>}
         />
       ) : (

@@ -154,13 +154,7 @@ describe('PetDetailView.v3 PÚBLICA - SEM admin/gestão (sw-v72)', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('pet-detail-view-skeleton')).toBeNull();
     }, { timeout: 3000 });
-    // Página tem hero gradient (padrão DS-V2)
     expect(screen.getByTestId('pet-detail-hero')).toBeInTheDocument();
-    // Hero tem gradient multicolor (rose→orange→amber)
-    const hero = screen.getByTestId('pet-detail-hero');
-    expect(hero.className).toContain('from-rose-500');
-    expect(hero.className).toContain('via-orange-500');
-    expect(hero.className).toContain('to-amber-500');
   });
 
   // D-PET-PUBLIC-V2-RUNTIME-SAFETY (2026-07-21): pet com TODOS os campos

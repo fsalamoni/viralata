@@ -76,8 +76,8 @@ export default function BottomTabBar() {
   const mode = uiPrefs?.bottomTabBarMode || BOTTOM_TAB_MODES.FIXED;
 
   const bottomTabItems = [
-    { label: 'Feed', icon: PawPrint, to: '/feed' },
-    { label: 'ONGs', icon: Building2, to: '/organizacoes' },
+    { label: 'Pets', icon: PawPrint, to: '/feed' },
+    { label: 'Abrigos', icon: Building2, to: '/organizacoes' },
     { label: 'Comunidade', icon: Users, to: '/comunidade' },
     { label: settings.ui_labels.mobile_create_pet_cta, icon: Plus, to: '/pets/new', center: true },
     { label: 'Chat', icon: MessageCircle, to: '/chat' },

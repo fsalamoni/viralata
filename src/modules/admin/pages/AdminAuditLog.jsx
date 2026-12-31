@@ -33,12 +33,12 @@ export default function AdminAuditLog() {
       <PageHero
         eyebrow="Admin"
         title="Auditoria"
-        description="Trilha de auditoria da plataforma. Todas as ações relevantes registradas no sistema — organizações, pets, adoções, denúncias e moderação."
+        description="Trilha de auditoria da plataforma. Todas as ações relevantes registradas no sistema — abrigos, pets, adoções, denúncias e moderação."
         actions={<ScrollText className="h-5 w-5 text-orange-100" />}
       />
       <AuditLogTable
         title="Trilha de auditoria da plataforma"
-        description="Todas as ações relevantes registradas no sistema — organizações, pets, adoções, denúncias e moderação."
+        description="Todas as ações relevantes registradas no sistema — abrigos, pets, adoções, denúncias e moderação."
       />
     </div>
   );

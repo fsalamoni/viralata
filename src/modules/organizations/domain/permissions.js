@@ -106,7 +106,7 @@ export function visibleAdminTabs({ club, membership, currentUserUid, isAdmin }) 
     { key: 'overview', label: 'Visão Geral', always: true },
     { key: 'general', label: 'Geral', permission: 'team' },
     { key: 'animals', label: 'Pets para Adoção', permission: 'animals' },
-    { key: 'feed', label: 'Mural da ONG', permission: 'feed' },
+    { key: 'feed', label: 'Mural do abrigo', permission: 'feed' },
     { key: 'donations', label: 'Chamados de Doação', permission: 'donations' },
     { key: 'finance', label: 'Prestação de Contas', permission: 'finance' },
     { key: 'reports', label: 'Relatórios', permission: 'animals' },

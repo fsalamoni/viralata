@@ -45,7 +45,7 @@ export default function CreateClub() {
 
   const validate = () => {
     const nextErrors = {};
-    if (!form.name.trim()) nextErrors.name = 'Informe o nome da organização.';
+    if (!form.name.trim()) nextErrors.name = 'Informe o nome do abrigo.';
     if (form.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) {
       nextErrors.contact_email = 'Informe um e-mail válido.';
     }
@@ -106,41 +106,41 @@ export default function CreateClub() {
   return (
     <div className={useArenaPageClasses('arena-page mx-auto max-w-3xl space-y-6 px-5 py-6 pb-12')}>
       <PageHero
-        eyebrow="Nova organização"
-        title="Cadastrar organização"
-        description="Você será o administrador da organização e poderá convidar sua equipe por meio de um código exclusivo."
+        eyebrow="Novo abrigo"
+        title="Cadastrar abrigo"
+        description="Você será o administrador do abrigo e poderá convidar sua equipe por meio de um código exclusivo."
         actions={
           <Button asChild variant="ghost" size="sm">
-            <Link to="/organizacoes"><ArrowLeft className="mr-1.5 h-4 w-4" /> Voltar para organizações</Link>
+            <Link to="/organizacoes"><ArrowLeft className="mr-1.5 h-4 w-4" /> Voltar para abrigos</Link>
           </Button>
         }
       />
 
       <section className="arena-section-card overflow-hidden">
         <div className="arena-section-card-header">
-          <h3 className="arena-section-card-title">Dados da organização</h3>
+          <h3 className="arena-section-card-title">Dados do abrigo</h3>
           <p className="arena-section-card-description">Apenas o nome é obrigatório. Quanto mais completo, melhor para a comunidade encontrar você.</p>
         </div>
         <div className="arena-section-card-body p-4 sm:p-5">
           {!isAuthenticated && (
             <p className="mb-4 rounded-md border border-highlight/40 bg-highlight/[0.14] p-3 text-sm text-[hsl(30,60%,24%)]">
-              Você precisa estar autenticado para criar uma organização.
+              Você precisa estar autenticado para criar um abrigo.
             </p>
           )}
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label>Logo / imagem da organização</Label>
+              <Label>Logo / imagem do abrigo</Label>
               <ImageUpload
                 value={form.logo_url}
                 onChange={(url) => setForm((prev) => ({ ...prev, logo_url: url }))}
                 folder="clubs"
                 shape="square"
                 label="Enviar logo"
-                hint="Logo ou foto da organização. Aparece no diretório e na página da organização."
+                hint="Logo ou foto do abrigo. Aparece no diretório e na página do abrigo."
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="name">Nome da organização *</Label>
+              <Label htmlFor="name">Nome do abrigo *</Label>
               <Input id="name" value={form.name} onChange={setField('name')} maxLength={80} required />
               {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
             </div>
@@ -153,7 +153,7 @@ export default function CreateClub() {
                 onChange={setField('description')}
                 maxLength={1000}
                 rows={4}
-                placeholder="Conte sobre a organização, horário de funcionamento, missão, valores…"
+                placeholder="Conte sobre o abrigo, horário de funcionamento, missão, valores…"
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               />
             </div>
@@ -193,7 +193,7 @@ export default function CreateClub() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="cnpj">CNPJ (se for ONG formalizada)</Label>
+                <Label htmlFor="cnpj">CNPJ (se o abrigo for formalizado)</Label>
                 <Input id="cnpj" value={form.cnpj} onChange={setField('cnpj')} maxLength={18} placeholder="00.000.000/0000-00" />
               </div>
               <div className="space-y-2">
@@ -232,7 +232,7 @@ export default function CreateClub() {
         requireRole
         prefillRole={userProfile?.role_in_org || 'Representante Legal'}
         roleLabel="Cargo / função do responsável legal (Ex.: Presidente, Diretor, Coordenador):"
-        acceptButtonLabel="Aceitar DPA e criar organização"
+        acceptButtonLabel="Aceitar DPA e criar abrigo"
         onAccept={handleDpaAccept}
       />
     </div>

@@ -60,7 +60,7 @@ export default function ClubCover({ club, stats, isAdmin }) {
 
         {/* Tag "ONG" discreta no canto inferior direito */}
         <div className="absolute bottom-3 right-4 z-10 sm:bottom-4 sm:right-6">
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">ONG</span>
+          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Abrigo</span>
         </div>
       </div>
 
@@ -75,7 +75,7 @@ export default function ClubCover({ club, stats, isAdmin }) {
             chips ficam logo abaixo do nome + cidade. */}
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-start sm:gap-6">
           {/* Logo da ONG — quadrado arredondado, sobreposto ao banner.
-              Quando a ONG não tem logo enviado, usamos o gradiente do
+              Quando o abrigo não tem logo enviado, usamos o gradiente do
               card como fundo (consistência visual com a personalização). */}
           <div
             className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-[5px] border-background shadow-xl sm:h-32 sm:w-32"
