@@ -1091,56 +1091,6 @@ export async function deleteEventMessage(eventId, messageId) {
   await deleteDoc(doc(db, COL.events, eventId, COL.eventMessages, messageId));
 }
 
-/* --------------------------------- Posts -------------------------------- */
-
-export async function listClubPosts(clubId) {
-  if (!db || !clubId) return [];
-  const snap = await getDocs(query(collection(db, COL.posts), where('club_id', '==', clubId)));
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => (b.created_at_ms || 0) - (a.created_at_ms || 0));
-}
-
-export async function createClubPost(clubId, input, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
-  // Aceita string (mensagem) ou objeto { content, images }.
-  const payload = typeof input === 'string' ? { content: input } : (input || {});
-  const text = trimmed(payload.content);
-  const images = Array.isArray(payload.images)
-    ? payload.images
-        .filter((img) => img && img.url)
-        .slice(0, 10)
-        .map((img) => ({
-          url: img.url,
-          path: img.path || '',
-          name: img.name || 'imagem',
-          content_type: img.contentType || img.content_type || '',
-          size: img.size || 0,
-        }))
-    : [];
-
-  if (!text && images.length === 0) throw new Error('Escreva uma mensagem ou anexe uma imagem.');
-
-  const id = doc(collection(db, COL.posts)).id;
-  await setDoc(doc(db, COL.posts, id), {
-    id,
-    club_id: clubId,
-    author_id: user.uid,
-    author_name: profile?.platform_name || user.displayName || user.email || 'Usuário',
-    author_photo: profile?.photo_url || user.photoURL || '',
-    content: text.slice(0, 2000),
-    images,
-    created_at_ms: Date.now(),
-    created_at: serverTimestamp(),
-  });
-  return id;
-}
-
-export async function deleteClubPost(postId, actor) {
-  await deleteDoc(doc(db, COL.posts, postId));
-  await createAuditLog({ action: 'club_post_deleted', actor, details: { post_id: postId } });
-}
-
 /* ---------------------- Chamados de doação (campanhas) ------------------- */
 
 function sortByCreatedDesc(list) {

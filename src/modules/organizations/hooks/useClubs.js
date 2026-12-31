@@ -36,7 +36,6 @@ import {
   updateClubEvent,
   deleteClubEvent,
   listEventInvites,
-  listMyEventInvites,
   listAvailableEvents,
   inviteToEvent,
   removeEventInvite,
@@ -50,9 +49,6 @@ import {
   sendEventMessage,
   updateEventMessage,
   deleteEventMessage,
-  listClubPosts,
-  createClubPost,
-  deleteClubPost,
   listClubCampaigns,
   createClubCampaign,
   updateClubCampaign,
@@ -576,34 +572,6 @@ export function useDeleteEventMessage(eventId) {
   return useMutation({
     mutationFn: (messageId) => deleteEventMessage(eventId, messageId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['event-messages', eventId] }),
-  });
-}
-
-/* --------------------------------- Posts -------------------------------- */
-
-export function useClubPosts(clubId) {
-  return useQuery({
-    queryKey: ['club-posts', clubId],
-    queryFn: () => listClubPosts(clubId),
-    enabled: !!clubId,
-  });
-}
-
-export function useCreateClubPost(clubId) {
-  const { user, userProfile } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input) => createClubPost(clubId, input, user, userProfile),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-posts', clubId] }),
-  });
-}
-
-export function useDeleteClubPost(clubId) {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (postId) => deleteClubPost(postId, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-posts', clubId] }),
   });
 }
 

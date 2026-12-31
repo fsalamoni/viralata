@@ -8,7 +8,7 @@ const SIZE_LABEL = { mini: 'Mini', small: 'Pequeno', medium: 'Médio', large: 'G
  * Card no formato "story" (proporção 9:16) usado para gerar a imagem de
  * compartilhamento de um pet (Instagram/WhatsApp/TikTok). Renderizado fora
  * da tela em tamanho fixo — ver usePetShareImage.js — e capturado com
- * html-to-image, o mesmo padrão já usado em reports/CreateReport.jsx.
+ * html-to-image.
  */
 const PetShareCard = forwardRef(({ pet, shareUrl }, ref) => {
   return (

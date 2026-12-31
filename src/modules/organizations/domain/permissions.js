@@ -66,38 +66,6 @@ export function effectiveClubPermissions(club, membership, currentUserUid) {
   return result;
 }
 
-
-/** O usuário pode criar/editar/excluir QUALQUER post do mural? */
-export function canManageClubFeed(club, membership, currentUserUid) {
-  return hasClubPermission(club, membership, 'feed', currentUserUid);
-}
-
-/** O usuário pode excluir um post específico (autor OU permissão de feed)? */
-export function canDeleteClubPost(post, club, membership, currentUserUid) {
-  if (!post) return false;
-  if (post.author_id && post.author_id === currentUserUid) return true;
-  return canManageClubFeed(club, membership, currentUserUid);
-}
-
-/** O usuário pode CURTIR este post? (precisa estar logado e o post permite) */
-export function canLikeClubPost(post, user) {
-  if (!user?.uid) return false;
-  if (!post) return false;
-  if (post.allow_likes === true) return true;
-  if (post.allow_interaction === 'likes' || post.allow_interaction === 'both') return true;
-  return false;
-}
-
-/** O usuário pode COMENTAR neste post? */
-export function canCommentOnClubPost(post, user) {
-  if (!user?.uid) return false;
-  if (!post) return false;
-  if (post.allow_comments === true) return true;
-  if (post.allow_interaction === 'comments' || post.allow_interaction === 'both') return true;
-  return false;
-}
-
-
 /** Quem pode criar/editar/excluir os chamados de doação. */
 export function canManageClubDonations(club, membership, currentUserUid) {
   return hasClubPermission(club, membership, 'donations', currentUserUid);

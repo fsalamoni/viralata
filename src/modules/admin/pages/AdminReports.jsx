@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { FilterChipsRow } from '@/components/ui/filter-chips-row';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatAuditDate } from '@/core/services/auditService';
+import { reportCode, reportMapUrl, reportTitle } from '@/modules/reports/domain/report';
 import { useAdminReports, useAdminReportStatus } from '../hooks/useAdmin';
 import AdminPage from '../components/AdminPage';
 
@@ -22,11 +23,10 @@ const ACTIONS = {
   dismissed: [['pending', 'Reabrir', 'outline']],
 };
 const DONE = { resolved: 'Denúncia resolvida.', dismissed: 'Denúncia arquivada.', pending: 'Denúncia reaberta.' };
-const CONTENT_LABEL = { pet: 'Anúncio de', post: 'Publicação de', topic: 'Tópico de', comment: 'Comentário de' };
 
 /** Endereço do conteúdo denunciado. O caminho vem de quem denunciou: só aceita rota interna. */
 function contentPath({ type, target_id: id, target_path: path }) {
-  if (type === 'pet') return `/pets/${id}`;
+  if (type === 'pet') return `/pet/${id}`;
   return /^\/(?!\/)/.test(path || '') ? path : null;
 }
 
@@ -63,28 +63,26 @@ export default function AdminReports() {
 
 function Report({ report, saving, onChange }) {
   const path = contentPath(report);
-  const hasMap = report.latitude && report.longitude;
+  const mapUrl = reportMapUrl(report);
   return (
     <li className="space-y-2 rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>{formatAuditDate(report.created_at)}{report.reporter_name && ` · enviada por ${report.reporter_name}`}</span>
+        <span>{formatAuditDate(report.created_at)}{report.reporter_name && ` · enviada por ${report.reporter_name}`} · código {reportCode(report.id)}</span>
         <Badge variant={STATUS[report.status].variant}>{STATUS[report.status].one}</Badge>
       </div>
-      {CONTENT_LABEL[report.type] && (
-        <p className="text-sm font-semibold">
-          {CONTENT_LABEL[report.type]} {report.target_name || 'sem nome'}
-          {path && <Link to={path} className="ml-2 font-normal text-primary underline">Abrir</Link>}
-        </p>
-      )}
+      <p className="text-sm font-semibold">
+        {reportTitle(report)}
+        {path && <Link to={path} className="ml-2 font-normal text-primary underline">Abrir</Link>}
+      </p>
       {report.excerpt && <blockquote className="whitespace-pre-wrap break-words border-l-2 border-border pl-3 text-sm text-muted-foreground">{report.excerpt}</blockquote>}
       <p className="whitespace-pre-wrap break-words text-sm">{report.description}</p>
-      {(report.address || hasMap) && (
+      {(report.address || mapUrl) && (
         <p className="flex items-start gap-1 text-sm text-muted-foreground">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             {report.address}{' '}
-            {hasMap && (
-              <a href={`https://www.google.com/maps/search/?api=1&query=${report.latitude},${report.longitude}`} target="_blank" rel="noopener noreferrer" className="text-primary underline">Ver no mapa</a>
+            {mapUrl && (
+              <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline">Ver no mapa</a>
             )}
           </span>
         </p>

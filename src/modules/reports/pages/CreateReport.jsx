@@ -1,217 +1,114 @@
-import React, { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/core/lib/FirebaseAuthContext';
-import { createAbuseReport } from '../services/reportService';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import PageHero from '@/components/PageHero';
-import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
-import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
-import { toast } from 'sonner';
-import { MapPin, Upload, FileText, ArrowLeft } from 'lucide-react';
-import { toPng } from 'html-to-image';
-import { jsPDF } from 'jspdf';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+/** Denunciar maus-tratos (/denuncias/nova), acompanhar e reabrir o documento de cada denúncia (?ver=<id>). */
+import { useEffect } from 'react';
+import {
+  Link, useLocation, useNavigate, useSearchParams,
+} from 'react-router-dom';
+import { ChevronRight, Phone } from 'lucide-react';
+import { ErrorState } from '@/components/ErrorState';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { formatAuditDate } from '@/core/services/auditService';
+import ReportForm from '../components/ReportForm';
+import ReportReceipt from '../components/ReportReceipt';
+import { reportTitle } from '../domain/report';
+import { useMyReports } from '../hooks/useReports';
+
+const HOME = '/denuncias/nova';
+
+/** Quem investiga maus-tratos é a polícia, não a Viralata: os telefones vêm antes do formulário. */
+const PHONES = [
+  { number: '190', who: 'Polícia Militar', when: 'O animal está em perigo agora' },
+  { number: '181', who: 'Disque-Denúncia', when: 'Sem urgência e sem dizer seu nome. Atende em muitos estados' },
+  { number: '0800 061 8080', who: 'Ibama', when: 'Animal silvestre, como papagaio ou macaco' },
+];
+const STATUS = {
+  pending: ['Em análise', 'secondary'], resolved: ['Resolvida', 'success'], dismissed: ['Arquivada', 'outline'],
+};
+
+function Phones() {
+  return (
+    <section aria-labelledby="report-phones" className="rounded-2xl border border-destructive/40 bg-destructive/5 px-5 py-4">
+      <h2 id="report-phones" className="text-base font-bold text-foreground">Animal em perigo? Ligue antes</h2>
+      <ul className="mt-1 divide-y divide-border">
+        {PHONES.map(({ number, who, when }) => (
+          <li key={number}>
+            <a href={`tel:${number.replace(/\D/g, '')}`} className="flex min-h-14 items-center gap-3 py-2 text-sm">
+              <Phone className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-foreground">{who}</span>
+                <span className="block text-muted-foreground">{when}</span>
+              </span>
+              <span className="shrink-0 text-base font-bold text-foreground">{number}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function MyReports({ reports }) {
+  if (!reports.length) return null;
+  return (
+    <section aria-labelledby="my-reports" className="space-y-3">
+      <h2 id="my-reports" className="text-lg font-bold text-foreground">Suas denúncias</h2>
+      <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+        {reports.map((report) => {
+          const [label, variant] = STATUS[report.status] || STATUS.pending;
+          return (
+            <li key={report.id}>
+              <Link to={`${HOME}?ver=${report.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-foreground">{reportTitle(report)}</span>
+                  <span className="block truncate text-muted-foreground">{report.description}</span>
+                  <span className="block text-xs text-muted-foreground">{formatAuditDate(report.created_at)}</span>
+                </span>
+                <Badge variant={variant}>{label}</Badge>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 export default function CreateReport() {
+  const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { user, userProfile } = useAuth();
-  const [description, setDescription] = useState('');
-  const [address, setAddress] = useState('');
-  const [coords, setCoords] = useState(null);
-  const [photos, setPhotos] = useState([]);
-  const [photoFiles, setPhotoFiles] = useState([]);
-  const [locating, setLocating] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [reportId, setReportId] = useState(null);
-  const pdfRef = useRef(null);
+  const { state } = useLocation();
+  const { data: reports = [], isFetching, isError, refetch } = useMyReports();
+  const openId = params.get('ver');
+  const open = reports.find((r) => r.id === openId);
 
-  function handlePhotoChange(e) {
-    const files = Array.from(e.target.files);
-    setPhotoFiles((prev) => [...prev, ...files].slice(0, 5));
-    files.forEach((f) => {
-      const reader = new FileReader();
-      reader.onload = (ev) => setPhotos((prev) => [...prev, ev.target.result].slice(0, 5));
-      reader.readAsDataURL(f);
-    });
-  }
+  // Só o ?ver= muda: sem isto, quem envia continua no fim da página e não vê a confirmação.
+  useEffect(() => { window.scrollTo(0, 0); }, [openId]);
 
-  async function handleGetLocation() {
-    if (!navigator.geolocation) { toast.error('Geolocalização não suportada.'); return; }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setLocating(false);
-        toast.success('Localização capturada!');
-      },
-      () => { toast.error('Não foi possível obter a localização.'); setLocating(false); }
+  if (openId) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-6 pb-12">
+        {open && <ReportReceipt report={open} justSent={state?.justSent} onBack={() => navigate(HOME)} />}
+        {!open && isFetching && <Skeleton className="h-96 w-full rounded-2xl" />}
+        {!open && !isFetching && (
+          <ErrorState title="Denúncia não encontrada" description="Confira a internet e tente de novo." onRetry={refetch} />
+        )}
+      </div>
     );
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (!description.trim()) { toast.error('Descreva o ocorrido.'); return; }
-    setSaving(true);
-    try {
-      const id = await createAbuseReport({
-        description,
-        latitude: coords?.lat,
-        longitude: coords?.lng,
-        address,
-        photoFiles,
-      }, user);
-      setReportId(id);
-      toast.success('Denúncia registrada com sucesso!');
-    } catch {
-      toast.error('Erro ao registrar denúncia. Tente novamente.');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleDownloadPdf() {
-    if (!pdfRef.current) return;
-    try {
-      const canvas = await toPng(pdfRef.current, { quality: 0.95 });
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const imgProps = pdf.getImageProperties(canvas);
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-      pdf.addImage(canvas, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`denuncia-viralata-${reportId || 'rascunho'}.pdf`);
-    } catch {
-      toast.error('Erro ao gerar PDF.');
-    }
-  }
-
-  const dateStr = format(new Date(), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR });
-
   return (
-    <div className={useArenaPageClasses('arena-page mx-auto max-w-2xl space-y-6 px-4 py-6')}>
-      <PageHero
-        eyebrow="Denúncia"
-        title="Registrar Denúncia"
-        description="Esta denúncia ficará registrada na plataforma. Ao concluir, você poderá baixar um PDF formatado para entregar à Delegacia de Crimes Ambientais ou à Polícia Civil."
-        actions={
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
-            <ArrowLeft className="mr-1.5 w-4 h-4" /> Voltar
-          </Button>
-        }
-      />
-
-      {!reportId ? (
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="space-y-1">
-            <Label htmlFor="description">Descreva o ocorrido <span className="text-destructive">*</span></Label>
-            <Textarea
-              id="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Descreva o que você presenciou com o máximo de detalhes possível..."
-              rows={5}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Localização</Label>
-            <div className="flex gap-2">
-              <Input
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Endereço aproximado (rua, bairro, cidade)"
-                className="flex-1"
-              />
-              <Button type="button" variant="outline" onClick={handleGetLocation} disabled={locating}>
-                <MapPin className="w-4 h-4 mr-1" />
-                {locating ? 'Localizando...' : 'GPS'}
-              </Button>
-            </div>
-            {coords && (
-              <p className="text-xs text-[hsl(150,38%,32%)]">
-                Coordenadas: {coords.lat.toFixed(6)}, {coords.lng.toFixed(6)}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>Fotos (até 5)</Label>
-            <div className="flex flex-wrap gap-2">
-              {photos.map((src, i) => (
-                <div key={i} className="relative w-20 h-20 rounded-lg overflow-hidden border">
-                  <img src={src} alt="" className="w-full h-full object-cover" />
-                  <button type="button" onClick={() => { setPhotos((p) => p.filter((_, j) => j !== i)); setPhotoFiles((p) => p.filter((_, j) => j !== i)); }}
-                    className="absolute top-0.5 right-0.5 bg-black/50 text-white rounded-full w-4 h-4 text-xs flex items-center justify-center">×</button>
-                </div>
-              ))}
-              {photos.length < 5 && (
-                <label className="w-20 h-20 rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center cursor-pointer hover:border-primary/50">
-                  <Upload className="w-5 h-5 text-muted-foreground" />
-                  <input type="file" accept="image/*" multiple className="hidden" onChange={handlePhotoChange} />
-                </label>
-              )}
-            </div>
-          </div>
-
-          <Button type="submit" disabled={saving} variant="destructive" className="w-full" size="lg">
-            {saving ? 'Registrando...' : 'Registrar Denúncia'}
-          </Button>
-        </form>
-      ) : (
-        <div className="space-y-4">
-          <div className="rounded-xl border border-[hsl(150,38%,36%,0.35)] bg-[hsl(150,38%,36%,0.12)] p-4 text-[hsl(150,38%,22%)]">
-            Denúncia registrada! Protocolo: <strong>{reportId}</strong>
-          </div>
-
-          {/* Preview do PDF */}
-          <div ref={pdfRef} className="bg-white border border-border rounded-xl p-6 space-y-4 text-sm">
-            <div className="text-center space-y-1 border-b pb-4">
-              <div className="text-2xl font-bold text-primary">Viralata</div>
-              <div className="text-lg font-semibold text-foreground">DENÚNCIA DE MAUS-TRATOS A ANIMAIS</div>
-              <div className="text-gray-500 text-xs">Plataforma Viralata — viralata.web.app</div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div><strong>Data/Hora:</strong> {dateStr}</div>
-              <div><strong>Protocolo:</strong> {reportId}</div>
-              <div><strong>Denunciante:</strong> {userProfile?.full_name || user?.displayName}</div>
-              <div><strong>E-mail:</strong> {user?.email}</div>
-            </div>
-            {(address || coords) && (
-              <div className="text-xs">
-                <strong>Local:</strong> {address}
-                {coords && <span className="ml-2 text-gray-500">(GPS: {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)})</span>}
-              </div>
-            )}
-            <div>
-              <strong className="text-xs">Descrição do ocorrido:</strong>
-              <p className="mt-1 text-xs text-gray-700 whitespace-pre-wrap">{description}</p>
-            </div>
-            {photos.length > 0 && (
-              <div>
-                <strong className="text-xs">Evidências fotográficas ({photos.length} foto{photos.length > 1 ? 's' : ''}):</strong>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {photos.map((src, i) => (
-                    <img key={i} src={src} alt={`Evidência ${i + 1}`} className="w-24 h-24 object-cover rounded border" />
-                  ))}
-                </div>
-              </div>
-            )}
-            <div className="border-t pt-3 text-xs text-gray-400 text-center">
-              Este documento foi gerado automaticamente pela plataforma Viralata e pode ser apresentado às autoridades competentes.
-            </div>
-          </div>
-
-          <Button onClick={handleDownloadPdf} className="w-full" size="lg">
-            <FileText className="w-4 h-4 mr-2" />
-            Baixar PDF para Autoridades
-          </Button>
-          <Button variant="outline" onClick={() => navigate('/feed')} className="w-full">
-            Voltar ao início
-          </Button>
-        </div>
-      )}
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 pb-12">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold text-foreground">Denunciar maus-tratos</h1>
+        <p className="text-sm text-muted-foreground">
+          Conte o que viu. No fim, você recebe um documento pronto para levar à delegacia.{' '}
+          <Link to="/legislacao" className="text-foreground underline underline-offset-4 hover:text-primary">O que diz a lei</Link>
+        </p>
+      </header>
+      <Phones />
+      <ReportForm onSent={(id) => navigate(`${HOME}?ver=${id}`, { state: { justSent: true } })} />
+      {isError ? <ErrorState title="Suas denúncias não carregaram" onRetry={refetch} /> : <MyReports reports={reports} />}
     </div>
   );
 }

@@ -16,6 +16,13 @@ export const PEOPLE = {
   nara: { email: 'nara@example.org', name: 'Nara Pinto' },
   teo: { email: 'teo@example.org', name: 'Teo Dias' },
   lia: { email: 'lia@example.org', name: 'Lia Rocha' },
+  max: { email: 'max@example.org', name: 'Max Viana' },
+  duda: { email: 'duda@example.org', name: 'Duda Paz' },
+  ivo: { email: 'ivo@example.org', name: 'Ivo Serra' },
+  noa: { email: 'noa@example.org', name: 'Noa Luz' },
+  bel: { email: 'bel@example.org', name: 'Bel Mota' },
+  // Administra a plataforma: o e-mail é trocado no setup pelo que o app reconhece.
+  zoe: { email: 'zoe@example.org', name: 'Zoe Faria', role: 'platform_admin' },
 };
 
 /** Entra na conta sem o popup do Google: grava a sessão onde o Firebase Auth a procura. */

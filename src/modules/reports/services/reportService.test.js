@@ -21,7 +21,8 @@ vi.mock('@/core/config/firebase', () => ({
 }));
 
 vi.mock('@/core/services/storageService', () => ({
-  uploadImage: vi.fn(() => Promise.resolve('https://example.com/photo.jpg')),
+  compressImageFile: vi.fn((file) => Promise.resolve({ file })),
+  uploadFile: vi.fn(() => Promise.resolve({ url: 'https://example.com/photo.jpg' })),
 }));
 
 vi.mock('@/core/services/auditService', () => ({
@@ -38,6 +39,7 @@ vi.mock('@/core/lib/logger', () => ({
 }));
 
 import { addDoc } from 'firebase/firestore';
+import { uploadFile } from '@/core/services/storageService';
 import {
   createAbuseReport, createContentReport, getMyReports, getAllReports, updateReportStatus,
 } from './reportService';
@@ -75,13 +77,11 @@ describe('reportService', () => {
       expect(id).toBe('report-123');
     });
 
-    it('handles photo uploads', async () => {
+    it('guarda as fotos na pasta fechada das denúncias, não na pública', async () => {
       const photoFiles = [new File([''], 'photo.jpg')];
-      const id = await createAbuseReport(
-        { description: 'Test', photoFiles },
-        mockActor
-      );
-      expect(id).toBe('report-123');
+      await createAbuseReport({ description: 'Test', photoFiles }, mockActor);
+      expect(uploadFile.mock.calls[0][1]).toMatchObject({ uid: 'u1', root: 'reports' });
+      expect(addDoc.mock.calls[0][1].photo_urls).toEqual(['https://example.com/photo.jpg']);
     });
 
     it('throws if db is not available', async () => {

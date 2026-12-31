@@ -1888,16 +1888,6 @@ service cloud.firestore {
       );
     }
 
-    match /club_posts/{postId} {
-      allow read: if isClubMember(resource.data.club_id) || isPlatformAdmin();
-      allow create: if isAuth() && isClubMember(request.resource.data.club_id) && request.resource.data.author_id == request.auth.uid;
-      allow delete: if isAuth() && (
-        resource.data.author_id == request.auth.uid ||
-        isClubOwnerOrAdmin(resource.data.club_id) ||
-        isPlatformAdmin()
-      );
-    }
-
     // ─── Chamados de doação (campanhas) de uma organização ─────────────────────
     match /club_campaigns/{campaignId} {
       allow read: if true; // Visível publicamente (transparência de arrecadação)
@@ -2238,8 +2228,8 @@ service cloud.firestore {
 
     // Curtidas no mural da ONG. O id do doc é `${postId}_${uid}` para
     // garantir idempotência (uma curtida por usuário por post).
-    // A validação de "o post permite curtidas" é feita no client-side
-    // (canLikeClubPost) — mesma estratégia adotada em `community_post_likes`
+    // A validação de "o post permite curtidas" é feita na tela
+    // (MuralPost) — mesma estratégia adotada em `community_post_likes`
     // — para evitar um `get()` extra dentro da transação.
     match /club_post_likes/{likeId} {
       allow read: if true;

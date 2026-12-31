@@ -5,9 +5,8 @@ import {
   collection, addDoc, getDocs, query, where, orderBy, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
-import { uploadImage } from '@/core/services/storageService';
+import { compressImageFile, uploadFile } from '@/core/services/storageService';
 import { createAuditLog } from '@/core/services/auditService';
-import { logger } from '@/core/lib/logger';
 
 const COLLECTION = 'abuse_reports';
 
@@ -16,7 +15,11 @@ export async function createAbuseReport({ description, latitude, longitude, addr
   let photo_urls = [];
   if (photoFiles?.length) {
     photo_urls = await Promise.all(
-      photoFiles.map(async (f) => (await uploadImage(f, { uid: actor.uid, folder: 'reports' })).url)
+      photoFiles.map(async (f) => {
+        // `uploads/` é público. `reports/` só abre para quem enviou e pelo link guardado na denúncia.
+        const { file } = await compressImageFile(f, { maxDim: 2400, quality: 0.85 });
+        return (await uploadFile(file, { uid: actor.uid, folder: 'photos', root: 'reports' })).url;
+      })
     );
   }
   const ref = await addDoc(collection(db, COLLECTION), {

@@ -247,7 +247,7 @@ export default function ClubDetail() {
           </TabsContent>
 
           <TabsContent value="feed" className="mt-6 outline-none">
-            <ShelterMuralPublicBlock clubId={orgId} club={club} />
+            <ShelterMuralPublicBlock clubId={orgId} />
           </TabsContent>
 
           <TabsContent value="donations" className="mt-6 outline-none">
