@@ -19435,7 +19435,7 @@
         "TASK-984",
         "TASK-985"
       ],
-      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §19",
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §20",
       "description": "O abrigo marca a conversa, aprova e registra a entrega com assinatura; a família confirma o horário, imprime o termo, conta como o pet está nos prazos do termo e pode pedir a devolução. Critério: fluxo inteiro no emulador, com as rules reais, no celular."
     }
   ],

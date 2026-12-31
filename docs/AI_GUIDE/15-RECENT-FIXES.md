@@ -1219,7 +1219,7 @@ pública de "vagas", que mostrava propostas já destinadas a alguém.
 
 ---
 
-## §19. Adoção depois do pedido (2026-12-31)
+## §20. Adoção depois do pedido (2026-12-31)
 
 | Causa raiz | Correção |
 |---|---|
