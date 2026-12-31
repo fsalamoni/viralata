@@ -278,18 +278,16 @@ export async function deleteQuestion(clubId, productId, questionId) {
 
 // ─── Pedidos (o pagamento é direto com o abrigo) ───────────────────────────
 
-const newestFirst = orderBy('created_at', 'desc');
-
 export async function listOrders(clubId) {
   if (!db || !clubId) return [];
-  const snap = await getDocs(query(ordersCol(clubId), newestFirst));
+  const snap = await getDocs(query(ordersCol(clubId), orderBy('created_at', 'desc')));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
 /** Tudo que a pessoa pediu, em qualquer abrigo. */
 export async function listMyOrders(uid) {
   if (!db || !uid) return [];
-  const snap = await getDocs(query(collectionGroup(db, ORDERS), where('buyer_uid', '==', uid), newestFirst));
+  const snap = await getDocs(query(collectionGroup(db, ORDERS), where('buyer_uid', '==', uid), orderBy('created_at', 'desc')));
   return snap.docs.map((d) => ({ id: d.id, club_id: d.ref.parent.parent.id, ...d.data() }));
 }
 
@@ -446,7 +444,7 @@ export async function listMarket({ max = 200 } = {}) {
   const snap = await getDocs(query(
     collectionGroup(db, PRODUCTS),
     where('status', '==', PRODUCT_STATUS.ACTIVE),
-    newestFirst,
+    orderBy('created_at', 'desc'),
     fbLimit(max),
   ));
   const products = snap.docs.map((d) => ({ id: d.id, club_id: d.ref.parent.parent.id, ...d.data() }));

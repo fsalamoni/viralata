@@ -18130,13 +18130,13 @@
       "id": "TASK-938",
       "type": "infra",
       "category": "shelter",
-      "status": "ready",
+      "status": "done",
       "priority": "medium",
       "owner": "unassigned",
       "branch": null,
       "flag": "SHELTER_STORE_V2",
       "worktree": null,
-      "pr": null,
+      "pr": 299,
       "title": "Rollout Fase 7 (Loja v2): validação pós-cutover (smoke + 24h)",
       "tags": [
         "rollout",
@@ -18151,10 +18151,10 @@
         "TASK-943",
         "TASK-944"
       ],
-      "evidence": "docs/ROADMAP_SHELTER_ADMIN_V2.md §14–§16 (conclusão do roadmap, 2026-08-29)",
+      "evidence": "Substituída pela TASK-1006: a loja foi refeita e a flag V2 saiu",
       "description": "NOTA 2026-10-11: a flag já está ON por default desde o cutover (PR #253, 2026-08-30). O que resta desta task é a VALIDAÇÃO pós-ativação: smoke (scripts/smoke-routes.mjs) na rota/aba da fase, checagem manual do critério abaixo em produção e 24h de observação (Sentry/Functions/billing). Registrar evidência (link do run + print) antes de marcar done.\n\nCritério original: Ativar SHELTER_STORE_V2 (EXIGE SHELTER_STORE_V1 já ON). Smoke flag OFF, ativar, 24h. Critério: carrinho multi-abrigo, checkout (1 pedido/abrigo), /meus-pedidos, analytics, fulfillment, variações; nenhuma escrita de variants com a flag OFF.",
       "createdAt": "2026-08-29",
-      "updatedAt": "2026-10-11"
+      "updatedAt": "2026-12-31T23:00:00"
     },
     {
       "id": "TASK-939",
@@ -18278,13 +18278,13 @@
       "id": "TASK-943",
       "type": "feature",
       "category": "shelter",
-      "status": "ready",
+      "status": "done",
       "priority": "medium",
       "owner": "unassigned",
       "branch": null,
       "flag": "SHELTER_STORE_V2",
       "worktree": null,
-      "pr": null,
+      "pr": 299,
       "title": "GAP Fase 7: PIX manual no checkout da loja (chave + QR estático + comprovante) via registry de provedores",
       "tags": [
         "gap",
@@ -18298,10 +18298,10 @@
       "relatedTasks": [
         "TASK-938"
       ],
-      "evidence": "docs/ROADMAP_SHELTER_ADMIN_V2.md §14–§16 (conclusão do roadmap, 2026-08-29)",
+      "evidence": "docs/AI_GUIDE/modules/16-STORE.md §2",
       "description": "Decisão P5 (2026-07-15): PIX MANUAL, sem CNPJ e sem gateway. Implementar o provedor \"pix_manual\" no registry (registerPaymentProvider em storeCart.js): instruções de pagamento com chave PIX do abrigo + QR estático (payload BR Code) + upload de comprovante no pedido + marcação manual \"pago\" pelo admin no fulfillment. Sem integração externa.",
       "createdAt": "2026-08-29",
-      "updatedAt": "2026-10-11"
+      "updatedAt": "2026-12-31T23:00:00"
     },
     {
       "id": "TASK-944",
@@ -19871,7 +19871,7 @@
     {
       "type": "bug",
       "category": "ui",
-      "status": "in_review",
+      "status": "done",
       "owner": "claude",
       "branch": "claude/project-thread-g5o0eu",
       "flag": null,
@@ -19879,7 +19879,7 @@
       "pr": 298,
       "blockedBy": [],
       "createdAt": "2026-12-31",
-      "updatedAt": "2026-12-31T22:00:00",
+      "updatedAt": "2026-12-31T23:00:00",
       "tags": [
         "projeto-2026-q4",
         "varredura-ux"
@@ -19892,6 +19892,33 @@
       ],
       "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §47",
       "description": "Critério: criar, publicar, conversar com enquete, marcar evento, dar tarefas, sair e excluir na mesma página, com as regras recusando quem não pode; mural aberto com abrigos e comunidades; e-mail nunca aparece como nome; teste no celular com duas pessoas."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "in_review",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": null,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T23:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1006",
+      "priority": "high",
+      "title": "Loja do abrigo, Mercado e pedidos",
+      "relatedTasks": [
+        "TASK-1005",
+        "TASK-943",
+        "TASK-938"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §48",
+      "description": "Critério: abrir a loja, cadastrar, publicar, perguntar, comprar, combinar o frete, pagar depois da confirmação, enviar, avaliar e desistir, no celular e no computador, com as regras recusando quem não pode."
     }
   ],
   "definitionOfDone": [
