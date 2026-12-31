@@ -1705,3 +1705,16 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 
 ### Testes
 - `tests/mobile/axe.mjs` (`expectReadable`) verifica cada tela no claro **e** no escuro. `readable.spec.js` cobre as telas de quem tem conta.
+
+---
+
+## §53. Bloquear uma pessoa nas conversas (2026-12-31)
+
+Qualquer conta pode iniciar conversa com qualquer outra, e a única saída era tirar a conversa da lista, que voltava na mensagem seguinte.
+
+- Na conversa de duas pessoas, o menu ganhou **Bloquear esta pessoa**. Ninguém escreve nem edita até quem bloqueou desbloquear. A outra pessoa não é avisada e lê só "Não é possível escrever nesta conversa".
+- Dado: `conversations/{id}.blocked_by` (lista de uids, campo novo e opcional). As regras recusam mensagem, edição e bloqueio em nome de outra pessoa.
+- Flag `CHAT_BLOCK_V1`, desligada. Com ela desligada o menu não aparece, mas uma conversa já bloqueada continua bloqueada.
+- Grupo e conversa com abrigo ficam como estavam: do grupo a pessoa sai, e o abrigo encerra a conversa.
+
+Testes: `tests/security/chat.emulator.mjs`, `tests/mobile/chat.spec.js`.

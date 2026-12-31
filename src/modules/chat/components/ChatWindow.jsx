@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { LogOut, MoreVertical, Pencil, Trash2, UserPlus } from 'lucide-react';
+import { Ban, LogOut, MoreVertical, Pencil, Trash2, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -18,6 +18,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { confirmDialog } from '@/components/ui/confirm-provider';
+import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
+import { FEATURE_FLAG } from '@/core/featureFlags';
 import { CONVERSATION_TYPE, CHAT_LIMITS } from '@/modules/chat/domain/constants';
 import { conversationTitle, participantNames } from '@/modules/chat/domain/conversations';
 import { useMessages, useChatActions, useMarkRead } from '@/modules/chat/hooks/useChat';
@@ -36,6 +38,10 @@ export default function ChatWindow({ conversation, currentUserId, onClose, onOpe
   useMarkRead(conversation, `/chat?c=${conversation.id}`, markConversationRead);
 
   const isGroup = conversation.type === CONVERSATION_TYPE.GROUP;
+  const canBlock = useFeatureFlag(FEATURE_FLAG.CHAT_BLOCK_V1) && !isGroup;
+  const blockedBy = conversation.blocked_by || [];
+  const blocked = blockedBy.length > 0;
+  const blockedByMe = blockedBy.includes(currentUserId);
 
   const run = async (action, success, failure) => {
     setBusy(true);
@@ -80,6 +86,15 @@ export default function ChatWindow({ conversation, currentUserId, onClose, onOpe
     if (ok) onClose();
   };
 
+  const block = async () => {
+    const confirmed = await confirmDialog({
+      title: `Bloquear ${conversationTitle(conversation, currentUserId)}?`,
+      description: 'Vocês deixam de poder escrever nesta conversa. A pessoa não recebe aviso do bloqueio, e você pode desbloquear quando quiser. Grupos e pedidos de adoção continuam iguais.',
+      confirmLabel: 'Bloquear',
+    });
+    if (confirmed) await run(() => actions.block(conversation, true), 'Pessoa bloqueada.', 'Não foi possível bloquear. Tente de novo.');
+  };
+
   return (
     <>
       <ConversationView
@@ -93,8 +108,23 @@ export default function ChatWindow({ conversation, currentUserId, onClose, onOpe
         showAuthors={isGroup}
         onBack={onClose}
         onSend={(payload) => actions.send(conversation, payload)}
-        onEdit={(message, text) => editMessage(conversation, message, text)}
+        onEdit={blocked ? undefined : (message, text) => editMessage(conversation, message, text)}
         onDelete={(message) => deleteMessage(conversation, message, messages.data)}
+        closed={blocked && (
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-border p-3 text-sm text-muted-foreground">
+            {blockedByMe ? 'Você bloqueou esta pessoa.' : 'Não é possível escrever nesta conversa.'}
+            {blockedByMe && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => run(() => actions.block(conversation, false), 'Pessoa desbloqueada.', 'Não foi possível desbloquear. Tente de novo.')}
+              >
+                Desbloquear
+              </Button>
+            )}
+          </div>
+        )}
         actions={(
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -103,13 +133,18 @@ export default function ChatWindow({ conversation, currentUserId, onClose, onOpe
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setAdding(true)}>
-                <UserPlus className="mr-2 h-4 w-4" /> {isGroup ? 'Criar grupo com mais gente' : 'Criar grupo com esta pessoa'}
-              </DropdownMenuItem>
+              {!blocked && (
+                <DropdownMenuItem onClick={() => setAdding(true)}>
+                  <UserPlus className="mr-2 h-4 w-4" /> {isGroup ? 'Criar grupo com mais gente' : 'Criar grupo com esta pessoa'}
+                </DropdownMenuItem>
+              )}
               {isGroup && (
                 <DropdownMenuItem onClick={() => setNewTitle(conversation.title || '')}>
                   <Pencil className="mr-2 h-4 w-4" /> Mudar o nome do grupo
                 </DropdownMenuItem>
+              )}
+              {canBlock && !blockedByMe && (
+                <DropdownMenuItem onClick={block}><Ban className="mr-2 h-4 w-4" /> Bloquear esta pessoa</DropdownMenuItem>
               )}
               <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={leave}>
                 {isGroup ? <><LogOut className="mr-2 h-4 w-4" /> Sair do grupo</> : <><Trash2 className="mr-2 h-4 w-4" /> Tirar da lista</>}

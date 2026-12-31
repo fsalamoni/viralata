@@ -36,6 +36,7 @@ export function ConversationPane({ open, children }) {
  * @param {(message) => boolean} props.isOurs mensagem deste lado da conversa
  * @param {boolean} [props.showAuthors] mostra o nome de quem escreveu
  * @param {React.ReactNode} [props.actions] botões do cabeçalho
+ * @param {Function} [props.onEdit] sem ela, ninguém edita
  * @param {React.ReactNode} [props.closed] aviso no lugar do campo de escrever
  */
 export default function ConversationView({

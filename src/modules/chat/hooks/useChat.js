@@ -11,6 +11,7 @@ import {
   renameConversation,
   leaveConversation,
   hideConversation,
+  setConversationBlocked,
   sendMessage,
 } from '../services/chatService';
 import { listPublicProfiles } from '@/core/services/publicProfileService';
@@ -83,6 +84,7 @@ export function useChatActions() {
       rename: (conversationId, title) => renameConversation(conversationId, title),
       leave: (conversation) => leaveConversation(conversation, user),
       hide: (conversation) => hideConversation(conversation, user),
+      block: (conversation, blocked) => setConversationBlocked(conversation, user, blocked),
       send: (conversation, payload) => sendMessage(conversation, payload, user, userProfile),
     }),
     [user, userProfile],

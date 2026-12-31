@@ -35,6 +35,7 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `EVENT_ACTIONS_V1` | `event_actions_v1` | OFF | Eventos: como chegar e agenda | Rota no mapa e botão de adicionar à agenda nos eventos e nas feiras de adoção. | 1 |
 | `HELP_CENTER_V1` | `help_center_v1` | OFF | Ajuda | Perguntas frequentes e o guia do abrigo em oito passos, no rodapé e no menu. | 1 |
 | `OFFLINE_BANNER_V1` | `offline_banner_v1` | OFF | Aviso de falta de conexão | Faixa no topo da tela quando o aparelho fica sem internet. | 1 |
+| `CHAT_BLOCK_V1` | `chat_block_v1` | OFF | Conversas: bloquear uma pessoa | Opção no menu da conversa de duas pessoas. A regra do banco vale sempre. | 1 |
 | `PAGE_HERO_ENABLED` | `page_hero_enabled` | OFF | Cabeçalho colorido nas páginas | Título das páginas dentro da faixa com as cores da marca. Desligado, vira um título simples. | 1 |
 | `PIX_QR_V1` | `pix_qr_v1` | OFF | PIX com QR Code | QR Code e copia e cola nas doações e na loja. O dinheiro vai direto para a chave do abrigo. | 1 |
 | `PLATFORM_MARKETPLACE_V1` | `platform_marketplace_v1` | OFF | Mercado com as lojas dos abrigos | Reúne em uma página só os produtos de todos os abrigos, com busca e filtros. Depende da Loja do abrigo. | 1 |

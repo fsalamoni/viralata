@@ -18,6 +18,8 @@
 - `club_chat_threads/{clubId}_{uid}` com `messages/{id}`: conversa com um abrigo. **Nasce com a primeira mensagem**, nunca ao abrir a tela.
 - `read_at_ms.{uid}` nas duas: até quando a pessoa leu. É o que faz a marca de mensagem nova (`isUnread` em `domain/conversations.js`).
 
+- `blocked_by` na conversa `direct`: quem bloqueou. Com alguém ali, ninguém escreve nem edita. Cada par tem uma só conversa direta, por isso fechar a conversa é bloquear a pessoa. Flag `CHAT_BLOCK_V1`, desligada; a regra vale sempre. Grupo e conversa com abrigo não têm bloqueio: do grupo a pessoa sai, e o abrigo encerra a conversa.
+
 ## §3. Regras que não podem mudar sem pensar
 
 - A escuta é em tempo real (`useLive`, em `src/core/hooks`). Reler a conversa de tempos em tempos custa uma leitura por mensagem a cada vez.
