@@ -45,11 +45,8 @@ async function getMyAdoptionsSummary(uid) {
     apps.forEach((a) => {
       byStatus[a.status] = (byStatus[a.status] || 0) + 1;
     });
-    const concluded =
-      (byStatus.concluded || 0) +
-      (byStatus.completed || 0) +
-      (byStatus.closed || 0);
-    const inProgress = (byStatus.approved || 0) + (byStatus.in_review || 0);
+    const concluded = byStatus.adoption_completed || 0;
+    const inProgress = (byStatus.approved || 0) + (byStatus.under_review || 0);
     const pending = (byStatus.applied || 0);
     return { total: apps.length, concluded, inProgress, pending, byStatus };
   } catch (err) {

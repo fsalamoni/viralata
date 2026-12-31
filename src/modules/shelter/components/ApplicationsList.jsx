@@ -1,358 +1,318 @@
 /**
- * @fileoverview Componente: ApplicationsList (Fase 3).
- *
- * Painel de applications de adoção do abrigo. Filtra por status, mostra
- * badges, permite aprovar/rejeitar/withdraw.
- *
- * Feature flag: `shelter_adoption_workflow` (default OFF).
- * TASK-310: scoring de compatibilidade via `shelter_application_scoring`.
+ * Pedidos de adoção do abrigo: quem pediu, para qual pet, as respostas e a
+ * decisão. Flag: `shelter_adoption_workflow`.
  */
-
-import { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { Check, Loader2, Mail, PawPrint, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
-import { useToast } from '@/components/ui/use-toast';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
-import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
+import { Button } from '@/components/ui/button';
 import {
-  APPLICATION_STATUS,
-  APPLICATION_STATUS_LABELS,
-  APPLICATION_STATUS_TONES,
-  nextStatuses,
-  isTerminal,
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/core/lib/utils';
+import { parseTimestamp } from '@/core/utils/timestamp';
+import { petDisplayName, petPhotoUrl, petSummaryLine } from '@/modules/pets/domain/petSummary';
+import { getPetById } from '@/modules/pets/services/petService';
+import ApplicantAnswers from '@/modules/shelter/components/ApplicantAnswers';
+import { WhatsAppLink, normalizePhoneToWhatsApp } from '@/modules/users/components/WhatsAppLink';
+import {
+  APPLICATION_STATUS_LABELS, APPLICATION_STATUS_TONES,
 } from '@/modules/shelter/domain/operational/adoption';
 import {
-  useApplications,
-  useDecideApplication,
-  useCancelApplication,
+  useApplications, useCancelApplication, useDecideApplication,
 } from '@/modules/shelter/hooks/useAdoptionApplications';
-import { getPetById } from '@/modules/pets/hooks/usePets';
-import { calculateMatchScore, getMatchBadge } from '@/modules/pets/domain/matching';
 
-// ─── Badge de match score ─────────────────────────────────────────────────
+const FILTERS = [
+  { key: 'open', label: 'Para decidir', statuses: ['applied', 'under_review'] },
+  { key: 'approved', label: 'Aprovados', statuses: ['approved', 'adoption_completed'] },
+  { key: 'closed', label: 'Encerrados', statuses: ['rejected', 'cancelled', 'withdrawn'] },
+];
 
-const MATCH_VARIANT = {
-  high: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  medium: 'bg-amber-100 text-amber-800 border-amber-200',
-  low: 'bg-red-100 text-red-700 border-red-200',
+const EMPTY_TEXT = {
+  open: 'Quando alguém pedir para adotar um pet do abrigo, o pedido aparece aqui e a equipe recebe um aviso.',
+  approved: 'Os pedidos aprovados pela equipe ficam aqui até a entrega do pet.',
+  closed: 'Pedidos recusados, cancelados ou retirados ficam guardados aqui.',
 };
 
-function MatchScoreBadge({ score }) {
-  if (score == null) return null;
-  const { label, variant } = getMatchBadge(score);
-  return (
-    <Badge
-      className={`text-xs border ${MATCH_VARIANT[variant] || ''}`}
-      title={`Compatibilidade: ${score}%`}
-    >
-      {label} {score}%
-    </Badge>
-  );
+// Textos prontos: a recusa exige motivo e a pessoa recebe exatamente este texto.
+const REJECTION_REASONS = [
+  'Escolhemos outra família para este pet.',
+  'A moradia não é adequada para as necessidades deste pet.',
+  'Não conseguimos contato para conversar sobre a adoção.',
+];
+
+const DECISION = {
+  approved: {
+    title: (name, pet) => `Aprovar ${name} para adotar ${pet}?`,
+    description: 'O pet sai da busca, os outros pedidos para ele são recusados e todos recebem um aviso.',
+    label: 'Mensagem para a pessoa (opcional)',
+    placeholder: 'Ex.: Pode buscar no sábado, das 10h às 16h.',
+    confirm: 'Aprovar adoção',
+    done: 'Adoção aprovada. A pessoa foi avisada.',
+  },
+  rejected: {
+    title: (name) => `Recusar o pedido de ${name}?`,
+    description: 'A pessoa recebe um aviso com o motivo.',
+    label: 'Motivo',
+    placeholder: 'Explique com gentileza o motivo da recusa.',
+    confirm: 'Recusar pedido',
+    done: 'Pedido recusado. A pessoa foi avisada.',
+    required: true,
+  },
+  cancelled: {
+    title: (name) => `Desfazer a aprovação de ${name}?`,
+    description: 'O pet volta para a busca e a pessoa recebe um aviso com o motivo.',
+    label: 'Motivo',
+    placeholder: 'Ex.: A família desistiu na entrega.',
+    confirm: 'Desfazer aprovação',
+    done: 'Aprovação desfeita. O pet voltou para a busca.',
+    required: true,
+  },
+};
+
+function applicantName(app) {
+  return app.applicant_form?.full_name || 'Pessoa interessada';
 }
-
-// ─── Ordenação por score de match ────────────────────────────────────────
-
-/**
- * Ordena applications por score (desc) ou data (desc — mais recentes primeiro).
- * @param {object[]} apps
- * @param {'score'|'date'} mode
- * @param {Map<string, number>} petScoreMap petId → score
- */
-function sortApplications(apps, mode, petScoreMap) {
-  return [...apps].sort((a, b) => {
-    if (mode === 'score') {
-      const sa = petScoreMap.get(a.pet_id) ?? -1;
-      const sb = petScoreMap.get(b.pet_id) ?? -1;
-      if (sb !== sa) return sb - sa;
-    }
-    // date: mais recente primeiro (created_at DESC)
-    const ta = a.created_at?.seconds ?? 0;
-    const tb = b.created_at?.seconds ?? 0;
-    return tb - ta;
-  });
-}
-
-// ─── Componente principal ─────────────────────────────────────────────────
 
 export function ApplicationsList({ shelterClubId, canAdmin = false, actor }) {
-  const [statusFilter, setStatusFilter] = useState(null);
-  const [sortMode, setSortMode] = useState('date');
-  const scoringEnabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_APPLICATION_SCORING);
+  const [filter, setFilter] = useState('open');
+  const [decision, setDecision] = useState(null);
+  const { data: apps = [], isLoading, isError, refetch } = useApplications(shelterClubId);
+  const decide = useDecideApplication(shelterClubId);
+  const cancel = useCancelApplication(shelterClubId);
+  const busy = decide.isPending || cancel.isPending;
 
-  const { data: apps = [], isLoading } = useApplications(shelterClubId, {
-    status: statusFilter,
-  });
-  const decideMutation = useDecideApplication(shelterClubId);
-  const cancelMutation = useCancelApplication(shelterClubId);
-  const { toast } = useToast();
-
-  const [decisionModal, setDecisionModal] = useState(null);
-
-  // ── Batch fetch pet data para todos os pets das applications ──
-  const petIdList = apps.map((a) => a.pet_id).filter(Boolean);
+  const petIds = useMemo(() => [...new Set(apps.map((a) => a.pet_id).filter(Boolean))], [apps]);
   const petQueries = useQueries({
-    queries: petIdList.map((petId) => ({
-      queryKey: ['pet', petId],
-      queryFn: () => getPetById(petId),
-      enabled: Boolean(petId),
-      staleTime: 60_000,
-    })),
+    queries: petIds.map((id) => ({ queryKey: ['pet', id], queryFn: () => getPetById(id), staleTime: 60_000 })),
   });
+  const petById = Object.fromEntries(petIds.map((id, i) => [id, petQueries[i]?.data]));
 
-  // Mapa petId → pet data
-  const petMap = {};
-  petQueries.forEach((q, i) => {
-    if (q.data) petMap[petIdList[i]] = q.data;
-  });
+  const counts = Object.fromEntries(FILTERS.map((f) => [f.key, apps.filter((a) => f.statuses.includes(a.status)).length]));
+  const visible = apps.filter((a) => FILTERS.find((f) => f.key === filter).statuses.includes(a.status));
 
-  // Mapa petId → score de match
-  const petScoreMap = {};
-  if (scoringEnabled) {
-    apps.forEach((app) => {
-      const pet = petMap[app.pet_id];
-      const snap = app.applicant_snapshot;
-      if (pet && snap) {
-        petScoreMap[app.pet_id] = calculateMatchScore(snap, pet);
+  async function changeStatus(app, toStatus, notes) {
+    try {
+      if (toStatus === 'cancelled') {
+        await cancel.mutateAsync({ applicationId: app.id, reason: notes, actor });
+      } else {
+        await decide.mutateAsync({
+          applicationId: app.id,
+          decision: { to_status: toStatus, ...(notes ? { decision_notes: notes } : {}) },
+          actor,
+        });
       }
-    });
+      toast.success(DECISION[toStatus]?.done || 'Pedido atualizado. A pessoa foi avisada.');
+      setDecision(null);
+    } catch (err) {
+      toast.error(err?.code === 'permission-denied'
+        ? 'Você não tem permissão para decidir este pedido.'
+        : err?.message || 'Não foi possível salvar a decisão. Tente de novo.');
+    }
   }
 
-  // Aplica ordenação
-  const sortedApps = sortApplications(apps, sortMode, petScoreMap);
-
-  if (!shelterClubId) {
-    return <p className="text-sm text-muted-foreground">Selecione um abrigo para ver applications.</p>;
+  if (isLoading) {
+    return (
+      <div className="space-y-3" aria-label="Carregando pedidos de adoção">
+        <Skeleton className="h-10 w-72 rounded-xl" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
+      </div>
+    );
   }
-  if (isLoading) return <p className="text-sm text-muted-foreground">Carregando applications…</p>;
 
-  const handleDecide = async (appId, toStatus, notes) => {
-    try {
-      await decideMutation.mutateAsync({
-        applicationId: appId,
-        decision: { to_status: toStatus, decision_notes: notes },
-        actor,
-      });
-      toast({
-        title: toStatus === 'approved' ? '✓ Adoção aprovada'
-             : toStatus === 'rejected' ? 'Application rejeitada'
-             : `Status atualizado para ${APPLICATION_STATUS_LABELS[toStatus]}`,
-      });
-      setDecisionModal(null);
-    } catch (err) {
-      toast({
-        title: 'Erro ao decidir',
-        description: String(err?.message || err),
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const handleCancel = async (appId) => {
-    const reason = window.prompt('Motivo do cancelamento?');
-    if (reason == null) return;
-    try {
-      await cancelMutation.mutateAsync({ applicationId: appId, reason, actor });
-      toast({ title: 'Application cancelada.' });
-    } catch (err) {
-      toast({
-        title: 'Erro ao cancelar',
-        description: String(err?.message || err),
-        variant: 'destructive',
-      });
-    }
-  };
+  if (isError) {
+    return (
+      <EmptyState
+        icon={PawPrint}
+        title="Não foi possível carregar os pedidos"
+        description="Verifique sua conexão e tente de novo."
+        action={<Button variant="outline" onClick={() => refetch()}>Tentar de novo</Button>}
+      />
+    );
+  }
 
   return (
-    <section className="arena-section-card">
-      <div className="arena-section-card-header">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="arena-section-card-title">Applications de Adoção</h3>
-            <p className="text-xs text-muted-foreground mt-1">
-              {apps.length} application(s)
-              {statusFilter ? ` com status ${APPLICATION_STATUS_LABELS[statusFilter]}` : ''}
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-1">
-            {scoringEnabled && (
-              <div className="flex flex-wrap gap-1">
-                <Button
-                  size="sm"
-                  variant={sortMode === 'date' ? 'default' : 'outline'}
-                  onClick={() => setSortMode('date')}
-                >
-                  Mais recentes
-                </Button>
-                <Button
-                  size="sm"
-                  variant={sortMode === 'score' ? 'default' : 'outline'}
-                  onClick={() => setSortMode('score')}
-                >
-                  Melhor match
-                </Button>
-              </div>
-            )}
-            <div className="flex flex-wrap gap-1">
-              <Button
-                size="sm"
-                variant={statusFilter === null ? 'default' : 'outline'}
-                onClick={() => setStatusFilter(null)}
-              >
-                Todas
-              </Button>
-              {APPLICATION_STATUS.filter((s) => !isTerminal(s) || s === 'rejected').map((s) => (
-                <Button
-                  key={s}
-                  size="sm"
-                  variant={statusFilter === s ? 'default' : 'outline'}
-                  onClick={() => setStatusFilter(s)}
-                >
-                  {APPLICATION_STATUS_LABELS[s]}
-                </Button>
-              ))}
-            </div>
-          </div>
-        </div>
+    <section className="space-y-4" aria-labelledby="applications-title" data-testid="applications-list">
+      <div>
+        <h2 id="applications-title" className="text-lg font-bold text-foreground">Pedidos de adoção</h2>
+        <p className="text-sm text-muted-foreground">Leia as respostas, converse com a pessoa e decida.</p>
       </div>
-      <div className="arena-section-card-body">
-        {apps.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-4 text-center">
-            Nenhuma application {statusFilter ? `com status ${APPLICATION_STATUS_LABELS[statusFilter]}` : 'ainda'}.
-          </p>
-        ) : (
-          <ol className="space-y-3">
-            {sortedApps.map((app) => {
-              const score = petScoreMap[app.pet_id];
-              return (
-                <li
-                  key={app.id}
-                  className="rounded-md border border-border p-3"
-                >
-                  <div className="flex flex-wrap items-start gap-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <Badge className={APPLICATION_STATUS_TONES[app.status] || ''}>
-                          {APPLICATION_STATUS_LABELS[app.status] || app.status}
-                        </Badge>
-                        {scoringEnabled && score != null && (
-                          <MatchScoreBadge score={score} />
-                        )}
-                        <span className="text-xs text-muted-foreground">
-                          pet: <code className="text-xs">{app.pet_id?.slice(0, 8)}…</code>
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          applicant: <code className="text-xs">{app.applicant_uid?.slice(0, 8)}…</code>
-                        </span>
-                      </div>
-                      <p className="text-sm text-foreground mb-1">
-                        <strong>Motivo:</strong> {app.applicant_form?.reason_to_adopt?.slice(0, 200)}
-                        {(app.applicant_form?.reason_to_adopt?.length || 0) > 200 ? '…' : ''}
-                      </p>
-                      {app.applicant_form?.has_yard !== undefined && (
-                        <p className="text-xs text-muted-foreground">
-                          Quintal: {app.applicant_form.has_yard ? 'sim' : 'não'} •
-                          Moradores: {app.applicant_form.household_size || '?'} •
-                          Crianças: {app.applicant_form.has_children ? 'sim' : 'não'}
-                        </p>
-                      )}
-                      {app.decision_notes && (
-                        <p className="text-xs text-muted-foreground mt-2 italic">
-                          Decisão: {app.decision_notes}
-                        </p>
-                      )}
-                    </div>
-                    {canAdmin && !isTerminal(app.status) && (
-                      <div className="flex flex-col gap-1">
-                        {nextStatuses(app.status).filter((s) => ['under_review', 'approved', 'rejected'].includes(s)).map((s) => (
-                          <Button
-                            key={s}
-                            size="sm"
-                            variant={s === 'approved' ? 'default' : s === 'rejected' ? 'destructive' : 'outline'}
-                            onClick={() => {
-                              if (s === 'approved' || s === 'rejected') {
-                                setDecisionModal({ app, toStatus: s });
-                              } else {
-                                handleDecide(app.id, s, '');
-                              }
-                            }}
-                          >
-                            {APPLICATION_STATUS_LABELS[s]}
-                          </Button>
-                        ))}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleCancel(app.id)}
-                        >
-                          Cancelar
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
 
-        {decisionModal && (
-          <DecisionModal
-            app={decisionModal.app}
-            toStatus={decisionModal.toStatus}
-            onSubmit={(notes) => handleDecide(decisionModal.app.id, decisionModal.toStatus, notes)}
-            onClose={() => setDecisionModal(null)}
-            isSubmitting={decideMutation.isPending}
-          />
-        )}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar pedidos">
+        {FILTERS.map((f) => (
+          <Button
+            key={f.key}
+            size="sm"
+            variant={filter === f.key ? 'default' : 'outline'}
+            aria-pressed={filter === f.key}
+            onClick={() => setFilter(f.key)}
+          >
+            {f.label} ({counts[f.key]})
+          </Button>
+        ))}
       </div>
+
+      {visible.length === 0 ? (
+        <EmptyState icon={PawPrint} title="Nenhum pedido aqui" description={EMPTY_TEXT[filter]} />
+      ) : (
+        <ol className="space-y-3">
+          {visible.map((app) => (
+            <ApplicationCard
+              key={app.id}
+              app={app}
+              pet={petById[app.pet_id]}
+              canAdmin={canAdmin}
+              busy={busy}
+              onReview={() => changeStatus(app, 'under_review')}
+              onComplete={() => changeStatus(app, 'adoption_completed')}
+              onDecide={(toStatus) => setDecision({ app, toStatus })}
+            />
+          ))}
+        </ol>
+      )}
+
+      {decision && (
+        <DecisionDialog
+          app={decision.app}
+          toStatus={decision.toStatus}
+          petName={petDisplayName(petById[decision.app.pet_id], decision.app.pet_name || 'este pet')}
+          busy={busy}
+          onClose={() => setDecision(null)}
+          onConfirm={(notes) => changeStatus(decision.app, decision.toStatus, notes)}
+        />
+      )}
     </section>
   );
 }
 
-function DecisionModal({ app, toStatus, onSubmit, onClose, isSubmitting }) {
-  const [notes, setNotes] = useState(app.decision_notes || '');
+function ApplicationCard({ app, pet, canAdmin, busy, onReview, onComplete, onDecide }) {
+  const name = applicantName(app);
+  const petName = petDisplayName(pet, app.pet_name || 'Pet');
+  const photo = petPhotoUrl(pet);
+  const sentAt = parseTimestamp(app.created_at)?.toLocaleDateString('pt-BR');
+  const { phone, email } = app.applicant_form || {};
+  const isOpen = ['applied', 'under_review'].includes(app.status);
 
   return (
-    <div
-      className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className="bg-background rounded-lg p-6 max-w-md w-full space-y-4">
-        <header>
-          <h3 className="text-lg font-semibold">
-            {toStatus === 'approved' ? 'Aprovar' : 'Recusar'} application?
-          </h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            {toStatus === 'approved'
-              ? 'Aprovar cascateia: rejeita outras pendentes do mesmo pet, marca o pet como adotado e registra evento na timeline.'
-              : 'Recusa exige um motivo (visível na timeline e notificado ao adotante).'}
+    <li className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <Link to={`/pet/${app.pet_id}`} className="shrink-0" aria-label={`Ver ${petName}`}>
+          {photo ? (
+            <img src={photo} alt="" className="h-14 w-14 rounded-xl object-cover" loading="lazy" />
+          ) : (
+            <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+              <PawPrint className="h-6 w-6" aria-hidden="true" />
+            </span>
+          )}
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words font-semibold text-foreground">{name} quer adotar {petName}</h3>
+          <p className="text-xs text-muted-foreground">
+            {[petSummaryLine(pet), sentAt && `Enviado em ${sentAt}`].filter(Boolean).join(' · ')}
           </p>
-        </header>
-        <Textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder={toStatus === 'rejected' ? 'Motivo da recusa (obrigatório)…' : 'Observações opcionais…'}
-          rows={4}
-          maxLength={2000}
-          required={toStatus === 'rejected'}
-        />
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
-            Voltar
-          </Button>
-          <Button
-            type="button"
-            onClick={() => onSubmit(notes)}
-            disabled={isSubmitting || (toStatus === 'rejected' && !notes.trim())}
-            variant={toStatus === 'rejected' ? 'destructive' : 'default'}
-          >
-            {isSubmitting ? 'Salvando…' : toStatus === 'approved' ? 'Aprovar' : 'Recusar'}
-          </Button>
         </div>
+        <Badge className={cn('shrink-0', APPLICATION_STATUS_TONES[app.status])}>
+          {APPLICATION_STATUS_LABELS[app.status] || app.status}
+        </Badge>
       </div>
-    </div>
+
+      <div className="mt-4">
+        <ApplicantAnswers form={app.applicant_form} petForm={pet?.adoption_form} formAnswers={app.form_answers} />
+      </div>
+
+      {app.decision_notes && (
+        <p className="mt-3 rounded-lg bg-muted/50 p-3 text-sm text-foreground">
+          <span className="font-semibold">Mensagem enviada: </span>{app.decision_notes}
+        </p>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+        {normalizePhoneToWhatsApp(phone) ? (
+          <WhatsAppLink phone={phone} message={`Olá, ${name}! Sou do abrigo e recebi seu pedido para adotar ${petName}.`} />
+        ) : email && (
+          <Button asChild size="sm" variant="outline">
+            <a href={`mailto:${email}`}><Mail className="mr-1.5 h-4 w-4" aria-hidden="true" />Enviar e-mail</a>
+          </Button>
+        )}
+        {canAdmin && isOpen && (
+          <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
+            {app.status === 'applied' && (
+              <Button size="sm" variant="ghost" disabled={busy} onClick={onReview}>Marcar em análise</Button>
+            )}
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => onDecide('rejected')}>
+              <X className="mr-1.5 h-4 w-4" aria-hidden="true" />Recusar
+            </Button>
+            <Button size="sm" disabled={busy} onClick={() => onDecide('approved')}>
+              <Check className="mr-1.5 h-4 w-4" aria-hidden="true" />Aprovar
+            </Button>
+          </div>
+        )}
+        {canAdmin && app.status === 'approved' && (
+          <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => onDecide('cancelled')}>Desfazer aprovação</Button>
+            <Button size="sm" disabled={busy} onClick={onComplete}>
+              <Check className="mr-1.5 h-4 w-4" aria-hidden="true" />Pet entregue
+            </Button>
+          </div>
+        )}
+      </div>
+    </li>
   );
 }
+
+function DecisionDialog({ app, toStatus, petName, busy, onClose, onConfirm }) {
+  const [notes, setNotes] = useState('');
+  const text = DECISION[toStatus];
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{text.title(applicantName(app), petName)}</DialogTitle>
+          <DialogDescription>{text.description}</DialogDescription>
+        </DialogHeader>
+        {toStatus === 'rejected' && (
+          <div className="flex flex-col items-start gap-2">
+            {REJECTION_REASONS.map((reason) => (
+              <Button key={reason} type="button" size="sm" variant="outline" className="h-auto whitespace-normal py-2 text-left" onClick={() => setNotes(reason)}>
+                {reason}
+              </Button>
+            ))}
+          </div>
+        )}
+        <div className="space-y-1.5">
+          <Label htmlFor="decision-notes">{text.label}</Label>
+          <Textarea
+            id="decision-notes"
+            rows={4}
+            maxLength={2000}
+            value={notes}
+            placeholder={text.placeholder}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Voltar</Button>
+          <Button
+            type="button"
+            variant={toStatus === 'approved' ? 'default' : 'destructive'}
+            disabled={busy || (text.required && !notes.trim())}
+            onClick={() => onConfirm(notes.trim())}
+          >
+            {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
+            {text.confirm}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default ApplicationsList;

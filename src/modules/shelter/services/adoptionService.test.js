@@ -4,7 +4,8 @@
  * Cobre:
  * - Validação de transições de status
  * - Multi-tenant (shelter_club_id obrigatório, cross-tenant bloqueado)
- * - Cascata de aprovação (rejeita outras pendentes, atualiza pet, timeline)
+ * - Aprovação em lote (recusa os demais pedidos e marca o pet)
+ * - Avisos para a equipe e para quem pediu
  * - Cancelamento por applicant vs abrigo
  */
 
@@ -15,7 +16,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 const mockGetDoc = vi.fn();
 const mockGetDocs = vi.fn();
 const mockAddDoc = vi.fn();
-const mockUpdateDoc = vi.fn();
 const mockCreateAuditLog = vi.fn();
 const mockCollection = vi.fn((db, ...path) => ({ _path: path.join('/') }));
 const mockDoc = vi.fn((db, ...path) => ({ _path: path.join('/') }));
@@ -47,7 +47,6 @@ vi.mock('firebase/firestore', () => ({
   getDoc: (...args) => mockGetDoc(...args),
   getDocs: (...args) => mockGetDocs(...args),
   addDoc: (...args) => mockAddDoc(...args),
-  updateDoc: (...args) => mockUpdateDoc(...args),
   query: (...args) => mockQuery(...args),
   where: (...args) => mockWhere(...args),
   orderBy: (...args) => mockOrderBy(...args),
@@ -71,8 +70,19 @@ vi.mock('@/modules/shelter/services/timelineService', () => ({
   addTimelineEvent: vi.fn().mockResolvedValue({ id: 'tl-evt' }),
 }));
 
+const mockCreateNotification = vi.fn().mockResolvedValue(undefined);
+const mockNotifyUsers = vi.fn().mockResolvedValue(undefined);
+vi.mock('@/core/services/notificationService', async (importOriginal) => ({
+  NOTIFICATION_TYPE: (await importOriginal()).NOTIFICATION_TYPE,
+  createNotification: (...args) => mockCreateNotification(...args),
+  notifyUsers: (...args) => mockNotifyUsers(...args),
+}));
+vi.mock('@/modules/organizations/services/clubStaffService', () => ({
+  listClubStaffIds: vi.fn().mockResolvedValue(['staff-1']),
+}));
+
 // BUG-31 (2026-07-20): adoptionService agora chama ensureCanMutatePet
-// no _cascadeApproval (defense-in-depth de permissões de pet). Mockamos
+// ao aprovar (defense-in-depth de permissões de pet). Mockamos
 // para não cascatear Firestore real.
 vi.mock('@/modules/pets/services/petService', () => ({
   ensureCanMutatePet: vi.fn().mockResolvedValue(undefined),
@@ -91,14 +101,20 @@ const {
   isTerminal,
   nextStatuses,
   assertValidTransition,
+  applicantDefaults,
+  toApplicantForm,
+  describeApplicantForm,
+  submitApplicationSchema,
+  HOUSING_OPTIONS,
 } = await import('@/modules/shelter/domain/operational/adoption');
 
 beforeEach(() => {
   mockGetDoc.mockReset();
   mockGetDocs.mockReset();
   mockAddDoc.mockReset();
-  mockUpdateDoc.mockReset();
   mockCreateAuditLog.mockReset().mockResolvedValue(null);
+  mockCreateNotification.mockClear();
+  mockNotifyUsers.mockClear();
   mockWriteBatch.mockClear();
   mockBatchCommit.reset();
 });
@@ -151,8 +167,12 @@ describe('assertValidTransition', () => {
   it('permite under_review → approved', () => {
     expect(() => assertValidTransition('under_review', 'approved')).not.toThrow();
   });
-  it('rejeita applied → approved (pula etapa)', () => {
-    expect(() => assertValidTransition('applied', 'approved')).toThrow(/Transição inválida/);
+  it('permite decidir direto, sem passar por "em análise"', () => {
+    expect(() => assertValidTransition('applied', 'approved')).not.toThrow();
+    expect(() => assertValidTransition('applied', 'rejected')).not.toThrow();
+  });
+  it('rejeita applied → adoption_completed (sem aprovação)', () => {
+    expect(() => assertValidTransition('applied', 'adoption_completed')).toThrow(/Transição inválida/);
   });
   it('rejeita rejected → qualquer (terminal)', () => {
     expect(() => assertValidTransition('rejected', 'approved')).toThrow();
@@ -177,8 +197,10 @@ describe('isTerminal', () => {
 });
 
 describe('nextStatuses', () => {
-  it('applied pode ir para 3 status', () => {
-    expect(nextStatuses('applied')).toHaveLength(3);
+  it('applied pode ser analisado, decidido, cancelado ou retirado', () => {
+    expect([...nextStatuses('applied')].sort()).toEqual(
+      ['approved', 'cancelled', 'rejected', 'under_review', 'withdrawn'],
+    );
   });
   it('rejected não tem próximos', () => {
     expect(nextStatuses('rejected')).toEqual([]);
@@ -221,6 +243,20 @@ describe('submitAdoptionApplication', () => {
     expect(mockCreateAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'adoption_application_submitted' }),
     );
+  });
+
+  it('avisa a equipe com o link da aba de pedidos', async () => {
+    mockAddDoc.mockResolvedValue({ id: 'app-new' });
+    await submitAdoptionApplication({
+      pet_id: 'p1',
+      pet_name: 'Rex',
+      shelter_club_id: 'c1',
+      applicant_form: { full_name: 'Maria Silva', reason_to_adopt: 'Sempre quis um cachorro' },
+    }, { uid: 'u1', displayName: 'Maria' });
+    expect(mockNotifyUsers).toHaveBeenCalledWith(['staff-1'], expect.objectContaining({
+      message: 'Maria Silva quer adotar Rex.',
+      link: '/organizacoes/c1/admin?tab=operational:applications',
+    }));
   });
 });
 
@@ -290,11 +326,18 @@ describe('decideApplication', () => {
     ).rejects.toThrow();
   });
 
-  it('rejeita transição inválida (pula etapa)', async () => {
+  it('rejeita transição inválida (concluir sem aprovar)', async () => {
     setupGetDocMock({ appData: { status: 'applied', shelter_club_id: 'c1' } });
     await expect(
-      decideApplication('c1', 'a1', { to_status: 'approved' }, { uid: 'u1' }),
+      decideApplication('c1', 'a1', { to_status: 'adoption_completed' }, { uid: 'u1' }),
     ).rejects.toThrow(/Transição inválida/);
+  });
+
+  it('rejeita quem é da equipe mas não cuida dos animais', async () => {
+    setupGetDocMock({ appData: { status: 'applied', shelter_club_id: 'c1' }, memberRole: 'member' });
+    await expect(
+      decideApplication('c1', 'a1', { to_status: 'approved' }, { uid: 'u1' }),
+    ).rejects.toThrow(/permissão/);
   });
 
   it('rejeita status terminal', async () => {
@@ -313,7 +356,6 @@ describe('decideApplication', () => {
 
   it('move applied → under_review com sucesso', async () => {
     setupGetDocMock({ appData: { status: 'applied', shelter_club_id: 'c1' } });
-    mockUpdateDoc.mockResolvedValue(null);
     const r = await decideApplication('c1', 'a1', {
       to_status: 'under_review',
       decision_notes: 'Em análise',
@@ -321,42 +363,38 @@ describe('decideApplication', () => {
     expect(r.status).toBe('under_review');
   });
 
-  it('cascade em approval: rejeita outras + atualiza pet + timeline', async () => {
-    mockGetDoc
-      // 1º get: app principal
-      .mockResolvedValueOnce(appSnap({
-        status: 'under_review', shelter_club_id: 'c1', pet_id: 'pet-1',
-      }))
-      // 2º get: club_member (TASK-300 — defense-in-depth)
-      .mockResolvedValueOnce({
-        id: 'c1_u1', exists: () => true,
-        data: () => ({ role: 'admin', club_id: 'c1' }),
-      })
-      // 3º get: pet (no _cascadeApproval)
-      .mockResolvedValueOnce({
-        id: 'pet-1', exists: () => true,
-        data: () => ({ owner_type: 'organization', owner_id: 'c1' }),
-      });
-    // getDocs: outras pendentes
-    mockGetDocs.mockResolvedValueOnce({
-      empty: false,
-      docs: [
-        { id: 'a-other', ref: { _path: 'a-other' } },
-      ],
+  it('aprovação grava tudo em um lote: pedido, recusa dos demais e pet', async () => {
+    mockGetDoc.mockImplementation((ref) => {
+      if (ref._path.includes('adoption_workflow/')) {
+        return Promise.resolve(appSnap({
+          status: 'applied', shelter_club_id: 'c1', pet_id: 'pet-1', pet_name: 'Rex', applicant_uid: 'u-maria',
+        }));
+      }
+      if (ref._path.includes('club_members/')) return Promise.resolve(memberSnap('admin'));
+      return Promise.resolve(appSnap({ owner_type: 'organization', owner_id: 'c1' }, 'pet-1'));
     });
-    mockUpdateDoc.mockResolvedValue(null);
+    mockGetDocs.mockResolvedValueOnce({
+      docs: [{
+        id: 'a-other',
+        ref: { _path: 'a-other' },
+        data: () => ({ shelter_club_id: 'c1', pet_name: 'Rex', applicant_uid: 'u-joao' }),
+      }],
+    });
 
     const r = await decideApplication('c1', 'a1', {
       to_status: 'approved',
-      decision_notes: 'Aprovado, lembro do adotante',
+      decision_notes: 'Combine a entrega no sábado',
     }, { uid: 'u1' });
+
     expect(r.status).toBe('approved');
-    // Após refactor: app + pet ficam no mesmo writeBatch atômico
-    // (antes era app via updateDoc + pet via updateDoc separado).
-    // Garantimos: 1 updateDoc (app principal) + 1 batch.commit() cobrindo
-    // tanto a rejeição das outras pendentes quanto o pet.status='adopted'.
-    expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
     expect(mockBatchCommit.count()).toBe(1);
+    const ops = _mockBatches[0]._ops;
+    expect(ops.map((o) => o.data.status)).toEqual(['approved', 'rejected', 'adopted']);
+    // A mensagem da aprovação é particular: não pode ir para os recusados.
+    expect(ops[1].data.decision_notes).not.toContain('sábado');
+    expect(ops[2].data.adopted_by_uid).toBe('u-maria');
+    const notices = mockCreateNotification.mock.calls.map(([n]) => [n.userId, n.message.includes('sábado')]);
+    expect(notices).toEqual([['u-maria', true], ['u-joao', false]]);
   });
 });
 
@@ -370,26 +408,29 @@ describe('cancelApplication', () => {
     ).rejects.toThrow(/não encontrada/);
   });
 
-  it('rejeita cancelamento por terceiro (não-applicant)', async () => {
-    // Service não tem como verificar se o uid é membro do abrigo sem
-    // buscar a collection club_members. Firestore rule é a fonte da
-    // verdade. Aqui só testamos que o service diferencia applicant de
-    // abrigo (atribui 'withdrawn' para applicant e 'cancelled' para
-    // terceiro). O Firestore rule bloqueia se não tiver permissão.
+  it('rejeita cancelamento por quem não pediu nem é da equipe', async () => {
+    setupGetDocMock({
+      appData: { status: 'applied', shelter_club_id: 'c1', applicant_uid: 'u-other' },
+      memberRole: 'member',
+    });
+    await expect(
+      cancelApplication('c1', 'a1', 'foo', { uid: 'u-attacker' }),
+    ).rejects.toThrow(/equipe do abrigo/);
+    expect(mockBatchCommit.count()).toBe(0);
+  });
+
+  it('desfazer aprovação devolve o pet para adoção', async () => {
     setupGetDocMock({ appData: {
-      status: 'applied', shelter_club_id: 'c1', applicant_uid: 'u-other',
+      status: 'approved', shelter_club_id: 'c1', applicant_uid: 'u-other', pet_id: 'pet-1',
     } });
-    mockUpdateDoc.mockResolvedValue(null);
-    const r = await cancelApplication('c1', 'a1', 'foo', { uid: 'u-attacker' });
-    // Terceiro vira 'cancelled' (não 'withdrawn')
-    expect(r.status).toBe('cancelled');
+    await cancelApplication('c1', 'a1', 'não apareceu', { uid: 'u-shelter-admin' });
+    expect(_mockBatches[0]._ops[1].data).toMatchObject({ status: 'available', adopted_by_uid: null });
   });
 
   it('applicant pode withdraw (vira withdrawn, não cancelled)', async () => {
     setupGetDocMock({ appData: {
       status: 'applied', shelter_club_id: 'c1', applicant_uid: 'u1',
     } });
-    mockUpdateDoc.mockResolvedValue(null);
     const r = await cancelApplication('c1', 'a1', 'mudei de ideia', { uid: 'u1' });
     expect(r.status).toBe('withdrawn');
   });
@@ -398,7 +439,6 @@ describe('cancelApplication', () => {
     setupGetDocMock({ appData: {
       status: 'applied', shelter_club_id: 'c1', applicant_uid: 'u-other',
     } });
-    mockUpdateDoc.mockResolvedValue(null);
     const r = await cancelApplication('c1', 'a1', 'pet não está mais disponível', {
       uid: 'u-shelter-admin',
     });
@@ -412,6 +452,33 @@ describe('cancelApplication', () => {
     await expect(
       cancelApplication('c1', 'a1', 'foo', { uid: 'u1' }),
     ).rejects.toThrow(/terminal/);
+  });
+});
+
+// ─── Formulário ────────────────────────────────────────────────────────
+
+describe('formulário do pedido', () => {
+  const wizardForm = {
+    ...applicantDefaults({ email: 'maria@demo.test', displayName: 'Maria Silva' }, { phone: '51999990000' }),
+    housing: 'house_with_yard',
+    reason_to_adopt: 'Temos espaço e tempo para cuidar.',
+  };
+
+  it('aproveita os dados do cadastro', () => {
+    expect(wizardForm).toMatchObject({ full_name: 'Maria Silva', email: 'maria@demo.test', phone: '51999990000' });
+  });
+
+  it.each(HOUSING_OPTIONS.map((o) => o.value))('moradia "%s" passa na validação do serviço', (housing) => {
+    const parsed = submitApplicationSchema.safeParse({
+      pet_id: 'p1', shelter_club_id: 'c1', applicant_form: toApplicantForm({ ...wizardForm, housing }),
+    });
+    expect(parsed.error?.issues).toBeUndefined();
+  });
+
+  it('descreve as respostas em português para o abrigo', () => {
+    const text = JSON.stringify(describeApplicantForm(toApplicantForm(wizardForm)));
+    expect(text).toContain('Casa');
+    expect(text).not.toContain('house');
   });
 });
 

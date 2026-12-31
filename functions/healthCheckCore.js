@@ -1,5 +1,5 @@
 /**
- * @fileoverview Pure health-check logic for the /healthz endpoint (TASK-239).
+ * @fileoverview Pure health-check logic for the /api/health endpoint (TASK-239).
  *
  * Testable without firebase-functions — receives db, auth, and storage
  * clients injected. Returns a structured health response.
@@ -7,7 +7,7 @@
  * @see healthCheck.js (Cloud Function wrapper)
  */
 
-const VERSION = require('../package.json').version;
+const VERSION = require('./package.json').version;
 
 /**
  * Check if a promise resolves within `timeoutMs`. Returns { ok, latency, error }.
@@ -26,15 +26,13 @@ async function withTimeout(promise, timeoutMs = 5000) {
 }
 
 /**
- * Ping Firestore: list one doc from `__health__` or write + delete a ping doc.
+ * Ping Firestore com uma leitura. O endpoint é público: não pode gravar no
+ * banco. O doc não precisa existir (`__*__` é nome reservado no Firestore).
  * @param {import('firebase-admin/firestore').Firestore} db
  */
 async function checkFirestore(db) {
   try {
-    const pingRef = db.collection('__health__').doc('ping');
-    const writeResult = await pingRef.set({ ts: Date.now() }, { exists: true });
-    const snap = await pingRef.get();
-    await pingRef.delete();
+    await db.collection('health').doc('ping').get();
     return { ok: true, latency: 0, error: null };
   } catch (err) {
     return { ok: false, latency: 0, error: err.message || String(err) };

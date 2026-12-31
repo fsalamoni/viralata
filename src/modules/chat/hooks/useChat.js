@@ -5,6 +5,7 @@ import {
   subscribeToConversations,
   subscribeToMessages,
   getOrCreateDirectConversation,
+  openConversationAboutPet,
   createGroupConversation,
   startGroupFromConversation,
   renameConversation,
@@ -79,6 +80,7 @@ export function useChatActions() {
 
   return useMemo(
     () => ({
+      startAboutPet: (pet) => openConversationAboutPet(user, userProfile, pet),
       startDirect: (other) => getOrCreateDirectConversation(user, userProfile, other),
       createGroup: (people, title) => createGroupConversation(user, userProfile, people, title),
       startGroupFrom: (conversation, newPeople) => startGroupFromConversation(conversation, newPeople, user, userProfile),

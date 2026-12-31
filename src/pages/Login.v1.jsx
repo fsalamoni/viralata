@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PawPrint } from 'lucide-react';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { getReturnTo } from '@/core/lib/returnTo';
 import { Button } from '@/components/ui/button';
 
 const LOGIN_HIGHLIGHTS = [
@@ -30,10 +31,10 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || '/feed';
+  const from = getReturnTo(location);
 
   useEffect(() => {
-    if (isAuthenticated) navigate(isProfileComplete ? from : '/onboarding', { replace: true });
+    if (isAuthenticated) navigate(isProfileComplete ? from : '/onboarding', { replace: true, state: { from } });
   }, [isAuthenticated, isProfileComplete, navigate, from]);
 
   // Mostrar toast de erro quando authError muda.

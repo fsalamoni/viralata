@@ -16,6 +16,11 @@ on:
           - 'false'
           - 'true'
 
+# Um deploy de produção por vez: dois ao mesmo tempo disputam as functions.
+concurrency:
+  group: deploy-${{ github.event_name == 'pull_request' && github.ref || 'producao' }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
   checks: write
@@ -47,12 +52,18 @@ jobs:
       - name: Run tests
         run: npm test -- --run --reporter=verbose
 
+      # Bloqueia: um require fora de functions/ derruba todas as funções.
+      - name: Functions carregam isoladas do repositório
+        run: npx vitest run isolatedLoad.test.js
+        working-directory: functions
+
       - name: Run Functions tests
         run: npm test
         working-directory: functions
         continue-on-error: true
 
       - name: Build
+        id: build
         run: npm run build
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
@@ -91,8 +102,25 @@ jobs:
         env:
           SMOKE_BASE_URL: ${{ steps.preview.outputs.details_url }}
 
+      # Requer papéis de IAM adicionais na service account (além dos já usados
+      # por Hosting/Firestore/Storage): Cloud Functions Admin, Cloud Build
+      # Editor, Artifact Registry Administrator e Service Account User — e as
+      # APIs Cloud Functions, Cloud Build, Artifact Registry, Eventarc e Cloud
+      # Scheduler habilitadas no projeto. Falha aqui deixa o run vermelho
+      # (TASK-980), sem impedir os outros passos.
+      # Vem antes do Hosting: o rewrite /api/health exige que healthCheck exista,
+      # senão a publicação do site é recusada (HTTP 400).
+      - name: Deploy Cloud Functions (Production — main or dispatch)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true')) }}
+        run: |
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+          npx firebase-tools@latest deploy --only functions --project viralata-4cf0b --non-interactive
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
+
       - name: Deploy to Firebase Hosting (Production — main or dispatch)
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true')
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true')) }}
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -112,7 +140,7 @@ jobs:
           SMOKE_BASE_URL: https://viralata.web.app
 
       - name: Deploy Firestore rules/indexes & Storage rules (Production — main or dispatch)
-        if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true'))
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true')) }}
         run: |
           echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
           npx firebase-tools@latest deploy --only firestore:rules,firestore:indexes,storage --project viralata-4cf0b --non-interactive
@@ -125,7 +153,7 @@ jobs:
       # automaticamente — só as rules — então sem este step o browser
       # bloqueia as imagens com "blocked by CORS policy".
       - name: Apply Storage CORS (Production — main or dispatch)
-        if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true'))
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true')) }}
         run: |
           echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
           gcloud auth activate-service-account --key-file="$RUNNER_TEMP/firebase-sa.json"
@@ -135,25 +163,10 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
-      # Requer papéis de IAM adicionais na service account (além dos já usados
-      # por Hosting/Firestore/Storage): Cloud Functions Admin, Cloud Build
-      # Editor, Artifact Registry Administrator e Service Account User — e as
-      # APIs Cloud Functions, Cloud Build, Artifact Registry, Eventarc e Cloud
-      # Scheduler habilitadas no projeto. Falha aqui deixa o run vermelho
-      # (TASK-980), sem impedir os outros passos.
-      - name: Deploy Cloud Functions (Production — main or dispatch)
-        if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true'))
-        run: |
-          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
-          npx firebase-tools@latest deploy --only functions --project viralata-4cf0b --non-interactive
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-sa.json
-
       # TASK-981: backup nativo do Firestore. Só cria o que falta; nunca altera
       # nem apaga um agendamento existente. Ver docs/DR_PLAN.md §1.
       - name: Garantir backup agendado do Firestore (Production — main or dispatch)
-        if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true'))
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.skip_hosting != 'true')) }}
         run: |
           echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
           fb() { npx firebase-tools@latest "$@" --database viralata --project viralata-4cf0b --non-interactive; }

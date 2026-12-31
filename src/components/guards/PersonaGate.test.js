@@ -5,8 +5,30 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { checkPersonaRequirement } from './PersonaGate.jsx';
+import { checkPersonaRequirement, findPersonaFor } from './PersonaGate.jsx';
 import { PERSONA_TYPE } from '@/core/domain/personas';
+
+describe('PersonaGate (V4) — findPersonaFor', () => {
+  const adopter = { key: 'adopter', type: PERSONA_TYPE.ADOPTER, scopeId: null };
+  const staffA = { key: 'shelter_staff:a', type: PERSONA_TYPE.SHELTER_STAFF, scopeId: 'a' };
+  const shelter = (id) => (p) => p.type === PERSONA_TYPE.SHELTER_STAFF && p.scopeId === id;
+
+  it('usa o vínculo da equipe com o abrigo da rota', () => {
+    expect(findPersonaFor([adopter, staffA], shelter('a'))).toBe('shelter_staff:a');
+  });
+
+  it('não abre o painel de um abrigo do qual a pessoa não participa', () => {
+    expect(findPersonaFor([adopter, staffA], shelter('b'))).toBeNull();
+  });
+
+  it('liga o acesso de doar pet para quem ainda não tem', () => {
+    expect(findPersonaFor([adopter], [PERSONA_TYPE.DONOR])).toBe('donor');
+  });
+
+  it('cadastrar pet: quem é da equipe entra pelo abrigo, não vira doador', () => {
+    expect(findPersonaFor([adopter, staffA], [PERSONA_TYPE.DONOR, PERSONA_TYPE.SHELTER_STAFF])).toBe('shelter_staff:a');
+  });
+});
 
 describe('PersonaGate (V4) — checkPersonaRequirement', () => {
   it('aceita persona com tipo correspondente', () => {

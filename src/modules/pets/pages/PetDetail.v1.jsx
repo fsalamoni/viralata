@@ -459,7 +459,7 @@ export default function PetDetail() {
         form={pet.adoption_form}
         petTitle={pet.title || pet.name}
         submitting={createInterest.isPending}
-        onSubmit={submitInterest}
+        onSubmit={({ answers }) => submitInterest(answers)}
       />
 
       {/* Nó oculto usado apenas para gerar a imagem de compartilhamento */}

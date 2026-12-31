@@ -79,6 +79,7 @@ const ClubDonationsTab = lazy(() => import('@/modules/organizations/components/C
 const ClubFinanceTab = lazy(() => import('@/modules/organizations/components/ClubFinanceTab'));
 const ClubGeneralAdminTab = lazy(() => import('@/modules/organizations/components/ClubGeneralAdminTab'));
 const ClubChatAdminTab = lazy(() => import('@/modules/organizations/components/ClubChatAdminTab'));
+const ApplicationsList = lazy(() => import('@/modules/shelter/components/ApplicationsList'));
 
 const ReportsTab = lazy(() => import('@/modules/shelter/components/ReportsTab'));
 const IndicatorsTab = lazy(() => import('@/modules/shelter/components/IndicatorsTab'));
@@ -133,6 +134,7 @@ const TAB_TO_GROUP = {
   general: { group: 'settings', label: 'Dados gerais', icon: Info },
   tasks: { group: 'operational', label: 'Tarefas', icon: ListTodo },
   animals: { group: 'operational', label: 'Pets', icon: PawPrint },
+  applications: { group: 'operational', label: 'Pedidos de adoção', icon: Heart },
   medical_records: { group: 'operational', label: 'Prontuário', icon: Stethoscope },
   medications: { group: 'operational', label: 'Medicação', icon: Pill },
   timeline: { group: 'operational', label: 'Timeline', icon: Clock },
@@ -442,6 +444,7 @@ export default function OrganizationAdminPanelV3() {
   const shelterFoundation = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION);
   const shelterDashboard = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD);
   const shelterKanban = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_KANBAN);
+  const shelterAdoptions = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_ADOPTION_WORKFLOW);
   const shelterReports = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_REPORTS);
   const shelterIndicators = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_INDICATORS);
   const shelterExhibitions = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_EXHIBITIONS);
@@ -502,6 +505,7 @@ export default function OrganizationAdminPanelV3() {
     const tabs = [];
     // Tarefas: aba operacional (antes de Pets — reordenada em subsByGroup).
     if (shelterFoundation) tabs.push({ key: 'tasks', label: 'Tarefas', icon: TAB_ICONS.tasks });
+    if (shelterFoundation && shelterAdoptions && canManageAnimals) tabs.push({ key: 'applications' });
     if (shelterFoundation && shelterDashboard) tabs.push({ key: 'dashboard', label: 'Dashboard', icon: TAB_ICONS.dashboard });
     if (shelterFoundation && shelterKanban) tabs.push({ key: 'kanban', label: 'Pendências', icon: TAB_ICONS.kanban });
     if (shelterFoundation && shelterExhibitions) tabs.push({ key: 'exhibitions', label: 'Vitrines', icon: TAB_ICONS.exhibitions });
@@ -528,7 +532,7 @@ export default function OrganizationAdminPanelV3() {
     if (shelterFoundation && shelterDocumentsV1) tabs.push({ key: 'documents', label: 'Documentos', icon: TAB_ICONS.documents });
     return tabs;
   }, [
-    shelterFoundation, shelterDashboard, shelterKanban, shelterExhibitions,
+    shelterFoundation, shelterAdoptions, canManageAnimals, shelterDashboard, shelterKanban, shelterExhibitions,
     shelterVolunteers, shelterVolunteerProfileV1, canViewVolunteers,
     shelterHealthRecords, shelterMedication, shelterPetTimeline, shelterPetOpsTables, shelterFoster,
     shelterDonations, shelterFinance, shelterReports, shelterIndicators, shelterDocumentsV1,
@@ -571,7 +575,10 @@ export default function OrganizationAdminPanelV3() {
 
   // Active tab from URL
   const requestedTab = searchParams.get('tab') || 'overview:overview';
-  const [reqGroup, reqSub] = requestedTab.split(':');
+  // `?tab=team` (só a aba) também vale: avisos e atalhos antigos usam essa forma.
+  const [reqGroup, reqSub] = TAB_TO_GROUP[requestedTab] && !visibleGroups.some((g) => g.key === requestedTab)
+    ? [TAB_TO_GROUP[requestedTab].group, requestedTab]
+    : requestedTab.split(':');
   const validGroup = visibleGroups.find((g) => g.key === reqGroup);
   const activeGroupKey = validGroup ? reqGroup : (visibleGroups[0]?.key || 'overview');
   const activeGroup = visibleGroups.find((g) => g.key === activeGroupKey);
@@ -860,6 +867,15 @@ export default function OrganizationAdminPanelV3() {
         {activeGroupKey === 'operational' && activeSubKey === 'animals' && (
           <SafeTab label="animals">
             <ClubPetsDataGrid clubId={orgId} canManage={canManageAnimals} />
+          </SafeTab>
+        )}
+        {activeGroupKey === 'operational' && activeSubKey === 'applications' && (
+          <SafeTab label="applications">
+            <ApplicationsList
+              shelterClubId={orgId}
+              canAdmin={canManageAnimals}
+              actor={{ uid: user?.uid, displayName: user?.displayName, email: user?.email }}
+            />
           </SafeTab>
         )}
         {activeGroupKey === 'operational' && activeSubKey === 'medical_records' && shelterFoundation && shelterHealthRecords && (

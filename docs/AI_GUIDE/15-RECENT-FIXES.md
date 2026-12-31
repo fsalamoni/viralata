@@ -1099,3 +1099,53 @@ com parecer. Domínio em `modules/shelter/domain/finance/`.
 
 **Cuidado**: `shelter_ledger` tem leitura pública. O texto do banco (nome, CPF de
 quem doou) aparece só na tela de conferência e nunca é gravado.
+
+---
+
+## §15. Pedido de adoção de ponta a ponta (2026-12-30)
+
+**Sintomas**: ninguém conseguia concluir "Quero adotar"; o abrigo não tinha onde
+ver nem decidir pedidos; "Falar com o responsável" abria uma lista vazia; em
+"Como você quer entrar?" só "Adotar" funcionava.
+
+| Causa raiz | Correção |
+|---|---|
+| A página chamava `useSubmitApplication` sem `{ input, actor }` e com moradia fora do enum | `AdoptionWizard.v3` em 2 passos; `HOUSING_OPTIONS` e `toApplicantForm` ficam no domínio, junto do schema |
+| `ApplicationsList` não era usada em nenhuma tela | Aba Operacional, "Pedidos de adoção" (`?tab=operational:applications`) |
+| Rules negavam `getDoc` de documento inexistente (`resource.data` com `resource == null`), então conversa e interesse novos falhavam | `resource == null \|\|` na leitura de `conversations`, `club_chat_threads` e `adoption_interests` |
+| Pedido sem termo quebrava o update nas rules | `.get('terms_accepted_at', null)` |
+| `/acesso` chamava `enablePersona('shelter_staff')` sem o id do abrigo; `volunteer` também exigia escopo | `SELF_SERVICE_PERSONAS`; abrigo e comunidade são ligados na tela seguinte |
+| Recarregar o painel antes de os vínculos carregarem trocava o acesso salvo por adotante | `usePersonaSignals().isReady` |
+| Login e cadastro descartavam o destino | `core/lib/returnTo.js` (só caminhos internos) |
+
+**Segurança (rules)**: quem pede a adoção só pode desistir (antes podia aprovar o
+próprio pedido); só participantes escrevem em `club_chat_threads/*/messages`.
+
+**Decisão em lote**: aprovar grava pedido, recusa dos demais e status do pet no
+mesmo `writeBatch`. A mensagem da aprovação não vai mais para os recusados.
+
+**Regra prática**: `getDoc` antes de criar exige `resource == null` na rule de leitura.
+
+---
+
+## §16. Entrada em abrigos e comunidades (2026-12-31)
+
+As rules confiam no ID `{clubId}_{uid}` de `club_members`, mas a criação não
+exigia convite nem conferia o ID. Agora:
+
+| Caminho | O que a regra confere |
+|---|---|
+| Convite nominal | `club_member_invites/{clubId}_{uid}` pendente, criado por admin |
+| Código | `club_join_requests` no mesmo batch, com código que existe em `club_invite_codes` |
+| Pedido aprovado | o admin cria o vínculo (igual a antes) |
+
+- ID e conteúdo têm de bater em vínculos, pedidos e convites; `club_id` e
+  `user_id` não mudam depois. O mesmo vale para `community_members`, onde quem
+  entra sozinho só entra como `member`.
+- **O código saiu de `clubs`** (documento público) para `club_invite_codes`
+  (ID = código, 8 caracteres). O campo antigo `clubs.invite_code` ficou nos
+  documentos, mas não abre mais nada: cada abrigo gera o novo em Equipe.
+- Remover um membro apaga o convite pendente e desativa o código do abrigo, para
+  a pessoa não voltar sozinha. Convidar de novo quem recusou e
+  pedir de novo depois de sair passaram a funcionar (antes a regra negava).
+- Teste: `tests/security/club-members.emulator.mjs` (precisa do emulador).

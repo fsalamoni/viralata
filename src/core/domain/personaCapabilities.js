@@ -71,8 +71,8 @@ const CAPABILITIES = {
     bottomNav: [
       { label: 'Painel', icon: Home, to: `/organizacoes/${scopeId}/admin` },
       { label: 'Mural', icon: MessageCircle, to: `/organizacoes/${scopeId}?tab=feed` },
-      { label: 'Pets', icon: PawPrint, to: `/organizacoes/${scopeId}/admin?tab=pets` },
-      { label: 'Candidatos', icon: ClipboardList, to: `/organizacoes/${scopeId}/admin?tab=applications` },
+      { label: 'Pets', icon: PawPrint, to: `/organizacoes/${scopeId}/admin?tab=operational:animals` },
+      { label: 'Candidatos', icon: ClipboardList, to: `/organizacoes/${scopeId}/admin?tab=operational:applications` },
       { label: 'Perfil', icon: User, to: '/perfil' },
     ],
   }),

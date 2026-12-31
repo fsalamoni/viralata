@@ -41,6 +41,7 @@ import Seo from '@/components/Seo';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { cn } from '@/core/lib/utils';
 import { isInAppBrowser } from '@/core/lib/inAppBrowser';
+import { getReturnTo } from '@/core/lib/returnTo';
 
 const ANIM = {
   hidden: { opacity: 0, y: 12 },
@@ -155,13 +156,13 @@ export default function LoginV3() {
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || '/feed';
+  const from = getReturnTo(location);
   const prevErrorRef = useRef(null);
 
   // Redirect after auth
   useEffect(() => {
     if (isAuthenticated) {
-      navigate(isProfileComplete ? from : '/onboarding', { replace: true });
+      navigate(isProfileComplete ? from : '/onboarding', { replace: true, state: { from } });
     }
   }, [isAuthenticated, isProfileComplete, navigate, from]);
 

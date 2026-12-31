@@ -880,7 +880,7 @@ export default function PetDetailV3() {
         form={pet.adoption_form}
         petTitle={petName}
         submitting={createInterest.isPending}
-        onSubmit={submitInterest}
+        onSubmit={({ answers }) => submitInterest(answers)}
       />
 
       {!canManage && hasInterest && (

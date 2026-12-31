@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
@@ -16,6 +16,75 @@ import {
   ADOPTION_TERMS_TEXT,
   ADOPTION_TERMS_VERSION,
 } from '@/modules/shelter/domain/legal/adoptionTerms';
+
+/** Perguntas configuradas por quem cadastrou o pet, sem diálogo nem envio. */
+export function AdoptionFormFields({ form, answers, errors = {}, onAnswer }) {
+  const { fields } = normalizeForm(form);
+  return (
+    <>
+      {fields.map((field) => (
+        <div key={field.id} className="space-y-1.5">
+          <Label className="text-[13px]" htmlFor={field.id}>
+            {field.label}
+            {field.required && <span className="ml-1 text-destructive">*</span>}
+          </Label>
+
+          {field.type === 'long_text' && (
+            <Textarea
+              id={field.id}
+            rows={3}
+              maxLength={FORM_LIMITS.ANSWER_MAX}
+              value={answers[field.id] || ''}
+              onChange={(e) => onAnswer(field.id, e.target.value)}
+              aria-invalid={Boolean(errors[field.id])}
+              aria-describedby={errors[field.id] ? `${field.id}-error` : undefined}
+            />
+          )}
+
+          {field.type === 'short_text' && (
+            <Input
+              maxLength={FORM_LIMITS.ANSWER_MAX}
+              value={answers[field.id] || ''}
+              onChange={(e) => onAnswer(field.id, e.target.value)}
+              aria-invalid={Boolean(errors[field.id])}
+              aria-describedby={errors[field.id] ? `${field.id}-error` : undefined}
+            />
+          )}
+
+          {(field.type === 'yes_no' || field.type === 'single_choice') && (
+            <div className="flex flex-wrap gap-2">
+              {fieldOptions(field).map((opt) => {
+                const active = answers[field.id] === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    aria-pressed={active}
+                      onClick={() => onAnswer(field.id, opt)}
+                    className={cn(
+                      'rounded-full border-2 px-4 py-1.5 text-[13px] font-bold transition-colors',
+                      active
+                        ? 'border-primary bg-primary/[0.08] text-[hsl(14,55%,26%)]'
+                        : 'border-border bg-card text-foreground/75 hover:border-primary/40',
+                    )}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {errors[field.id] && (
+            <p id={`${field.id}-error`} className="text-xs text-destructive flex items-center gap-1" role="alert">
+              {errors[field.id]}
+            </p>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
 
 /**
  * Diálogo em duas etapas para o adotante:
@@ -38,7 +107,6 @@ export default function AdoptionFormFill({
   onSubmit,
   prefillSignature = '',
 }) {
-  const fields = useMemo(() => normalizeForm(form).fields, [form]);
   const [step, setStep] = useState('form'); // 'form' | 'terms'
   const [answers, setAnswers] = useState({});
   const [errors, setErrors] = useState({});
@@ -95,64 +163,7 @@ export default function AdoptionFormFill({
             </DialogHeader>
 
             <div className="space-y-4 py-1">
-              {fields.map((field) => (
-                <div key={field.id} className="space-y-1.5">
-                  <Label className="text-[13px]">
-                    {field.label}
-                    {field.required && <span className="ml-1 text-destructive">*</span>}
-                  </Label>
-
-                  {field.type === 'long_text' && (
-                    <Textarea
-                      rows={3}
-                      maxLength={FORM_LIMITS.ANSWER_MAX}
-                      value={answers[field.id] || ''}
-                      onChange={(e) => setAnswer(field.id, e.target.value)}
-                      aria-invalid={Boolean(errors[field.id])}
-                      aria-describedby={errors[field.id] ? `${field.id}-error` : undefined}
-                    />
-                  )}
-
-                  {field.type === 'short_text' && (
-                    <Input
-                      maxLength={FORM_LIMITS.ANSWER_MAX}
-                      value={answers[field.id] || ''}
-                      onChange={(e) => setAnswer(field.id, e.target.value)}
-                      aria-invalid={Boolean(errors[field.id])}
-                      aria-describedby={errors[field.id] ? `${field.id}-error` : undefined}
-                    />
-                  )}
-
-                  {(field.type === 'yes_no' || field.type === 'single_choice') && (
-                    <div className="flex flex-wrap gap-2">
-                      {fieldOptions(field).map((opt) => {
-                        const active = answers[field.id] === opt;
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => setAnswer(field.id, opt)}
-                            className={cn(
-                              'rounded-full border-2 px-4 py-1.5 text-[13px] font-bold transition-colors',
-                              active
-                                ? 'border-primary bg-primary/[0.08] text-[hsl(14,55%,26%)]'
-                                : 'border-border bg-card text-foreground/75 hover:border-primary/40',
-                            )}
-                          >
-                            {opt}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {errors[field.id] && (
-                    <p id={`${field.id}-error`} className="text-xs text-destructive flex items-center gap-1" role="alert">
-                      {errors[field.id]}
-                    </p>
-                  )}
-                </div>
-              ))}
+              <AdoptionFormFields form={form} answers={answers} errors={errors} onAnswer={setAnswer} />
             </div>
 
             <DialogFooter>

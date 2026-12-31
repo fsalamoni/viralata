@@ -1141,6 +1141,15 @@ onboarding de novo.
 Troca de persona é **instantânea, sem confirmação**. Estilo
 Google Account switcher. Sem fricção.
 
+### D-PERSONA-AUTO-SWITCH (2026-12-30)
+
+Abrir uma página de outro acesso **troca o acesso sozinho** quando a pessoa já
+o tem (equipe do abrigo, comunidade) ou pode ligá-lo por conta própria (doar pet,
+voluntariado). `/acesso` só aparece quando falta vínculo. Motivo: avisos e links
+diretos paravam na tela de escolha e o destino se perdia. O isolamento de
+D-PERSONA-FEED-EXCLUSIVE-ADOPTER continua: cada página segue pertencendo a um
+acesso, e a navegação acompanha o que ficou ativo.
+
 ### D-PERSONA-SWITCHER-VISIBILITY (Q15)
 
 Switcher visível **só quando há 2+ personas**. Se só tem 1,

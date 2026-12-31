@@ -50,7 +50,9 @@ function eventInviteId(eventId, userId) {
 }
 
 function inviteCode() {
-  return Math.random().toString(36).slice(2, 8).toUpperCase();
+  // 32 símbolos (sem I, O, 0 e 1, que se confundem): 256 % 32 = 0, sem viés.
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => alphabet[n % 32]).join('');
 }
 
 function memberDocId(clubId, userId) {
@@ -114,7 +116,6 @@ export async function createClub(creator, profile, data) {
     home_venue: trimmed(data.home_venue),
     cnpj: trimmed(data.cnpj),
     donation_link: trimmed(data.donation_link),
-    invite_code: inviteCode(),
     member_count: 1,
     directory_status: CLUB_DIRECTORY_STATUS.ACTIVE,
     featured: false,
@@ -151,11 +152,17 @@ export async function getClub(id) {
 }
 
 export async function getClubByInviteCode(code) {
-  if (!db) return null;
-  const snap = await getDocs(query(collection(db, COL.clubs), where('invite_code', '==', trimmed(code).toUpperCase())));
-  if (snap.empty) return null;
-  const d = snap.docs[0];
-  return { id: d.id, ...d.data() };
+  const id = trimmed(code).toUpperCase();
+  if (!db || !/^[A-Z0-9]{8}$/.test(id)) return null;
+  const snap = await getDoc(doc(db, COL.inviteCodes, id));
+  return snap.exists() ? getClub(snap.data().club_id) : null;
+}
+
+/** Código de convite em vigor (null se o abrigo ainda não gerou um). */
+export async function getClubInviteCode(clubId) {
+  if (!db || !clubId) return null;
+  const snap = await getDocs(query(collection(db, COL.inviteCodes), where('club_id', '==', clubId)));
+  return snap.docs[0]?.id || null;
 }
 
 export async function listClubs() {
@@ -231,7 +238,11 @@ export async function updateClub(id, updates, actor) {
 
 export async function regenerateInviteCode(id, actor) {
   const code = inviteCode();
-  await updateDoc(doc(db, COL.clubs, id), { invite_code: code, updated_at: serverTimestamp() });
+  const old = await getDocs(query(collection(db, COL.inviteCodes), where('club_id', '==', id)));
+  const batch = writeBatch(db);
+  old.docs.forEach((d) => batch.delete(d.ref));
+  batch.set(doc(db, COL.inviteCodes, code), { club_id: id, created_by: actor.uid, created_at: serverTimestamp() });
+  await batch.commit();
   await createAuditLog({ action: 'club_invite_regenerated', actor, details: { club_id: id } });
   return code;
 }
@@ -246,6 +257,7 @@ export async function deleteClub(id, actor) {
     { col: COL.posts, field: 'club_id' },
     { col: COL.campaigns, field: 'club_id' },
     { col: COL.ledger, field: 'club_id' },
+    { col: COL.inviteCodes, field: 'club_id' },
     { col: COL.members, field: 'club_id' },
   ];
   for (const { col, field } of subcollections) {
@@ -290,7 +302,24 @@ export async function joinClubByCode(code, user, profile) {
   const memberRef = doc(db, COL.members, memberDocId(club.id, user.uid));
   const clubRef = doc(db, COL.clubs, club.id);
   const batch = writeBatch(db);
-  batch.set(memberRef, memberPayload(club.id, user, profile, CLUB_ROLE.MEMBER));
+  const member = memberPayload(club.id, user, profile, CLUB_ROLE.MEMBER);
+  // O pedido leva o código: é ele que as rules conferem para liberar a entrada.
+  const requestId = memberDocId(club.id, user.uid);
+  batch.set(doc(db, COL.joinRequests, requestId), {
+    id: requestId,
+    club_id: club.id,
+    club_name: trimmed(club.name),
+    user_id: user.uid,
+    user_name: member.user_name,
+    user_email: member.user_email,
+    photo_url: member.photo_url,
+    status: JOIN_REQUEST_STATUS.APPROVED,
+    invite_code: trimmed(code).toUpperCase(),
+    created_at: serverTimestamp(),
+    created_at_ms: Date.now(),
+    updated_at: serverTimestamp(),
+  });
+  batch.set(memberRef, member);
   batch.update(clubRef, { member_count: increment(1), updated_at: serverTimestamp() });
   await batch.commit();
   await createAuditLog({ action: 'club_member_joined', actor: user, details: { club_id: club.id } });
@@ -385,6 +414,12 @@ export async function removeMember(clubId, member, actor) {
     if (admins.length <= 1) throw new Error('Não é possível remover o último administrador.');
   }
   await deleteDoc(doc(db, COL.members, memberDocId(clubId, member.user_id)));
+  // Convite pendente ou código conhecido permitiriam voltar sem nova aprovação.
+  const codes = await getDocs(query(collection(db, COL.inviteCodes), where('club_id', '==', clubId)));
+  await Promise.all([
+    deleteDoc(doc(db, COL.memberInvites, memberDocId(clubId, member.user_id))),
+    ...codes.docs.map((d) => deleteDoc(d.ref)),
+  ]);
   await updateDoc(doc(db, COL.clubs, clubId), { member_count: increment(-1), updated_at: serverTimestamp() }).catch(() => {});
   // TASK-351: targetUserId = adminRemoveMember sobre outro membro
   await createAuditLog({ action: 'club_member_removed', actor, targetUserId: member.user_id, details: { club_id: clubId } });

@@ -1,22 +1,22 @@
 /**
- * @fileoverview Hook: use-toast (compat shadcn/ui).
+ * useToast: aceita a forma do shadcn/ui, `toast({ title, description, variant })`,
+ * e as do sonner, `toast('texto')` e `toast.success('texto')`.
  *
- * Wrapper em torno do toast do sonner para manter compatibilidade com
- * componentes que usam a API shadcn/ui `useToast()`.
- *
- * shadcn/ui original: https://ui.shadcn.com/docs/components/toast
- * Implementação via sonner: https://sonner.dev/
+ * O sonner recebe o texto como primeiro argumento. Passar o objeto direto
+ * fazia o React tentar desenhar o objeto e derrubava o app inteiro.
  */
-
+import { isValidElement } from 'react';
 import { toast as sonnerToast } from 'sonner';
 
-/**
- * @returns {{ toast: typeof sonnerToast, dismiss: typeof sonnerToast.dismiss, toasts: [] }}
- */
+function show(message, options) {
+  if (!message || typeof message !== 'object' || isValidElement(message)) return sonnerToast(message, options);
+  const { title, description, variant, ...rest } = message;
+  const send = variant === 'destructive' ? sonnerToast.error : sonnerToast;
+  return send(title ?? description, title ? { ...rest, description } : rest);
+}
+
+const toast = Object.assign(show, sonnerToast);
+
 export function useToast() {
-  return {
-    toast: sonnerToast,
-    dismiss: sonnerToast.dismiss,
-    toasts: [],
-  };
+  return { toast, dismiss: sonnerToast.dismiss, toasts: [] };
 }

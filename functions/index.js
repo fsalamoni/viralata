@@ -121,7 +121,8 @@ const { onExhibitionWriteMirror, onFosterWriteMirror } = require('./publicMirror
 exports.onExhibitionWriteMirror = onExhibitionWriteMirror;
 exports.onFosterWriteMirror = onFosterWriteMirror;
 
-// /healthz (TASK-952): HTTP GET, roteado pelo Hosting (firebase.json rewrites)
+// TASK-952: HTTP GET em /api/health (firebase.json). Não usar /healthz: o Google
+// reserva esse caminho no Cloud Run e responde 404 antes da função.
 exports.healthCheck = require('./healthCheck').healthCheck;
 
 // ─── Volunteer triggers (TASK-220) ────────────────────────────────────────
