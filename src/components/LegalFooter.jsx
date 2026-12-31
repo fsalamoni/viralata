@@ -30,6 +30,7 @@ import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { useUiPreferences, FOOTER_MODES } from '@/core/hooks/useUiPreferences';
 import { LEGAL_PAGES } from '@/modules/shelter/domain/legal';
 import { cn } from '@/core/lib/utils';
+import { FEATURE_FLAG } from '@/core/featureFlags';
 
 const PUBLIC_SLUGS = new Set([
   'cookies',
@@ -120,7 +121,8 @@ export function useLegalFooterHeight(mode) {
 export default function LegalFooter() {
   const enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_LEGAL_TERMS_V1);
   const [uiPrefs] = useUiPreferences();
-  const links = buildFooterLinks(enabled);
+  const helpEnabled = useFeatureFlag(FEATURE_FLAG.HELP_CENTER_V1);
+  const links = [...(helpEnabled ? [{ title: 'Ajuda', to: '/ajuda' }] : []), ...buildFooterLinks(enabled)];
   const footerRef = useRef(null);
 
   const mode = uiPrefs?.footerMode || FOOTER_MODES.FIXED;

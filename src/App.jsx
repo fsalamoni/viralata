@@ -83,6 +83,7 @@ const MarketplacePage = lazy(() => import('@/modules/shelter/pages/MarketplacePa
 const MyOrdersPage = lazy(() => import('@/modules/shelter/pages/MyOrdersPage'));
 const OrganizationAdminPanel = lazy(() => import('@/modules/organizations/pages/OrganizationAdminPanel'));
 const EventDetail = lazy(() => import('@/modules/organizations/pages/EventDetail'));
+const Help = lazy(() => import('@/pages/Help'));
 const ClubEvents = lazy(() => import('@/modules/organizations/pages/ClubEvents'));
 
 // ─── Comunidades ──────────────────────────────────────────────────────────────
@@ -341,6 +342,7 @@ export default function App() {
                     Flag-gated — se OFF, o viewer redireciona para a rota
                     legada correspondente. */}
                 <Route path="/legal/:slug/*" element={withLayout('LegalPageViewer', LegalPageViewer)} />
+                <Route path="/ajuda" element={withLayout('Help', Help)} />
                 <Route path="/busca" element={withLayout('SearchPage', SearchPage)} />
                 <Route path="/vitrines" element={withLayout('PublicExhibitions', PublicExhibitions)} />
                 <Route path="/eventos" element={withLayout('EventsUnified', EventsUnified)} />
