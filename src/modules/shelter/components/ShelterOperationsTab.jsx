@@ -1,11 +1,13 @@
-/** Rotina, manutenção e estoque do abrigo (flag SHELTER_OPERATIONS_V1). */
+/** Rotina, manutenção, estoque e patrimônio do abrigo (flag SHELTER_OPERATIONS_V1). */
 import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { assetState } from '../domain/operational/assets';
 import { isAreaClosed, routineState, todayISO } from '../domain/operational/routines';
 import { stockPosition } from '../domain/operational/stock';
 import {
-  useOpenMaintenance, useRoutineRuns, useRoutines, useStock,
+  useAssets, useOpenMaintenance, useRoutineRuns, useRoutines, useStock,
 } from '../hooks/useShelterOperations';
+import { AssetsPanel } from './operations/AssetsPanel';
 import { MaintenancePanel } from './operations/MaintenancePanel';
 import { RoutinePanel } from './operations/RoutinePanel';
 import { StockPanel } from './operations/StockPanel';
@@ -18,6 +20,7 @@ export default function ShelterOperationsTab({ clubId, isAdmin }) {
   const runs = useRoutineRuns(clubId);
   const orders = useOpenMaintenance(clubId);
   const stock = useStock(clubId);
+  const assets = useAssets(clubId);
 
   // Só conta o que carregou: número errado aqui passaria por "nada pendente".
   const pending = routines.data && runs.data && routines.data.reduce((n, r) => {
@@ -31,11 +34,12 @@ export default function ShelterOperationsTab({ clubId, isAdmin }) {
     ['routine', 'Rotina', pending],
     ['maintenance', 'Manutenção', orders.data?.length],
     ['stock', 'Estoque', alerts],
+    ['assets', 'Patrimônio', assets.data?.filter((a) => assetState(a, today).overdue.length > 0).length],
   ];
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-      <TabsList className="grid h-auto w-full grid-cols-3 sm:inline-grid sm:w-auto">
+      <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-grid sm:w-auto sm:grid-cols-4">
         {tabs.map(([key, label, count]) => (
           <TabsTrigger key={key} value={key} className="min-h-10 px-2 sm:px-4">
             {label}{count > 0 && <span className="ml-1.5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{count}</span>}
@@ -62,6 +66,11 @@ export default function ShelterOperationsTab({ clubId, isAdmin }) {
       <TabsContent value="stock">
         <QueryState queries={[stock]} what="o estoque">
           {() => <StockPanel clubId={clubId} items={stock.data} today={today} isAdmin={isAdmin} />}
+        </QueryState>
+      </TabsContent>
+      <TabsContent value="assets">
+        <QueryState queries={[assets]} what="o patrimônio">
+          {() => <AssetsPanel clubId={clubId} assets={assets.data} today={today} isAdmin={isAdmin} />}
         </QueryState>
       </TabsContent>
     </Tabs>

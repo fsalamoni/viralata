@@ -7,6 +7,7 @@
  *   - maintenance_orders/{id}             ordens de manutenção
  *   - stock_items/{id}                    item, com o saldo por lote
  *   - stock_items/{id}/movements/{id}     entradas e saídas; não mudam depois
+ *   - assets/{id}                         patrimônio, com os empréstimos dentro
  */
 import {
   collection, deleteDoc, deleteField, doc, getDocs, limit, orderBy, query,
@@ -18,7 +19,9 @@ import {
   HISTORY_DAYS, MAINTENANCE_STATUS_LABEL, addDays, buildRoutineItems, isMaintenanceOpen,
   maintenanceSchema, routineSchema, runId, todayISO,
 } from '../domain/operational/routines';
+import { editAsset, lendAsset, retireAsset, returnAsset } from '../domain/operational/assets';
 import { applyMovement, movementSchema, stockItemSchema } from '../domain/operational/stock';
+import { genId } from '../domain/operational/tasks';
 
 const col = (clubId, ...path) => collection(db, 'clubs', clubId, ...path);
 const newRef = (...args) => doc(col(...args));
@@ -150,4 +153,53 @@ export async function deleteStockItem(clubId, item, user) {
   requireUser(user);
   await deleteDoc(doc(col(clubId, 'stock_items'), item.id));
   await audit('shelter_stock_item_deleted', user, { club_id: clubId, name: item.name });
+}
+
+/* ============================== Patrimônio ============================== */
+
+export async function listAssets(clubId) {
+  return rows(await getDocs(col(clubId, 'assets'))).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+/** Confere contra o que está gravado agora: duas pessoas não emprestam a mesma caixa. */
+async function changeAsset(clubId, asset, change, user) {
+  requireUser(user);
+  const ref = doc(col(clubId, 'assets'), asset.id);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error('Bem não encontrado. Atualize a página.');
+    tx.update(ref, { ...change(snap.data()), ...updated(user) });
+  });
+}
+
+export async function saveAsset(clubId, asset, input, user) {
+  requireUser(user);
+  if (asset) await changeAsset(clubId, asset, (current) => editAsset(current, input), user);
+  else {
+    await setDoc(newRef(clubId, 'assets'), {
+      ...editAsset(null, input), status: 'active', loans: [], ...created(clubId, user), ...updated(user),
+    });
+  }
+  await audit('shelter_asset_saved', user, { club_id: clubId, name: input.name });
+}
+
+export async function lend(clubId, asset, input, user) {
+  await changeAsset(clubId, asset, (current) => lendAsset(current, input, { id: genId('loan'), today: todayISO(), by: user.uid }), user);
+  await audit('shelter_asset_lent', user, { club_id: clubId, name: asset.name });
+}
+
+export async function giveBack(clubId, asset, loanId, input, user) {
+  await changeAsset(clubId, asset, (current) => returnAsset(current, loanId, input, { today: todayISO(), by: user.uid }), user);
+  await audit('shelter_asset_returned', user, { club_id: clubId, name: asset.name });
+}
+
+export async function setAssetRetired(clubId, asset, retired, user) {
+  await changeAsset(clubId, asset, (current) => retireAsset(current, retired), user);
+  await audit(retired ? 'shelter_asset_retired' : 'shelter_asset_restored', user, { club_id: clubId, name: asset.name });
+}
+
+export async function deleteAsset(clubId, asset, user) {
+  requireUser(user);
+  await deleteDoc(doc(col(clubId, 'assets'), asset.id));
+  await audit('shelter_asset_deleted', user, { club_id: clubId, name: asset.name });
 }

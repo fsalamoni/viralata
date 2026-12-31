@@ -512,7 +512,8 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
     label: 'Abrigos · rotina e estoque',
     description:
       'Aba no painel do abrigo com rotinas do dia (quem fez e quando), ordens '
-      + 'de manutenção com local interditado e estoque com validade por lote. '
+      + 'de manutenção com local interditado, estoque com validade por lote e '
+      + 'patrimônio com empréstimo a lares. '
       + 'Requer SHELTER_FOUNDATION. Default OFF.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ADMIN_DASHBOARD_V1]: {
