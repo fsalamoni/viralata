@@ -1191,6 +1191,7 @@ Portado das arenas do pickleball, atrás de `SHELTER_OPERATIONS_V1` (OFF). Aba
 | `maintenance_orders/{id}` | ordem, com local interditado |
 | `stock_items/{id}` | item e saldo por validade (`lots`) |
 | `stock_items/{id}/movements/{id}` | entrada ou saída; imutável |
+| `assets/{id}` | bem do patrimônio, com os empréstimos (`loans`) dentro; mudanças em transação |
 
 - O saldo só muda na mesma transação de um movimento (garantido nas rules).
 - Leitura e escrita pedem a permissão `animals`; ser membro comum não basta.

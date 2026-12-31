@@ -2564,6 +2564,17 @@ service cloud.firestore {
       }
     }
 
+    // Patrimônio: guarda o nome de quem está com cada bem, então só a gestão lê.
+    match /clubs/{clubId}/assets/{assetId} {
+      allow read: if shelterCanManage(clubId);
+      allow create, update: if operationsWrite(clubId)
+        && request.resource.data.status in ['active', 'retired']
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity > 0
+        && request.resource.data.loans is list;
+      allow delete: if isPlatformAdmin() || isClubOwnerOrAdmin(clubId);
+    }
+
     // ─── Loja do Abrigo (SHELTER_STORE_V1) ─────────────────────────────────
     // Configurações da loja (1 doc). Leitura pública (a vitrine e o comprador
     // precisam ver formas de pagamento/políticas); escrita só gestão.

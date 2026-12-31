@@ -15,6 +15,7 @@ export const useOpenMaintenance = (clubId) => useList(clubId, 'maintenance', () 
 export const useClosedMaintenance = (clubId, enabled) => useList(clubId, 'maintenance-closed', () => service.listClosedMaintenance(clubId), enabled);
 export const useStock = (clubId) => useList(clubId, 'stock', () => service.listStock(clubId));
 export const useMovements = (clubId, itemId) => useList(clubId, `movements-${itemId}`, () => service.listMovements(clubId, itemId), !!itemId);
+export const useAssets = (clubId) => useList(clubId, 'assets', () => service.listAssets(clubId));
 
 /** Uma mutação por ação; `names` diz quais listas reler, para não reler tudo a cada item marcado. */
 function useAction(clubId, names, run) {
@@ -34,3 +35,8 @@ export const useMaintenanceStatus = (clubId) => useAction(clubId, ['maintenance'
 export const useSaveStockItem = (clubId) => useAction(clubId, ['stock'], (v, u) => service.saveStockItem(clubId, v.current, v.input, u));
 export const useDeleteStockItem = (clubId) => useAction(clubId, ['stock'], (item, u) => service.deleteStockItem(clubId, item, u));
 export const useRegisterMovement = (clubId, itemId) => useAction(clubId, ['stock', `movements-${itemId}`], (v, u) => service.registerMovement(clubId, v.item, v.input, u));
+export const useSaveAsset = (clubId) => useAction(clubId, ['assets'], (v, u) => service.saveAsset(clubId, v.asset, v.input, u));
+export const useLendAsset = (clubId) => useAction(clubId, ['assets'], (v, u) => service.lend(clubId, v.asset, v.input, u));
+export const useReturnAsset = (clubId) => useAction(clubId, ['assets'], (v, u) => service.giveBack(clubId, v.asset, v.loanId, v.input, u));
+export const useRetireAsset = (clubId) => useAction(clubId, ['assets'], (v, u) => service.setAssetRetired(clubId, v.asset, v.retired, u));
+export const useDeleteAsset = (clubId) => useAction(clubId, ['assets'], (asset, u) => service.deleteAsset(clubId, asset, u));
