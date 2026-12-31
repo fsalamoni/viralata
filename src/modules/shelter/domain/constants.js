@@ -76,6 +76,8 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_OPERATIONS_V1: 'shelter_operations_v1',
   // Certidões e licenças com aviso de vencimento. Default OFF.
   SHELTER_CERTIFICATES_V1: 'shelter_certificates_v1',
+  // Ouvidoria do abrigo, com mensagem anônima e protocolo. Default OFF.
+  SHELTER_OMBUD_V1: 'shelter_ombud_v1',
   // Comunicado do abrigo por público, no sino do app. Default OFF.
   SHELTER_ANNOUNCEMENTS_V1: 'shelter_announcements_v1',
   // Presença de voluntários pelo QR do abrigo. Default OFF.
@@ -366,6 +368,13 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'arquivo privado, histórico e aviso na Visão Geral 30 dias antes de '
       + 'vencer. Só para quem cuida do financeiro. Requer SHELTER_FOUNDATION. '
       + 'Default OFF.',
+  },
+  [SHELTER_FEATURE_FLAG.SHELTER_OMBUD_V1]: {
+    label: 'Abrigos · ouvidoria anônima',
+    description:
+      'Página pública para reclamação, denúncia, sugestão ou elogio, sem '
+      + 'registrar quem enviou, com resposta pelo protocolo; aba em Engajamento '
+      + 'para a administração responder. Requer SHELTER_FOUNDATION. Default OFF.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ANNOUNCEMENTS_V1]: {
     label: 'Abrigos · comunicados por público',

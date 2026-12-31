@@ -21,13 +21,13 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_REPORTS);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 59 | 32 | 27 |
+| 60 | 32 | 28 |
 
 As páginas redesenhadas (V3) deixaram de ter flag em 2026-12-31: só existe uma
 versão de cada tela. `V4_PERSONA_*` e `PLATFORM_MARKETPLACE_V1` seguem OFF por
 padrão; quem liga é o admin em `/admin/flags`.
 
-## Flags OFF por default (27)
+## Flags OFF por default (28)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -44,6 +44,7 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `SHELTER_CERTIFICATES_V1` | `shelter_certificates_v1` | OFF | Abrigos · certidões e licenças | Aba em Configurações com certidões, licenças e mandato da diretoria, arquivo privado, histórico e aviso na Visão Geral 30 dias antes de vencer. Só para quem cuida do financeiro. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `SHELTER_EVENTS_V1` | `shelter_events_v1` | OFF | Abrigo · Eventos da equipe | Reuniões, mutirões e confraternizações da equipe do abrigo, com resposta de presença, conversa e certificado em PDF. Aparece na Agenda para quem faz parte de um abrigo. Default OFF. | 1 |
 | `SHELTER_GODPARENTS_V1` | `shelter_godparents_v1` | OFF | Abrigos · padrinhos mensais | Aba em Financeiro com quem contribui todo mês, confirmação que já lança a receita e lembrete; convite na aba Doações da página pública. O PIX vai direto para o abrigo, sem cobrança automática. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
+| `SHELTER_OMBUD_V1` | `shelter_ombud_v1` | OFF | Abrigos · ouvidoria anônima | Página pública para reclamação, denúncia, sugestão ou elogio, sem registrar quem enviou, com resposta pelo protocolo; aba em Engajamento para a administração responder. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `SHELTER_OPERATIONS_V1` | `shelter_operations_v1` | OFF | Abrigos · rotina e estoque | Aba no painel do abrigo com rotinas do dia (quem fez e quando), ordens de manutenção com local interditado, estoque com validade por lote e patrimônio com empréstimo a lares. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `SHELTER_QR_CHECKIN_V1` | `shelter_qr_checkin_v1` | OFF | Abrigos · presença por QR | Cartaz com QR em Voluntários > Participações; o voluntário registra a chegada e a saída pelo celular, inclusive em visita sem escala. Requer SHELTER_VOLUNTEER_PROFILE_V1. Default OFF. | 1 |
 | `STANDARDIZED_PAGE_LAYOUT` | `standardized_page_layout` | OFF | Layout-padrão das páginas (largura + espaçamento) | Quando ligada, todas as páginas autenticadas passam a usar o mesmo wrapper raiz (`arena-page mx-auto max-w-6xl px-5 py-6 pb-12 space-y-6`) — 1152px de largura, 24px de padding lateral e vertical, 24px de gap entre seções. Resolve a inconsistência histórica entre páginas com max-w-3xl/4xl/5xl/6xl, | 2 |

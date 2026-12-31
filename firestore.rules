@@ -2882,6 +2882,34 @@ service cloud.firestore {
       allow delete: if isPlatformAdmin() || isClubOwnerOrAdmin(clubId);
     }
 
+    // ─── Ouvidoria (SHELTER_OMBUD_V1) ─────────────────────────────────────
+    // O id é o protocolo sorteado no aparelho (80 bits): quem tem, acompanha.
+    // `hasOnly` garante que a conta de quem enviou nunca seja gravada.
+    match /clubs/{clubId}/ombud_reports/{protocol} {
+      allow get: if protocol.matches('^[A-HJ-NP-Z2-9]{16}$');
+      allow list: if isClubOwnerOrAdmin(clubId);
+      allow create: if isAuth()
+        && protocol.matches('^[A-HJ-NP-Z2-9]{16}$')
+        && exists(/databases/$(database)/documents/clubs/$(clubId))
+        && request.resource.data.keys().hasOnly(['club_id', 'kind', 'body', 'contact_name', 'contact', 'status', 'reply', 'created_at'])
+        && request.resource.data.club_id == clubId
+        && request.resource.data.kind in ['complaint', 'report', 'suggestion', 'praise']
+        && request.resource.data.body is string
+        && request.resource.data.body.size() >= 20 && request.resource.data.body.size() <= 2000
+        && request.resource.data.contact_name is string && request.resource.data.contact_name.size() <= 80
+        && request.resource.data.contact is string && request.resource.data.contact.size() <= 120
+        && request.resource.data.status == 'new'
+        && request.resource.data.reply == ''
+        // Hora do servidor: a lista mostra as mais novas, e data forjada empurraria as outras para fora.
+        && request.resource.data.created_at == request.time;
+      // A administração responde; o que foi enviado não muda.
+      allow update: if isClubOwnerOrAdmin(clubId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'updated_at_ms'])
+        && request.resource.data.status in ['analyzing', 'closed']
+        && request.resource.data.reply is string && request.resource.data.reply.size() <= 2000;
+      allow delete: if isPlatformAdmin();
+    }
+
     // ─── Comunicados (SHELTER_ANNOUNCEMENTS_V1) ───────────────────────────
     // Registro do que foi enviado: só a administração, e não se altera depois.
     match /clubs/{clubId}/announcements/{announcementId} {

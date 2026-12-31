@@ -105,6 +105,7 @@ export default function ClubDetail() {
   // é da equipe: o painel fica no acesso "Abrigo".
   const v4Enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
   const muralV2 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_MURAL_V2);
+  const ombud = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_OMBUD_V1);
   const storeFlag = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_STORE_V1);
   const { data: storeSettings } = useStoreSettings(storeFlag ? orgId : null);
   const storePublic = Boolean(storeFlag && storeSettings?.enabled && storeSettings?.public_visible);
@@ -232,6 +233,15 @@ export default function ClubDetail() {
             <VolunteerCtaCard clubId={orgId} clubName={club.name} />
             <FosterCtaCard clubId={orgId} clubName={club.name} />
             <PublicGallerySection clubId={orgId} />
+            {ombud && (
+              <p className="text-sm text-muted-foreground">
+                Tem uma reclamação, denúncia, sugestão ou elogio?{' '}
+                <Link to={`/organizacoes/${orgId}/ouvidoria`} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">
+                  Fale com a ouvidoria
+                </Link>
+                . Pode ser anônimo.
+              </p>
+            )}
           </TabsContent>
 
           <TabsContent value="pets" className="mt-6 outline-none">

@@ -1390,3 +1390,13 @@ Atrás de `SHELTER_ANNOUNCEMENTS_V1` (OFF). Engajamento, "Comunicados", só para
 - **Aceite dos termos**: um só, no fim do cadastro, pelo `TermsAcceptanceModal` com `acceptTerms()`. Antes o cadastro pedia três aceites e a tela seguinte pedia os mesmos de novo. O `LegalGate` cobra quem ficou sem aceitar e quando um termo muda de versão.
 - **`/acesso`** é a primeira tela de quem acabou de criar a conta e não veio de um link. Quem veio de um link responde o básico e volta para ele.
 - Quem escolhe "Doar um pet" vai direto para `/meus-pets`: o questionário do doador saiu porque nenhuma tela lia as respostas.
+
+---
+
+## §33. Ouvidoria anônima (2026-12-31)
+
+Atrás de `SHELTER_OMBUD_V1` (OFF). Página `/organizacoes/:orgId/ouvidoria`, com link na aba Sobre; respostas em Engajamento, "Ouvidoria".
+
+- `clubs/{id}/ombud_reports/{protocolo}`: o id é o protocolo de 16 caracteres sorteado no aparelho. Quem tem o protocolo acompanha; só a administração lista.
+- **A conta de quem envia nunca é gravada**, nem na auditoria: as rules recusam qualquer campo fora da lista. Não acrescentar uid em `sendReport`.
+- O texto enviado não muda depois; a administração só altera estado e resposta.

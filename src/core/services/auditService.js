@@ -56,6 +56,7 @@ export const AUDIT_ACTION_LABELS = {
   shelter_stock_item_deleted: 'Item de estoque do abrigo excluído',
   shelter_certificate_saved: 'Certidão ou licença do abrigo salva',
   shelter_certificate_deleted: 'Certidão ou licença do abrigo excluída',
+  shelter_ombud_answered: 'Ouvidoria do abrigo atualizada',
   shelter_announcement_sent: 'Comunicado do abrigo enviado',
   shelter_godparent_settings_saved: 'Convite para padrinhos salvo',
   shelter_godparent_saved: 'Padrinho do abrigo salvo',
