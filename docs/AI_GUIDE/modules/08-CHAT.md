@@ -1,73 +1,31 @@
-# Module 08 — Chat (Mensageria)
+# Module 08: Conversas
 
-> Mensageria interna entre usuários, ONGs e adotantes.
+> Uma lista só com pessoas, grupos e abrigos. Na tela o nome é **Conversas**; a rota continua `/chat`.
 
-## §1. Visão Geral
+## §1. Telas
 
-**Path**: `src/modules/chat/`
-**Linhas**: ~2500
-**Tests**: ~20
+| Onde | Componente | O que faz |
+|---|---|---|
+| `/chat` (`?c=ID`, `?abrigo=ID`, `?pet=ID`) e `/chat/:id` | `ChatPage` | Lista ao lado da conversa no computador; uma por vez no celular |
+| Botão de conversa rápida | `ChatWindow`, `ShelterWindow` | A mesma conversa em janela |
+| Painel do abrigo, `?tab=chat&conversa=ID` | `ClubChatAdminTab` | A equipe responde quem escreveu ao abrigo |
 
-## §2. Funcionalidades
+`ConversationView` desenha qualquer conversa (pessoa, grupo ou abrigo). `ConversationPane` dá a altura certa para o campo de escrever ficar sempre visível.
 
-### §2.1. Lista (`/chat`)
+## §2. Dados
 
-- Threads do user
-- Última mensagem
-- Não lidas
+- `conversations/{id}` (`type`: `direct` ou `group`) com `messages/{id}`. `last_message` resume a conversa na lista.
+- `club_chat_threads/{clubId}_{uid}` com `messages/{id}`: conversa com um abrigo. **Nasce com a primeira mensagem**, nunca ao abrir a tela.
+- `read_at_ms.{uid}` nas duas: até quando a pessoa leu. É o que faz a marca de mensagem nova (`isUnread` em `domain/conversations.js`).
 
-### §2.2. Thread (`/chat/:threadId`)
+## §3. Regras que não podem mudar sem pensar
 
-- Mensagens em tempo real (`onSnapshot`)
-- Envio de texto + imagens
-- Status: sent, delivered, read
+- A escuta é em tempo real (`useLive`, em `src/core/hooks`). Reler a conversa de tempos em tempos custa uma leitura por mensagem a cada vez.
+- Cada pessoa só escreve, edita e apaga em nome próprio, e só tira a si mesma do grupo. A última a sair apaga o grupo.
+- Na conversa com o abrigo, apagar limpa o texto e os anexos e deixa a marca de apagada.
+- Abrir a conversa marca os avisos dela como lidos (`useReadNotices`).
 
-## §3. Componentes
-
-| Componente | Descrição |
-|------------|-----------|
-| `ChatPage.jsx` | Página principal (lista + thread) |
-| `ThreadList.jsx` | Lista de threads |
-| `ThreadView.jsx` | Visualização de thread |
-| `MessageInput.jsx` | Input de mensagem |
-| `MessageBubble.jsx` | Bolha de mensagem |
-
-## §4. Services
-
-| Service | Responsabilidade |
-|---------|------------------|
-| `chatService.js` | CRUD de threads + messages |
-| `chatPermissions.js` | Helpers |
-
-## §5. Hooks
-
-| Hook | O que faz |
-|------|-----------|
-| `useChat` | Lista de threads |
-| `useThread` | Query de thread (realtime) |
-| `useSendMessage` | Mutation de envio |
-
-## §6. Schema
-
-```typescript
-chat_threads/{threadId} {
-  participants: string[],  // uids
-  last_message: { text, sender, timestamp },
-  unread_count: { [uid]: number },
-  created_at: timestamp,
-  updated_at: timestamp,
-}
-
-chat_messages/{messageId} {
-  thread_id: string,
-  sender_uid: string,
-  text: string,
-  media_urls: string[],
-  status: 'sent' | 'delivered' | 'read',
-  read_at: timestamp?,
-  created_at: timestamp,
-}
-```
+Testes: `src/modules/chat/domain`, `tests/security/chat.emulator.mjs`, `tests/mobile/chat.spec.js`.
 
 ---
 

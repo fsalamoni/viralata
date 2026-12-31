@@ -106,7 +106,7 @@ export default function TasksBoard({ clubId, actor, canManage = false }) {
             description="Anote o que precisa ser feito e diga quem faz. A pessoa recebe um aviso."
             action={(
               <div className="flex flex-wrap justify-center gap-2">
-                <Button onClick={() => setCreating(true)}>Criar tarefa</Button>
+                <Button onClick={() => setCreating(true)}>Criar a primeira tarefa</Button>
                 <Button variant="ghost" onClick={() => setPhase(TASK_PHASE.ARCHIVED)}>Ver arquivadas</Button>
               </div>
             )}

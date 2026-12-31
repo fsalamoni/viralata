@@ -66,8 +66,9 @@
 | `/minhas-adoções/:id` | AdoptionDetail | adoption | Detalhe da adoção |
 | `/meus-contratos` | MyContracts | contracts | Contratos do user |
 | `/minhas-notificacoes` | NotificationsPage | notifications | Notificações |
-| `/chat` | ChatPageV3 | chat | Lista de chats |
-| `/chat/:threadId` | ChatPageV3 | chat | Thread |
+| `/chat` | ChatPage | chat | Conversas com pessoas, grupos e abrigos |
+| `/chat/:threadId` | ChatPage | chat | Uma conversa |
+| `/organizacoes/:orgId/documentos/:docId` | ShelterDocument | shelter | Documento publicado pelo abrigo |
 | `/radar` | RadarSettings | pets | Configurar radar |
 | `/denuncias` | MyReports | reports | Minhas denúncias |
 | `/comunidade/criar` | CreateCommunity | communities | Criar comunidade |

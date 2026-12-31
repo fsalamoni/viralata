@@ -27,7 +27,7 @@ src/modules/<name>/
 | 05 | `admin` | `src/modules/admin/` | Painel plataforma (métricas, auditoria, flags) | ~4000 | [modules/05-ADMIN.md](modules/05-ADMIN.md) |
 | 06 | `partners` | `src/modules/partners/` | Quem anuncia e os banners na lista de pets, no pet e na comunidade | ~490 | [modules/06-PARTNERS.md](modules/06-PARTNERS.md) |
 | 07 | `users` | `src/modules/users/` | Perfil user + auth | ~1500 | [modules/07-USERS.md](modules/07-USERS.md) |
-| 08 | `chat` | `src/modules/chat/` | Mensageria interna | ~2500 | [modules/08-CHAT.md](modules/08-CHAT.md) |
+| 08 | `chat` | `src/modules/chat/` | Conversas com pessoas, grupos e abrigos | ~1500 | [modules/08-CHAT.md](modules/08-CHAT.md) |
 | 09 | `notifications` | `src/modules/notifications/` | Notificações in-app + FCM | ~2000 | [modules/09-NOTIFICATIONS.md](modules/09-NOTIFICATIONS.md) |
 | 10 | `reports` | `src/modules/reports/` | Denúncias (maus-tratos) | ~1000 | [modules/10-REPORTS.md](modules/10-REPORTS.md) |
 | 11 | `adopter` | `src/modules/adopter/` | Adopter (público) | ~800 | [modules/11-ADOPTER.md](modules/11-ADOPTER.md) |
