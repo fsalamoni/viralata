@@ -22,7 +22,7 @@ import {
   ORDER_STATUS, orderFulfillmentSchema, genId,
 } from '@/modules/shelter/domain/store/products';
 import { cartToOrderPayloads } from '@/modules/shelter/domain/store/storeCart';
-import { createOrder, updateProduct } from './shelterStoreService';
+import { createOrder, setOrderStatus, updateProduct } from './shelterStoreService';
 
 const ORDERS = 'store_orders';
 
@@ -119,8 +119,8 @@ export async function setOrderFulfillment(clubId, orderId, actor, fulfillment, {
     activity,
     updated_at: serverTimestamp(),
   });
-  if (markShipped) patch.status = ORDER_STATUS.SHIPPED;
   await updateDoc(orderRef(clubId, orderId), patch);
+  if (markShipped) await setOrderStatus(clubId, orderId, actor, ORDER_STATUS.SHIPPED);
   createAuditLog({ action: 'store_order_fulfillment', clubId, uid: actor?.uid, metadata: { orderId, markShipped } }).catch(() => {});
 }
 

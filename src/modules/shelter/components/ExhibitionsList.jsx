@@ -40,7 +40,7 @@ function LiveBadge({ exhibition }) {
   if (isExhibitionLive(exhibition)) {
     return <Badge className="bg-emerald-500 text-white dark:bg-emerald-600 animate-pulse">AO VIVO</Badge>;
   }
-  if (isExhibitionUpcoming(exhibition)) {
+  if (exhibition.status === 'scheduled' && isExhibitionUpcoming(exhibition)) {
     return <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300">Em breve</Badge>;
   }
   if (isExhibitionPast(exhibition)) {
@@ -90,28 +90,28 @@ export function ExhibitionsList({ shelterClubId, actor, onSelect, onCreate }) {
   const handleStart = async (exhibitionId) => {
     try {
       await startMutation.mutateAsync({ exhibitionId, actor });
-      toast({ title: '✓ Vitrine iniciada.' });
+      toast({ title: 'Vitrine iniciada.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
   };
 
   const handleComplete = async (exhibitionId) => {
-    if (!(await confirmDialog({ title: 'Marcar vitrine como concluída?' }))) return;
+    if (!(await confirmDialog({ title: 'Concluir vitrine?', confirmLabel: 'Concluir', destructive: false }))) return;
     try {
       await completeMutation.mutateAsync({ exhibitionId, actor });
-      toast({ title: '✓ Vitrine concluída.' });
+      toast({ title: 'Vitrine concluída.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
   };
 
   const handleCancel = async (exhibitionId) => {
-    const reason = window.prompt('Motivo do cancelamento (mín. 3 caracteres):');
-    if (!reason || reason.trim().length < 3) return;
+    const reason = await confirmDialog({ title: 'Cancelar vitrine?', input: 'Motivo do cancelamento', confirmLabel: 'Cancelar vitrine', cancelLabel: 'Voltar' });
+    if (!reason) return;
     try {
-      await cancelMutation.mutateAsync({ exhibitionId, reason: reason.trim(), actor });
-      toast({ title: '✓ Vitrine cancelada.' });
+      await cancelMutation.mutateAsync({ exhibitionId, reason, actor });
+      toast({ title: 'Vitrine cancelada.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
@@ -162,7 +162,7 @@ export function ExhibitionsList({ shelterClubId, actor, onSelect, onCreate }) {
               <li key={ex.id} className="arena-section-card">
                 <div className="arena-section-card-body">
                   <div className="flex flex-wrap items-start gap-3 md:items-center md:justify-between">
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-[1_1_12rem] min-w-0">
                       <div className="flex flex-wrap items-center gap-2 mb-1.5">
                         <span className="font-semibold truncate">{ex.title}</span>
                         <Badge className={STATUS_BADGE[ex.status]}>
@@ -181,7 +181,7 @@ export function ExhibitionsList({ shelterClubId, actor, onSelect, onCreate }) {
                         {ex.venue?.address || '—'}
                       </div>
                       <div className="text-xs text-muted-foreground mt-0.5">
-                        {totalExhibitionAnimals(ex)} animal(is) ·
+                        {totalExhibitionAnimals(ex) === 1 ? '1 animal' : `${totalExhibitionAnimals(ex)} animais`} ·{' '}
                         organização: {ex.organizer_name || 'equipe do abrigo'}
                       </div>
                     </div>

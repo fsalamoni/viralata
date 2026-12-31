@@ -55,7 +55,7 @@ function DevolutionCard({ devolution }) {
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
           <Undo2 className="h-4 w-4" aria-hidden="true" />
         </div>
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-[1_1_12rem] space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-foreground">Devolução</p>
             <RecordStatusBadge record={devolution} dateField="devolution_date" className="text-[10.5px]" />

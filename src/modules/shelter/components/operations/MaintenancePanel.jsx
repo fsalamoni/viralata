@@ -97,7 +97,7 @@ function OrderRow({ clubId, order, today, onEdit }) {
   return (
     <li className="py-4 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <p className="font-medium">{order.title}</p>
           <p className="text-xs text-muted-foreground">
             {[order.area, order.created_by_name && `Aberta por ${order.created_by_name}`].filter(Boolean).join(' · ')}

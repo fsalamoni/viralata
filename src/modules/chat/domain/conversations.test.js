@@ -130,7 +130,7 @@ describe('chat/conversations domain', () => {
       expect(lastMessagePreview({ last_message: { text: 'Oi' } })).toBe('Oi');
     });
     it('indicates an attachment when there is no text', () => {
-      expect(lastMessagePreview({ last_message: { has_attachments: true } })).toBe('📎 Anexo');
+      expect(lastMessagePreview({ last_message: { has_attachments: true } })).toBe('Anexo');
     });
     it('handles a brand-new conversation', () => {
       expect(lastMessagePreview({})).toBe('Conversa iniciada');

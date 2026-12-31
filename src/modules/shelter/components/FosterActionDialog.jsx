@@ -24,6 +24,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { isAfter, parseISO, addDays } from 'date-fns';
 import { fosterDateToIso } from '@/modules/shelter/domain/operational/foster';
+import { todayISO } from '@/core/utils/time';
 
 // ─── Schemas de validação ─────────────────────────────────────────────
 
@@ -55,13 +56,13 @@ function ExtendForm({ currentEndDate, onSubmit, submitting }) {
   const minDate = (() => {
     try {
       const d = currentEndDate ? new Date(currentEndDate) : new Date();
-      return addDays(d, 1).toISOString().slice(0, 10);
+      return todayISO(addDays(d, 1));
     } catch { return ''; }
   })();
   const defaultDate = (() => {
     try {
       const d = currentEndDate ? new Date(currentEndDate) : new Date();
-      return addDays(d, 14).toISOString().slice(0, 10);
+      return todayISO(addDays(d, 14));
     } catch { return ''; }
   })();
 

@@ -147,7 +147,7 @@ export function CookieBanner() {
         <div className="arena-section-card-body space-y-3 p-4 sm:p-5">
           <div className="space-y-1.5">
             <h2 className="text-sm font-semibold text-foreground sm:text-base">
-              Esta plataforma usa cookies 🍪
+              Esta plataforma usa cookies
             </h2>
             <p className="text-xs text-muted-foreground sm:text-sm">
               Usamos cookies essenciais para você navegar. Não usamos cookies

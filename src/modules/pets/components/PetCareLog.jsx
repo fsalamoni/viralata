@@ -65,7 +65,7 @@ function CareCard({ care }) {
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300">
           <Icon className="h-4 w-4" aria-hidden="true" />
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-foreground">{meta.label}</p>
             <Badge variant="outline" className="text-[10.5px]">

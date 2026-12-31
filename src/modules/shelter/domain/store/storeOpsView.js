@@ -118,6 +118,7 @@ export function buildMyOrderRow(order) {
     units,
     total_cents: total,
     total_label: formatBRL(total),
+    payment_method: order?.payment_method || null,
     created_at: createdAt,
     is_open: OPEN_ORDER_STATUSES.has(status),
     is_cancelled: status === ORDER_STATUS.CANCELLED,

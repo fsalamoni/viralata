@@ -13,6 +13,7 @@
  */
 
 import { z } from 'zod';
+import { todayISO } from '@/core/utils/time';
 
 // ─── Capability enum ──────────────────────────────────────────────────────────
 // Estende VOLUNTEER_PARTICIPATION_ROLES com extras que não são eventos.
@@ -117,7 +118,7 @@ export const listAssignmentsOptionsSchema = z.object({
  * Se starts_at/ends_at não estão definidos, considera-se ativa.
  */
 export function isAssignmentActive(assignment, atDate = new Date()) {
-  const now = atDate.toISOString().split('T')[0];
+  const now = todayISO(atDate);
   if (assignment.starts_at && assignment.starts_at > now) return false;
   if (assignment.ends_at && assignment.ends_at < now) return false;
   return true;

@@ -30,10 +30,11 @@ export default function EventChat({ eventId }) {
   const update = useUpdateEventMessage(eventId);
   const remove = useDeleteEventMessage(eventId);
   const [draft, setDraft] = useState('');
-  const bottomRef = useRef(null);
+  const listRef = useRef(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: 'end' });
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [messages.length]);
 
   const handleSend = async (e) => {
@@ -53,13 +54,13 @@ export default function EventChat({ eventId }) {
   const handleDelete = (message) => remove.mutateAsync(message.id);
 
   return (
-    <div className="flex h-[60vh] flex-col rounded-xl border border-border bg-secondary/30">
-      <div className="flex-1 space-y-2 overflow-y-auto p-4">
+    <div className="flex max-h-[60vh] min-h-64 flex-col rounded-xl border border-border bg-secondary/30">
+      <div ref={listRef} className="flex-1 space-y-2 overflow-y-auto p-4">
         {isLoading ? (
           <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-2/3 rounded-2xl" />)}</div>
         ) : messages.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
-            Nenhuma mensagem ainda. Comece a conversa com os participantes.
+            Nenhuma mensagem ainda. Combine aqui os detalhes com quem vai.
           </p>
         ) : (
           messages.map((m, i) => {
@@ -87,7 +88,6 @@ export default function EventChat({ eventId }) {
             );
           })
         )}
-        <div ref={bottomRef} />
       </div>
       <form onSubmit={handleSend} className="flex items-end gap-2 border-t border-border p-3">
         <textarea

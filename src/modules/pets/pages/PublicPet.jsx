@@ -49,7 +49,6 @@ import { toast } from 'sonner';
 const SIZE_LABEL = { mini: 'Mini', small: 'Pequeno', medium: 'Médio', large: 'Grande', giant: 'Gigante' };
 const AGE_LABEL = { puppy: 'Filhote', adult: 'Adulto', senior: 'Idoso' };
 const SPECIES_LABEL = { dog: 'Cachorro', cat: 'Gato', rabbit: 'Coelho', bird: 'Pássaro', other: 'Outro' };
-const SPECIES_EMOJI = { dog: '🐕', cat: '🐈', rabbit: '🐇', bird: '🦜', other: '🐾' };
 
 const STATUS = {
   available: { label: 'Disponível', color: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
@@ -146,7 +145,6 @@ export default function PublicPet() {
     : (pet.photo_url ? [pet.photo_url] : []);
   const currentPhotoUrl = photos[currentPhoto] || photos[0];
   const statusInfo = STATUS[pet.status] || STATUS.available;
-  const speciesEmoji = SPECIES_EMOJI[pet.species] || '🐾';
   const isOrg = pet.owner_type === 'organization';
 
   // Sem login, a própria rota leva para a entrada e traz a pessoa de volta.
@@ -176,7 +174,7 @@ export default function PublicPet() {
     <div className="min-h-screen bg-background">
       <Seo
         title={`${pet.title || pet.name || 'Pet'} — Viralata`}
-        description={`${speciesEmoji} ${SPECIES_LABEL[pet.species] || 'Pet'} para adoção em ${pet.city || 'Brasil'}. ${pet.description?.slice(0, 140) || 'Conheça no Viralata.'}`}
+        description={`${SPECIES_LABEL[pet.species] || 'Pet'} para adoção em ${pet.city || 'Brasil'}. ${pet.description?.slice(0, 140) || 'Conheça no Viralata.'}`}
         image={currentPhotoUrl}
         url={`/pet/${petId}`}
         type="article"
@@ -225,8 +223,8 @@ export default function PublicPet() {
               </span>
             </button>
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-7xl">
-              {speciesEmoji}
+            <div className="w-full h-full flex items-center justify-center">
+              <PawPrint className="h-20 w-20 text-primary/40" aria-hidden="true" />
             </div>
           )}
           <Badge className={`absolute top-3 left-3 ${statusInfo.color} border`}>

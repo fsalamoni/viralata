@@ -16,6 +16,7 @@ const mockUpdateDoc = vi.fn();
 const mockCreateAuditLog = vi.fn();
 const mockCreateOrder = vi.fn();
 const mockUpdateProduct = vi.fn();
+const mockSetOrderStatus = vi.fn();
 const mockServerTimestamp = vi.fn(() => ({ _ts: true }));
 const mockDb = { _isDb: true };
 
@@ -36,6 +37,7 @@ vi.mock('@/core/lib/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn(), er
 vi.mock('./shelterStoreService', () => ({
   createOrder: (...a) => mockCreateOrder(...a),
   updateProduct: (...a) => mockUpdateProduct(...a),
+  setOrderStatus: (...a) => mockSetOrderStatus(...a),
 }));
 
 const svc = await import('./shelterStoreOpsService');
@@ -127,7 +129,7 @@ describe('setOrderFulfillment', () => {
     expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
     const patch = mockUpdateDoc.mock.calls[0][1];
     expect(patch.fulfillment).toMatchObject({ carrier: 'Correios', tracking_code: 'BR123' });
-    expect(patch.status).toBe('shipped');
+    expect(mockSetOrderStatus).toHaveBeenCalledWith('A', 'o1', ACTOR, 'shipped');
     expect(patch.activity).toHaveLength(2); // preserva a0 + nova
     expect(patch.activity[1].type).toBe('fulfillment');
   });
@@ -137,6 +139,7 @@ describe('setOrderFulfillment', () => {
     await svc.setOrderFulfillment('A', 'o1', ACTOR, { carrier: 'Retirada' });
     const patch = mockUpdateDoc.mock.calls[0][1];
     expect(patch.status).toBeUndefined();
+    expect(mockSetOrderStatus).not.toHaveBeenCalled();
   });
 
   it('valida URL inválida', async () => {

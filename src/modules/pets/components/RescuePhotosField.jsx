@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { cn } from '@/core/lib/utils';
 import { compressImageFile, uploadImage, deleteImage, formatBytes } from '@/core/services/storageService';
+import { plural } from '@/core/utils/plural';
 
 export default function RescuePhotosField({ value = [], onChange, uid, canManage = true }) {
   const inputRef = useRef(null);
@@ -53,7 +54,7 @@ export default function RescuePhotosField({ value = [], onChange, uid, canManage
         added.push(photo);
       }
       onChange?.([...photos, ...added]);
-      toast.success(`${added.length} foto(s) do resgate adicionada(s).`);
+      toast.success(`${plural(added.length, 'foto do resgate adicionada', 'fotos do resgate adicionadas')}.`);
     } catch (err) {
       toast.error(err?.message || 'Não foi possível enviar as fotos.');
     } finally {
@@ -80,7 +81,7 @@ export default function RescuePhotosField({ value = [], onChange, uid, canManage
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-[11px] text-muted-foreground">
           {photos.length > 0
-            ? `${photos.length} foto(s) · ${publicCount} pública(s), ${photos.length - publicCount} interna(s)`
+            ? `${plural(photos.length, 'foto')} · ${plural(publicCount, 'pública')}, ${plural(photos.length - publicCount, 'interna')}`
             : 'Sem fotos do resgate ainda.'}
         </div>
         {canManage && (

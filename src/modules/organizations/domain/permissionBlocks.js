@@ -16,6 +16,7 @@ import {
   CLUB_PERMISSION_KEYS,
   CLUB_PERMISSION_LABELS,
 } from './constants.js';
+import { plural } from '@/core/utils/plural';
 
 /**
  * Descrição curta de cada permissão granular. Cobre TODAS as chaves de
@@ -105,7 +106,7 @@ export function accessLevelSummary({ owner, isAdmin, permissions } = {}) {
   const count = primary.length || granted.length;
   const labels = primary.map((key) => CLUB_PERMISSION_LABELS[key]).filter(Boolean);
   return {
-    label: labels.length ? labels.join(' · ') : `${count} atribuição(ões)`,
+    label: labels.length ? labels.join(' · ') : plural(count, 'atribuição', 'atribuições'),
     tone: 'scoped',
   };
 }

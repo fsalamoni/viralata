@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Heart, MapPin, Calendar, User, AlertCircle, ClipboardList } from 'lucide-react';
 import { CURRENT_LOCATIONS, CURRENT_LOCATION_LABELS } from '@/modules/shelter/domain/core/animal';
+import { todayISO } from '@/core/utils/time';
 
 /** Tipos de intake (origem do pet). */
 export const INTAKE_TYPES = [
@@ -107,7 +108,7 @@ export function RescueStep({ form, setValue }) {
                 type="date"
                 value={form.rescue_date || ''}
                 onChange={(e) => update('rescue_date', e.target.value)}
-                max={new Date().toISOString().split('T')[0]}
+                max={todayISO()}
               />
             </div>
             <div>
@@ -287,7 +288,7 @@ export function RescueStep({ form, setValue }) {
                 type="date"
                 value={(form.birth_date || '').slice(0, 10)}
                 onChange={(e) => update('birth_date', e.target.value)}
-                max={new Date().toISOString().split('T')[0]}
+                max={todayISO()}
               />
             </div>
             <div>

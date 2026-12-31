@@ -346,7 +346,7 @@ export default function PetFeedEnhanced() {
     if (!petId) return;
     if (!user) { navigate('/login'); return; }
     createInterest.mutate(petId, {
-      onSuccess: () => toast.success('Interesse registrado! 🐾'),
+      onSuccess: () => toast.success('Interesse registrado!'),
       onError: () => toast.error('Não foi possível registrar o interesse.'),
     });
   }

@@ -131,7 +131,7 @@ export default function CreateReport() {
             </div>
             {coords && (
               <p className="text-xs text-[hsl(150,38%,32%)]">
-                📍 Coordenadas: {coords.lat.toFixed(6)}, {coords.lng.toFixed(6)}
+                Coordenadas: {coords.lat.toFixed(6)}, {coords.lng.toFixed(6)}
               </p>
             )}
           </div>
@@ -162,13 +162,13 @@ export default function CreateReport() {
       ) : (
         <div className="space-y-4">
           <div className="rounded-xl border border-[hsl(150,38%,36%,0.35)] bg-[hsl(150,38%,36%,0.12)] p-4 text-[hsl(150,38%,22%)]">
-            ✅ Denúncia registrada! Protocolo: <strong>{reportId}</strong>
+            Denúncia registrada! Protocolo: <strong>{reportId}</strong>
           </div>
 
           {/* Preview do PDF */}
           <div ref={pdfRef} className="bg-white border border-border rounded-xl p-6 space-y-4 text-sm">
             <div className="text-center space-y-1 border-b pb-4">
-              <div className="text-2xl font-bold text-primary">🐾 Viralata</div>
+              <div className="text-2xl font-bold text-primary">Viralata</div>
               <div className="text-lg font-semibold text-foreground">DENÚNCIA DE MAUS-TRATOS A ANIMAIS</div>
               <div className="text-gray-500 text-xs">Plataforma Viralata — viralata.web.app</div>
             </div>

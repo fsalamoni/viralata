@@ -13,6 +13,7 @@ import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { useAdopterDashboard } from '@/modules/adopter/hooks/useAdopterDashboard';
 import PetCard from '@/modules/pets/components/PetCard';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
+import { plural } from '@/core/utils/plural';
 
 const TILE = 'flex items-center gap-3 rounded-2xl border border-border bg-card p-4 sm:gap-4 sm:p-5';
 
@@ -92,7 +93,7 @@ export function AdopterDashboard() {
             icon={Clock}
             label="Pedidos em andamento"
             value={adoptions.approved + adoptions.waiting}
-            sublabel={adoptions.approved > 0 ? `${adoptions.approved} aprovado(s): combine a entrega` : undefined}
+            sublabel={adoptions.approved > 0 ? `${plural(adoptions.approved, 'aprovado')}: combine a entrega` : undefined}
             href="/perfil#adocoes"
           />
           <MetricCard icon={CheckCircle2} label="Adoções concluídas" value={adoptions.concluded} href="/perfil#adocoes" />

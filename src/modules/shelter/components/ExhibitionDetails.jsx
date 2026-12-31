@@ -146,7 +146,7 @@ function ShiftRow({ shift, exhibitionId, shelterClubId, actor, disabled }) {
           {formatExhibitionDateTime(shift.start_at)} → {formatExhibitionDateTime(shift.end_at)}
         </div>
         {shift.notes && (
-          <div className="text-xs text-muted-foreground mt-1">📝 {shift.notes}</div>
+          <div className="text-xs text-muted-foreground mt-1">{shift.notes}</div>
         )}
       </div>
       <div className="flex items-center gap-2">
@@ -184,7 +184,7 @@ function PostEventLogRow({ log }) {
           {log.adopter_uid && ` · adotante: ${log.adopter_uid}`}
           {log.transferred_to_shelter_name && ` → ${log.transferred_to_shelter_name}`}
         </div>
-        {log.notes && <div className="text-xs mt-1">📝 {log.notes}</div>}
+        {log.notes && <div className="text-xs mt-1">{log.notes}</div>}
       </div>
       <div className="text-xs text-muted-foreground">
         {formatExhibitionDateTime(log.logged_at)}
@@ -235,7 +235,7 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
   };
 
   const handleComplete = async () => {
-    if (!(await confirmDialog({ title: 'Marcar vitrine como concluída?' }))) return;
+    if (!(await confirmDialog({ title: 'Concluir vitrine?', confirmLabel: 'Concluir', destructive: false }))) return;
     try {
       await completeMutation.mutateAsync({ exhibitionId, actor });
       toast({ title: 'Vitrine concluída.' });
@@ -245,10 +245,10 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
   };
 
   const handleCancel = async () => {
-    const reason = window.prompt('Motivo do cancelamento (mín. 3 caracteres):');
-    if (!reason || reason.trim().length < 3) return;
+    const reason = await confirmDialog({ title: 'Cancelar vitrine?', input: 'Motivo do cancelamento', confirmLabel: 'Cancelar vitrine', cancelLabel: 'Voltar' });
+    if (!reason) return;
     try {
-      await cancelMutation.mutateAsync({ exhibitionId, reason: reason.trim(), actor });
+      await cancelMutation.mutateAsync({ exhibitionId, reason, actor });
       toast({ title: 'Vitrine cancelada.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
@@ -708,7 +708,7 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
                       disabled={alreadyLogged}
                       onClick={() => setCloseOutContext({ petId: pid, petOrigin: 'internal' })}
                     >
-                      {pid.slice(0, 12)}{alreadyLogged ? ' ✓' : ''}
+                      {pid.slice(0, 12)}{alreadyLogged ? ' (registrado)' : ''}
                     </Button>
                   );
                 })}
@@ -735,7 +735,7 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
                       disabled={alreadyLogged}
                       onClick={() => setCloseOutContext({ petId: pid, petOrigin: 'external' })}
                     >
-                      {p.name || pid.slice(0, 12)}{alreadyLogged ? ' ✓' : ''}
+                      {p.name || pid.slice(0, 12)}{alreadyLogged ? ' (registrado)' : ''}
                     </Button>
                   );
                 })}

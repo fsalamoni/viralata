@@ -65,7 +65,7 @@ function sanitizeAttachments(attachments) {
 
 function messagePreview(text, attachments) {
   if (text && text.trim()) return trimmed(text, 140);
-  if (attachments && attachments.length > 0) return '📎 Anexo';
+  if (attachments && attachments.length > 0) return 'Anexo';
   return '';
 }
 

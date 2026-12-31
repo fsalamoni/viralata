@@ -248,7 +248,7 @@ export default function AlertConfigs() {
             )}
             {draft.channels.includes('email') && (
               <label className="space-y-1 text-xs font-medium text-muted-foreground block">
-                <span>E-mail(s) destino (separados por vírgula)</span>
+                <span>E-mails de destino (separados por vírgula)</span>
                 <Input
                   type="text"
                   value={draft.destination.email_to}

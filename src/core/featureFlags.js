@@ -273,6 +273,7 @@ export const FEATURE_FLAG = Object.freeze({
   PLATFORM_MARKETPLACE_V1: 'platform_marketplace_v1',
 
   // ─── Reaproveitado de pickleball/caocipp (2026-12-30) — default OFF ───
+  SHELTER_EVENTS_V1: 'shelter_events_v1', // eventos da equipe do abrigo
   EVENT_ACTIONS_V1: 'event_actions_v1',   // "Como chegar" + "Adicionar à agenda"
   PIX_QR_V1: 'pix_qr_v1',                 // QR e copia-e-cola a partir da chave PIX
   OFFLINE_BANNER_V1: 'offline_banner_v1', // faixa "sem conexão"
@@ -719,6 +720,13 @@ export const FEATURE_FLAG_META = Object.freeze({
       + 'produtos a agregar. Aditivo — desligada, a rota e o item de menu '
       + 'somem. Default OFF.',
   },
+  [FEATURE_FLAG.SHELTER_EVENTS_V1]: {
+    label: 'Abrigo · Eventos da equipe',
+    description:
+      'Reuniões, mutirões e confraternizações da equipe do abrigo, com resposta '
+      + 'de presença, conversa e certificado em PDF. Aparece na Agenda para quem '
+      + 'faz parte de um abrigo. Default OFF.',
+  },
   [FEATURE_FLAG.EVENT_ACTIONS_V1]: {
     label: 'Eventos · Como chegar e adicionar à agenda',
     description:
@@ -891,6 +899,7 @@ export const DEFAULT_FEATURE_FLAGS = Object.freeze({
   // nas Configurações da loja para expô-la.
   [FEATURE_FLAG.PLATFORM_MARKETPLACE_V1]: false,
 
+  [FEATURE_FLAG.SHELTER_EVENTS_V1]: false,
   [FEATURE_FLAG.EVENT_ACTIONS_V1]: false,
   [FEATURE_FLAG.PIX_QR_V1]: false,
   [FEATURE_FLAG.OFFLINE_BANNER_V1]: false,

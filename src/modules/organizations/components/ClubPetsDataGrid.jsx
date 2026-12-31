@@ -25,6 +25,7 @@ import { logger } from '@/core/lib/logger';
 import {
   PET_IMPORT_HEADERS, buildPetImportWorkbook, readImportFile, validateAndMapRows,
 } from '@/modules/organizations/domain/petImport';
+import { plural } from '@/core/utils/plural';
 
 const SPECIES_OPTIONS = [
   { value: 'dog', label: 'Cachorro' }, { value: 'cat', label: 'Gato' }, { value: 'rabbit', label: 'Coelho' },
@@ -236,7 +237,7 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
           ? { ...prev, duplicates: prev.duplicates.map((d) => (d.row === dup.row ? { ...d, action: 'keep' } : d)) }
           : prev));
       }
-      toast.success(`Importação concluída: ${inserted} novo(s), ${replaced} atualizado(s).`);
+      toast.success(`Importação concluída: ${plural(inserted, 'novo')}, ${plural(replaced, 'atualizado')}.`);
       setPreview(null);
       setImportOpen(false);
     } catch (err) {

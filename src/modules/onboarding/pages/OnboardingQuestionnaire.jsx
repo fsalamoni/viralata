@@ -301,7 +301,7 @@ export default function OnboardingQuestionnaire() {
       await updateUserProfile(payload);
       toast.success(
         isNew
-          ? 'Perfil concluído! Bem-vindo ao Viralata 🐾'
+          ? 'Perfil concluído! Boas-vindas ao Viralata'
           : 'Atualização salva com sucesso!',
       );
       navigate(isEditMode ? '/perfil' : returnTo);

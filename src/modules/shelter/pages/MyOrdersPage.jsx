@@ -16,6 +16,10 @@ import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { formatBRL, ORDER_STATUS } from '@/modules/shelter/domain/store/products';
 import { useMyOrders } from '@/modules/shelter/hooks/useShelterStoreV2';
+import { useStoreSettings } from '@/modules/shelter/hooks/useShelterStore';
+import PaymentInstructions from '@/modules/shelter/components/store/PaymentInstructions';
+import { WhatsAppLink, normalizePhoneToWhatsApp } from '@/modules/users/components/WhatsAppLink';
+import { plural } from '@/core/utils/plural';
 
 const STATUS_ICON = {
   [ORDER_STATUS.PENDING]: Clock,
@@ -41,6 +45,24 @@ function fmtDate(d) {
   try { return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch { return ''; }
 }
 
+/** Como pagar e com quem falar, enquanto o pedido está aberto. */
+function OrderHelp({ order }) {
+  const { data: settings } = useStoreSettings(order.club_id);
+  if (!settings) return null;
+  const toPay = order.status === ORDER_STATUS.PENDING || order.status === ORDER_STATUS.CONFIRMED;
+  const phone = normalizePhoneToWhatsApp(settings.contact_whatsapp);
+  return (
+    <div className="mt-3 space-y-2">
+      {toPay && (
+        <PaymentInstructions settings={settings} methodId={order.payment_method} amountCents={order.total_cents} clubName={order.club_name} />
+      )}
+      {phone && (
+        <WhatsAppLink phone={phone} displayName="o abrigo" message={`Olá! Sobre o meu pedido #${String(order.id).slice(0, 8)}: `} />
+      )}
+    </div>
+  );
+}
+
 function OrderCard({ order }) {
   const Icon = STATUS_ICON[order.status] || Clock;
   const f = order.fulfillment;
@@ -48,8 +70,8 @@ function OrderCard({ order }) {
     <article className="rounded-2xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-            <Store className="h-4 w-4 text-primary" /> {order.club_name}
+          <p className="flex items-start gap-1.5 text-sm font-bold text-foreground">
+            <Store className="h-4 w-4 shrink-0 text-primary" /> {order.club_name}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Pedido #{String(order.id).slice(0, 8)}{order.created_at ? ` · ${fmtDate(order.created_at)}` : ''}
@@ -72,9 +94,11 @@ function OrderCard({ order }) {
       </ul>
 
       <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
-        <span className="text-xs text-muted-foreground">{order.units} item(ns)</span>
+        <span className="text-xs text-muted-foreground">{plural(order.units, 'item', 'itens')}</span>
         <span className="text-base font-extrabold text-foreground">{order.total_label}</span>
       </div>
+
+      {order.is_open && <OrderHelp order={order} />}
 
       {f?.hasAny && (
         <div className="mt-2 rounded-lg bg-muted/50 p-2.5 text-xs">
@@ -107,7 +131,7 @@ export default function MyOrdersPage() {
           <ShoppingBag className="h-6 w-6 text-primary" /> Meus pedidos
         </h1>
         <p className="text-sm text-muted-foreground">
-          Acompanhe suas compras nas lojas dos abrigos. O pagamento é combinado com cada abrigo.
+          Acompanhe suas compras nas lojas dos abrigos. O pagamento vai direto para o abrigo.
         </p>
       </header>
 
@@ -120,7 +144,7 @@ export default function MyOrdersPage() {
           <PackageOpen className="mx-auto h-10 w-10 text-muted-foreground" />
           <p className="mt-3 text-sm text-muted-foreground">Você ainda não fez pedidos.</p>
           <Link to="/mercado" className="mt-3 inline-flex text-sm font-medium text-primary hover:underline">
-            <Store className="mr-1 h-4 w-4" /> Ir ao mercado
+            <Store className="mr-1 h-4 w-4" /> Ir ao Mercado
           </Link>
         </div>
       ) : (

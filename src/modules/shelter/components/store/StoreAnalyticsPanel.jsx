@@ -11,6 +11,7 @@ import {
 import { cn } from '@/core/lib/utils';
 import { useStoreOrders, useStoreProducts } from '@/modules/shelter/hooks/useShelterStore';
 import { useStoreAnalytics } from '@/modules/shelter/hooks/useShelterStoreV2';
+import { plural } from '@/core/utils/plural';
 
 function Kpi({ icon: Icon, label, value, hint, accent = 'primary' }) {
   const accents = {
@@ -55,10 +56,10 @@ export default function StoreAnalyticsPanel({ clubId }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon={TrendingUp} label="Receita realizada" value={c.revenueRealized} hint={`${c.realizedOrders} pedido(s) pagos`} accent="emerald" />
+        <Kpi icon={TrendingUp} label="Receita realizada" value={c.revenueRealized} hint={`${plural(c.realizedOrders, 'pedido pago', 'pedidos pagos')}`} accent="emerald" />
         <Kpi icon={Hourglass} label="Em aberto (pipeline)" value={c.revenuePipeline} hint="pendente/confirmado" accent="amber" />
         <Kpi icon={Receipt} label="Ticket médio" value={c.avgOrderValue} accent="sky" />
-        <Kpi icon={ShoppingBag} label="Conversão" value={`${c.conversionPct}%`} hint={`${c.totalOrders} pedido(s) no total`} accent="primary" />
+        <Kpi icon={ShoppingBag} label="Conversão" value={`${c.conversionPct}%`} hint={`${plural(c.totalOrders, 'pedido')} no total`} accent="primary" />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">

@@ -371,7 +371,7 @@ export function VolunteersRosterV2({ shelterClubId, actor, canAbriho }) {
                               <Badge className="bg-zinc-100 text-zinc-700">Não pode participar</Badge>
                             )}
                             {v.background_check_notes && (
-                              <span className="text-[11px] text-muted-foreground">📝 {v.background_check_notes}</span>
+                              <span className="text-[11px] text-muted-foreground">Observação: {v.background_check_notes}</span>
                             )}
                           </div>
                         </td>

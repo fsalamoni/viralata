@@ -19,6 +19,7 @@ import {
 } from '../hooks/usePetNotes';
 import { parseTimestamp } from '@/core/utils/timestamp';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/components/ui/confirm-provider';
 
 function timeAgo(date) {
   if (!date) return '';
@@ -54,7 +55,7 @@ export default function PetNotes({ petId, canManage = true }) {
   }
 
   async function handleDelete(noteId) {
-    if (!window.confirm('Excluir esta anotação?')) return;
+    if (!(await confirmDialog({ title: 'Excluir esta anotação?', confirmLabel: 'Excluir' }))) return;
     try {
       await deleteMutation.mutateAsync(noteId);
       toast.success('Anotação excluída');

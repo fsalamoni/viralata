@@ -120,7 +120,7 @@ export function MedicalRecordsList({ petId, shelterClubId, canEdit = false, acto
             {visible.map((r) => (
               <li key={r.id} className="rounded-md border border-border p-3">
                 <div className="flex flex-wrap items-start gap-3">
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-[1_1_12rem] min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <Badge variant="secondary">
                         {MEDICAL_RECORD_LABELS[r.type] || r.type}

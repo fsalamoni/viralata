@@ -23,7 +23,7 @@ export default function PixQr({ pixKey, name, city, amountCents }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-3">
       <QrCode value={payload} size={144} className="rounded-md border border-border bg-white p-1" />
-      <div className="min-w-48 flex-1 space-y-2">
+      <div className="min-w-0 flex-[1_1_12rem] space-y-2">
         <p className="text-xs text-muted-foreground">
           Aponte a câmera do app do banco ou copie o código. Confira o nome de quem recebe antes de confirmar.
         </p>

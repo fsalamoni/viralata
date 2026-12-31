@@ -1338,3 +1338,14 @@ Portado das mensalidades de clube do pickleball, atrás de `SHELTER_GODPARENTS_V
 - O PIX vai direto para o abrigo. Não há cobrança nem baixa automática: a pessoa avisa que pagou e **só o financeiro confirma** (garantido nas rules).
 - Confirmar lança a receita na prestação de contas; desfazer estorna. Vale o valor de quando a pessoa avisou (`amountOf`), não o combinado atual.
 - Excluir a conta encerra e tira nome e telefone dos cadastros (índice de grupo `godparents`).
+
+## §28. Consertos pequenos, loja e eventos da equipe (2026-12-31)
+
+- **Data e hora de formulário**: `todayISO()` e `toLocalInput()` em `src/core/utils/time.js`. `new Date().toISOString().slice(...)` devolve o dia de Londres: à noite, no Brasil, já é amanhã.
+- **Confirmar e pedir motivo**: `confirmDialog({ input: 'Motivo' })` devolve o texto ou `false`. Não usar `window.confirm` nem `window.prompt`.
+- **Plural**: `plural(n, 'membro')` em `src/core/utils/plural.js`, no lugar de "membro(s)".
+- **Texto em coluna de uma letra no celular**: `flex-1 min-w-0` dentro de `flex-wrap` encolhe até zero. Usar `flex-[1_1_12rem]`.
+- **Loja**: pedido novo e pergunta avisam a equipe; mudança de situação avisa quem comprou. O estoque baixa ao confirmar e volta ao cancelar (`stockAfterOrder`, em transação). O Pix do abrigo continua à vista em "Meus pedidos" enquanto o pedido está aberto. `/mercado` abre sem conta; comprar pede login.
+- **Eventos da equipe** (`SHELTER_EVENTS_V1`, desligada): a tela existia sem caminho até ela. Agora `/organizacoes/:id/eventos`, com atalho na Agenda. As datas mandam: `starts_at` do evento acompanha a próxima (`syncEventStart`). A resposta numa data atualiza `event_invites`, de onde saem os lembretes.
+- **Rules de evento**: qualquer conta conseguia criar o próprio convite e ler evento privado; membro comum mudava datas e respondia por outra pessoa. Agora `canSeeEvent` e `isEventManager`.
+- **Certificado**: PDF feito no navegador por quem cuida do evento, uma página por pessoa. Nada é gravado; a função `generateEventCertificate` nunca foi publicada e não é usada.

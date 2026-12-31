@@ -16,6 +16,7 @@ import { useAdminCommunities, useCreateCommunity, useDeleteCommunity, useUpdateC
 import { COMMUNITY_VISIBILITY, COMMUNITY_VISIBILITY_LABELS } from '@/modules/communities/domain/constants';
 import { sortCommunities } from '@/modules/communities/domain/directory';
 import { confirmDialog } from '@/components/ui/confirm-provider';
+import { plural } from '@/core/utils/plural';
 
 const COMMUNITY_INITIAL = {
   name: '',
@@ -215,7 +216,7 @@ function CommunityCard({ community, organizationCount, onDelete }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="arena-section-card-title">{community.name}</h3>
-            <p className="arena-section-card-description">{community.member_count || 0} membro(s) vinculados</p>
+            <p className="arena-section-card-description">{plural(community.member_count, 'membro vinculado', 'membros vinculados')}</p>
           </div>
           <div className="flex flex-wrap gap-1.5">
             <Badge variant={community.featured ? 'warning' : 'secondary'}>

@@ -17,7 +17,7 @@ export function VolunteerSection() {
     <section className="arena-section-card rounded-[24px]" data-testid="volunteer-section">
       <div className="arena-section-card-body flex flex-wrap items-center gap-4 p-5 sm:p-6">
         <Heart className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <h3 className="text-base font-semibold text-foreground">Voluntariado</h3>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {count === 0 && 'Ajude um abrigo com passeios, transporte, eventos e cuidados.'}

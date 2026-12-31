@@ -6,6 +6,7 @@
  * a devolução pode ficar sem data, porque acompanha o acolhimento.
  */
 import { z } from 'zod';
+import { plural } from '@/core/utils/plural';
 
 export const ASSET_CATEGORIES = Object.freeze([
   'Caixas de transporte', 'Gaiolas e cercados', 'Camas e casinhas', 'Equipamento veterinário',
@@ -71,7 +72,7 @@ export function assetState(asset, today) {
 export function editAsset(asset, input) {
   const value = parse(assetSchema, input);
   const { lent } = assetState(asset, '');
-  if (value.quantity < lent) throw new Error(`Há ${lent} emprestado(s). Registre a devolução antes de diminuir a quantidade.`);
+  if (value.quantity < lent) throw new Error(`Há ${plural(lent, 'emprestado')}. Registre a devolução antes de diminuir a quantidade.`);
   return value;
 }
 
@@ -79,7 +80,7 @@ export function lendAsset(asset, input, { id, today, by }) {
   const loan = parse(loanSchema, input);
   const { available, retired } = assetState(asset, today);
   if (retired) throw new Error('Este bem teve baixa e não pode ser emprestado.');
-  if (loan.quantity > available) throw new Error(available ? `Só há ${available} disponível(is).` : 'Não há nenhum disponível agora.');
+  if (loan.quantity > available) throw new Error(available ? `Só há ${plural(available, 'disponível', 'disponíveis')}.` : 'Não há nenhum disponível agora.');
   if (loan.due_at && loan.due_at < today) throw new Error('A devolução não pode ser antes de hoje.');
   return { loans: [...(asset.loans || []), { ...loan, id, out_at: today, out_by: by, returned_at: null }] };
 }

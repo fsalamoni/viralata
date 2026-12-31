@@ -12,10 +12,11 @@ import { useState, useEffect, useCallback } from 'react';
 import { ArrowUp, Printer, Link2, Check } from 'lucide-react';
 import { cn } from '@/core/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useClipboard } from '@/core/lib/useClipboard';
 
 export function LegalFloatingActions({ title }) {
   const [visible, setVisible] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copy, copied } = useClipboard();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -34,17 +35,6 @@ export function LegalFloatingActions({ title }) {
     window.print();
   }, []);
 
-  const handleCopy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Fallback: prompt
-      window.prompt('Copie o link:', window.location.href);
-    }
-  }, []);
-
   if (!visible) return null;
 
   return (
@@ -57,7 +47,7 @@ export function LegalFloatingActions({ title }) {
       <Button
         variant="secondary"
         size="icon"
-        onClick={handleCopy}
+        onClick={() => copy(window.location.href, 'Link copiado.')}
         className={cn(
           'h-10 w-10 rounded-full shadow-md transition-colors',
           copied && 'border-success bg-success/20 text-success',

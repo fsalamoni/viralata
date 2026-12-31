@@ -25,6 +25,7 @@ import {
   isDoseDue,
   isDoseOverdue,
 } from '@/modules/shelter/domain/clinical/medication';
+import { plural } from '@/core/utils/plural';
 
 export function MedicationsDueCard({ shelterClubId }) {
   const { user } = useAuth();
@@ -71,9 +72,9 @@ export function MedicationsDueCard({ shelterClubId }) {
           <Pill className="h-4.5 w-4.5 text-primary" /> Medicações
         </h3>
         <p className="arena-section-card-description">
-          {medications.length} ativa(s) · {dueRows.length} dose(s) pendente(s)
+          {plural(medications.length, 'ativa')} · {plural(dueRows.length, 'dose pendente', 'doses pendentes')}
           {overdueCount > 0 && (
-            <span className="ml-1 font-semibold text-destructive">· {overdueCount} atrasada(s)</span>
+            <span className="ml-1 font-semibold text-destructive">· {plural(overdueCount, 'atrasada')}</span>
           )}
         </p>
       </div>
