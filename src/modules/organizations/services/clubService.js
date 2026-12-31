@@ -31,17 +31,9 @@ import { createAuditLog } from '@/core/services/auditService';
 import { notifyUsers, NOTIFICATION_TYPE, NOTIFICATION_ACTION_KIND, NOTIFICATION_ACTION_STATE } from '@/core/services/notificationService';
 import { CLUB_DIRECTORY_STATUS, isClubPubliclyVisible } from '@/modules/communities/domain/directory';
 import {
-  CLUB_COLLECTIONS,
-  CLUB_ROLE,
-  CLUB_PERMISSION_KEYS,
-  CLUB_EVENT_TYPE,
-  EVENT_CHAT_LIMITS,
-  EVENT_VISIBILITY,
-  INVITE_STATUS,
-  INVITE_SOURCE,
-  JOIN_REQUEST_STATUS,
-  MEMBER_INVITE_STATUS,
-  CAMPAIGN_STATUS,
+  CLUB_COLLECTIONS, CLUB_ROLE, CLUB_PERMISSION_KEYS, CLUB_EVENT_TYPE,
+  EVENT_CHAT_LIMITS, EVENT_VISIBILITY, INVITE_STATUS, INVITE_SOURCE,
+  JOIN_REQUEST_STATUS, MEMBER_INVITE_STATUS,
 } from '../domain/constants.js';
 import { nextEventDate, overallRsvp } from '../domain/events.js';
 import { listClubStaffIds, publishMember } from './clubStaffService.js';
@@ -339,13 +331,17 @@ export async function joinClubByCode(code, user, profile) {
   return club;
 }
 
-export async function leaveClub(clubId, user, profile) {
+/** Sem `userId`, ainda fica alguém na administração? Quem criou o abrigo sempre é, seja qual for o papel gravado. */
+const adminsWithout = (club, members, userId) => members.some(
+  (m) => m.user_id !== userId && (m.role === CLUB_ROLE.ADMIN || m.user_id === club?.created_by),
+);
+
+export async function leaveClub(clubId, user) {
   if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
-  const members = await listClubMembers(clubId);
+  const [club, members] = await Promise.all([getClub(clubId), listClubMembers(clubId)]);
   const me = members.find((m) => m.user_id === user.uid);
   if (!me) return;
-  const admins = members.filter((m) => m.role === CLUB_ROLE.ADMIN);
-  if (me.role === CLUB_ROLE.ADMIN && admins.length === 1 && members.length > 1) {
+  if (me.role === CLUB_ROLE.ADMIN && members.length > 1 && !adminsWithout(club, members, user.uid)) {
     throw new Error('Só você administra este abrigo. Passe a administração a outra pessoa da equipe antes de sair.');
   }
 
@@ -369,9 +365,7 @@ export async function setMemberRole(clubId, member, role, actor) {
   }
   if (role !== CLUB_ROLE.ADMIN && member.role === CLUB_ROLE.ADMIN) {
     // Impede remover o último administrador.
-    const members = await listClubMembers(clubId);
-    const admins = members.filter((m) => m.role === CLUB_ROLE.ADMIN);
-    if (admins.length <= 1) throw new Error('O abrigo precisa de pelo menos uma pessoa na administração.');
+    if (!adminsWithout(club, await listClubMembers(clubId), member.user_id)) throw new Error('O abrigo precisa de pelo menos uma pessoa na administração.');
   }
   const updates = { role, updated_at: serverTimestamp() };
   // Administrador sem `permissions` pode tudo; quem deixa de ser recomeça sem acesso.
@@ -422,9 +416,7 @@ export async function removeMember(clubId, member, actor) {
     throw new Error('Quem criou o abrigo não pode ser removido da equipe.');
   }
   if (member.role === CLUB_ROLE.ADMIN) {
-    const members = await listClubMembers(clubId);
-    const admins = members.filter((m) => m.role === CLUB_ROLE.ADMIN);
-    if (admins.length <= 1) throw new Error('O abrigo precisa de pelo menos uma pessoa na administração.');
+    if (!adminsWithout(club, await listClubMembers(clubId), member.user_id)) throw new Error('O abrigo precisa de pelo menos uma pessoa na administração.');
   }
   await deleteDoc(doc(db, COL.members, memberDocId(clubId, member.user_id)));
   await publishQuietly(clubId, member.user_id);
@@ -509,12 +501,6 @@ export async function requestToJoinClub(club, user, profile) {
   });
   await createAuditLog({ action: 'club_join_requested', actor: user, details: { club_id: club.id } });
   return { ok: true };
-}
-
-export async function getMyJoinRequest(clubId, userId) {
-  if (!db || !clubId || !userId) return null;
-  const snap = await getDoc(doc(db, COL.joinRequests, memberDocId(clubId, userId)));
-  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
 }
 
 export async function listMyJoinRequests(userId) {
@@ -1094,68 +1080,3 @@ export async function deleteEventMessage(eventId, messageId) {
 
 /* ---------------------- Chamados de doação (campanhas) ------------------- */
 
-function sortByCreatedDesc(list) {
-  return list.sort((a, b) => (b.created_at_ms || 0) - (a.created_at_ms || 0));
-}
-
-export async function listClubCampaigns(clubId) {
-  if (!db || !clubId) return [];
-  const snap = await getDocs(query(collection(db, COL.campaigns), where('club_id', '==', clubId)));
-  return sortByCreatedDesc(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-}
-
-export async function createClubCampaign(clubId, data, user) {
-  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
-  if (!trimmed(data.title)) throw new Error('Informe o título do chamado.');
-  const goal = Number(data.goal) || 0;
-  if (goal <= 0) throw new Error('Informe uma meta de arrecadação maior que zero.');
-  const id = doc(collection(db, COL.campaigns)).id;
-  await setDoc(doc(db, COL.campaigns, id), {
-    id,
-    club_id: clubId,
-    title: trimmed(data.title),
-    description: trimmed(data.description),
-    goal,
-    raised: Number(data.raised) || 0,
-    deadline: trimmed(data.deadline) || null,
-    status: CAMPAIGN_STATUS.ACTIVE,
-    created_by: user.uid,
-    created_at_ms: Date.now(),
-    created_at: serverTimestamp(),
-    updated_at: serverTimestamp(),
-  });
-  await createAuditLog({ action: 'club_campaign_created', actor: user, details: { club_id: clubId, campaign_id: id } });
-  return id;
-}
-
-export async function updateClubCampaign(campaignId, updates, actor) {
-  const allowed = ['title', 'description', 'goal', 'raised', 'deadline', 'status'];
-  const sanitized = {};
-  allowed.forEach((key) => {
-    if (updates[key] === undefined) return;
-    if (key === 'goal' || key === 'raised') sanitized[key] = Number(updates[key]) || 0;
-    else if (key === 'deadline') sanitized[key] = trimmed(updates[key]) || null;
-    else if (key === 'status') sanitized[key] = updates[key] === CAMPAIGN_STATUS.CONCLUDED ? CAMPAIGN_STATUS.CONCLUDED : CAMPAIGN_STATUS.ACTIVE;
-    else sanitized[key] = trimmed(updates[key]);
-  });
-  await updateDoc(doc(db, COL.campaigns, campaignId), { ...sanitized, updated_at: serverTimestamp() });
-  await createAuditLog({ action: 'club_campaign_updated', actor, details: { campaign_id: campaignId, fields: Object.keys(sanitized) } });
-}
-
-/**
- * Registra um valor recebido somando ao total já arrecadado, via `increment()`
- * atômico do Firestore — evita lost-update quando dois admins registram
- * valores da mesma campanha ao mesmo tempo (cada um partindo de um snapshot
- * local desatualizado de `raised`).
- */
-export async function addCampaignFunds(campaignId, amount, actor) {
-  const value = Number(amount) || 0;
-  if (value <= 0) throw new Error('Informe um valor maior que zero.');
-  await updateDoc(doc(db, COL.campaigns, campaignId), { raised: increment(value), updated_at: serverTimestamp() });
-  await createAuditLog({ action: 'club_campaign_funds_added', actor, details: { campaign_id: campaignId, amount: value } });
-}
-
-export async function deleteClubCampaign(campaignId, actor) {
-  await deleteDoc(doc(db, COL.campaigns, campaignId));
-  await createAuditLog({ action: 'club_campaign_deleted', actor, details: { campaign_id: campaignId } });
-}

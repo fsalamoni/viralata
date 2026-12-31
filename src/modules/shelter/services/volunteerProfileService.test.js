@@ -63,15 +63,12 @@ const {
   acceptVolunteerTerms,
   joinShelterAsVolunteer,
   listShelterVolunteers,
-  getShelterVolunteer,
   updateShelterVolunteer,
 } = await import('./volunteerProfileService');
 
 const {
-  volunteerProfileSchema,
   upsertVolunteerProfileSchema,
   acceptVolunteerTermsSchema,
-  shelterVolunteerRosterSchema,
   joinShelterAsVolunteerSchema,
   updateShelterVolunteerSchema,
   VOLUNTEER_SKILLS,
@@ -83,7 +80,6 @@ const {
   assertValidBgCheckTransition,
   calculateParticipationHours,
   canVolunteerParticipate,
-  formatAvailability,
 } = await import('@/modules/shelter/domain/operational/volunteerProfile');
 
 const { VOLUNTEER_TERMS_VERSION } = await import('@/modules/shelter/domain/legal/volunteerTerms');
@@ -155,7 +151,7 @@ describe('assertValidVolunteerStatusTransition', () => {
     expect(() => assertValidVolunteerStatusTransition('paused', 'active')).not.toThrow();
   });
   it('rejeita left → qualquer (terminal)', () => {
-    expect(() => assertValidVolunteerStatusTransition('left', 'active')).toThrow(/terminal/);
+    expect(() => assertValidVolunteerStatusTransition('left', 'active')).toThrow(/já foi encerrado/);
   });
   it('rejeita status inválido', () => {
     expect(() => assertValidVolunteerStatusTransition('foo', 'active')).toThrow(/inválido/);
@@ -217,20 +213,6 @@ describe('canVolunteerParticipate', () => {
   });
   it('false para null', () => {
     expect(canVolunteerParticipate(null)).toBe(false);
-  });
-});
-
-describe('formatAvailability', () => {
-  it('formata slots com label pt-BR', () => {
-    const slots = [
-      { day_of_week: 'mon', start_time: '08:00', end_time: '12:00' },
-      { day_of_week: 'wed', start_time: '14:00', end_time: '18:00' },
-    ];
-    expect(formatAvailability(slots)).toBe('Segunda 08:00-12:00, Quarta 14:00-18:00');
-  });
-  it('retorna string vazia para input inválido', () => {
-    expect(formatAvailability(null)).toBe('');
-    expect(formatAvailability([])).toBe('');
   });
 });
 
@@ -565,7 +547,7 @@ describe('updateShelterVolunteer', () => {
     mockGetDoc.mockResolvedValueOnce(snap({ shelter_club_id: 'c1', status: 'blocked' }, 'u-1'));
     await expect(
       updateShelterVolunteer('c1', 'u-1', { status: 'left' }, { uid: 'shelter-admin' }),
-    ).rejects.toThrow(/Transição inválida/);
+    ).rejects.toThrow(/situação mudou/);
   });
 
   it('rejeita transição de status inválida', async () => {
@@ -574,7 +556,7 @@ describe('updateShelterVolunteer', () => {
     }, 'u-1'));
     await expect(
       updateShelterVolunteer('c1', 'u-1', { status: 'active' }, { uid: 'shelter-admin' }),
-    ).rejects.toThrow(/terminal/);
+    ).rejects.toThrow(/já foi encerrado/);
   });
 
   it('rejeita cross-tenant', async () => {

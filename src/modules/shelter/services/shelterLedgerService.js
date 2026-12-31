@@ -31,6 +31,8 @@ import {
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
+import { todayISO } from '@/core/utils/time';
+import { buildReversal, reversalId } from '../domain/finance/accountability';
 
 /* ============================== Enums ============================== */
 
@@ -142,6 +144,29 @@ export async function deleteShelterLedgerEntry(clubId, entryId, actor) {
     actor,
     details: { club_id: clubId, entry_id: entryId },
   }).catch(() => {});
+}
+
+/* ============================== Dentro de uma transação ============================== */
+
+const stamp = (clubId, id, user) => ({ id, club_id: clubId, created_by: user.uid, created_at_ms: Date.now() });
+
+/** Doação confirmada em outra tela (padrinhos, campanhas) vira receita de hoje. Devolve o id do lançamento. */
+export function addDonationEntry(tx, clubId, { value, note, source }, user) {
+  const ref = doc(ledgerCol(clubId));
+  tx.set(ref, {
+    ...stamp(clubId, ref.id, user), type: SHELTER_LEDGER_TYPE.REVENUE, category: 'Doações em dinheiro', value, date: todayISO(), note, source,
+  });
+  return ref.id;
+}
+
+/** Estorna, se o lançamento ainda existe e não foi estornado. Lê antes de gravar: chame antes dos outros `tx.update`. */
+export async function reverseEntry(tx, clubId, entryId, reason, user) {
+  const entry = await tx.get(doc(ledgerCol(clubId), entryId));
+  const reversal = await tx.get(doc(ledgerCol(clubId), reversalId(entryId)));
+  if (!entry.exists() || reversal.exists()) return;
+  tx.set(reversal.ref, {
+    ...buildReversal({ ...entry.data(), id: entryId }, { date: todayISO(), reason }), ...stamp(clubId, reversal.id, user),
+  });
 }
 
 /* ============================== Categorias customizadas ============================== */

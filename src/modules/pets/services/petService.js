@@ -95,7 +95,7 @@ export async function getPetsByOwner(ownerId, max) {
 
 /** Cria um novo pet. */
 export async function createPet(petData, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   const priorityScore = calculatePriorityScore({ created_at: { seconds: Date.now() / 1000 } });
   // TASK-V3-PET-OPS-LOG: pet_seq é o ID imutável e permanente do pet.
   // Gerado atomicamente via Firestore runTransaction (best-effort: max+1).
@@ -287,7 +287,7 @@ export async function completePetAdoption(petId, adoptedByUid, actor) {
   if (otherUserIds.length > 0) {
     await notifyUsers(otherUserIds, {
       title: 'Interesse não selecionado',
-      message: `${pet?.name || pet?.title || 'O pet'} foi adotado por outra pessoa. Continue procurando no feed!`,
+      message: `${pet?.name || pet?.title || 'O pet'} foi adotado por outra pessoa. Há outros pets esperando por você.`,
       type: NOTIFICATION_TYPE.ADOPTION_REJECTED,
       link: '/feed',
       actor,
@@ -307,22 +307,6 @@ export async function deletePet(petId, actor) {
   });
   await deleteDoc(doc(db, PETS_COLLECTION, petId));
   await createAuditLog({ action: 'pet_deleted', actor, details: { pet_id: petId } });
-}
-
-/** Recalcula e atualiza o priority_score de todos os pets disponíveis. */
-export async function recalculatePriorityScores() {
-  if (!db) return;
-  const snap = await getDocs(query(collection(db, PETS_COLLECTION), where('status', '==', 'available')));
-  const BATCH_SIZE = 400;
-  const docs = snap.docs;
-  for (let i = 0; i < docs.length; i += BATCH_SIZE) {
-    const batch = writeBatch(db);
-    docs.slice(i, i + BATCH_SIZE).forEach((d) => {
-      const score = calculatePriorityScore(d.data());
-      batch.update(d.ref, { priority_score: score });
-    });
-    await batch.commit().catch((err) => logger.error('recalculatePriorityScores batch error', err));
-  }
 }
 
 /**

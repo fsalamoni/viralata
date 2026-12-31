@@ -59,7 +59,7 @@ export function assertValidTransition(from, to) {
   }
   const allowed = VALID_TRANSITIONS[from] || [];
   if (!allowed.includes(to)) {
-    throw new Error(`Transição inválida: ${from} → ${to}. Permitidas: [${allowed.join(', ')}]`);
+    throw new Error('A situação mudou enquanto você olhava. Atualize a página e tente de novo.');
   }
 }
 
@@ -88,24 +88,6 @@ const applicantFormSchema = z.object({
   // Consentimentos
   agreed_to_home_visit: z.boolean().default(false),
   agreed_to_follow_up: z.boolean().default(false),
-}).strict();
-
-/**
- * Schema completo da application. `applicant_uid`, `pet_id`, `shelter_club_id`
- * são setados pelo sistema.
- */
-export const adoptionApplicationSchema = z.object({
-  pet_id: z.string().min(1).max(128),
-  shelter_club_id: z.string().min(1).max(128),
-  applicant_uid: z.string().min(1).max(128),
-  applicant_form: applicantFormSchema,
-  status: z.enum(APPLICATION_STATUS).default('applied'),
-  decision_notes: z.string().max(2000).optional(),  // nota do abrigo ao decidir
-  decided_by_uid: z.string().max(128).optional(),
-  decided_at: z.string().datetime().optional(),
-  // Audit
-  created_at: z.unknown().optional(),
-  updated_at: z.unknown().optional(),
 }).strict();
 
 /**
@@ -198,13 +180,6 @@ export const APPLICATION_STATUS_TONES = Object.freeze({
  */
 export function isTerminal(status) {
   return TERMINAL_STATUSES.includes(status);
-}
-
-/**
- * Próximos status permitidos a partir de `current`.
- */
-export function nextStatuses(current) {
-  return VALID_TRANSITIONS[current] || [];
 }
 
 // ─── Formulário do adotante ─────────────────────────────────────────────

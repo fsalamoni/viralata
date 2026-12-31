@@ -38,11 +38,3 @@ export function sortCommunities(communities = []) {
   });
 }
 
-export function getVisibleCommunityMap(communities = []) {
-  return sortCommunities(communities)
-    .filter(isCommunityPubliclyVisible)
-    .reduce((acc, community) => {
-      acc[community.id] = community;
-      return acc;
-    }, {});
-}

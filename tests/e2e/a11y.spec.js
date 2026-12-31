@@ -101,7 +101,7 @@ for (const route of PUBLIC_ROUTES) {
     ];
 
     if (advisory.length > 0) {
-      // eslint-disable-next-line no-console
+       
       console.log(`[a11y:${route}] avisos (não bloqueiam):`,
         advisory.map((v) => `${v.id} (${v.impact}) ×${v.nodes.length}`).join(', '));
     }
@@ -132,7 +132,7 @@ for (const route of AUTH_ROUTES) {
     ];
 
     if (advisory.length > 0) {
-      // eslint-disable-next-line no-console
+       
       console.log(`[a11y:${route}] avisos (não bloqueiam):`,
         advisory.map((v) => `${v.id} (${v.impact}) ×${v.nodes.length}`).join(', '));
     }

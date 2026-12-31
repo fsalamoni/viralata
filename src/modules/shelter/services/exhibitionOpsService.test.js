@@ -61,7 +61,7 @@ beforeEach(() => {
 describe('exhibitionOpsService', () => {
   describe('guards', () => {
     it('rejects when actor has no uid', async () => {
-      await expect(svc.addChecklistItem(CLUB, EX, 'x', {})).rejects.toThrow(/actor\.uid/);
+      await expect(svc.addChecklistItem(CLUB, EX, 'x', {})).rejects.toThrow(/Entre na sua conta/);
     });
 
     it('blocks cross-tenant access', async () => {

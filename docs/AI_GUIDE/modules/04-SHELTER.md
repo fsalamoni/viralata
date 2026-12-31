@@ -1,109 +1,45 @@
-# Module 04 — Shelter (Gestão de Abrigos)
+# Module 04: Gestão do abrigo
 
-> Sistema completo de gestão para abrigos: kanban, entrevistas, pós-adoção,
-> voluntários, ranking.
+> O dia a dia do abrigo: animais, adoções, lares temporários, voluntários, feiras, rotina, loja e contas. `src/modules/shelter/`.
+> Quase tudo aparece como aba do painel do abrigo. O menu fica em `organizations/domain/adminTabs.js` (ver `02-ORGANIZATIONS.md`).
 
-## §1. Visão Geral
+## §1. Abas do painel
 
-**Path**: `src/modules/shelter/`
-**Linhas**: ~8000
-**Tests**: ~800
-**Maior módulo do projeto**
+| Aba (`?tab=`) | Componente | Dados em `clubs/{id}/` |
+|---|---|---|
+| `overview` | `ShelterHomeTab` | O que espera a equipe hoje (`domain/operational/today.js`) |
+| `applications` | `ApplicationsList`, `AdoptionDialogs` | `adoption_applications` |
+| `health`, `adoptions` | `PetOpsTab` | Registros do pet. Os formulários vêm de `petOpsConfigs.jsx` |
+| `numbers` | `ShelterReportTab` | Nada próprio: soma o que as outras abas já guardam (`shelterReport.js`) |
+| `tasks` | `components/tasks` | `tasks` |
+| `volunteers` | `VolunteersAdminTab` | `volunteers`, `volunteer_participations` |
+| `foster` | `FostersAdminTab` | `fosters` |
+| `operations` | `ShelterOperationsTab` | Rotina, estoque, patrimônio e manutenção |
+| `exhibitions` | `ExhibitionsManager` | `exhibitions`. Na tela é **feira de adoção** |
+| `announcements`, `ombud` | `ShelterAnnouncementsTab`, `ShelterOmbudTab` | Comunicados e ouvidoria |
+| `store` | `components/store` | Ver `16-STORE.md` |
+| `finance` | `ShelterFinanceTab` | `shelter_ledger` (coleção na raiz), **a única** prestação de contas |
+| `godparents`, `sponsors`, `certificates` | `ShelterGodparentsTab`, `ShelterSponsorsTab`, `ShelterCertificatesTab` | Padrinhos, parceiros e certidões |
+| `documents` | `ShelterDocumentsTab` | `documents`. Rascunho só a administração lê |
 
-## §2. Funcionalidades
+## §2. Voluntariado
 
-### §2.1. Dashboard (`/abrigo`)
+| Onde | O que faz |
+|---|---|
+| `/voluntarios`, `/voluntarios/seja`, `/voluntarios/termo` | Apresentação, inscrição e termo |
+| `/perfil/voluntario` | Perfil, agenda e horas de quem ajuda |
+| `/voluntarios/presenca/:clubId` | Chegada e saída pelo QR do abrigo |
 
-- Métricas: pets disponíveis, adoções, entrevistas
-- Acesso: `ShelterAdminRoute`
+## §3. Regras que não podem mudar sem pensar
 
-### §2.2. Kanban (`/abrigo/kanban`)
+- **Dinheiro passa por `shelterLedgerService.js`.** Doação, apadrinhamento e venda usam `addDonationEntry` e `reverseEntry` dentro da própria transação. Lançamento não se apaga: estorna.
+- Flag do módulo: `SHELTER_FOUNDATION` ligada mais a flag da aba.
+- Quem não é da equipe não lê pedidos, comprovantes, rascunhos nem dados de outras pessoas. Isso vale no Firestore, não só na tela.
+- Transação do Firestore: todas as leituras antes das gravações.
 
-- Drag-and-drop de pets por status
-- Colunas: available, pending, adopted, unavailable
-- Filtros
+## §4. Testes
 
-### §2.3. Entrevistas (`/abrigo/entrevistas`)
-
-- Lista de entrevistas pendentes
-- Aceitar/rejeitar com notas
-
-### §2.4. Pós-adoção (`/abrigo/pos-adoacao`)
-
-- Lista de adoções ativas
-- Follow-up
-- Rating
-- Devoluções
-
-### §2.5. Ranking (`/abrigo/ranking`)
-
-- Ranking de ONGs (por adoções, qualidade)
-- Cloud Function processa
-
-### §2.6. Buscas (`/abrigo/buscas`)
-
-- Histórico de buscas dos adotantes
-- Analytics
-
-### §2.7. Voluntários (`/organizacoes/:id/admin/voluntarios`)
-
-- Roster per-shelter
-- Capabilities
-- Assignments
-- Perfil global
-
-## §3. Componentes Principais
-
-| Componente | Descrição |
-|------------|-----------|
-| `ShelterAdminDashboard.v3.jsx` | Dashboard |
-| `KanbanPage.jsx` | Kanban |
-| `ShelterInterviewsList.jsx` | Entrevistas |
-| `PostAdoptionDashboard.v3.jsx` | Pós-adoção |
-| `ShelterRanking.jsx` | Ranking |
-| `ShelterSearches.jsx` | Buscas |
-| `ShelterVolunteerProfile.jsx` | Perfil voluntário |
-| `VolunteerSignup.jsx` | Wizard público |
-| `VolunteerProfileForm.jsx` | Form de perfil |
-| `VolunteersPublic.jsx` | Entrada pública |
-
-## §4. Services
-
-| Service | Responsabilidade |
-|---------|------------------|
-| `kanbanService.js` | Operações kanban |
-| `interviewService.js` | CRUD entrevistas |
-| `postAdoptionService.js` | Pós-adoção |
-| `rankingService.js` | Ranking (read) |
-| `volunteerProfileService.js` | Perfil global |
-| `volunteerAssignmentService.js` | Assignments |
-| `fosterService.js` | Lares temporários |
-| `shelterPermissions.js` | Helpers |
-
-## §5. Hooks
-
-| Hook | O que faz |
-|------|-----------|
-| `useKanban` | Estado do kanban |
-| `useInterviews` | Lista de entrevistas |
-| `usePostAdoption` | Adoções ativas |
-| `useVolunteerProfile` | Perfil global |
-| `useAcceptVolunteerTerms` | Mutation de aceite |
-| `useJoinShelterAsVolunteer` | Mutation de join |
-| `useShelterVolunteers` | Voluntários do abrigo |
-
-## §6. Schema
-
-Ver `02-DATA-MODEL.md` §4 (subcoleções de club).
-
-## §7. Tests
-
-- `volunteerAssignmentService.test.js` — FEITO (sw-v73.3 fix)
-- `volunteerProfileService.test.js`
-- `interviewService.test.js`
-- `postAdoptionService.test.js`
-- `VolunteerSignup.runtime.test.jsx` (NEW, sw-v72.5)
-- `ShelterAdminDashboard.test.jsx` — FEITO (sw-v73.3 fix)
+`src/modules/shelter/**/*.test.*`, `tests/security/{store,shelter-documents,donations}.emulator.mjs`, `tests/mobile/{shelter-panel,tasks,exhibitions,store,team-volunteers}.spec.js`.
 
 ---
 

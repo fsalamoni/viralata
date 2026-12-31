@@ -66,22 +66,6 @@ export function effectiveClubPermissions(club, membership, currentUserUid) {
   return result;
 }
 
-/** Quem pode criar/editar/excluir os chamados de doação. */
-export function canManageClubDonations(club, membership, currentUserUid) {
-  return hasClubPermission(club, membership, 'donations', currentUserUid);
-}
-
-/** Quem pode ver e atualizar o status dos comprovantes enviados pelo público. */
-export function canManageClubReceipts(club, membership, currentUserUid) {
-  return canManageClubDonations(club, membership, currentUserUid);
-}
-
-
-export function canManageClubFinance(club, membership, currentUserUid) {
-  return hasClubPermission(club, membership, 'finance', currentUserUid);
-}
-
-
 /** Só proprietário e administradores mexem na equipe (as rules recusam os demais). */
 export function canManageClubTeam(club, membership, currentUserUid) {
   if (isClubOwner(club, membership, currentUserUid)) return true;
@@ -91,14 +75,6 @@ export function canManageClubTeam(club, membership, currentUserUid) {
 export function canManageVolunteers(club, membership, currentUserUid) {
   return hasClubPermission(club, membership, 'volunteers', currentUserUid);
 }
-
-/** Quem cuida da equipe muda qualquer pessoa, menos o proprietário. */
-export function canEditMember(club, member, membership, currentUserUid) {
-  if (isClubOwner(club, member)) return false; // owner é imutável
-  if (isClubOwner(club, membership, currentUserUid)) return true;
-  return canManageClubTeam(club, membership, currentUserUid);
-}
-
 
 /** Quem pode responder no chat dedicado com a ONG.
  *  Por padrão: o owner e qualquer admin com permissão FEED ou TEAM.

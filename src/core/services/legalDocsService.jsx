@@ -100,7 +100,7 @@ export function useLegalDoc(docKey) {
       .catch((err) => {
         if (cancelled) return;
         // Não é fatal — componente deve usar fallback estático.
-        // eslint-disable-next-line no-console
+         
         console.warn('[legalDocsService] fetch failed, using fallback:', err?.message);
         setError(err);
       })
@@ -121,29 +121,3 @@ export function useLegalDoc(docKey) {
   };
 }
 
-/**
- * Renderiza o frontmatter de um doc legal.
- * Mostra versão, autor, vigência, fonte (firestore vs fallback).
- */
-export function LegalDocMeta({ version, author, effectiveAt, source }) {
-  if (!version) return null;
-  const fmtDate = (d) => {
-    if (!d) return null;
-    try {
-      return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).format(d);
-    } catch {
-      return null;
-    }
-  };
-  const vigency = fmtDate(effectiveAt);
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      <span>
-        <strong>Versão</strong> {version}
-      </span>
-      {author && <span>· {author}</span>}
-      {vigency && <span>· Vigência {vigency}</span>}
-      {source && <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] uppercase">{source}</span>}
-    </div>
-  );
-}

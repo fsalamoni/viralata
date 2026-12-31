@@ -56,7 +56,7 @@ export function useClipboard(resetDelay = 2000) {
           if (isMountedRef.current) setCopied(false);
         }, resetDelay);
         return true;
-      } catch (err) {
+      } catch {
         if (isMountedRef.current) {
           toast.error('Não foi possível copiar. Tente manualmente.');
         }

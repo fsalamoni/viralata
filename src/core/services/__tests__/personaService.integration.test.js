@@ -10,12 +10,9 @@
  * @see docs/PLAN_PERSONAS_V4.md v1.1
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
-  detectAvailablePersonas,
-  isPlatformAdminFromProfile,
-  canUsePlatformAdminPersona,
-  getVisiblePersonasForSwitcher,
+  detectAvailablePersonas, canUsePlatformAdminPersona,
 } from '@/core/services/personaService';
 import { PERSONA_TYPE } from '@/core/domain/personas';
 
@@ -91,8 +88,8 @@ describe('Personas V4 — Integração', () => {
 
   describe('Admin override (D-PERSONA-ADMIN-OVERRIDE, Q7, Q9)', () => {
     it('admin_master aparece APENAS se role = platform_admin', () => {
-      const visibleForUser = getVisiblePersonasForSwitcher({ role: 'user' });
-      const visibleForAdmin = getVisiblePersonasForSwitcher({ role: 'platform_admin' });
+      const visibleForUser = detectAvailablePersonas({ role: 'user' }).map((p) => p.type);
+      const visibleForAdmin = detectAvailablePersonas({ role: 'platform_admin' }).map((p) => p.type);
 
       expect(visibleForUser).not.toContain(PERSONA_TYPE.PLATFORM_ADMIN);
       expect(visibleForAdmin).toContain(PERSONA_TYPE.PLATFORM_ADMIN);
@@ -171,21 +168,6 @@ describe('Personas V4 — Integração', () => {
       // Garantir que tem timestamp de transferência (audit trail)
       expect(petAfter).toHaveProperty('transferred_at');
       expect(petAfter).toHaveProperty('transferred_by');
-    });
-  });
-
-  describe('Pets órfãos (D-PERSONA-ORPHAN-PETS, Q21)', () => {
-    it('pets órfãos têm owner_id de user desativado', () => {
-      const orphanPet = {
-        owner_type: 'user',
-        owner_id: 'user_desativado',
-        status: 'available',
-      };
-      // Devem ser ocultos no feed
-      const visibleInFeed = orphanPet.status === 'available' && orphanPet.owner_type === 'user';
-      // Mas mesmo visíveis pelo status, devem ser filtrados pelo owner
-      // (a verificação real é: owner_id existe em users?)
-      expect(orphanPet.owner_id).toBe('user_desativado');
     });
   });
 });

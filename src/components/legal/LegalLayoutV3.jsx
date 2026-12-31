@@ -17,10 +17,10 @@
  */
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Scale, ChevronRight, Home } from 'lucide-react';
+import { Scale, ChevronRight } from 'lucide-react';
 import Seo from '@/components/Seo';
 import { LegalMeta, readingTime } from './LegalMeta';
-import { LegalToc, extractHeadings, slugifyHeading } from './LegalToc';
+import { LegalToc, extractHeadings } from './LegalToc';
 import { LegalFloatingActions } from './LegalFloatingActions';
 import { MarkdownContent } from '@/components/ui/markdown-content';
 import { cn } from '@/core/lib/utils';
@@ -70,7 +70,7 @@ function LegalBreadcrumb({ items = [] }) {
       </nav>
       <script
         type="application/ld+json"
-        // eslint-disable-next-line react/no-danger
+         
         dangerouslySetInnerHTML={{ __html: JSON.stringify(ldJson) }}
       />
     </>
@@ -91,7 +91,6 @@ export function LegalLayoutV3({
   className,
 }) {
   const [uiPrefs] = useUiPreferences();
-  const reduceMotion = useReducedMotionSafe();
   const compact = Boolean(uiPrefs?.compactMode);
 
   // Auto-gera TOC dos headings
@@ -125,7 +124,7 @@ export function LegalLayoutV3({
       />
       <script
         type="application/ld+json"
-        // eslint-disable-next-line react/no-danger
+         
         dangerouslySetInnerHTML={{ __html: JSON.stringify(ldJson) }}
       />
 
@@ -229,7 +228,7 @@ export function LegalLayoutV3({
         )}
 
         {/* Ações flutuantes (voltar ao topo, imprimir, copiar) */}
-        <LegalFloatingActions title={title} />
+        <LegalFloatingActions />
       </div>
     </>
   );

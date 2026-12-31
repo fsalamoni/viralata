@@ -49,11 +49,9 @@ vi.mock('@/core/services/auditService', () => ({
 const {
   getAcceptances,
   getCurrentAcceptances,
-  hasAccepted,
   getPendingTypes,
   recordAcceptance,
   recordBulkAcceptances,
-  deleteAcceptance,
 } = await import('./termsAcceptanceService');
 const {
   TERMS_TYPE,
@@ -123,41 +121,6 @@ describe('getCurrentAcceptances', () => {
   });
 });
 
-describe('hasAccepted', () => {
-  it('retorna true se existe aceite do tipo na versão atual', async () => {
-    const v = getCurrentTermsVersion(TERMS_TYPE.PRIVACY);
-    mockGetDocs.mockResolvedValueOnce(
-      makeAcceptanceSnap([
-        { id: 'a1', terms_type: 'privacy', terms_version: v },
-      ]),
-    );
-    expect(await hasAccepted('u1', 'privacy')).toBe(true);
-  });
-
-  it('retorna false se não existe aceite do tipo', async () => {
-    mockGetDocs.mockResolvedValueOnce(makeAcceptanceSnap([]));
-    expect(await hasAccepted('u1', 'adopter')).toBe(false);
-  });
-
-  it('retorna false se a versão é antiga', async () => {
-    mockGetDocs.mockResolvedValueOnce(
-      makeAcceptanceSnap([
-        { id: 'a1', terms_type: 'adopter', terms_version: '2020-01-01' },
-      ]),
-    );
-    expect(await hasAccepted('u1', 'adopter')).toBe(false);
-  });
-
-  it('aceita versão custom (não usa a canônica)', async () => {
-    mockGetDocs.mockResolvedValueOnce(
-      makeAcceptanceSnap([
-        { id: 'a1', terms_type: 'donor', terms_version: '2020-01-01' },
-      ]),
-    );
-    expect(await hasAccepted('u1', 'donor', '2020-01-01')).toBe(true);
-  });
-});
-
 describe('getPendingTypes', () => {
   it('retorna tipos sem aceite válido', async () => {
     const v = getCurrentTermsVersion(TERMS_TYPE.GENERAL);
@@ -221,7 +184,7 @@ describe('recordAcceptance', () => {
         { terms_type: 'general', terms_version: v, document_hash: VALID_HASH, signature_text: 'Maria' },
         {},
       ),
-    ).rejects.toThrow(/actor/);
+    ).rejects.toThrow(/Entre na sua conta/);
   });
 
   it('rejeita versão desatualizada', async () => {
@@ -306,16 +269,3 @@ describe('recordBulkAcceptances', () => {
   });
 });
 
-describe('deleteAcceptance', () => {
-  it('rejeita actor que não é platform_admin', async () => {
-    await expect(
-      deleteAcceptance('u1', 'a1', { uid: 'u1' }),
-    ).rejects.toThrow(/platform_admin/);
-  });
-
-  it('retorna ref + warning para platform_admin (operação é via Admin SDK)', async () => {
-    const res = await deleteAcceptance('u1', 'a1', { uid: 'admin', role: 'platform_admin' });
-    expect(res.ref).toBeDefined();
-    expect(res.warning).toContain('imutável');
-  });
-});

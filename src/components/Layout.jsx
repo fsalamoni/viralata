@@ -40,7 +40,7 @@ const STANDALONE_PAGES = ['Home', 'Login', 'OnboardingQuestionnaire'];
 // (Feed / Organizações / Comunidade / Chat). "Meus Pets" mora só no menu do
 // avatar, como especificado no handoff.
 const NAV_ITEMS = [
-  { label: 'Feed', icon: PawPrint, to: '/feed' },
+  { label: 'Pets', icon: PawPrint, to: '/feed' },
   { label: 'Abrigos', icon: Building2, to: '/organizacoes', auth: true },
   { label: 'Voluntários', icon: HeartHandshake, to: '/voluntarios' },
   { label: 'Comunidade', icon: Users, to: '/comunidade' },

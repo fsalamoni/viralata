@@ -68,8 +68,9 @@ describe('normalizeCommentInput', () => {
 });
 
 describe('normalizeDonationInput', () => {
-  it('exige título e meta > 0', () => {
-    expect(() => normalizeDonationInput({ title: '', goal: 100 })).toThrow(/t[íi]tulo/i);
+  it('exige nome, meta e para onde mandar o dinheiro', () => {
+    expect(() => normalizeDonationInput({ title: '', goal: 100 })).toThrow(/nome/i);
+    expect(() => normalizeDonationInput({ title: 'X', goal: 100 })).toThrow(/PIX/);
     expect(() => normalizeDonationInput({ title: 'X', goal: 0 })).toThrow(/meta/i);
   });
   it('cap campos longos', () => {
@@ -85,18 +86,9 @@ describe('normalizeDonationInput', () => {
 });
 
 describe('normalizeReceiptInput', () => {
-  it('exige file_url', () => {
-    expect(() => normalizeReceiptInput({})).toThrow(/comprovante/i);
-  });
-  it('preserva metadados do arquivo', () => {
-    const r = normalizeReceiptInput({
-      file_url: 'http://x',
-      file_name: 'comprovante.png',
-      file_type: 'image/png',
-      file_size: 1234,
-    });
-    expect(r.file_name).toBe('comprovante.png');
-    expect(r.file_size).toBe(1234);
+  it('exige o valor e limpa a observação', () => {
+    expect(() => normalizeReceiptInput({})).toThrow(/quanto/i);
+    expect(normalizeReceiptInput({ amount: 50, note: ' oi ' })).toEqual({ amount: 50, note: 'oi' });
   });
 });
 

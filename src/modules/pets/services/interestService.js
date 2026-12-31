@@ -41,7 +41,7 @@ export async function createInterest(petId, userId, actor, formAnswers = null, a
   // loops de UI — o dono aparece na própria lista de interessados e o botão
   // "Conversar" tenta abrir chat consigo mesmo).
   if (pet.owner_id && pet.owner_id === userId) {
-    throw new Error('Você é o responsável por este pet. Demonstre interesse apenas em pets de outros usuários.');
+    throw new Error('Você é o responsável por este pet. O interesse é para pets de outras pessoas.');
   }
 
   // search_keywords: tokens normalizados do nome do adotante para busca
@@ -121,7 +121,7 @@ export async function deleteInterest(petId, userId) {
 
 /** Atualiza o status de um interesse (aprovado, rejeitado, chat aberto). */
 export async function updateInterestStatus(petId, userId, status, actor, options = {}) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   const id = interestId(petId, userId);
   await updateDoc(doc(db, COLLECTION, id), { status, updated_at: serverTimestamp() });
 

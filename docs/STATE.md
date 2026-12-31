@@ -325,7 +325,6 @@ TASK-019 (DNS), 364, 023 (telemedicina), 034 (pen test) / TASK-020-024 (dark mod
 | 13 | `docs/legal/` | 11 textos legais v2 (após merge) | Quando mexer em legal |
 | 14 | `AGENTS.md` | Mandato persistente, Regras A+B | SEMPRE — regras de trabalho |
 | 15 | `.harness/SCRUM_PROTOCOL.md` | Protocolo de coordenação entre sessões | Quando coordenar com outras sessões |
-| 16 | `DELIVERABLE.md` | Último deliverable entregue | Após cada merge |
 
 ---
 

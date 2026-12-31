@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { PawPrint, MapPin, Filter, X } from 'lucide-react';
+import { PawPrint, MapPin, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -160,8 +160,8 @@ export default function ClubPetsPublicTab({ clubId, clubName }) {
                 )}
               </div>
               {locationFallback && (
-                <p className="mt-2 text-[11px] text-amber-600">
-                  Nenhum pet dentro do raio — mostrando todos os disponíveis do abrigo.
+                <p className="mt-2 text-sm text-muted-foreground" role="status">
+                  Nenhum pet nessa distância. Mostrando todos os do abrigo.
                 </p>
               )}
             </div>

@@ -441,7 +441,7 @@ test.describe('Smoke: healthcheck técnico', () => {
     await page.waitForTimeout(2_000);
     // Falha apenas se houver erro fatal real (não warnings de rede).
     if (errors.length > 0) {
-      // eslint-disable-next-line no-console
+       
       console.log('[smoke] erros capturados:', errors);
     }
     // Tolerância: 0 erros fatais. Se houver, falha o teste.

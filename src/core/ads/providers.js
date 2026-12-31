@@ -55,10 +55,10 @@ export const PROVIDERS = {
       if (adsenseResponsive) ins.setAttribute('data-full-width-responsive', 'true');
       container.appendChild(ins);
       try {
-        // eslint-disable-next-line no-undef
+         
         (window.adsbygoogle = window.adsbygoogle || []).push({});
       } catch (e) {
-        // eslint-disable-next-line no-console
+         
         console.warn('[ad] adsense push failed:', e);
       }
     },
@@ -110,7 +110,6 @@ export const PROVIDERS = {
 };
 
 export const DEFAULT_PROVIDER = 'none';
-export const PROVIDER_IDS = Object.keys(PROVIDERS);
 
 export function getProvider(id) {
   return PROVIDERS[id] || PROVIDERS[DEFAULT_PROVIDER];

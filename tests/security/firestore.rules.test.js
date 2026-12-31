@@ -49,7 +49,7 @@ describe('firestore.rules — TASK-212 (multi-tenant volunteer)', () => {
 
   it('quem cuida dos animais organiza a feira: lê, inscreve, adia e cancela participações', () => {
     const idx = RULES.indexOf('match /volunteer_participations/{participationId}');
-    const block = RULES.substring(idx, RULES.indexOf('match /dashboard_widgets', idx));
+    const block = RULES.substring(idx, RULES.indexOf('match /club_members/', idx));
     expect(block.match(/hasClubPermission\(clubId, 'animals'\)/g)).toHaveLength(4);
   });
 

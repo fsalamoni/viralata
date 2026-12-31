@@ -7,6 +7,7 @@
 import { parseTimestamp } from '@/core/utils/timestamp';
 import { todayISO } from '@/core/utils/time';
 import { plural } from '@/core/utils/plural';
+import { isReceiptWaiting } from '@/modules/organizations/domain/donations';
 import { isTerminal } from './adoption';
 import { isFosterNearEnd, isFosterOverdue } from './foster';
 import { followUpSteps } from './postAdoption';
@@ -101,7 +102,7 @@ export function todayItems(data = {}, now = new Date()) {
     'mensagem da ouvidoria sem resposta', 'mensagens da ouvidoria sem resposta', 'ombud');
 
   // ── Dinheiro ──
-  add('receipts', list('receipts').filter((r) => r.status === 'pending'),
+  add('receipts', list('receipts').filter(isReceiptWaiting),
     'comprovante de doação para conferir', 'comprovantes de doação para conferir', 'donations');
   add('godparents', list('godparents').filter((p) => godparentState(p, today).declared.length),
     'contribuição de padrinho para confirmar', 'contribuições de padrinhos para confirmar', 'godparents');

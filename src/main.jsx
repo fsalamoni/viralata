@@ -30,7 +30,7 @@ blockScriptLinks();
         return url.endsWith('/sw.js') || /\/sw-v[0-5]\.js$/.test(url);
       });
       if (hasLegacy && !sessionStorage.getItem('hotfix-005-reload')) {
-        // eslint-disable-next-line no-console
+         
         console.warn('[HOTFIX-005] Legacy SW detected, performing nuclear reset...');
         await nukeAllCaches();
         sessionStorage.setItem('hotfix-005-reload', '1');
@@ -39,7 +39,7 @@ blockScriptLinks();
       }
     }
   } catch (e) {
-    // eslint-disable-next-line no-console
+     
     console.warn('[HOTFIX-005] detection failed:', e);
   }
 })();
@@ -75,7 +75,7 @@ window.addEventListener('unhandledrejection', (event) => {
     captureError(reason, { source: 'unhandledrejection', fatal: false });
   } else if (reason != null) {
     // primitives — log but don't full-error-track (framework-level rejections).
-    // eslint-disable-next-line no-console
+     
     console.warn('[unhandledrejection]', reason);
   }
   // Prevent default browser behavior (don't show console error).

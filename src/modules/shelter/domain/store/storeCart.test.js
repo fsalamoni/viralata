@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { PAYMENT_METHOD } from './products';
 import {
   emptyCart, normalizeCart, addToCart, setCartQty, removeFromCart,
-  clearShelterFromCart, cartCount, cartSubtotalCents, isCartEmpty,
+  clearShelterFromCart, cartCount, cartSubtotalCents,
   groupCartByShelter, cartToOrderPayloads, cartLineKey, maxQtyFor,
   deliveryOptions, shippingCents, paymentOptions, paymentInstructions, refreshCartItem, toCartItem,
   CART_LIMITS,
@@ -40,7 +40,7 @@ describe('store/storeCart — carrinho', () => {
   it('não adiciona item esgotado (estoque 0)', () => {
     let cart = emptyCart();
     cart = addToCart(cart, { ...itemA, stock_quantity: 0 }, 1);
-    expect(isCartEmpty(cart)).toBe(true);
+    expect(cartCount(cart)).toBe(0);
   });
 
   it('atualiza quantidade e remove quando 0', () => {
@@ -49,7 +49,7 @@ describe('store/storeCart — carrinho', () => {
     cart = setCartQty(cart, key, 1);
     expect(cart.items[0].qty).toBe(1);
     cart = setCartQty(cart, key, 0);
-    expect(isCartEmpty(cart)).toBe(true);
+    expect(cartCount(cart)).toBe(0);
   });
 
   it('remove item por chave e limpa por abrigo', () => {

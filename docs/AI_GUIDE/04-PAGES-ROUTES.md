@@ -109,14 +109,7 @@
 
 ## §6. Rotas de Abrigo (`ShelterAdminRoute`)
 
-| Path | Componente | Módulo | Description |
-|------|-----------|--------|-------------|
-| `/abrigo` | ShelterAdminDashboardV3 | shelter | Dashboard |
-| `/abrigo/kanban` | KanbanPage | shelter | Kanban de processos |
-| `/abrigo/entrevistas` | ShelterInterviewsList | shelter | Entrevistas |
-| `/abrigo/pos-adoacao` | PostAdoptionDashboardV3 | shelter | Pós-adoção |
-| `/abrigo/ranking` | ShelterRanking | shelter | Ranking |
-| `/abrigo/buscas` | ShelterSearches | shelter | Buscas |
+As telas `/abrigo/*` saíram. O painel é `/organizacoes/:orgId/admin?tab=<aba>` (`modules/02-ORGANIZATIONS.md`).
 
 ## §7. Redirects Canônicos
 
@@ -146,7 +139,6 @@
 Apenas 3 rotas não usam `withLayout`:
 
 - `/admin` (e suas filhas) — tem seu próprio `AdminLayout`
-- `/abrigo` (e suas filhas) — tem seu próprio `ShelterLayout`
 - `/scrum` (admin-only) — é uma página de admin
 
 Todas têm `withLayout` em suas sub-rotas (`/admin/usuarios`, etc).

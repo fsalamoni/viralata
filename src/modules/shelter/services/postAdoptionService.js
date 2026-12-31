@@ -25,7 +25,7 @@ const postRef = (clubId, id) => doc(db, 'clubs', clubId, 'post_adoption', id);
 const shelterLink = (clubId) => `/organizacoes/${clubId}/admin?tab=applications`;
 
 async function requirePost(clubId, id, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
   const snap = await getDoc(postRef(clubId, id));
   if (!snap.exists()) throw new Error('Acompanhamento não encontrado.');

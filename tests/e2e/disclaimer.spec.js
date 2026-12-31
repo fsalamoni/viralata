@@ -17,12 +17,6 @@ import { test, expect } from '@playwright/test';
 
 const BASE = process.env.E2E_BASE_URL || 'http://127.0.0.1:4174';
 
-const RISKS = [
-  'Parvovirose, cinomose e outras doenças virais contagiosas.',
-  'Doenças crônicas ou condições pré-existentes não detectáveis ao exame visual.',
-  'Comportamento agressivo por trauma anterior.',
-];
-
 test.describe('Disclaimer — vícios redibitórios (TASK-318)', () => {
   test('botão disabled até marcar checkbox de disclaimer', async ({ page }) => {
     await page.goto(`${BASE}/`);

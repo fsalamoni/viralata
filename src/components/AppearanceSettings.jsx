@@ -403,7 +403,7 @@ export function AppearanceSettings() {
         )}
         {status.error && (
           <p className="text-xs text-destructive" role="alert">
-            Erro ao salvar: {status.error}
+            Não foi possível salvar. Tente de novo.
           </p>
         )}
         {!status.saving && status.syncedAt && (

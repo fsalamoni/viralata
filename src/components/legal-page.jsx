@@ -59,11 +59,3 @@ export function LegalListItem({ children }) {
   );
 }
 
-export function LegalStat({ label, value }) {
-  return (
-    <div className="rounded-md border border-primary/10 bg-white/65 p-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 text-lg font-bold text-primary">{value}</div>
-    </div>
-  );
-}

@@ -162,7 +162,7 @@ export async function runRlsTests(opts = {}) {
   }
   let initializeTestEnvironment;
   try {
-    // eslint-disable-next-line global-require
+     
     ({ initializeTestEnvironment } = require('@firebase/rules-unit-testing'));
   } catch {
     return [];

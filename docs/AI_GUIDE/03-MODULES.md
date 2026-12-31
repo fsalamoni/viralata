@@ -23,7 +23,7 @@ src/modules/<name>/
 | 01 | `pets` | `src/modules/pets/` | Pets (feed, detalhe, CRUD, log, anotações) | ~3000 | [modules/01-PETS.md](modules/01-PETS.md) |
 | 02 | `organizations` | `src/modules/organizations/` | ONGs/abrigos (público + admin) | ~5000 | [modules/02-ORGANIZATIONS.md](modules/02-ORGANIZATIONS.md) |
 | 03 | `communities` | `src/modules/communities/` | Comunidades (mural, conversas, eventos) | ~1900 | [modules/03-COMMUNITIES.md](modules/03-COMMUNITIES.md) |
-| 04 | `shelter` | `src/modules/shelter/` | Gestão abrigos (kanban, entrevista, post-adoção) | ~8000 | [modules/04-SHELTER.md](modules/04-SHELTER.md) |
+| 04 | `shelter` | `src/modules/shelter/` | O dia a dia do abrigo: adoções, lares, voluntários, feiras, rotina, loja e contas | ~8000 | [modules/04-SHELTER.md](modules/04-SHELTER.md) |
 | 05 | `admin` | `src/modules/admin/` | Painel plataforma (métricas, auditoria, flags) | ~4000 | [modules/05-ADMIN.md](modules/05-ADMIN.md) |
 | 06 | `partners` | `src/modules/partners/` | Quem anuncia e os banners na lista de pets, no pet e na comunidade | ~490 | [modules/06-PARTNERS.md](modules/06-PARTNERS.md) |
 | 07 | `users` | `src/modules/users/` | Perfil user + auth | ~1500 | [modules/07-USERS.md](modules/07-USERS.md) |
@@ -54,16 +54,12 @@ src/modules/<name>/
 | Pedidos de quem adota e favoritos | adopter | `MyAdoptions.jsx` |
 | Radar de pets compatíveis | pets | `RadarSettings.jsx` |
 | Listar ONGs | organizations | `ClubsDirectory.jsx` |
-| Perfil público de ONG | organizations | `ClubDetail.v3.jsx` |
+| Perfil público de ONG | organizations | `ClubDetail.jsx` |
 | Painel admin ONG | organizations | `OrganizationAdminPanel.jsx` |
 | Listar comunidades | communities | `CommunitiesDirectory.jsx` |
 | Perfil de comunidade | communities | `CommunityDetail.jsx` |
 | Mural de abrigos e comunidades | communities | `PublicMuralFeed.jsx` |
 | Conversas da comunidade | communities | `components/ForumTab.jsx` |
-| Painel abrigo (admin) | shelter | `ShelterAdminDashboard.v3.jsx` |
-| Kanban do abrigo | shelter | `KanbanPage.jsx` |
-| Entrevistas | shelter | `ShelterInterviewsList.jsx` |
-| Pós-adoção | shelter | `PostAdoptionDashboard.v3.jsx` |
 | Painel plataforma | admin | `AdminDashboard.jsx` |
 | Métricas | admin | `AdminMetrics.jsx` |
 | Flags | admin | `AdminFlags.jsx` |

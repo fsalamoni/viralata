@@ -27,7 +27,7 @@
  *
  * @see docs/REGENCY_FEED_V3.md §F13
  */
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams, useLocation } from 'react-router-dom';
 
 /**

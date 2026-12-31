@@ -100,8 +100,8 @@ const STALE_SW_NAMES = [
   'sw-v113.js', 'sw-v114.js', 'sw-v115.js',
   'sw-v116.js',
   'sw-v117.js', 'sw-v118.js', 'sw-v119.js',
-  'sw-v120.js', 'sw-v121.js', 'sw-v122.js', 'sw-v123.js', 'sw-v124.js', 'sw-v125.js', 'sw-v126.js', 'sw-v127.js', 'sw-v128.js', 'sw-v129.js', 'sw-v130.js', 'sw-v131.js', 'sw-v132.js',
-  // sw-v133.js é o atual — preserva
+  'sw-v120.js', 'sw-v121.js', 'sw-v122.js', 'sw-v123.js', 'sw-v124.js', 'sw-v125.js', 'sw-v126.js', 'sw-v127.js', 'sw-v128.js', 'sw-v129.js', 'sw-v130.js', 'sw-v131.js', 'sw-v132.js', 'sw-v133.js',
+  // sw-v134.js é o atual — preserva
 ];
 
 /**
@@ -132,10 +132,10 @@ export async function cleanupStaleCaches() {
         try {
           await caches.delete(name);
           cleaned = true;
-          // eslint-disable-next-line no-console
+           
           console.log('[cleanupStaleCaches] deleted cache:', name);
         } catch (e) {
-          // eslint-disable-next-line no-console
+           
           console.warn('[cleanupStaleCaches] failed to delete', name, e);
         }
       }
@@ -150,10 +150,10 @@ export async function cleanupStaleCaches() {
         try {
           await reg.unregister();
           cleaned = true;
-          // eslint-disable-next-line no-console
+           
           console.log('[cleanupStaleCaches] unregistered SW:', scriptUrl);
         } catch (e) {
-          // eslint-disable-next-line no-console
+           
           console.warn('[cleanupStaleCaches] failed to unregister', scriptUrl, e);
         }
       }
@@ -180,10 +180,10 @@ export async function nukeAllCaches() {
       const regs = await navigator.serviceWorker.getRegistrations();
       await Promise.all(regs.map((r) => r.unregister()));
     }
-    // eslint-disable-next-line no-console
+     
     console.log('[nukeAllCaches] all caches + SWs cleared');
   } catch (e) {
-    // eslint-disable-next-line no-console
+     
     console.warn('[nukeAllCaches] failed:', e);
   }
 }

@@ -58,7 +58,7 @@ npm run scrum:start -- TASK-XXX --owner mvs_xxx --branch feat/...
 |---|---|---|
 | `backlog → ready` | Priorizada pelo usuário ou owner; tem critérios de aceitação claros | (edição manual OK com lock) |
 | `ready → in_progress` | Worktree aberto (`git worktree add`) | `npm run scrum:start -- TASK-XXX --owner mvs_xxx --branch feat/...` |
-| `in_progress → in_review` | `npm test` verde, lint clean, build OK, DELIVERABLE.md escrito, smoke test com flag OFF | `npm run scrum:review -- TASK-XXX --pr "#N"` |
+| `in_progress → in_review` | `npm test` verde, lint clean, build OK, smoke test com flag OFF | `npm run scrum:review -- TASK-XXX --pr "#N"` |
 | `in_review → done` | Mergeado em main, smoke test em produção OK | `npm run scrum:done -- TASK-XXX --pr "#N" --evidence "..."` |
 | `qualquer → blocked` | Bloqueio externo (decisão, dep, etc.) | `npm run scrum:block -- TASK-XXX --reason "..."` |
 | `qualquer → dropped` | Decisão humana ou descoberta de que não é mais necessária | `npm run scrum:drop -- TASK-XXX --reason "..."` |

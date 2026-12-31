@@ -66,13 +66,13 @@ export default function PageHero({
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="max-w-3xl">
           {eyebrow && (
-            <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-orange-100/70">
+            <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/70">
               {eyebrow}
             </div>
           )}
           <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl">{title}</h1>
           {description && (
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-orange-50/82">
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-white/80">
               {description}
             </p>
           )}

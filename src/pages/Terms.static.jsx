@@ -23,18 +23,8 @@
  */
 
 import {
-  Scale,
-  Ban,
-  HeartHandshake,
-  MessagesSquare,
-  Gavel,
-  BookOpen,
-  ShieldCheck,
-  Coins,
-  Copyright,
-  AlertTriangle,
-  UserX,
-  LogIn,
+  Scale, Ban, MessagesSquare, Gavel, BookOpen, ShieldCheck, Coins,
+  Copyright, AlertTriangle, UserX, LogIn,
 } from 'lucide-react';
 import {
   LegalList,

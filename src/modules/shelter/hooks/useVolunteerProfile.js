@@ -9,15 +9,9 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  getVolunteerProfile,
-  upsertVolunteerProfile,
-  acceptVolunteerTerms,
-  joinShelterAsVolunteer,
-  listShelterVolunteers,
-  getShelterVolunteer,
-  updateShelterVolunteer,
-  listUserVolunteerRosters,
-  withdrawVolunteerConsent,
+  getVolunteerProfile, upsertVolunteerProfile, acceptVolunteerTerms,
+  joinShelterAsVolunteer, listShelterVolunteers, updateShelterVolunteer,
+  listUserVolunteerRosters, withdrawVolunteerConsent,
 } from '@/modules/shelter/services/volunteerProfileService';
 
 const STALE_TIME_MS = 30_000;
@@ -71,15 +65,6 @@ export function useShelterVolunteers(shelterClubId, options = {}) {
     queryKey: ['shelter-volunteers', shelterClubId, status ?? null, maxResults ?? 200],
     queryFn: () => listShelterVolunteers(shelterClubId, options),
     enabled: Boolean(shelterClubId),
-    staleTime: STALE_TIME_MS,
-  });
-}
-
-export function useShelterVolunteer(shelterClubId, volunteerUid) {
-  return useQuery({
-    queryKey: ['shelter-volunteer', shelterClubId, volunteerUid],
-    queryFn: () => getShelterVolunteer(shelterClubId, volunteerUid),
-    enabled: Boolean(shelterClubId && volunteerUid),
     staleTime: STALE_TIME_MS,
   });
 }

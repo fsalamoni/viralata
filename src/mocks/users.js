@@ -18,21 +18,6 @@ import { MOCK_USER_PREFIX, MOCK_ID_PREFIX, mockMeta, daysAgoMs, daysAgoIso } fro
 
 const _id = (n) => `${MOCK_USER_PREFIX}${String(n).padStart(3, '0')}`;
 
-const baseProfile = {
-  profile_completed: true,
-  role: 'user',
-  phone_public: false,
-  email_public: false,
-  directory_listed: true,
-  housing_type: 'house_with_yard',
-  has_yard: true,
-  daily_walks: 'long',
-  has_children: false,
-  has_elderly: false,
-  other_pets: [],
-  budget_level: 'moderate',
-};
-
 const profiles = [
   {
     n: 1,

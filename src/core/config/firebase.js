@@ -101,7 +101,7 @@ if (app && auth && db && functions && import.meta.env.VITE_FIREBASE_USE_EMULATOR
 // Bot defense global. reCAPTCHA Enterprise como provedor primário;
 // o provider consome o site key do env. Se o key não estiver configurado,
 // App Check é desabilitado (modo permissivo) e a defesa fica por conta
-// das Cloud Functions e do hCaptcha client-side (VolunteerSignupCaptcha).
+// das regras do banco e das Cloud Functions.
 //
 // Bypass: DEV e emulador (App Check quebra testes locais). Em produção,
 // o firestore.rules checa `request.auth.token.app_check == true`.
@@ -125,7 +125,7 @@ export function getAppCheckInstance() {
   } catch (err) {
     // initializeAppCheck lança se já foi inicializado (HMR) — ignora.
     if (err?.code !== 'appCheck/already-initialized') {
-      // eslint-disable-next-line no-console
+       
       console.warn('[appCheck] failed to initialize:', err?.message ?? err);
     }
   }

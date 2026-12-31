@@ -31,7 +31,6 @@ import { useReducedMotionSafe } from '@/core/hooks/useReducedMotionSafe';
  * @param {string} [props.className]
  * @param {string} [props.testId]
  * @param {string} [props.icon] - lucide icon name como 'pets' (Material Symbols)
- * @param {boolean} [props.lazyMount=true] - só monta body após primeira expansão
  */
 export function CollapsibleCard({
   title,
@@ -45,7 +44,6 @@ export function CollapsibleCard({
   className,
   testId = 'collapsible-card',
   chevronSize = 'h-5 w-5',
-  lazyMount = true,
 }) {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const [hasBeenOpened, setHasBeenOpened] = useState(defaultOpen);

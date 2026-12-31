@@ -41,8 +41,8 @@ const EXHIBITIONS_SUBCOLLECTION = 'exhibitions';
 // ─── Helpers internos ──────────────────────────────────────────────────
 
 function _assertActor(actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 }
 
 function _exhibitionRef(shelterClubId, exhibitionId) {
@@ -109,9 +109,9 @@ export async function addChecklistItem(shelterClubId, exhibitionId, label, actor
   _assertActor(actor);
   const current = await _verifyExhibitionTenant(exhibitionId, shelterClubId);
   const list = getOps(current).planning.checklist;
-  if (list.length >= OPS_LIMITS.CHECKLIST_MAX) throw new Error('Limite de itens da checklist atingido.');
+  if (list.length >= OPS_LIMITS.CHECKLIST_MAX) throw new Error('A lista chegou ao limite de itens.');
   const item = normalizeChecklistItem({ id: _mintId(shelterClubId), label, done: false });
-  if (!item.label) throw new Error('Descreva o item da checklist.');
+  if (!item.label) throw new Error('Descreva o item da lista.');
   const next = upsertById(list, item, OPS_LIMITS.CHECKLIST_MAX);
   await _writeOps(shelterClubId, exhibitionId, actor, {
     'ops.planning.checklist': next,
@@ -153,7 +153,7 @@ export async function addLogisticsItem(shelterClubId, exhibitionId, input, actor
   _assertActor(actor);
   const current = await _verifyExhibitionTenant(exhibitionId, shelterClubId);
   const list = getOps(current).logistics;
-  if (list.length >= OPS_LIMITS.LOGISTICS_MAX) throw new Error('Limite de itens de logística atingido.');
+  if (list.length >= OPS_LIMITS.LOGISTICS_MAX) throw new Error('A lista chegou ao limite de itens.');
   const item = normalizeLogisticsItem({ ...input, id: _mintId(shelterClubId) });
   if (!item.label) throw new Error('Descreva o item de logística.');
   const next = upsertById(list, item, OPS_LIMITS.LOGISTICS_MAX);

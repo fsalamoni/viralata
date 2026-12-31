@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CLUB_DIRECTORY_STATUS,
-  getVisibleCommunityMap,
-  isClubPubliclyVisible,
-  isCommunityPubliclyVisible,
-  normalizeClubDirectoryStatus,
-  sortCommunities,
+  CLUB_DIRECTORY_STATUS, isClubPubliclyVisible, isCommunityPubliclyVisible,
+  normalizeClubDirectoryStatus, sortCommunities,
 } from './directory.js';
 
 describe('communities/directory domain', () => {
@@ -81,13 +77,5 @@ describe('communities/directory domain', () => {
       expect(originalArray).toEqual(copyArray); // Original unchanged
       expect(result.map((item) => item.id)).toEqual(['1', '2']); // Sorted correctly
     });
-  });
-
-  it('gera mapa só com comunidades públicas', () => {
-    const result = getVisibleCommunityMap([
-      { id: 'a', name: 'A', visibility: 'public' },
-      { id: 'b', name: 'B', visibility: 'hidden' },
-    ]);
-    expect(Object.keys(result)).toEqual(['a']);
   });
 });

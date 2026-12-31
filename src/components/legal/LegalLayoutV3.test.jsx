@@ -4,7 +4,7 @@
  * V3 (TASK-V3-LEGAL-8).
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 beforeAll(() => {

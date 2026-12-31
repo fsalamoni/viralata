@@ -67,15 +67,6 @@ export async function listMyFosterPlacements(uid) {
       || String(b.start_date).localeCompare(String(a.start_date)));
 }
 
-export async function getFosterPlacement(shelterClubId, fosterId) {
-  if (!db || !shelterClubId || !fosterId) return null;
-  const snap = await getDoc(
-    doc(db, CLUBS_COLLECTION, shelterClubId, FOSTERS_SUBCOLLECTION, fosterId),
-  );
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...snap.data() };
-}
-
 // ─── Avisos ─────────────────────────────────────────────────────────────
 
 const petLabel = (placement) => placement.pet_name || 'um pet';
@@ -102,8 +93,8 @@ async function notifyShelter(placement, title, message, actor) {
  * O LT (foster_uid) precisa aceitar depois via acceptFosterPlacement().
  */
 export async function proposeFosterPlacement(input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = createFosterPlacementSchema.parse(input);
 
@@ -187,14 +178,14 @@ export async function proposeFosterPlacement(input, actor) {
  * @param {object} actor - {uid} (deve ser o foster_uid)
  */
 export async function acceptFosterPlacement(shelterClubId, fosterId, acceptance, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = acceptFosterPlacementSchema.parse(acceptance);
 
   const ref = doc(db, CLUBS_COLLECTION, shelterClubId, FOSTERS_SUBCOLLECTION, fosterId);
   const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Placement não encontrado.');
+  if (!snap.exists()) throw new Error('Lar temporário não encontrado.');
   const current = snap.data();
 
   // Verifica tenant
@@ -242,14 +233,14 @@ export async function acceptFosterPlacement(shelterClubId, fosterId, acceptance,
 // ─── Extend (prorrogar prazo) ─────────────────────────────────────────
 
 export async function extendFosterPlacement(shelterClubId, fosterId, extension, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = extendFosterPlacementSchema.parse(extension);
 
   const ref = doc(db, CLUBS_COLLECTION, shelterClubId, FOSTERS_SUBCOLLECTION, fosterId);
   const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Placement não encontrado.');
+  if (!snap.exists()) throw new Error('Lar temporário não encontrado.');
   const current = snap.data();
   if (current.shelter_club_id !== shelterClubId) {
     throw new Error('Cross-tenant access blocked.');
@@ -294,14 +285,14 @@ export async function extendFosterPlacement(shelterClubId, fosterId, extension, 
 // ─── End (finalizar) ──────────────────────────────────────────────────
 
 export async function endFosterPlacement(shelterClubId, fosterId, endData, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = endFosterPlacementSchema.parse(endData);
 
   const ref = doc(db, CLUBS_COLLECTION, shelterClubId, FOSTERS_SUBCOLLECTION, fosterId);
   const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Placement não encontrado.');
+  if (!snap.exists()) throw new Error('Lar temporário não encontrado.');
   const current = snap.data();
   if (current.shelter_club_id !== shelterClubId) {
     throw new Error('Cross-tenant access blocked.');
@@ -361,13 +352,13 @@ export async function endFosterPlacement(shelterClubId, fosterId, endData, actor
 // ─── Cancel (cancelar antes de começar) ────────────────────────────────
 
 export async function cancelFosterPlacement(shelterClubId, fosterId, reason, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!shelterClubId || !fosterId || !actor?.uid) {
     throw new Error('Parâmetros inválidos');
   }
   const ref = doc(db, CLUBS_COLLECTION, shelterClubId, FOSTERS_SUBCOLLECTION, fosterId);
   const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Placement não encontrado.');
+  if (!snap.exists()) throw new Error('Lar temporário não encontrado.');
   const current = snap.data();
   if (current.shelter_club_id !== shelterClubId) {
     throw new Error('Cross-tenant access blocked.');
@@ -422,9 +413,9 @@ export async function cancelFosterPlacement(shelterClubId, fosterId, reason, act
  * @param {object} actor - {uid, displayName?}
  */
 export async function updateFosterAvailability(shelterClubId, fosterId, input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!shelterClubId || !fosterId) throw new Error('Parâmetros inválidos');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = updateFosterAvailabilitySchema.parse(input);
 
@@ -437,7 +428,7 @@ export async function updateFosterAvailability(shelterClubId, fosterId, input, a
 
   const ref = doc(db, CLUBS_COLLECTION, shelterClubId, FOSTERS_SUBCOLLECTION, fosterId);
   const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Placement não encontrado.');
+  if (!snap.exists()) throw new Error('Lar temporário não encontrado.');
   const current = snap.data();
   if (current.shelter_club_id !== shelterClubId) {
     throw new Error('Cross-tenant access blocked.');

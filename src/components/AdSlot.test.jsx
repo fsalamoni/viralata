@@ -8,7 +8,7 @@
  *  - AdSlot: feature flag on + adsense config válida = renderiza <ins>
  *  - Providers registry: cada provider tem render() válido
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, renderHook, waitFor } from '@testing-library/react';
 
 // Mock do Firestore

@@ -32,7 +32,7 @@ import ClubThemedScope from '../components/ClubThemedScope';
 const ClubAdminTab = lazy(() => import('../components/ClubAdminTab'));
 const ClubTeamTab = lazy(() => import('../components/ClubTeamTab'));
 const ClubPetsDataGrid = lazy(() => import('../components/ClubPetsDataGrid'));
-const ClubDonationsTab = lazy(() => import('../components/ClubDonationsTab'));
+const ClubDonationsAdminTab = lazy(() => import('../components/ClubDonationsAdminTab'));
 const ClubGeneralAdminTab = lazy(() => import('../components/ClubGeneralAdminTab'));
 const ClubChatAdminTab = lazy(() => import('../components/ClubChatAdminTab'));
 const ClubEventsTab = lazy(() => import('../components/ClubEventsTab'));
@@ -179,7 +179,7 @@ export default function OrganizationAdminPanel() {
     announcements: () => <ShelterAnnouncementsTab clubId={orgId} clubName={club.name} />,
     ombud: () => <ShelterOmbudTab clubId={orgId} />,
     store: () => <StoreAdmin club={club} actor={actor} />,
-    donations: () => <ClubDonationsTab clubId={orgId} club={club} membership={membership} canManage />,
+    donations: () => <ClubDonationsAdminTab club={club} canFinance={has('finance')} />,
     finance: () => <ShelterFinanceTab clubId={orgId} clubName={club.name} canManage isAdmin={isAdmin} />,
     godparents: () => <ShelterGodparentsTab clubId={orgId} clubName={club.name} />,
     sponsors: () => <ShelterSponsorsTab clubId={orgId} />,

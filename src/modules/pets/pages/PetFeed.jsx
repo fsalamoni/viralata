@@ -385,7 +385,7 @@ export default function PetFeed() {
 
         {isError && (
           <ErrorState
-            title="Erro ao carregar pets"
+            title="Não foi possível carregar os pets"
             description="Não foi possível buscar os pets. Tente novamente."
             onRetry={refetch}
             testId="feed-error-state"

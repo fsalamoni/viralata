@@ -96,7 +96,7 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
     try {
       await updatePet.mutateAsync({ petId, updates: { [field]: value } });
     } catch {
-      toast.error('Erro ao salvar. Tente novamente.');
+      toast.error('Não foi possível salvar. Tente de novo.');
     } finally {
       setSavingId(null);
     }
@@ -118,7 +118,7 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
       const XLSX = await import('xlsx');
       const workbook = buildPetImportWorkbook(XLSX, pets);
       XLSX.writeFile(workbook, `viralata-animais-${clubId}.xlsx`);
-    } catch (err) {
+    } catch {
       toast.error('Não foi possível gerar a planilha.');
     }
   }
@@ -177,7 +177,7 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
       setPreview(null);
       setImportOpen(false);
     } catch (err) {
-      toast.error(err.message || 'Falha ao concluir a importação.');
+      toast.error(err.message || 'Não foi possível concluir a importação.');
     } finally {
       setImporting(false);
     }

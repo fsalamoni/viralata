@@ -729,7 +729,6 @@ service cloud.firestore {
       allow read, write: if isAuth();
     }
 
-
     // ─── TASK-V3-PET-DETAIL-FULL: Subcoleções de histórico do pet ───
     // Adicionadas pelo redesign V3 do PetDetail (4 tabs). Cada uma tem
     // a mesma lógica de permissão:
@@ -797,46 +796,6 @@ service cloud.firestore {
       allow create, update, delete: if canWritePet(petId);
     }
     } // fim do wrapper match /pets/{petId} (subcoleções nested — BUGFIX)
-
-    // ─── Fase 10: Coleção `pet_photos` (Galeria multi-tenant) ─────────
-    // Soft delete + purge 30d via Cloud Function galleryPurgeCron.
-    // Multi-tenant via shelter_club_id em cada foto. A foto é do pet
-    // mas pertence ao abrigo que a subiu.
-    match /pet_photos/{photoId} {
-      // TASK-142: galeria PÚBLICA do abrigo — visitante anônimo lê
-      // apenas fotos não-deletadas de categorias não-sensíveis. As
-      // demais categorias (health/foster/post_adoption/other) seguem
-      // restritas ao time do abrigo.
-      allow read: if resource.data.deleted_at == null &&
-        resource.data.category in ['rescue', 'profile', 'adoption', 'exhibition'];
-      allow read: if isAuth() && (
-        isPlatformAdmin() ||
-        (resource.data.shelter_club_id != null &&
-          (isClubOwnerOrAdmin(resource.data.shelter_club_id) ||
-           canEditClubPets(resource.data.shelter_club_id) ||
-           hasClubPermission(resource.data.shelter_club_id, 'animals') ||
-           hasClubPermission(resource.data.shelter_club_id, 'gallery')))
-      );
-      allow create: if isAuth() && (
-        isPlatformAdmin() ||
-        (request.resource.data.shelter_club_id != null &&
-          (isClubOwnerOrAdmin(request.resource.data.shelter_club_id) ||
-           canEditClubPets(request.resource.data.shelter_club_id) ||
-           hasClubPermission(request.resource.data.shelter_club_id, 'animals') ||
-           hasClubPermission(request.resource.data.shelter_club_id, 'gallery')))
-      );
-      allow update: if isAuth() && (
-        isPlatformAdmin() ||
-        (resource.data.shelter_club_id != null &&
-          (isClubOwnerOrAdmin(resource.data.shelter_club_id) ||
-           canEditClubPets(resource.data.shelter_club_id) ||
-           hasClubPermission(resource.data.shelter_club_id, 'animals') ||
-           hasClubPermission(resource.data.shelter_club_id, 'gallery')))
-      );
-      // Delete físico: só Cloud Function galleryPurgeCron (admin SDK)
-      // e platform_admin (debug). Soft delete é via update (deleted_at).
-      allow delete: if isAuth() && isPlatformAdmin();
-    }
 
     // ─── Radar de Pets (alerta de pet compatível) ──────────────────────────
     // Escrita pela Cloud Function usa o Admin SDK e ignora estas regras.
@@ -1072,50 +1031,6 @@ service cloud.firestore {
     match /foster_placements_public/{placementId} {
       allow read: if true;
       allow write: if false; // só Cloud Function
-    }
-
-    // ─── Fase 21: Painel de Saúde da Plataforma (admin master) ─────────────
-    // Coleções de observabilidade/admin. Apenas platform_admin lê; escrita
-    // é via Cloud Function (admin SDK) para os snapshots, e via admin
-    // client para billing/alert_config.
-    match /platform_health_snapshots/{snapshotId} {
-      allow read: if isAuth() && isPlatformAdmin();
-      allow write: if false; // só Cloud Function (platformHealthCron)
-    }
-
-    match /platform_alert_config/{configId} {
-      allow read: if isAuth() && isPlatformAdmin();
-      allow create, update, delete: if isAuth() && isPlatformAdmin();
-    }
-
-    match /platform_alert_events/{eventId} {
-      allow read: if isAuth() && isPlatformAdmin();
-      // Escrita só pela Cloud Function (adminAlerts) e pela trigger
-      // server-side via adminAlertsService.evaluateAlerts.
-      allow write: if false;
-    }
-
-    match /platform_billing/{periodId} {
-      allow read: if isAuth() && isPlatformAdmin();
-      allow create, update: if isAuth() && isPlatformAdmin();
-      allow delete: if false; // imutável
-    }
-
-    // function_invocations + slow_queries: instrumentação interna.
-    // Apenas Cloud Function escreve (admin SDK); platform_admin lê.
-    match /function_invocations/{invocationId} {
-      allow read: if isAuth() && isPlatformAdmin();
-      allow write: if false;
-    }
-
-    match /slow_queries/{queryId} {
-      allow read: if isAuth() && isPlatformAdmin();
-      allow write: if false;
-    }
-
-    match /deploys/{deployId} {
-      allow read: if isAuth() && isPlatformAdmin();
-      allow write: if false; // Cloud Function / CI only
     }
 
     // ─── Selo de abrigo verificado (SHELTER_VERIFIED_V1) ───────────────────
@@ -1360,27 +1275,6 @@ service cloud.firestore {
            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
              'check_ins', 'return_requested_at', 'return_reason', 'updated_at'
            ]))
-        );
-        allow delete: if isAuth() && isPlatformAdmin();
-      }
-
-      // ─── Fase 6: Subcoleção `kanban_tasks` (materializadas pelo CRON) ──
-      match /kanban_tasks/{taskId} {
-        allow read: if isAuth() && (
-          isPlatformAdmin() ||
-          isClubOwnerOrAdmin(clubId) ||
-          hasClubPermission(clubId, 'animals') ||
-          // Adotante vê as tasks dele
-          resource.data.adopter_uid == request.auth.uid
-        );
-        // Apenas Cloud Function (admin SDK) cria tasks
-        allow create: if isAuth() && false;
-        allow update: if isAuth() && (
-          isPlatformAdmin() ||
-          isClubOwnerOrAdmin(clubId) ||
-          hasClubPermission(clubId, 'animals') ||
-          // Adotante pode completar/skip
-          resource.data.adopter_uid == request.auth.uid
         );
         allow delete: if isAuth() && isPlatformAdmin();
       }
@@ -1686,25 +1580,6 @@ service cloud.firestore {
           (resource.data.volunteer_uid == request.auth.uid &&
            resource.data.get('check_in', null) == null)
         );
-      }
-
-      // ─── Fase 14: Coleção `dashboard_widgets` (customizável por abrigo) ───
-      // Widgets do dashboard — métricas customizadas que o abrigo cria.
-      // Multi-tenant: cada widget pertence a UM abrigo (`shelter_club_id`).
-      // Quem pode ler/escrever: platform admin, owner/admin do abrigo, ou
-      // membro com permissão granular `dashboard` (a ser adicionada em
-      // Fases 16/19; enquanto isso, isClubOwnerOrAdmin cobre).
-      match /dashboard_widgets/{widgetId} {
-        allow read: if isAuth() && (
-          isPlatformAdmin() ||
-          isClubOwnerOrAdmin(clubId) ||
-          hasClubPermission(clubId, 'dashboard')
-        );
-        allow create, update, delete: if isAuth() && (
-          isPlatformAdmin() ||
-          isClubOwnerOrAdmin(clubId) ||
-          hasClubPermission(clubId, 'dashboard')
-        ) && request.resource.data.shelter_club_id == clubId;
       }
     }
 
@@ -2269,19 +2144,23 @@ service cloud.firestore {
         || isPlatformAdmin()
       );
       // Qualquer usuário autenticado pode enviar um comprovante, desde que:
-      //  - o user_id seja ele mesmo;
-      //  - a doação tenha `enable_receipt_upload == true`.
+      //  - o user_id seja ele mesmo e o comprovante entre na fila (nunca já confirmado);
+      //  - o abrigo seja o da campanha, e a campanha aceite comprovantes.
+      function campaign() {
+        return get(/databases/$(database)/documents/club_donations/$(request.resource.data.donation_id)).data;
+      }
       allow create: if isAuth()
         && request.resource.data.user_id == request.auth.uid
-        && get(/databases/$(database)/documents/club_donations/$(request.resource.data.donation_id)).data.get('enable_receipt_upload', false) == true;
-      // Apenas a equipe da ONG pode atualizar o status (confirmar/rejeitar).
-      // Restringe os campos alteráveis a status/updated_at/reviewed_by.
+        && request.resource.data.status == 'pending'
+        && request.resource.data.club_id == campaign().club_id
+        && campaign().get('enable_receipt_upload', true) == true;
+      // Apenas a equipe da ONG decide: situação, valor recebido e lançamento.
       allow update: if isAuth() && (
         (isClubOwnerOrAdmin(resource.data.club_id)
          || hasClubPermission(resource.data.club_id, 'donations')
          || isPlatformAdmin())
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-          ['status', 'updated_at', 'reviewed_by', 'reviewed_at', 'admin_note']
+          ['status', 'updated_at', 'reviewed_by', 'reviewed_at', 'admin_note', 'confirmed_amount', 'entry_id']
         )
       );
       allow delete: if isAuth() && (
@@ -2289,19 +2168,6 @@ service cloud.firestore {
         || hasClubPermission(resource.data.club_id, 'donations')
         || isPlatformAdmin()
         || resource.data.user_id == request.auth.uid
-      );
-    }
-
-    // --- Categorias configuráveis da prestação de contas ---
-    match /club_ledger_categories/{categoryId} {
-      // Categorias customizadas são lidas por qualquer membro da ONG.
-      allow read: if isAuth() && (
-        isClubMember(resource.data.club_id) || isPlatformAdmin()
-      );
-      allow create, update, delete: if isAuth() && (
-        isClubOwnerOrAdmin(request.resource.data.club_id)
-        || hasClubPermission(request.resource.data.club_id, 'finance')
-        || isPlatformAdmin()
       );
     }
 
@@ -2398,16 +2264,6 @@ service cloud.firestore {
       allow read: if isAuth() && isPlatformAdmin();
       allow create, update, delete: if false;  // só Admin SDK / Cloud Function
     }
-
-    // ─── Fase 15: Kanban / Central de Pendências ─────────────────────────
-    //
-    // Multi-tenant em clubs/{clubId}/kanban_*:
-    //   kanban_boards/{boardId} — board raiz
-    //   kanban_columns/{columnId} — colunas (FK board_id)
-    //   kanban_cards/{cardId} — cards (FK board_id + column_id)
-    //
-    // Regras: admin/owner do abrigo. Card assignees podem atualizar
-    // SOMENTE o campo status.
 
     // ─── TASK-138: dashboard de medicações (collectionGroup) ────────
     // Query de grupo em `medications` filtrada por shelter_club_id.
@@ -2508,17 +2364,6 @@ service cloud.firestore {
       );
     }
 
-    // kanban_cards — "minhas pendências" (assignee/criador) cross-abrigo +
-    // acesso do abrigo dono do card.
-    match /{path=**}/kanban_cards/{cardId} {
-      allow read: if isAuth() && (
-        isPlatformAdmin() ||
-        (resource.data.assignees is list && request.auth.uid in resource.data.assignees) ||
-        resource.data.created_by == request.auth.uid ||
-        (resource.data.shelter_club_id != null && shelterCanAccess(resource.data.shelter_club_id))
-      );
-    }
-
     // tasks — "Minhas tarefas": a pessoa lê as que estão sob sua responsabilidade.
     match /{path=**}/tasks/{taskId} {
       allow read: if isAuth() && resource.data.responsible_uid == request.auth.uid;
@@ -2556,29 +2401,6 @@ service cloud.firestore {
       allow write: if shelterCanManage(clubId);
     }
 
-    match /clubs/{clubId}/kanban_boards/{boardId} {
-      allow read: if shelterCanAccess(clubId);
-      allow write: if shelterCanManage(clubId);
-    }
-
-    match /clubs/{clubId}/kanban_columns/{columnId} {
-      allow read: if shelterCanAccess(clubId);
-      allow write: if shelterCanManage(clubId);
-    }
-
-    match /clubs/{clubId}/kanban_cards/{cardId} {
-      allow read: if shelterCanAccess(clubId);
-      allow create, update, delete: if shelterCanManage(clubId);
-      // Assignees podem mover cards atualizando SOMENTE status e log
-      allow update: if
-        shelterCanAccess(clubId) &&
-        request.auth != null &&
-        request.resource.data.assignees.hasAll([request.auth.uid]) &&
-        // Apenas campos permitidos para assignee
-        request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['status', 'log']);
-    }
-
     // ─── Tarefas do abrigo (painel Kanban operacional) ──────────────────
     // Coleção dedicada e exclusiva clubs/{clubId}/tasks. Qualquer membro do
     // abrigo pode ver/criar/mover tarefas; excluir exige gerência
@@ -2587,15 +2409,6 @@ service cloud.firestore {
       allow read: if isClubMember(clubId) || shelterCanAccess(clubId);
       allow create, update: if isClubMember(clubId) || shelterCanAccess(clubId);
       allow delete: if isClubOwnerOrAdmin(clubId) || shelterCanManage(clubId);
-
-      // Log de auditoria completo por tarefa. Leitura restrita a atribuição
-      // maior (admin/owner ou gestão); criação por qualquer membro (as ações
-      // geram log); imutável (sem update/delete).
-      match /task_logs/{logId} {
-        allow read: if isClubOwnerOrAdmin(clubId) || shelterCanManage(clubId);
-        allow create: if isClubMember(clubId) || shelterCanAccess(clubId);
-        allow update, delete: if false;
-      }
     }
 
     // ─── Rotina, manutenção e estoque (SHELTER_OPERATIONS_V1) ──────────────
@@ -2778,71 +2591,6 @@ service cloud.firestore {
           && shelterCanManage(clubId)
         );
       allow delete: if shelterCanManage(clubId);
-    }
-
-    // ─── TASK-790: shelter_donations (campanhas de doação do abrigo) ────────
-    // Coleção: clubs/{clubId}/shelter_donations
-    // Lógica: público para leitura (transparência), gravado apenas por
-    // admin/owner do abrigo OU por membros com permissão `donations`.
-    // BUGFIX: match estava no top-level (/shelter_donations) → `clubId` fora
-    // de escopo (compilador: "Invalid variable name: clubId") e o path não
-    // casava com o real clubs/{clubId}/shelter_donations → create/update/delete
-    // negados. Path corrigido para vincular clubId.
-    match /clubs/{clubId}/shelter_donations/{donationId} {
-      // Leitura pública — transparência das campanhas
-      allow read: if true;
-      // Create/update/delete: admin/owner do abrigo OU membros com permissão donations
-      allow create: if isAuth() && (
-        isClubOwnerOrAdmin(clubId) ||
-        hasClubPermission(clubId, 'donations') ||
-        isPlatformAdmin()
-      );
-      allow update: if isAuth() && (
-        isClubOwnerOrAdmin(clubId) ||
-        hasClubPermission(clubId, 'donations') ||
-        isPlatformAdmin()
-      );
-      allow delete: if isAuth() && (
-        isClubOwnerOrAdmin(clubId) ||
-        hasClubPermission(clubId, 'donations') ||
-        isPlatformAdmin()
-      );
-    }
-
-    // ─── TASK-790: shelter_donation_receipts (comprovantes de doação) ─────────
-    // Coleção: clubs/{clubId}/shelter_donation_receipts
-    // Lógica:
-    //   - Leitura: abrigo admin/members com permissão donations + o próprio
-    //     usuário que enviou + platform_admin
-    //   - Create: qualquer usuário autenticado (enviar comprovante)
-    //   - Update: abrigo com permissão donations (status + admin_note)
-    //   - Delete: abrigo com permissão donations + platform_admin
-    // BUGFIX: idem — path corrigido de /shelter_donation_receipts para
-    // clubs/{clubId}/shelter_donation_receipts (clubId estava fora de escopo).
-    match /clubs/{clubId}/shelter_donation_receipts/{receiptId} {
-      allow read: if isAuth() && (
-        isClubOwnerOrAdmin(clubId) ||
-        hasClubPermission(clubId, 'donations') ||
-        isClubMember(clubId) ||
-        resource.data.user_uid == request.auth.uid ||
-        isPlatformAdmin()
-      );
-      allow create: if isAuth() && (
-        // Qualquer usuário logado pode enviar comprovante
-        // (validação de campos é no service)
-        request.resource.data.club_id == clubId &&
-        request.resource.data.user_uid == request.auth.uid
-      );
-      allow update: if isAuth() && (
-        isClubOwnerOrAdmin(clubId) ||
-        hasClubPermission(clubId, 'donations') ||
-        isPlatformAdmin()
-      );
-      allow delete: if isAuth() && (
-        isClubOwnerOrAdmin(clubId) ||
-        hasClubPermission(clubId, 'donations') ||
-        isPlatformAdmin()
-      );
     }
 
     // ─── TASK-791: shelter_ledger (prestação de contas do abrigo) ────────────
@@ -3137,5 +2885,4 @@ service cloud.firestore {
 function isContractAdopter(contractData) {
   return contractData.adopter_uid == request.auth.uid;
 }
-
 

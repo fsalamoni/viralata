@@ -1138,11 +1138,11 @@ acesso V4:
 
 ### §24.5. Rollout gradual (D-PERSONA-FLAG-GRADUAL, Q30)
 
-V4 está **default OFF** — 11 feature flags:
+V4 está **default OFF** — 8 feature flags:
 - 1 master: `V4_PERSONA_ENABLED`
-- 6 personas: `V4_PERSONA_ADOPTER`, `V4_PERSONA_DONOR`, etc
-- 4 features: `V4_PERSONA_SWITCHER`, `V4_PERSONA_SELECTION`,
-  `V4_PERSONA_VOLUNTEER_POOL`, `V4_PERSONA_PET_TRANSFER`
+- 4 personas: `V4_PERSONA_DONOR`, `V4_PERSONA_SHELTER_STAFF`, etc (adotante e administração não têm flag)
+- 3 features: `V4_PERSONA_SWITCHER`, `V4_PERSONA_SELECTION`,
+  `V4_PERSONA_PET_TRANSFER`
 
 **Rollout em 5 etapas**: 1% → 5% → 25% → 50% → 100%
 (cada etapa: monitorar 1-2 dias).

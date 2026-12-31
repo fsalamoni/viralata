@@ -49,7 +49,7 @@ export function ImageUpload({
       onChange?.(meta.url, meta);
       toast.success('Imagem enviada.');
     } catch (err) {
-      toast.error(err.message || 'Falha ao enviar a imagem.');
+      toast.error(err.message || 'Não foi possível enviar a imagem.');
     } finally {
       setBusy(false);
       setProgress(0);

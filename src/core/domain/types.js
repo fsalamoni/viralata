@@ -15,11 +15,4 @@
 /** @typedef {'user' | 'organization'} OwnerType */
 /** @typedef {'pending' | 'chat_opened' | 'rejected' | 'adopted'} InterestStatus */
 /** @typedef {'admin' | 'member'} OrgRole */
-/** @typedef {'pending' | 'investigating' | 'resolved'} ReportStatus */
 
-export const PLATFORM_ROLES = ['user', 'platform_admin'];
-export const PET_SPECIES = ['dog', 'cat', 'rabbit', 'bird', 'other'];
-export const PET_SIZES = ['mini', 'small', 'medium', 'large', 'giant'];
-export const PET_AGE_GROUPS = ['puppy', 'adult', 'senior'];
-export const PET_STATUSES = ['available', 'in_process', 'adopted'];
-export const ORG_ROLES = ['admin', 'member'];

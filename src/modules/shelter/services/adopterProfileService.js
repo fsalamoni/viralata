@@ -43,8 +43,8 @@ export async function getAdopterProfile(uid) {
  * @param {object} actor - {uid, displayName}
  */
 export async function createAdopterProfile(input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
   if (input.user_uid && input.user_uid !== actor.uid) {
     throw new Error('user_uid deve bater com actor.uid');
   }
@@ -89,8 +89,8 @@ export async function createAdopterProfile(input, actor) {
  * remover do Firestore.
  */
 export async function updateAdopterProfile(updates, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   // Detecta nulls ANTES do Zod parse (Zod não aceita null em campos
   // string). Mantemos em `nullFields` e removemos de updates.
@@ -167,48 +167,6 @@ export async function updateAdopterProfile(updates, actor) {
     completeness,
     missing: getMissingFields(projected),
   };
-}
-
-/**
- * Versão "soft" para o abrigo marcar o consentimento de uso de dados.
- * (O abrigo não edita o perfil; o adotante aceita via este endpoint.)
- */
-export async function recordConsent(consentType, granted, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
-  if (!consentType) throw new Error('consentType é obrigatório');
-
-  const ref = doc(db, USERS_COLLECTION, actor.uid, 'adopter_profile', PROFILE_DOC);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) {
-    throw new Error('Perfil não existe.');
-  }
-  const current = snap.data() || {};
-  const consents = current.consents || [];
-  const idx = consents.findIndex((c) => c.type === consentType);
-  const newConsent = {
-    type: consentType,
-    granted,
-    granted_at: new Date().toISOString(),
-  };
-  if (idx >= 0) {
-    consents[idx] = newConsent;
-  } else {
-    consents.push(newConsent);
-  }
-
-  await updateDoc(ref, {
-    consents,
-    updated_at: serverTimestamp(),
-  });
-
-  await createAuditLog({
-    action: 'adopter_consent_recorded',
-    actor,
-    details: { consent_type: consentType, granted },
-  }).catch(() => {});
-
-  return { type: consentType, granted };
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────

@@ -4,7 +4,6 @@ import {
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { captureError } from '@/core/services/errorTracker';
-import { parseTimestamp } from '@/core/utils/timestamp';
 
 export const AUDIT_ACTION_LABELS = {
   user_profile_updated: 'Perfil atualizado',
@@ -81,7 +80,7 @@ export const AUDIT_ACTION_LABELS = {
   pet_deleted: 'Pet removido',
   adoption_completed: 'Adoção concluída',
   adoption_interest_registered: 'Interesse em adoção registrado',
-  interest_status_updated: 'Status de interesse atualizado',
+  interest_status_updated: 'Situação do interesse atualizada',
   adoption_rating_created: 'Avaliação pós-adoção registrada',
   abuse_report_created: 'Denúncia de maus-tratos registrada',
   platform_feature_flag_changed: 'Recurso ligado ou desligado',
@@ -394,32 +393,6 @@ export async function createAuditLog({
 }
 
 /**
- * Counter local (in-memory) de falhas de auditoria. Reseta a cada page
- * load — serve apenas como sinal de smoke em runtime. Quando o Sentry
- * SDK for wireado (TASK-239), este contador vira um gauge exposto lá.
- *
- * Estrutura: { total: number, byAction: Record<string, number> }
- */
-const auditFailureCounter = { total: 0, byAction: {} };
-
-/** Snapshot do contador — útil pra healthchecks e dashboards futuros. */
-export function getAuditFailureStats() {
-  return {
-    total: auditFailureCounter.total,
-    byAction: { ...auditFailureCounter.byAction },
-  };
-}
-
-/**
- * Reset do contador — apenas para testes.
- * @internal
- */
-export function __resetAuditFailureCounter() {
-  auditFailureCounter.total = 0;
-  auditFailureCounter.byAction = {};
-}
-
-/**
  * Wrapper para `createAuditLog` que NUNCA falha em silêncio.
  *
  * LGPD Art. 37 ("registro das operações de tratamento") + Marco Civil
@@ -429,17 +402,13 @@ export function __resetAuditFailureCounter() {
  *
  * Comportamento:
  *  1. Tenta gravar o log via `createAuditLog`.
- *  2. Em caso de falha: registra via `logger.error` (visível em console
- *     e em qualquer sink de log futuro), incrementa `auditFailureCounter`
- *     (sinal de smoke observável em runtime), e re-lança o erro.
+ *  2. Em caso de falha: registra via `logger.error` e `captureError` e
+ *     re-lança o erro.
  *  3. O re-throw permite que o caller ESCOLHA entre:
  *      a) deixar borbulhar (operação de negócio falha — estrito);
  *      b) capturar com `.catch` para manter não-bloqueante (caso
  *         comum: a operação já commitou e reverter seria pior que
  *         um log faltando — mas o log da falha fica visível).
- *  4. Quando o Sentry SDK for wireado (TASK-239), adicionar:
- *      `Sentry.captureException(err, { tags: { audit_failure: true, action } })`
- *      neste mesmo ponto.
  *
  * Por que NÃO `.catch(() => {})`: viola o requisito de "registro
  * das operações de tratamento" — uma falha silenciosa é um gap de
@@ -461,9 +430,7 @@ export function safeCreateAuditLog(payload) {
   return Promise.resolve(createAuditLog(payload)).then((result) => {
     if (result && result.ok === false) {
       const err = result.error || new Error('audit_log_failed');
-      auditFailureCounter.total += 1;
       const actionTag = payload?.action || 'unknown';
-      auditFailureCounter.byAction[actionTag] = (auditFailureCounter.byAction[actionTag] || 0) + 1;
 
       logger.error('[AUDIT_FAILURE]', {
         action: actionTag,

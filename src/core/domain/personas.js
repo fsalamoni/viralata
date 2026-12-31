@@ -42,13 +42,6 @@ export const ALL_PERSONAS = Object.freeze([
   PERSONA_TYPE.PLATFORM_ADMIN,
 ]);
 
-/** Personas que NÃO requerem escopo (são "pessoais"). */
-export const SCOPELESS_PERSONAS = Object.freeze([
-  PERSONA_TYPE.ADOPTER,
-  PERSONA_TYPE.DONOR,
-  PERSONA_TYPE.PLATFORM_ADMIN,
-]);
-
 /** Personas com escopo (precisam de ID adicional). */
 export const SCOPED_PERSONAS = Object.freeze([
   PERSONA_TYPE.SHELTER_STAFF,
@@ -73,7 +66,7 @@ export const PERSONA_LABEL = Object.freeze({
   [PERSONA_TYPE.SHELTER_STAFF]: 'Meu abrigo',
   [PERSONA_TYPE.COMMUNITY_STAFF]: 'Minha comunidade',
   [PERSONA_TYPE.VOLUNTEER]: 'Ser voluntário',
-  [PERSONA_TYPE.PLATFORM_ADMIN]: 'Admin master',
+  [PERSONA_TYPE.PLATFORM_ADMIN]: 'Administração',
 });
 
 /** Taglines (1 linha curta) para a tela de seleção. */
@@ -93,12 +86,6 @@ export const PUBLIC_PERSONAS = Object.freeze([
   PERSONA_TYPE.SHELTER_STAFF,
   PERSONA_TYPE.COMMUNITY_STAFF,
   PERSONA_TYPE.VOLUNTEER,
-]);
-
-/** Personas permitidas para role 'platform_admin' (todas). */
-export const PLATFORM_ADMIN_PERSONAS = Object.freeze([
-  ...PUBLIC_PERSONAS,
-  PERSONA_TYPE.PLATFORM_ADMIN,
 ]);
 
 /** Persona default (escolhida automaticamente se nenhuma estiver definida). */
@@ -141,15 +128,6 @@ export function buildPersonaKey(type, scopeId) {
   if (!type) return DEFAULT_PERSONA;
   if (!scopeId) return type;
   return `${type}:${scopeId}`;
-}
-
-/**
- * Extrai apenas o tipo (sem escopo) de uma PersonaKey.
- * @param {PersonaKey} key
- * @returns {string}
- */
-export function getPersonaType(key) {
-  return parsePersonaKey(key).type;
 }
 
 /**
@@ -218,20 +196,3 @@ export function isScopedPersona(type) {
   return SCOPED_PERSONAS.includes(type);
 }
 
-/**
- * Verifica se uma persona está completa para uso (D-PERSONA-ONBOARDING-ONCE).
- *  - Personas sem escopo: sempre completas se o user tem o tipo habilitado
- *  - Personas com escopo: precisam ter scopeId definido E onboarding completo
- *
- * Heurística: uma persona é considerada "completa" se foi adicionada
- * à lista de personas_enabled do user. O status mais refinado
- * (incompleto) é uma decisão de UI baseada em outros sinais
- * (D-PERSONA-SWITCHER-INCOMPLETE-BADGE).
- *
- * @param {string} type
- * @param {boolean} hasOnboarding
- * @returns {boolean}
- */
-export function isPersonaOnboardingComplete(type, hasOnboarding) {
-  return Boolean(hasOnboarding);
-}

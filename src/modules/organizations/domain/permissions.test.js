@@ -14,7 +14,6 @@ import {
   effectiveClubPermissions,
   canReplyInClubChat,
   canManageClubTeam,
-  canEditMember,
 } from '@/modules/organizations/domain/permissions';
 import { CLUB_PERMISSION, CLUB_ROLE, CLUB_PERMISSION_KEYS } from '@/modules/organizations/domain/constants';
 
@@ -201,12 +200,6 @@ describe('cuidar da equipe', () => {
     expect(canManageClubTeam(legacyOrg, null, owner)).toBe(true);
     expect(canManageClubTeam(modernOrg, adminMembership, admin)).toBe(true);
     expect(canManageClubTeam(modernOrg, withTeam, member)).toBe(false);
-  });
-
-  it('ninguém muda o proprietário', () => {
-    expect(canEditMember(modernOrg, ownerMembership, adminMembership, admin)).toBe(false);
-    expect(canEditMember(modernOrg, withTeam, adminMembership, admin)).toBe(true);
-    expect(canEditMember(modernOrg, withTeam, memberWithAnimalPerm, member)).toBe(false);
   });
 });
 

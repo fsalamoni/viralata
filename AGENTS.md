@@ -100,7 +100,7 @@ Para validar a Regra A, a funcionalidade "voluntários" precisa ter:
 - [ ] **Testes**: unit, integration, smoke test em prod.
 - [ ] **Métricas**: #participações, #transporte_ida, #transporte_volta, frequência (%), horas totais (já existe `volunteer_profile.hours_logged_total`).
 - [ ] **Mobile / responsivo**: escalas e check-in funcionam no celular.
-- [ ] **Documentação**: DELIVERABLE.md + docs/VOLUNTEER_MODULE.md.
+- [ ] **Documentação**: docs/VOLUNTEER_MODULE.md.
 
 **Se QUALQUER item acima não estiver entregue, a funcionalidade está INCOMPLETA.** Não é "feature parcial" — é dívida técnica a pagar.
 

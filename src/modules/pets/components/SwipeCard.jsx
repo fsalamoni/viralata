@@ -15,12 +15,11 @@
  */
 import { useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { MapPin, Info, Heart, X } from 'lucide-react';
+import { MapPin, Info, Heart } from 'lucide-react';
 import { cn } from '@/core/lib/utils';
 import { useSwipeGesture } from '@/core/hooks/useSwipeGesture';
 import { useReducedMotionSafe } from '@/core/hooks/useReducedMotionSafe';
 import { AGE_LABEL, TEMPERAMENT_LABEL } from '../domain/petSummary';
-
 
 function vibrate(pattern = 10) {
   if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {

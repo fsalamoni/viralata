@@ -31,7 +31,7 @@ D-HASH-ROUTER-PET-TABS, D-PET-PUBLIC-V2-SEM-ADMIN, D-PET-PUBLIC-V2-HERO.
 - 3 tabs: Visão geral, Log, Notes, Timeline
 - Hash router (`#log`, `#notes`, `#timeline`)
 - Botão Editar (canManage)
-- PetsOpsTable (kanban de pets da ONG)
+- PetsOpsTable (pets do abrigo em tabela)
 
 ### §2.4. CRUD
 

@@ -24,6 +24,7 @@ import { ClubAddMembers } from './ClubAddMembers';
 import { ClubJoinRequests } from './ClubJoinRequests';
 import ClubMemberEditorDialog from './ClubMemberEditorDialog';
 import InviteCodeCard from './InviteCodeCard';
+import LeaveTeamButton from './LeaveTeamButton';
 
 export default function ClubTeamTab({ club }) {
   const { user } = useAuth();
@@ -153,6 +154,7 @@ function TeamMember({ club, member, isMe, onEdit }) {
           <Button size="sm" variant="outline" onClick={onEdit}>
             <Edit2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Editar dados
           </Button>
+          {!owner && isMe && <LeaveTeamButton club={club} />}
           {!owner && !isMe && (
             <Button size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={remove}>
               <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Remover da equipe

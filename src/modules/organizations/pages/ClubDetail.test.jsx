@@ -28,7 +28,6 @@ for (const path of [
   '@/modules/shelter/components/ShelterMuralPublicBlock',
   '@/modules/shelter/components/VolunteerCtaCard',
   '@/modules/shelter/components/FosterCtaCard',
-  '@/modules/shelter/components/PublicGallerySection',
 ]) vi.doMock(path, () => ({ default: () => null }));
 vi.mock('../components/ClubPetsPublicTab', () => ({ default: () => <p>animais do abrigo</p> }));
 vi.mock('../components/ClubGeneralTab', () => ({ default: () => <p>sobre o abrigo</p> }));

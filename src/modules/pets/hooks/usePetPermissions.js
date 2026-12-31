@@ -49,64 +49,20 @@ export function usePetPermissions(pet) {
     staleTime: 1000 * 60 * 5,
   });
 
-  // Sem pet ou sem usuário: nada a fazer
-  if (!pet || !user) {
-    return { canEdit: false, canDelete: false, reason: 'Faça login para gerenciar pets.' };
-  }
-
-  // Platform admin pode tudo
-  if (isPlatformAdmin) {
-    return { canEdit: true, canDelete: true, reason: null };
-  }
-
-  // Pet pessoal: precisa ser o owner
-  if (!isOrgPet) {
-    if (user.uid === pet.owner_id) {
-      return { canEdit: true, canDelete: true, reason: null };
-    }
-    return {
-      canEdit: false,
-      canDelete: false,
-      reason: 'Você não é o responsável por este pet.',
-    };
-  }
-
-  // Pet de ONG: checa membership + permissão granular (com fallback por uid
-  // para o dono da ONG que ainda não tem doc de membership — legado)
-  if (myMembership && club) {
-    const isOwnerOfClub = isClubOwner(club, myMembership, user?.uid);
-    const hasAnimalsPerm = hasClubPermission(club, myMembership, CLUB_PERMISSION.ANIMALS, user?.uid);
-    if (isOwnerOfClub || hasAnimalsPerm) {
-      return { canEdit: true, canDelete: true, reason: null };
-    }
-    return {
-      canEdit: false,
-      canDelete: false,
-      reason: 'Você faz parte do abrigo, mas não tem permissão para gerenciar os animais dele.',
-    };
-  }
-
-  // Edge case: pet de ONG mas membership ainda não carregou — se o user é o
-  // criador da ONG (club.created_by === user.uid), permite também.
-  if (isOrgPet && club && club.created_by && user?.uid && club.created_by === user.uid) {
-    return { canEdit: true, canDelete: true, reason: null };
-  }
-
-  // Pet de ONG sem membership carregada ainda (em fetching) ou usuário
-  // realmente não é membro
-  return {
-    canEdit: false,
-    canDelete: false,
-    isLoading: loadingMembership || loadingClub,
-    reason: isOrgPet
-      ? 'Apenas membros do abrigo responsável podem gerenciar este pet.'
-      : 'Você não é o responsável por este pet.',
-  };
+  const decision = canCurrentUserEditPet({
+    pet,
+    user,
+    userProfile: isPlatformAdmin ? { role: 'platform_admin' } : null,
+    orgMembership: myMembership,
+    orgClub: club,
+  });
+  if (decision.canEdit || !isOrgPet || !user) return decision;
+  return { ...decision, isLoading: loadingMembership || loadingClub };
 }
 
 /**
- * Versão pura (sem React Query) para uso no service layer.
- * NÃO toca no banco — recebe a pet já carregada E o membership do usuário.
+ * A decisão em si, sem React Query: recebe o pet, o abrigo e o vínculo já
+ * carregados. É o que `usePetPermissions` usa.
  *
  * @param {object|null} pet
  * @param {object|null} user  objeto FirebaseUser (precisa de .uid) — null = anônimo

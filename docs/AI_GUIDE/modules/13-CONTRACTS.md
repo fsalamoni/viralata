@@ -60,7 +60,6 @@
 
 | Hook | O que faz |
 |------|-----------|
-| `useTermsAcceptance` | Query de aceite |
 | `useAcceptTerms` | Mutation |
 | `useScrollEnd` | Detecta scroll até o fim |
 

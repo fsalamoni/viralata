@@ -21,13 +21,13 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_REPORTS);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 50 | 20 | 30 |
+| 46 | 19 | 27 |
 
 As páginas redesenhadas (V3) deixaram de ter flag em 2026-12-31: só existe uma
 versão de cada tela. `V4_PERSONA_*` e `PLATFORM_MARKETPLACE_V1` seguem OFF por
 padrão; quem liga é o admin em `/admin/flags`.
 
-## Flags OFF por default (30)
+## Flags OFF por default (27)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -47,26 +47,22 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `SHELTER_OPERATIONS_V1` | `shelter_operations_v1` | OFF | Abrigos: rotina e estoque | Aba no painel do abrigo com rotinas do dia (quem fez e quando), ordens de manutenção com local interditado, estoque com validade por lote e patrimônio com empréstimo a lares. | 1 |
 | `SHELTER_QR_CHECKIN_V1` | `shelter_qr_checkin_v1` | OFF | Abrigos: presença por QR | Cartaz com QR em Voluntários > Participações; o voluntário registra a chegada e a saída pelo celular, inclusive em visita sem escala. Depende de Voluntários. | 1 |
 | `SHELTER_SPONSORS_V1` | `shelter_sponsors_v1` | OFF | Abrigos · parceiros e patrocínios | Aba em Financeiro com quem apoia o abrigo, o combinado e o prazo, aviso na Visão Geral 30 dias antes de terminar, renovação em um toque e vitrine na página pública. Só para quem cuida do financeiro. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
-| `SHELTER_VERIFIED_V1` | `shelter_verified_v1` | OFF | Abrigos: selo de verificado | O abrigo pede o selo em Configurações › Dados gerais, a administração da plataforma confere em Admin › Abrigos, e o selo aparece na página e no diretório. Sai sozinho se o nome ou o CNPJ mudar. | 1 |
+| `SHELTER_VERIFIED_V1` | `shelter_verified_v1` | OFF | Abrigos: selo de verificado | O abrigo pede o selo em Configurações › Dados gerais, a administração da plataforma confere em Administração › Abrigos, e o selo aparece na página e no diretório. Sai sozinho se o nome ou o CNPJ mudar. | 1 |
 | `STANDARDIZED_PAGE_LAYOUT` | `standardized_page_layout` | OFF | Mesma largura em todas as páginas | Todas as páginas usam a mesma largura e os mesmos espaços. | 2 |
-| `V4_PERSONA_ADOPTER` | `v4_persona_adopter` | OFF | — | — | 1 |
 | `V4_PERSONA_COMMUNITY_STAFF` | `v4_persona_community_staff` | OFF | Perfis de uso: comunidade | Menus para quem cuida de uma comunidade. Depende de Perfis de uso. | 1 |
 | `V4_PERSONA_DONOR` | `v4_persona_donor` | OFF | Perfis de uso: quem doa um pet | Painel para quem tem um pet para doar. Depende de Perfis de uso. | 1 |
 | `V4_PERSONA_ENABLED` | `v4_persona_enabled` | OFF | Perfis de uso | Cada pessoa usa a plataforma como adotante, doador, equipe de abrigo, comunidade ou voluntário, com menus próprios. Os outros recursos de perfil dependem deste. | 3 |
 | `V4_PERSONA_PET_TRANSFER` | `v4_persona_pet_transfer` | OFF | Passar pet pessoal para o abrigo | Na página do pet, quem anunciou por conta própria e administra um abrigo pode passar o pet para ele, com os interessados e o histórico. | 1 |
-| `V4_PERSONA_PLATFORM_ADMIN` | `v4_persona_platform_admin` | OFF | — | — | 1 |
 | `V4_PERSONA_SELECTION` | `v4_persona_selection` | OFF | Perfis de uso: escolha na chegada | No primeiro acesso, a pessoa diz o que veio fazer. Depende de Perfis de uso. | 1 |
 | `V4_PERSONA_SHELTER_STAFF` | `v4_persona_shelter_staff` | OFF | Perfis de uso: equipe de abrigo | Menus do abrigo e troca rápida para quem participa de mais de um. Depende de Perfis de uso. | 1 |
 | `V4_PERSONA_SWITCHER` | `v4_persona_switcher` | OFF | Perfis de uso: botão de trocar | Botão no topo para mudar de perfil, para quem tem mais de um. Depende de Perfis de uso. | 1 |
 | `V4_PERSONA_VOLUNTEER` | `v4_persona_volunteer` | OFF | Perfis de uso: voluntário | Menus para quem é voluntário em um ou mais abrigos. Depende de Perfis de uso. | 1 |
-| `V4_PERSONA_VOLUNTEER_POOL` | `v4_persona_volunteer_pool` | OFF | — | — | 1 |
 | `VOLUNTEER_HOURS_PDF_V1` | `volunteer_hours_pdf_v1` | OFF | Voluntários: declaração de horas | Na página do voluntário, um PDF por abrigo com as datas e as horas registradas, com espaço para o abrigo assinar. É gerado no aparelho da pessoa. Depende de Voluntários. | 1 |
 
-## Flags ON por default (20)
+## Flags ON por default (19)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
-| `ADMIN_PARTNER_SPACES_V1` | `admin_partner_spaces_v1` | **ON** | — | — | 1 |
 | `MOCK_DATA_PANEL` | `mock_data_panel` | **ON** | Dados de demonstração | Mostra, na Administração, a tela que coloca e tira pets, abrigos e pessoas de exemplo. | 2 |
 | `PUBLIC_PARTNER_BANNERS_V1` | `public_partner_banners_v1` | **ON** | Parceiros: banners para o público | Mostra os banners que estão no ar na lista de pets, na página do pet e na página da comunidade. O cadastro fica em Administração, Parceiros. | 1 |
 | `SHELTER_ACTIONABLE_NOTIFICATIONS_V1` | `shelter_actionable_notifications_v1` | **ON** | Responder convite pelo sino | Aceitar ou recusar um convite sem sair da tela. | 1 |

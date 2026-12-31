@@ -1657,3 +1657,25 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 - **Documentos**: texto simples em `clubs/{id}/documents/{docId}`, com três modelos. O publicado aparece na página do abrigo, tem endereço próprio (`/organizacoes/:orgId/documentos/:docId`), pode ser impresso e, se o abrigo quiser, é lido no pedido de adoção. O campo antigo `clubs/{id}.documents` não é mais usado (nenhum abrigo tinha documentos).
 - Trecho `[preencha: ...]` de um modelo impede a publicação até ser completado.
 - Regras novas: grupo e mensagens em `conversations`, `read_at_ms` e anexos em `club_chat_threads`, e `clubs/{id}/documents`. Sem índice novo.
+
+---
+
+## §51. Doações, equipe, textos e limpeza (2026-12-31)
+
+### O que não funcionava
+- **Doações**: confirmar um comprovante não somava no arrecadado nem entrava na prestação de contas. O abrigo refazia as contas à mão em dois lugares. Quem doou nunca sabia o que aconteceu com o comprovante.
+- **Comprovante** ia para `uploads/`, que qualquer pessoa com o endereço abre.
+- **Regras**: quem doava podia criar o comprovante já confirmado, ou em nome de outro abrigo.
+- **Equipe**: não havia como sair de um abrigo. O app dizia "Só você administra" a quem não era a única pessoa. Visitante via a aba Equipe carregando para sempre.
+- **Link com `?tab=`** abria a página do abrigo no topo, e a pessoa não via a aba.
+- Cerca de 5.000 linhas sem uso, 18 blocos de regras de coleções extintas e chaves de recursos que não mudavam nada.
+
+### Como ficou
+- **Doações e equipe**: ver `modules/02-ORGANIZATIONS.md`. Lançar e estornar estão em `shelterLedgerService.js` (`addDonationEntry`, `reverseEntry`), usados também por Padrinhos.
+- **Regras**: criar comprovante exige `pending`, o abrigo da campanha e envio ligado. A equipe grava também `confirmed_amount` e `entry_id`. Sem índice novo.
+- **Limpeza**: saíram a galeria e o kanban antigos, as páginas `/abrigo/*`, o hCaptcha do voluntário (nunca teve chave) e as flags `V4_PERSONA_ADOPTER`, `V4_PERSONA_PLATFORM_ADMIN` e `V4_PERSONA_VOLUNTEER_POOL`.
+- **Textos**: sem palavras técnicas na tela ("feature flag", "chat", "workflow", "admin") e sem emoji. Cores literais viraram tokens.
+- **Aviso de cookies**: duas ações do mesmo peso, "Só os essenciais" e "Aceitar".
+
+### Não refazer
+- Os comprovantes antigos continuam em `uploads/`. Mover é mexer em dados de produção: está nas pendências do dono.

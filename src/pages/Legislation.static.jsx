@@ -16,16 +16,8 @@
  */
 
 import {
-  BookOpen,
-  Syringe,
-  Stethoscope,
-  Home as HomeIcon,
-  ScrollText,
-  Scale,
-  Heart,
-  AlertTriangle,
-  Building2,
-  GraduationCap,
+  BookOpen, Syringe, Stethoscope, Home as HomeIcon, Scale, Heart,
+  AlertTriangle, Building2, GraduationCap,
 } from 'lucide-react';
 import {
   LegalList,

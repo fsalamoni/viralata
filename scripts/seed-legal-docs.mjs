@@ -49,41 +49,41 @@ const DOCS = [
 ];
 
 async function main() {
-  // eslint-disable-next-line no-console
+   
   console.log(`[seed] projeto: ${PROJECT_ID}`);
-  // eslint-disable-next-line no-console
+   
   console.log('[seed] AVISO: este script é MANUAL. Use com cuidado.');
-  // eslint-disable-next-line no-console
+   
   console.log('[seed] Para converter JSX → Markdown, use uma ferramenta externa ou edite manualmente.');
-  // eslint-disable-next-line no-console
+   
   console.log('[seed] Schema esperado: { title, version, author, effectiveAt, content, active: true, publishedAt }');
-  // eslint-disable-next-line no-console
+   
   console.log('');
   for (const d of DOCS) {
     const ref = doc(db, 'legal_docs', d.key);
-    // eslint-disable-next-line no-console
+     
     console.log(`[seed] target: legal_docs/${d.key}`);
-    // eslint-disable-next-line no-console
+     
     console.log(`        title: ${d.title}, version: ${d.version}`);
-    // eslint-disable-next-line no-console
+     
     console.log(`        source: ${d.source}`);
-    // eslint-disable-next-line no-console
+     
     console.log(`        (DRY-RUN — não escrevendo. rode com --apply para publicar)`);
   }
-  // eslint-disable-next-line no-console
+   
   console.log('');
-  // eslint-disable-next-line no-console
+   
   console.log('[seed] Para converter o JSX existente em Markdown:');
-  // eslint-disable-next-line no-console
+   
   console.log('  1. Use uma IA (Claude, GPT) para converter o conteúdo do JSX em Markdown estruturado');
-  // eslint-disable-next-line no-console
+   
   console.log('  2. Valide manualmente cada doc (LGPD, conformidade jurídica)');
-  // eslint-disable-next-line no-console
+   
   console.log('  3. Publique via setDoc() no Firestore console ou Cloud Function');
 }
 
 main().catch((err) => {
-  // eslint-disable-next-line no-console
+   
   console.error('[seed] erro:', err);
   process.exit(1);
 });

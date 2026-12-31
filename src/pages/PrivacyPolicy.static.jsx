@@ -20,7 +20,6 @@
  * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 19
  */
 
-const VERSION = '2026-07-10';
 const VERSION_LABEL = 'Versão 2.0 · 10 de julho de 2026';
 
 export default function PrivacyPolicy() {

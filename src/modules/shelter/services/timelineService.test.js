@@ -54,7 +54,7 @@ const {
   listTimelineEvents,
   addTimelineEvent,
 } = await import('./timelineService');
-const { TIMELINE_EVENT_TYPES, TIMELINE_EVENT_LABELS, validateTimelinePayload } =
+const { TIMELINE_EVENT_TYPES, validateTimelinePayload } =
   await import('@/modules/shelter/domain/core/timeline');
 
 beforeEach(() => {
@@ -82,14 +82,6 @@ describe('TIMELINE_EVENT_TYPES', () => {
     // TASK-148: novos tipos
     expect(TIMELINE_EVENT_TYPES).toContain('adoption');
     expect(TIMELINE_EVENT_TYPES).toContain('foster_start');
-  });
-});
-
-describe('TIMELINE_EVENT_LABELS', () => {
-  it('tem label pt-BR para cada tipo', () => {
-    for (const t of TIMELINE_EVENT_TYPES) {
-      expect(TIMELINE_EVENT_LABELS[t]).toBeTruthy();
-    }
   });
 });
 
@@ -184,7 +176,7 @@ describe('addTimelineEvent', () => {
         'p1', { type: 'note', data: { text: 'oi' } }, {},
         { shelterClubId: 'c1' },
       ),
-    ).rejects.toThrow(/actor\.uid/);
+    ).rejects.toThrow(/Entre na sua conta/);
   });
 
   it('rejeita payload de tipo errado', async () => {

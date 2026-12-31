@@ -67,7 +67,7 @@ export function useBottomTabBarHeight(mode) {
 
 export default function BottomTabBar() {
   const location = useLocation();
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { settings } = usePlatformSettings();
   const [uiPrefs] = useUiPreferences();
   const navRef = useBottomBarHeightVar();

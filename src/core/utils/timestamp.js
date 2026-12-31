@@ -48,23 +48,3 @@ export function parseTimestamp(value) {
   return null;
 }
 
-/**
- * Versão que aceita null e retorna um fallback Date (now) se value for null.
- */
-export function parseTimestampOrNow(value) {
-  return parseTimestamp(value) || new Date();
-}
-
-/**
- * Retorna uma string formatada (pt-BR relative) a partir de qualquer formato.
- * Se value for null/undefined/inválido, retorna `fallback`.
- */
-export function formatTimestamp(value, fallback = '', locale = 'pt-BR') {
-  const d = parseTimestamp(value);
-  if (!d) return fallback;
-  try {
-    return d.toLocaleString(locale);
-  } catch {
-    return d.toISOString();
-  }
-}

@@ -7,7 +7,7 @@
  * As melhorias de a11y (ariaLabel prop, aria-label="Fechar" no botão, sr-only="Fechar")
  * são validadas pelo build + lint.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog.jsx';

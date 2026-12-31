@@ -63,17 +63,14 @@ const {
   cancelFosterPlacement,
   listFosterPlacements,
   listMyFosterPlacements,
-  getFosterPlacement,
 } = await import('./fosterService');
 const {
-  fosterPlacementSchema,
   createFosterPlacementSchema,
   acceptFosterPlacementSchema,
   FOSTER_STATUS,
   FOSTER_ENVIRONMENTS,
   FOSTER_EXPERIENCE,
   assertValidFosterTransition,
-  fosterDurationDays,
   isFosterNearEnd,
   isFosterOverdue,
 } = await import('@/modules/shelter/domain/operational/foster');
@@ -90,9 +87,6 @@ beforeEach(() => {
 
 function snap(data, id = 'f-1') {
   return { id, exists: () => true, data: () => data };
-}
-function missingSnap() {
-  return { exists: () => false };
 }
 
 const validInput = {
@@ -156,7 +150,7 @@ describe('assertValidFosterTransition', () => {
     expect(() => assertValidFosterTransition('active', 'interrupted')).not.toThrow();
   });
   it('rejeita ended → qualquer (terminal)', () => {
-    expect(() => assertValidFosterTransition('ended', 'active')).toThrow(/terminal/);
+    expect(() => assertValidFosterTransition('ended', 'active')).toThrow(/já foi encerrado/);
   });
   it('rejeita pending → extended (precisa ativar antes)', () => {
     expect(() => assertValidFosterTransition('pending', 'extended')).toThrow();
@@ -164,13 +158,6 @@ describe('assertValidFosterTransition', () => {
 });
 
 // ─── Helpers ───────────────────────────────────────────────────────────
-
-describe('fosterDurationDays', () => {
-  it('calcula dias corretamente', () => {
-    const r = fosterDurationDays('2026-07-10', '2026-08-09');
-    expect(r).toBe(30);
-  });
-});
 
 describe('isFosterNearEnd / isFosterOverdue', () => {
   it('isFosterNearEnd: true se faltar < 7 dias', () => {
@@ -242,13 +229,6 @@ describe('listFosterPlacements', () => {
     });
     const r = await listFosterPlacements('c1');
     expect(r[0].id).toBe('f1');
-  });
-});
-
-describe('getFosterPlacement', () => {
-  it('retorna null se não existe', async () => {
-    mockGetDoc.mockResolvedValue(missingSnap());
-    expect(await getFosterPlacement('c1', 'f1')).toBeNull();
   });
 });
 
@@ -357,7 +337,7 @@ describe('acceptFosterPlacement', () => {
       acceptFosterPlacement('c1', 'f-1', {
         terms_version: '2026-07-10', signature_text: 'Maria Silva',
       }, { uid: 'u-foster' }),
-    ).rejects.toThrow(/Transição inválida/);
+    ).rejects.toThrow(/situação mudou/);
   });
 });
 

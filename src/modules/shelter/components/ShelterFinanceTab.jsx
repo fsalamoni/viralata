@@ -187,7 +187,7 @@ export function ShelterFinanceTab({ clubId, clubName = '', canManage = false, is
     try {
       exportCSV(entries, clubName);
       toast.success('Planilha exportada.');
-    } catch (err) {
+    } catch {
       toast.error('Não foi possível exportar.');
     }
   };

@@ -16,16 +16,15 @@ import { createAuditLog } from '@/core/services/auditService';
 import { createNotification, notifyUsers } from '@/core/services/notificationService';
 import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';
 import { listClubStaffIds } from '@/modules/organizations/services/clubStaffService';
-import { buildReversal, reversalId } from '../domain/finance/accountability';
 import {
   amountOf, godparentSchema, monthLabel, reminderText, settingsSchema,
 } from '../domain/finance/godparents';
 import { todayISO } from '../domain/operational/routines';
+import { addDonationEntry, reverseEntry } from './shelterLedgerService';
 
 const col = (clubId) => collection(db, 'clubs', clubId, 'godparents');
 const ref = (clubId, id) => doc(db, 'clubs', clubId, 'godparents', id);
 const settingsRef = (clubId) => doc(db, 'clubs', clubId, 'godparent_settings', 'main');
-const ledgerCol = (clubId) => collection(db, 'clubs', clubId, 'shelter_ledger');
 const audit = (action, actor, details) => createAuditLog({ action, actor, details }).catch(() => {});
 const updated = (user) => ({ updated_by: user.uid, updated_at_ms: Date.now() });
 const publicLink = (clubId) => `/organizacoes/${clubId}?tab=donations`;
@@ -117,29 +116,16 @@ export async function declarePayment(clubId, { month, paid, amount }, user) {
  */
 export async function confirmPayment(clubId, person, month, user) {
   requireUser(user);
-  const entry = doc(ledgerCol(clubId));
   await runTransaction(db, async (tx) => {
     const current = (await tx.get(ref(clubId, person.id))).data();
     if (!current) throw new Error('Cadastro não encontrado. Atualize a página.');
     if (current.confirmed?.[month]) throw new Error('Este mês já estava confirmado. Atualize a página.');
     const amount = amountOf(current, month);
     if (amount !== amountOf(person, month)) throw new Error('O valor deste mês mudou. Confira e toque de novo.');
-    const now = Date.now();
+    const entryId = addDonationEntry(tx, clubId, { value: amount / 100, note: `Padrinhos: contribuição de ${monthLabel(month)}`, source: 'godparents' }, user);
     tx.update(ref(clubId, person.id), {
-      [`confirmed.${month}`]: { amount_cents: amount, by: user.uid, at_ms: now, entry_id: entry.id },
+      [`confirmed.${month}`]: { amount_cents: amount, by: user.uid, at_ms: Date.now(), entry_id: entryId },
       ...updated(user),
-    });
-    tx.set(entry, {
-      id: entry.id,
-      club_id: clubId,
-      type: 'revenue',
-      category: 'Doações em dinheiro',
-      value: amount / 100,
-      date: todayISO(),
-      note: `Padrinhos: contribuição de ${monthLabel(month)}`,
-      source: 'godparents',
-      created_by: user.uid,
-      created_at_ms: now,
     });
   });
   await audit('shelter_godparent_confirmed', user, { club_id: clubId, month });
@@ -157,19 +143,8 @@ export async function undoConfirm(clubId, person, month, user) {
     const current = (await tx.get(ref(clubId, person.id))).data();
     const done = current?.confirmed?.[month];
     if (!done) throw new Error('Este mês não está confirmado. Atualize a página.');
-    const entry = await tx.get(doc(ledgerCol(clubId), done.entry_id));
-    const reversal = doc(ledgerCol(clubId), reversalId(done.entry_id));
-    const reversed = (await tx.get(reversal)).exists();
+    await reverseEntry(tx, clubId, done.entry_id, 'contribuição confirmada por engano', user);
     tx.update(ref(clubId, person.id), { [`confirmed.${month}`]: deleteField(), ...updated(user) });
-    if (entry.exists() && !reversed) {
-      tx.set(reversal, {
-        ...buildReversal({ ...entry.data(), id: entry.id }, { date: todayISO(), reason: 'contribuição confirmada por engano' }),
-        id: reversal.id,
-        club_id: clubId,
-        created_by: user.uid,
-        created_at_ms: Date.now(),
-      });
-    }
   });
   await audit('shelter_godparent_unconfirmed', user, { club_id: clubId, month });
 }

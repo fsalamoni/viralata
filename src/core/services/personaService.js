@@ -20,29 +20,12 @@
  * o user VÊ e COMO navega.
  */
 
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import {
-  ALL_PERSONAS,
-  DEFAULT_PERSONA,
-  PERSONA_TYPE,
-  PLATFORM_ADMIN_PERSONAS,
-  PUBLIC_PERSONAS,
-  SELF_SERVICE_PERSONAS,
-  buildPersonaKey,
-  isScopedPersona,
-  parsePersonaKey,
+  ALL_PERSONAS, DEFAULT_PERSONA, PERSONA_TYPE, SELF_SERVICE_PERSONAS,
+  buildPersonaKey, isScopedPersona, parsePersonaKey,
 } from '@/core/domain/personas';
 
 // ════════════════════════════════════════════════════════════════════
@@ -208,7 +191,7 @@ export async function getActivePersona(uid) {
  * @returns {Promise<void>}
  */
 export async function setActivePersona(uid, personaKey) {
-  if (!uid) throw new Error('uid é obrigatório');
+  if (!uid) throw new Error('Entre na sua conta para continuar.');
   if (!personaKey) throw new Error('personaKey é obrigatório');
   const { type, scopeId } = parsePersonaKey(personaKey);
   if (!ALL_PERSONAS.includes(type)) {
@@ -251,7 +234,7 @@ export async function setActivePersona(uid, personaKey) {
  * @returns {Promise<void>}
  */
 export async function enablePersona(uid, personaKey) {
-  if (!uid) throw new Error('uid é obrigatório');
+  if (!uid) throw new Error('Entre na sua conta para continuar.');
   if (!personaKey) throw new Error('personaKey é obrigatório');
 
   // Validação defensiva: personaKey deve ser tipo válido (D-PERSONA-MULTI)
@@ -283,116 +266,9 @@ export async function enablePersona(uid, personaKey) {
   }
 }
 
-/**
- * Adiciona múltiplas personas de uma vez (writeBatch).
- * Útil para a migração inicial.
- *
- * @param {string} uid
- * @param {string[]} personaKeys
- * @returns {Promise<void>}
- */
-export async function enablePersonas(uid, personaKeys) {
-  if (!uid) throw new Error('uid é obrigatório');
-  if (!Array.isArray(personaKeys) || personaKeys.length === 0) return;
-
-  try {
-    const userDoc = await getDoc(doc(db, 'users', uid));
-    if (!userDoc.exists()) return;
-    const data = userDoc.data();
-    const current = new Set(Array.isArray(data.personas_enabled) ? data.personas_enabled : []);
-    const toAdd = personaKeys.filter((k) => !current.has(k));
-    if (toAdd.length === 0) return;
-    await updateDoc(doc(db, 'users', uid), {
-      personas_enabled: [...current, ...toAdd],
-      updated_at: serverTimestamp(),
-    });
-    logger.info('[personaService.enablePersonas] added', { uid, added: toAdd });
-  } catch (err) {
-    logger.error('[personaService.enablePersonas] failed:', err);
-    throw err;
-  }
-}
-
 // ════════════════════════════════════════════════════════════════════
 // MIGRAÇÃO AUTOMÁTICA (D-PERSONA-MIGRATION-AUTO, Q29)
 // ════════════════════════════════════════════════════════════════════
-
-/**
- * Detecta pets pessoais do user (owner_type='user' + owner_id=uid)
- * @param {string} uid
- * @returns {Promise<number>} count
- */
-export async function countUserOwnedPets(uid) {
-  if (!uid) return 0;
-  try {
-    const q = query(
-      collection(db, 'pets'),
-      where('owner_id', '==', uid),
-      where('owner_type', '==', 'user'),
-    );
-    const snap = await getDocs(q);
-    return snap.size;
-  } catch (err) {
-    logger.error('[personaService.countUserOwnedPets] failed:', err);
-    return 0;
-  }
-}
-
-/**
- * Migração automática (D-PERSONA-MIGRATION-AUTO, Q29):
- *  - Se user tem 1+ pets pessoais → ativa persona 'donor'
- *  - Se user é role 'platform_admin' → adiciona 'platform_admin' às personas
- *  - Se user já tem volunteer_profile → adiciona 'volunteer'
- *
- * Idempotente: pode ser chamada várias vezes sem efeito colateral.
- *
- * @param {string} uid
- * @param {object} userProfile
- * @returns {Promise<{ migrated: boolean, addedPersonas: string[] }>}
- */
-export async function migrateLegacyUserToV4(uid, userProfile) {
-  if (!uid || !userProfile) {
-    return { migrated: false, addedPersonas: [] };
-  }
-
-  const personasToAdd = [];
-
-  // 1. Adopter (sempre habilitado, mas só se profile_completed)
-  // (já é default, não precisa adicionar explicitamente)
-
-  // 2. Donor: se tem pets pessoais
-  const petCount = await countUserOwnedPets(uid);
-  if (petCount > 0) {
-    personasToAdd.push(PERSONA_TYPE.DONOR);
-  }
-
-  // 3. Platform admin: se role
-  if (isPlatformAdminFromProfile(userProfile)) {
-    personasToAdd.push(PERSONA_TYPE.PLATFORM_ADMIN);
-  }
-
-  // 4. Volunteer: se tem volunteer_profile
-  // (a verificação mais robusta seria checar subcoleção, mas
-  // se o userProfile já tiver o flag, basta)
-  // Aqui não fazemos query adicional — o hook useActivePersona
-  // vai detectar via signals.hasVolunteerProfile
-
-  if (personasToAdd.length === 0) {
-    return { migrated: false, addedPersonas: [] };
-  }
-
-  await enablePersonas(uid, personasToAdd);
-
-  // Se ainda não tem active_persona, define como donor ou adopter
-  const currentKey = userProfile.active_persona;
-  if (!currentKey) {
-    const newKey = petCount > 0 ? PERSONA_TYPE.DONOR : DEFAULT_PERSONA;
-    await setActivePersona(uid, newKey);
-  }
-
-  logger.info('[personaService.migrateLegacyUserToV4] done', { uid, personasToAdd });
-  return { migrated: true, addedPersonas: personasToAdd };
-}
 
 // ════════════════════════════════════════════════════════════════════
 // PUBLIC PERMISSION (admin master vê tudo)
@@ -409,17 +285,3 @@ export function canUsePlatformAdminPersona(userProfile) {
   return isPlatformAdminFromProfile(userProfile);
 }
 
-/**
- * Lista personas VISÍVEIS no switcher para um user.
- *  - Sem platform_admin: PUBLIC_PERSONAS (5)
- *  - Com platform_admin: PLATFORM_ADMIN_PERSONAS (6)
- *
- * @param {object|null} userProfile
- * @returns {string[]}
- */
-export function getVisiblePersonasForSwitcher(userProfile) {
-  if (canUsePlatformAdminPersona(userProfile)) {
-    return [...PLATFORM_ADMIN_PERSONAS];
-  }
-  return [...PUBLIC_PERSONAS];
-}
