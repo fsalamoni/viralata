@@ -1400,3 +1400,17 @@ Atrás de `SHELTER_OMBUD_V1` (OFF). Página `/organizacoes/:orgId/ouvidoria`, co
 - `clubs/{id}/ombud_reports/{protocolo}`: o id é o protocolo de 16 caracteres sorteado no aparelho. Quem tem o protocolo acompanha; só a administração lista.
 - **A conta de quem envia nunca é gravada**, nem na auditoria: as rules recusam qualquer campo fora da lista. Não acrescentar uid em `sendReport`.
 - O texto enviado não muda depois; a administração só altera estado e resposta.
+
+---
+
+## §34. Selo de abrigo verificado (2026-12-31)
+
+Atrás de `SHELTER_VERIFIED_V1` (OFF). O abrigo pede em Configurações, "Dados gerais"; a plataforma decide em Admin, Abrigos.
+
+| Coleção | Quem lê | Quem grava |
+|---|---|---|
+| `club_verification_requests/{clubId}` | administração do abrigo e da plataforma | o abrigo pede; a plataforma decide |
+| `club_verifications/{clubId}` | todos | só a plataforma |
+
+- O selo fica fora de `clubs/{id}` porque o abrigo edita aquele documento.
+- Vale para o nome e o CNPJ conferidos (`isVerified`): se um deles mudar, o selo some até nova conferência.

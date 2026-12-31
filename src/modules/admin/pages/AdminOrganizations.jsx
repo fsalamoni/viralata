@@ -11,6 +11,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import PageHero from '@/components/PageHero';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { listAdminClubs, updateAdminClub } from '@/modules/admin/services/adminService';
+import VerificationRequests, { RevokeVerification } from '@/modules/admin/components/VerificationRequests';
+import VerifiedBadge from '@/modules/organizations/components/VerifiedBadge';
 import { useAdminCommunities } from '@/modules/communities/hooks/useCommunities';
 import { CLUB_DIRECTORY_STATUS, CLUB_DIRECTORY_STATUS_LABELS, sortCommunities } from '@/modules/communities/domain/directory';
 
@@ -116,6 +118,8 @@ export default function AdminOrganizations() {
         <SummaryCard icon={ShieldCheck} label="Pendências" value={clubsInReview + clubsSuspended} />
       </div>
 
+      <VerificationRequests />
+
       <section className="arena-section-card">
         <div className="arena-section-card-header">
           <h3 className="arena-section-card-title">Moderação do diretório</h3>
@@ -169,6 +173,7 @@ export default function AdminOrganizations() {
                       <div>
                         <div className="flex items-center gap-2">
                           <h4 className="font-bold text-foreground">{club.name}</h4>
+                          <VerifiedBadge club={club} compact />
                           {club.featured && <Badge variant="warning" className="h-5 px-1.5 text-[10px] uppercase tracking-wider">Destaque</Badge>}
                         </div>
                         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -207,7 +212,8 @@ export default function AdminOrganizations() {
                           ))}
                         </select>
                       </div>
-                      <div className="flex w-full gap-2 md:w-auto md:justify-end">
+                      <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
+                        <RevokeVerification club={club} />
                         <Button
                           type="button"
                           variant={club.featured ? 'secondary' : 'outline'}

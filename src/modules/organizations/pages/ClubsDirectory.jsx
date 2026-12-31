@@ -30,6 +30,7 @@ import {
 import { JOIN_REQUEST_STATUS } from '@/modules/organizations/domain/constants';
 import { cn } from '@/core/lib/utils';
 import PageHero from '@/components/PageHero';
+import VerifiedBadge from '../components/VerifiedBadge';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
@@ -479,6 +480,7 @@ function ClubCard({ club, community, myRole, joinState = null, onRequest, reques
                 </span>
               )}
               <span className="truncate">{club.name}</span>
+              <VerifiedBadge club={club} compact />
             </h4>
             {myRole && (
               <Badge variant={myRole === 'admin' ? 'warning' : 'success'} className="shrink-0 rounded-full uppercase tracking-[0.12em]">
