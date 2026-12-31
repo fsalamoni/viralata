@@ -2,18 +2,10 @@ import React, { useState } from 'react';
 import ThreadList from './forum/ThreadList';
 import ThreadDetail from './forum/ThreadDetail';
 import CreateThread from './forum/CreateThread';
-import { useAuth } from '@/core/lib/FirebaseAuthContext';
-import { toast } from 'sonner';
 
-export default function ForumTab({ communityId }) {
-  const { user } = useAuth();
+export default function ForumTab({ communityId, canPost, onJoin }) {
   const [view, setView] = useState('list'); // 'list', 'create', 'detail'
   const [selectedThread, setSelectedThread] = useState(null);
-
-  const handleCreateThread = () => {
-    if (!user) return toast.error('Faça login para criar um tópico');
-    setView('create');
-  };
 
   const handleSelectThread = (thread) => {
     setSelectedThread(thread);
@@ -41,7 +33,8 @@ export default function ForumTab({ communityId }) {
     <ThreadList
       communityId={communityId}
       onSelectThread={handleSelectThread}
-      onCreateThread={handleCreateThread}
+      canPost={canPost}
+      onCreateThread={canPost ? () => setView('create') : onJoin}
     />
   );
 }

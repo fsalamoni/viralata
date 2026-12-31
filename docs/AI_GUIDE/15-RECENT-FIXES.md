@@ -1287,3 +1287,15 @@ Portado do cofre de certidões das federações do pickleball, atrás de
 - **E-mail aberto**: `sendEmailOnCall` deixava qualquer conta mandar e-mail a qualquer endereço. Desativada.
 - **Código morto**: cinco rotinas agendadas que nunca foram publicadas saíram; os lembretes ficam em `dailyReminders.js`, cada um com sua chave (`09-DEPLOY` §7.1).
 - **Testes de `functions/` verdes e bloqueando o deploy** (TASK-979).
+
+---
+
+## §24. Conta, comunidade, termos e busca (2026-12-31)
+
+- **Busca (`/busca`)**: consultava as coleções `search_*`, que nunca existiram (sem função que as preenchesse e sem regra). O botão "Buscar" da barra do celular não achava nada. Agora procura em `useAvailablePets`, `useClubs` e `useCommunities`, sem acento e em qualquer ordem (`filterByText` em `src/modules/shelter/domain/search.js`), com o termo em `?q=`. Saíram `searchService`, `useSmartSearch`, os componentes `SmartSearch*` e o domínio antigo. O limite é a lista que `getAvailablePets` devolve.
+- **Baixar meus dados**: a exportação falhava sempre (faltava o uid e uma coleção recusada derrubava tudo). `exportMyData(uid)` lê cada parte por conta própria e lista em `nao_incluido` o que não veio.
+- **Excluir conta**: etapas independentes (`STEPS` em `deleteAccountService.js`). Pede entrada recente, recusa quem é a única pessoa administradora de um abrigo e tira o nome de posts, comentários e conversas. As rules passaram a deixar a pessoa trocar o próprio nome nesses textos.
+- **Comunidade**: `/comunidade/:id` é a única página, para visitante e membro. `/comunidades/...` redireciona. Uma linha de abas (`mural`, `forum`, `eventos`, `sobre`, `equipe`); os links antigos `?tab=content:mural` continuam valendo.
+- **Termos**: todo documento citado ou aceito abre em `/legal/:slug`. `TERMS_TYPE_META[*].section_path` tem endereços que nunca existiram, mas entra no hash dos aceites já gravados: não alterar. Para link, usar `TERMS_PAGE_PATH`.
+- **Links de eventos e convites do abrigo**: apontavam para `/comunidade/{id do abrigo}`. Agora vão para `/organizacoes/...`.
+- Apagados por falta de uso: `ShareReportButton` e `reportShareService` (a página `/relatorio/:token` nunca existiu).

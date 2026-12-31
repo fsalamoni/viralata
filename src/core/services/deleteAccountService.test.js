@@ -1,68 +1,80 @@
-/**
- * @fileoverview Testes do deleteAccountService (LGPD Art. 18 VI).
- * TASK-295 (PasswordConfirmDialog) + TASK-332 (community cascade).
- *
- * Cobre a função de cascade-anonymize. Não mocka Firestore end-to-end
- * (testamos composição e shape).
- */
+/** Exclusão de conta (LGPD Art. 18 VI): conferências antes de apagar e etapas independentes. */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('@/core/config/firebase', () => ({
-  db: null, // modo test-safe
+const m = vi.hoisted(() => ({
   auth: { currentUser: null },
+  setDoc: vi.fn(async () => {}),
+  deleteUser: vi.fn(async () => {}),
+  audit: vi.fn(async () => {}),
+  listMyClubs: vi.fn(async () => []),
+  listClubMembers: vi.fn(async () => []),
 }));
 
-vi.mock('@/core/services/auditService', () => ({
-  createAuditLog: vi.fn(),
+vi.mock('@/core/config/firebase', () => ({ db: {}, auth: m.auth }));
+vi.mock('firebase/auth', () => ({ deleteUser: m.deleteUser }));
+vi.mock('firebase/firestore', () => ({
+  collection: vi.fn(() => ({})),
+  collectionGroup: vi.fn(() => ({})),
+  doc: (_db, ...path) => ({ path: path.join('/') }),
+  query: vi.fn(() => ({})),
+  where: vi.fn(),
+  orderBy: vi.fn(),
+  serverTimestamp: () => 'agora',
+  getDoc: vi.fn(async () => ({ exists: () => true, data: () => ({ role: 'user', phone: '11999', fcm_tokens: ['x'] }) })),
+  getDocs: vi.fn(async () => { throw new Error('recusado'); }),
+  setDoc: m.setDoc,
+  deleteDoc: vi.fn(async () => {}),
+  writeBatch: vi.fn(),
+}));
+vi.mock('@/core/services/auditService', () => ({ createAuditLog: m.audit }));
+vi.mock('@/modules/communities/services/communityService', () => ({ removeCommunityMember: vi.fn() }));
+vi.mock('@/modules/organizations/services/clubService', () => ({
+  listMyClubs: m.listMyClubs, listClubMembers: m.listClubMembers, leaveClub: vi.fn(async () => {}),
+}));
+vi.mock('@/modules/shelter/services/adoptionService', () => ({
+  cancelApplication: vi.fn(), listMyApplications: vi.fn(async () => []),
 }));
 
-import {
-  ANONYMIZED_NAME,
-} from './deleteAccountService.constants';
+import { deleteMyAccount } from './deleteAccountService';
 
-describe('deleteAccountService — constantes', () => {
-  it('ANONYMIZED_NAME = "[conta excluída]"', () => {
-    expect(ANONYMIZED_NAME).toBe('[conta excluída]');
-  });
+const user = { uid: 'u1' };
+const loginHa = (min) => { m.auth.currentUser = { uid: 'u1', metadata: { lastSignInTime: new Date(Date.now() - min * 6e4).toUTCString() } }; };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  loginHa(1);
 });
 
-describe('deleteAccountService — TASK-332 community cascade', () => {
-  it('lista de coleções tocadas inclui 9 tipos (anonimiza + deleta)', () => {
-    // Coleções onde author_id == uid (anonimiza autor, mantém doc)
-    const anonTextAuthors = [
-      'community_posts',
-      'community_post_comments',
-      'community_forum_threads',
-      'community_forum_messages',
-    ];
-    // Coleções onde user_id == uid (DELETA — sem refs externas)
-    const deleted = [
-      'community_post_likes',
-      'community_event_rsvps',
-    ];
-    // Coleções com tratamento especial
-    const special = [
-      'community_members', // status=left + motivo
-      'community_events', // created_by_name anonimizado
-      'club_chat_messages', // author_name anonimizado
-    ];
-    expect(anonTextAuthors.length + deleted.length + special.length).toBe(9);
+describe('deleteMyAccount', () => {
+  it('exige alguém conectado', async () => {
+    m.auth.currentUser = null;
+    await expect(deleteMyAccount(user)).rejects.toThrow('Usuário não autenticado.');
   });
 
-  it('ANON_AUTHOR constante para campos author_name/photo', () => {
-    // O cascade usa um único valor para todos os campos PII de autor.
-    // Garante consistência entre posts, comments, threads, messages, chat.
-    expect(ANONYMIZED_NAME).toBeDefined();
-    expect(ANONYMIZED_NAME).toMatch(/\[/);
+  it('login antigo: recusa sem apagar nada', async () => {
+    loginHa(10);
+    await expect(deleteMyAccount(user)).rejects.toMatchObject({ code: 'auth/requires-recent-login' });
+    expect(m.setDoc).not.toHaveBeenCalled();
   });
-});
 
-describe('deleteAccountService — TASK-295 (deleteMyAccount validation)', () => {
-  it('lança erro quando db é null', async () => {
-    const { deleteMyAccount } = await import('./deleteAccountService');
-    await expect(
-      deleteMyAccount({ uid: 'user-1' }),
-    ).rejects.toThrow('Usuário não autenticado.');
+  it('única pessoa na administração de um abrigo: recusa sem apagar nada', async () => {
+    m.listMyClubs.mockResolvedValue([{ id: 'c1', name: 'Patas', my_role: 'admin' }]);
+    m.listClubMembers.mockResolvedValue([{ user_id: 'u1', role: 'admin' }, { user_id: 'u2', role: 'member' }]);
+    await expect(deleteMyAccount(user)).rejects.toMatchObject({ code: 'account/only-shelter-admin', shelters: ['Patas'] });
+    expect(m.setDoc).not.toHaveBeenCalled();
+  });
+
+  it('com outra pessoa na administração, segue; etapas recusadas não impedem a exclusão', async () => {
+    m.listMyClubs.mockResolvedValue([{ id: 'c1', name: 'Patas', my_role: 'admin' }]);
+    m.listClubMembers.mockResolvedValue([{ user_id: 'u1', role: 'admin' }, { user_id: 'u2', role: 'admin' }]);
+    await deleteMyAccount(user);
+    const [ref, data, options] = m.setDoc.mock.calls.at(-1);
+    expect(ref.path).toBe('users/u1');
+    expect(options).toBeUndefined(); // troca o documento inteiro
+    expect(data).toMatchObject({ role: 'user', deleted: true, full_name: '[conta excluída]' });
+    expect(data).not.toHaveProperty('phone');
+    expect(data).not.toHaveProperty('banned');
+    expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'user_account_deleted_partial' }));
+    expect(m.deleteUser).toHaveBeenCalled();
   });
 });

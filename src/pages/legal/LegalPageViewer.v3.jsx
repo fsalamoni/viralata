@@ -1,17 +1,12 @@
 /**
- * @fileoverview LegalPageViewer V3 — viewer unificado para /legal/:slug.
+ * @fileoverview Página de documento legal (`/legal/:slug`).
  *
- * V3 (TASK-V3-LEGAL-6): substitui o viewer V1.
- * Renderiza QUALQUER página legal (5 públicas: cookies, avisos-legais,
- * legislacao-animal, codigo-de-conduta, politica-de-privacidade)
- * a partir do slug, usando `LegalLayoutV3`.
- *
- * Texto é carregado lazy de `src/modules/shelter/domain/legal/texts/*`
- * e renderizado como Markdown (com h2/h3 e IDs para o TOC).
+ * O texto vem de `src/modules/shelter/domain/legal` e só é baixado quando a
+ * página abre.
  *
  * @see docs/REGENCY_LEGAL_V3.md
  */
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Scale, ChevronRight } from 'lucide-react';
 import { LegalLayoutV3 } from '@/components/legal/LegalLayoutV3';
@@ -20,14 +15,20 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { getLegalPageBySlug } from '@/modules/shelter/domain/legal';
 
-const PUBLIC_SLUGS = new Set([
-  'cookies',
-  'avisos-legais',
-  'legislacao-animal',
-  'codigo-de-conduta',
-  'politica-de-privacidade',
-  'termos-de-uso',
-]);
+// Todo documento citado ou aceito em alguma tela precisa abrir aqui.
+const TEXT_BY_SLUG = {
+  'termos-de-uso': () => import('@/modules/shelter/domain/legal/texts/termosDeUso.v2').then((m) => m.TERMS_OF_USE_TEXT),
+  'politica-de-privacidade': () => import('@/modules/shelter/domain/legal/texts/politicaDePrivacidade.v2').then((m) => m.PRIVACY_POLICY_TEXT),
+  'avisos-legais': () => import('@/modules/shelter/domain/legal/texts/avisosLegais.v2').then((m) => m.LEGAL_NOTICES_TEXT),
+  'codigo-de-conduta': () => import('@/modules/shelter/domain/legal/texts/codigoDeConduta.v2').then((m) => m.CODE_OF_CONDUCT_TEXT),
+  'cookies': () => import('@/modules/shelter/domain/legal/texts/cookies.v2').then((m) => m.COOKIE_POLICY_TEXT),
+  'legislacao-animal': () => import('@/modules/shelter/domain/legal/texts/legislacaoAnimal.v2').then((m) => m.ANIMAL_LEGISLATION_TEXT),
+  'termo-de-adocao': () => import('@/modules/shelter/domain/legal/texts/adoptionTerms.v1').then((m) => m.ADOPTION_TERMS_TEXT_V1),
+  'politica-de-doacoes': () => import('@/modules/shelter/domain/legal/donationTerms').then((m) => m.DONATION_TERMS_TEXT),
+  'termo-voluntariado': () => import('@/modules/shelter/domain/legal/texts/volunteerTerms.v2').then((m) => m.VOLUNTEER_TERMS_TEXT_V2),
+  'termo-lar-temporario': () => import('@/modules/shelter/domain/legal/fosterTerms').then((m) => m.FOSTER_TERMS_TEXT),
+  'termo-adesao-abrigos': () => import('@/modules/shelter/domain/legal/texts/shelterOnboardingTerms.v1').then((m) => m.SHELTER_ONBOARDING_TERMS_TEXT_V1),
+};
 
 const RELATED = {
   'cookies': [
@@ -55,73 +56,28 @@ const RELATED = {
   ],
 };
 
-const SLUG_LABELS = {
-  'cookies': 'Política de Cookies',
-  'avisos-legais': 'Avisos Legais',
-  'legislacao-animal': 'Legislação Animal',
-  'codigo-de-conduta': 'Código de Conduta',
-  'politica-de-privacidade': 'Política de Privacidade',
-  'termos-de-uso': 'Termos de Uso',
-};
-
 export default function LegalPageViewerV3() {
   const { slug } = useParams();
+  const page = getLegalPageBySlug(slug);
   const [text, setText] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [page, setPage] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    setError(null);
     setText(null);
-    setPage(null);
-
-    (async () => {
-      try {
-        const p = getLegalPageBySlug(slug);
-        if (!p) {
-          setError('not-found');
-          setLoading(false);
-          return;
-        }
-        if (!PUBLIC_SLUGS.has(slug)) {
-          setError('not-public');
-          setLoading(false);
-          return;
-        }
-        setPage(p);
-        // Tenta carregar texto markdown — prefere v2 (Markdown estruturado),
-        // fallback para v1 (texto puro, que V1 do LegalPageViewer renderizava).
-        let loaded = false;
-        const variants = [`${slugToFile(slug)}.v2`, slugToFile(slug)];
-        for (const variant of variants) {
-          if (loaded) break;
-          try {
-            const mod = await import(`@/modules/shelter/domain/legal/texts/${variant}`);
-            const textKey = Object.keys(mod).find((k) => k.endsWith('_TEXT') || k.endsWith('Text'));
-            if (textKey && mod[textKey]) {
-              if (!cancelled) setText(mod[textKey]);
-              loaded = true;
-            }
-          } catch {
-            // tenta próxima variante
-          }
-        }
-      } catch (e) {
-        setError(e?.message || 'Erro ao carregar');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
+    Promise.resolve(TEXT_BY_SLUG[slug]?.())
+      .catch(() => null)
+      .then((content) => {
+        if (cancelled) return;
+        // Alguns textos separam as partes com linhas de "═", que estouram a tela do celular.
+        setText(content?.replace(/^[═─]{5,}\s*$/gm, '\n---\n') || null);
+        setLoading(false);
+      });
     return () => { cancelled = true; };
   }, [slug]);
 
-  if (error === 'not-found' || error === 'not-public') {
-    return <PageNotFound />;
-  }
+  if (!page || !TEXT_BY_SLUG[slug]) return <PageNotFound />;
 
   if (loading) {
     return (
@@ -133,8 +89,7 @@ export default function LegalPageViewerV3() {
     );
   }
 
-  const title = SLUG_LABELS[slug] || (page && page.title) || 'Documento legal';
-  const description = page?.description || title;
+  const { title, description } = page;
 
   return (
     <LegalLayoutV3
@@ -186,17 +141,4 @@ export default function LegalPageViewerV3() {
       ]}
     />
   );
-}
-
-// Mapeia slug para filename do dynamic import
-function slugToFile(slug) {
-  const map = {
-    'cookies': 'cookies',
-    'avisos-legais': 'avisosLegais',
-    'legislacao-animal': 'legislacaoAnimal',
-    'codigo-de-conduta': 'codigoDeConduta',
-    'politica-de-privacidade': 'politicaDePrivacidade',
-    'termos-de-uso': 'termosDeUso',
-  };
-  return map[slug] || slug;
 }

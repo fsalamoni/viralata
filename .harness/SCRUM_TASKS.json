@@ -19442,7 +19442,7 @@
     {
       "type": "bug",
       "category": "ui",
-      "status": "in_review",
+      "status": "done",
       "owner": "claude",
       "branch": "claude/project-thread-g5o0eu",
       "flag": null,
@@ -19450,7 +19450,7 @@
       "pr": 271,
       "blockedBy": [],
       "createdAt": "2026-12-31",
-      "updatedAt": "2026-12-31T04:00:00",
+      "updatedAt": "2026-12-31T04:30:00",
       "tags": [
         "projeto-2026-q4",
         "varredura-ux",
@@ -19465,6 +19465,31 @@
       ],
       "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §22",
       "description": "Paleta da marca em todo o app, páginas de início e entrada com versão única e sem números inventados, menus e nomes iguais em todas as telas, filtros do feed funcionando e exclusão de conta que não para pela metade. Critério: telas conferidas no celular e no computador, com quatro perfis, no emulador."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "in_review",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": null,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T04:30:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-988",
+      "priority": "high",
+      "title": "Conta, comunidade, termos e busca: o que o app promete passa a funcionar",
+      "relatedTasks": [
+        "TASK-987"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §24",
+      "description": "Baixar meus dados e excluir conta funcionando, página única da comunidade para visitante e membro, documentos legais citados abrindo e busca que encontra animais, abrigos e comunidades. Critério: conferido no emulador com visitante, adotante e pessoa administradora."
     }
   ],
   "definitionOfDone": [

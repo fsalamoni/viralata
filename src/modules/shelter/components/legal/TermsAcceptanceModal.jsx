@@ -35,6 +35,7 @@ import {
   TERMS_TYPE_META,
   computeDocumentHash,
   getCurrentTermsVersion,
+  TERMS_PAGE_PATH,
 } from '@/modules/shelter/domain/legal/terms';
 
 /** Tipos padrão de signup: General + Privacy + Conduct. */
@@ -289,7 +290,7 @@ function DefaultTermSummary({ type }) {
     <p>
       {meta.short}{' '}
       <a
-        href={meta.section_path}
+        href={TERMS_PAGE_PATH[type]}
         target="_blank"
         rel="noopener noreferrer"
         className="text-primary underline-offset-2 hover:underline"

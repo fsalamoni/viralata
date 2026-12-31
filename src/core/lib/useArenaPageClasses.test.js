@@ -131,12 +131,11 @@ describe('useArenaPageClasses — behaviour', () => {
         const isAdoptionV3 = page.includes('AdoptionWizard.v3');
         const isVolunteerV3 = page.includes('VolunteerProgram');
         const isMuralV3 = page.includes('PublicMuralFeed');
-        const isSearchV3 = page.includes('SearchPage.v3');
         const isAllowed = isHome || isLogin || isBanned || isPnf || isEvents
           || isAdminDebug || isLegislation || isOnboarding
           || isV3Wrapper || isAdminDashboardV3 || isChatV3 || isCommunityV3
           || isClubV3 || isOrgAdminV3 || isPartnerAdmin || isProfileV3
-          || isAdoptionV3 || isVolunteerV3 || isMuralV3 || isSearchV3;
+          || isAdoptionV3 || isVolunteerV3 || isMuralV3;
         if (!isAllowed) {
           failures.push(page);
         }

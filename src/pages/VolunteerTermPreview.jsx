@@ -78,7 +78,7 @@ export default function VolunteerTermPreview() {
         title="Termo de Voluntariado"
         description="Texto completo do termo de adesão para voluntários da plataforma Viralata. A leitura integral é obrigatória antes do aceite eletrônico (Lei 14.063/2020 art. 4º §1º)."
       >
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-white/75">
           Versão {VOLUNTEER_TERMS_VERSION} · Plataforma Viralata
         </p>
       </PageHero>

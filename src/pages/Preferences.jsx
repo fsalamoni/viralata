@@ -184,10 +184,11 @@ export default function Preferences() {
     try {
       const data = await exportMyData(user.uid);
       downloadDataExport(data);
-      toast.success('Dados exportados com sucesso');
+      if (data.nao_incluido.length) toast.warning('Arquivo baixado, mas algumas partes não vieram. Tente de novo mais tarde.');
+      else toast.success('Arquivo baixado.');
     } catch (err) {
       console.error('Export falhou:', err);
-      toast.error('Erro ao exportar dados');
+      toast.error('Não foi possível baixar agora. Tente de novo em instantes.');
     } finally {
       setExporting(false);
     }

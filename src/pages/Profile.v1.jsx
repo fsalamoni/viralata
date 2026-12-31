@@ -310,7 +310,7 @@ export default function Profile() {
     setExporting(true);
     try {
       const data = await exportMyData(user.uid);
-      downloadDataExport(data, user.uid);
+      downloadDataExport(data);
       toast.success('Seus dados foram baixados.');
     } catch (err) {
       toast.error('Erro ao exportar dados. Tente novamente.');

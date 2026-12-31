@@ -65,7 +65,7 @@ function PostCard({ post }) {
             </div>
             {post.community_id && (
               <Link
-                to={`/comunidades/${post.community_id}`}
+                to={`/comunidade/${post.community_id}`}
                 className="text-xs text-primary hover:underline inline-flex items-center gap-1"
               >
                 {post.community_name || 'Comunidade'}

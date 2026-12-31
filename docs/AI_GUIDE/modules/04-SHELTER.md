@@ -75,7 +75,6 @@
 | `interviewService.js` | CRUD entrevistas |
 | `postAdoptionService.js` | Pós-adoção |
 | `rankingService.js` | Ranking (read) |
-| `searchService.js` | Buscas |
 | `volunteerProfileService.js` | Perfil global |
 | `volunteerAssignmentService.js` | Assignments |
 | `fosterService.js` | Lares temporários |
@@ -99,7 +98,6 @@ Ver `02-DATA-MODEL.md` §4 (subcoleções de club).
 
 ## §7. Tests
 
-- `searchService.test.js` (foster) — FEITO (sw-v73.3 fix)
 - `volunteerAssignmentService.test.js` — FEITO (sw-v73.3 fix)
 - `volunteerProfileService.test.js`
 - `interviewService.test.js`

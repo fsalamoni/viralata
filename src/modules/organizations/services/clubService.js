@@ -601,7 +601,7 @@ export async function inviteMemberToClub(club, target, inviter, profile) {
     title: `${inviterName} convidou você para a organização "${trimmed(club.name).slice(0, 50)}"`,
     message: 'Toque para aceitar ou recusar o convite.',
     type: NOTIFICATION_TYPE.CLUB_INVITE,
-    link: `/comunidade/${club.id}`,
+    link: `/organizacoes/${club.id}`,
     actor: { uid: inviter.uid, displayName: inviterName },
     // Fase 0 — notificação acionável: permite aceitar/recusar inline no sino.
     action: {
@@ -802,7 +802,7 @@ export async function createClubEvent(clubId, data, user) {
         title: `Novo evento na organização: "${trimmed(data.title).slice(0, 60)}"`,
         message: `${creatorName} criou um evento. Toque para ver e responder.`,
         type: NOTIFICATION_TYPE.CLUB_EVENT_PUBLISHED,
-        link: `/comunidade/${clubId}/eventos/${id}`,
+        link: `/organizacoes/${clubId}/eventos/${id}`,
         actor: { uid: user.uid, displayName: creatorName },
       });
     } catch (err) {
@@ -922,7 +922,7 @@ export async function inviteToEvent(event, target, inviter, profile) {
     title: `${inviterName} convidou você para "${trimmed(event.title).slice(0, 60)}"`,
     message: 'Toque para ver o evento e responder: Vou, Talvez ou Não vou.',
     type: NOTIFICATION_TYPE.EVENT_INVITE,
-    link: `/comunidade/${event.club_id}/eventos/${event.id}`,
+    link: `/organizacoes/${event.club_id}/eventos/${event.id}`,
     actor: { uid: inviter.uid, displayName: inviterName },
   });
   return payload;
