@@ -1,172 +1,68 @@
-import { useEffect, useState } from 'react';
-import {
-  ResponsiveContainer, BarChart, Bar, LineChart, Line,
-  XAxis, YAxis, CartesianGrid, Tooltip,
-} from 'recharts';
-import { useAuth } from '@/core/lib/FirebaseAuthContext';
+/** Admin › Números: totais e a evolução no período escolhido. */
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
+import { FilterChipsRow } from '@/components/ui/filter-chips-row';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Shield } from 'lucide-react';
-import { fetchMetricsData, groupByMonth, groupByDay, groupByField } from '../services/metricsService';
-import PageHero from '@/components/PageHero';
-import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
+import { fetchMetricsData, groupByDay, groupByField, groupByMonth } from '../services/metricsService';
+import AdminPage from '../components/AdminPage';
 
-/**
- * AdminMetrics — painel de métricas da plataforma (TASK-172).
- * Ver TASK-858: auditoria DS_V2, loading state, access denied.
- */
+const RANGES = [{ value: 30, label: '30 dias' }, { value: 90, label: '90 dias' }, { value: 365, label: '12 meses' }];
+const TICK = { fontSize: 12, fill: 'hsl(var(--muted-foreground))' };
+
 export default function AdminMetrics() {
-  const { isPlatformAdmin } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState({ pets: [], users: [], reports: [] });
-  // TASK-172: janela temporal dos gráficos (30/90/365 dias).
-  const [rangeDays, setRangeDays] = useState(365);
-
-  // Hooks de classe dos wrappers. Devem ficar ANTES dos early-returns.
-  const deniedClass = useArenaPageClasses('arena-page mx-auto max-w-3xl py-16 text-center');
-  const successClass = useArenaPageClasses('arena-page mx-auto max-w-5xl space-y-6 px-4 py-6');
-  const loadingClass = useArenaPageClasses('arena-page max-w-5xl mx-auto px-4 py-16');
-
-  useEffect(() => {
-    if (!isPlatformAdmin) return;
-    fetchMetricsData().then(setData).finally(() => setLoading(false));
-  }, [isPlatformAdmin]);
-
-  if (!isPlatformAdmin) {
-    return (
-      <div className={deniedClass}>
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-          <Shield className="h-5 w-5" />
-        </div>
-        <p className="text-base font-semibold text-foreground">Acesso restrito</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Esta página é exclusiva do administrador da plataforma.
-        </p>
-      </div>
-    );
-  }
-
-  if (loading) {
-    return (
-      <div className={loadingClass}>
-        <Skeleton className="h-8 w-64 rounded-lg mb-6" />
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-          {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
-        </div>
-        <Skeleton className="h-64 w-full rounded-xl" />
-      </div>
-    );
-  }
-
-  // 30/90 dias → agregação diária; 365 dias → mensal (12 buckets).
-  const groupSeries = (docs, field) => (rangeDays === 365
-    ? groupByMonth(docs, field, 12)
-    : groupByDay(docs, field, rangeDays));
-  const adoptionsByMonth = groupSeries(data.pets.filter((p) => p.status === 'adopted'), 'adopted_at');
-  const usersByMonth = groupSeries(data.users, 'created_at');
-  const reportsByMonth = groupSeries(data.reports, 'created_at');
-  const petsByState = groupByField(data.pets, 'state');
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['admin-metrics'], queryFn: fetchMetricsData });
+  const [days, setDays] = useState(365);
+  const series = (docs, field) => (days === 365 ? groupByMonth(docs, field, 12) : groupByDay(docs, field, days));
+  const adopted = data?.pets.filter((p) => p.status === 'adopted') || [];
 
   return (
-    <div className={successClass}>
-      <PageHero
-        eyebrow="Admin · Métricas"
-        title="Métricas da Plataforma"
-        description="Visão geral do crescimento: pets cadastrados, adoções concluídas, usuários e denúncias. Cada card abre o detalhe."
-      />
-
-      {/* TASK-172: seletor de janela temporal */}
-      <div className="flex justify-end gap-2" role="group" aria-label="Janela temporal dos gráficos">
-        {[[30, '30 dias'], [90, '90 dias'], [365, '12 meses']].map(([days, label]) => (
-          <Button
-            key={days}
-            size="sm"
-            variant={rangeDays === days ? 'default' : 'outline'}
-            onClick={() => setRangeDays(days)}
-            aria-pressed={rangeDays === days}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <SummaryCard label="Pets cadastrados" value={data.pets.length} />
-        <SummaryCard label="Adoções concluídas" value={data.pets.filter((p) => p.status === 'adopted').length} />
-        <SummaryCard label="Usuários" value={data.users.length} />
-        <SummaryCard label="Denúncias" value={data.reports.length} />
-      </div>
-
-      <section className="arena-section-card">
-        <div className="arena-section-card-header"><h3 className="arena-section-card-title">Adoções por mês</h3></div>
-        <div className="arena-section-card-body h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={adoptionsByMonth}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-              <Tooltip />
-              <Bar dataKey="count" name="Adoções" fill="#c55026" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
-
-      <section className="arena-section-card">
-        <div className="arena-section-card-header"><h3 className="arena-section-card-title">Crescimento de usuários</h3></div>
-        <div className="arena-section-card-body h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={usersByMonth}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-              <Tooltip />
-              <Line type="monotone" dataKey="count" name="Novos usuários" stroke="#607246" strokeWidth={2} dot={false} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
-
-      <section className="arena-section-card">
-        <div className="arena-section-card-header"><h3 className="arena-section-card-title">Pets por estado</h3></div>
-        <div className="arena-section-card-body h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={petsByState} layout="vertical" margin={{ left: 24 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
-              <YAxis type="category" dataKey="name" tick={{ fontSize: 12 }} width={60} />
-              <Tooltip />
-              <Bar dataKey="count" name="Pets" fill="#f1b527" radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
-
-      <section className="arena-section-card">
-        <div className="arena-section-card-header"><h3 className="arena-section-card-title">Denúncias por mês</h3></div>
-        <div className="arena-section-card-body h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={reportsByMonth}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-              <Tooltip />
-              <Bar dataKey="count" name="Denúncias" fill="#dd382c" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
-    </div>
+    <AdminPage title="Números" description="Como a plataforma está crescendo.">
+      {isLoading && <Skeleton className="h-64 w-full rounded-xl" />}
+      {isError && <Button variant="outline" onClick={() => refetch()}>Não carregou. Tentar de novo</Button>}
+      {data && (
+        <>
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[['Contas', data.users.length], ['Pets cadastrados', data.pets.length], ['Adoções concluídas', adopted.length], ['Denúncias', data.reports.length]].map(([label, total]) => (
+              <div key={label} className="flex flex-col-reverse rounded-xl border border-border bg-card p-3">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="text-2xl font-bold tabular-nums text-foreground">{total.toLocaleString('pt-BR')}</dd>
+              </div>
+            ))}
+          </dl>
+          <FilterChipsRow field="days" value={days} onChange={setDays} options={RANGES} ariaLabel="Período dos gráficos" />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Chart title="Adoções" rows={series(adopted, 'adopted_at')} color="--primary" />
+            <Chart title="Contas novas" rows={series(data.users, 'created_at')} color="--accent" />
+            <Chart title="Denúncias" rows={series(data.reports, 'created_at')} color="--destructive" />
+            <Chart title="Pets por estado, hoje" rows={groupByField(data.pets, 'state').map(({ name, count }) => ({ label: name, count }))} color="--highlight" fixed />
+          </div>
+        </>
+      )}
+    </AdminPage>
   );
 }
 
-function SummaryCard({ label, value }) {
+function Chart({ title, rows, color, fixed }) {
+  const total = rows.reduce((sum, r) => sum + r.count, 0);
   return (
-    <section className="arena-section-card">
-      <div className="arena-section-card-body pt-6 text-center">
-        <p className="text-2xl font-bold text-foreground">{value}</p>
-        <p className="text-xs text-muted-foreground mt-1">{label}</p>
-      </div>
+    <section className="rounded-xl border border-border bg-card p-4">
+      <h2 className="text-sm font-bold text-foreground">{title}</h2>
+      {!fixed && <p className="text-xs text-muted-foreground">{total.toLocaleString('pt-BR')} no período</p>}
+      {total === 0 ? <p className="py-12 text-center text-sm text-muted-foreground">Nada no período.</p> : (
+        <div className="mt-3 h-52">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={rows} margin={{ left: -24, right: 4 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+              <XAxis dataKey="label" tick={TICK} tickLine={false} minTickGap={16} />
+              <YAxis allowDecimals={false} tick={TICK} tickLine={false} axisLine={false} />
+              <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} contentStyle={{ background: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: 12 }} />
+              <Bar dataKey="count" name={title} fill={`hsl(var(${color}))`} radius={[4, 4, 0, 0]} maxBarSize={48} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </section>
   );
 }

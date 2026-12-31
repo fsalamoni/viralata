@@ -7,9 +7,9 @@ export const CLUB_DIRECTORY_STATUS = Object.freeze({
 });
 
 export const CLUB_DIRECTORY_STATUS_LABELS = Object.freeze({
-  [CLUB_DIRECTORY_STATUS.ACTIVE]: 'Ativa no diretório',
+  [CLUB_DIRECTORY_STATUS.ACTIVE]: 'Na lista pública',
   [CLUB_DIRECTORY_STATUS.REVIEW]: 'Em revisão',
-  [CLUB_DIRECTORY_STATUS.SUSPENDED]: 'Suspensa',
+  [CLUB_DIRECTORY_STATUS.SUSPENDED]: 'Suspenso',
 });
 
 export function normalizeClubDirectoryStatus(value) {

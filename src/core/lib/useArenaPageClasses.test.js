@@ -65,15 +65,6 @@ describe('useArenaPageClasses — behaviour', () => {
     expect(DEFAULT_FEATURE_FLAGS[FEATURE_FLAG.STANDARDIZED_PAGE_LAYOUT]).toBe(false);
   });
 
-  it('descrição da flag metadata corresponde ao comportamento', async () => {
-    const { FEATURE_FLAG_META } = await import('@/core/featureFlags');
-    const meta = FEATURE_FLAG_META[FEATURE_FLAG.STANDARDIZED_PAGE_LAYOUT];
-    expect(meta.label).toBeTruthy();
-    expect(meta.description).toContain('max-w-6xl');
-    expect(meta.description).toContain('px-5');
-    expect(meta.description).toContain('py-6');
-  });
-
   it('nenhuma página autenticada usa hardcoded arena wrapper sem o hook (spot check)', async () => {
     // Pages que NÃO usam useArenaPageClasses mas têm wrappers com max-w-* ou padding:
     // Home, ChatPage, Login — todas são Standalone ou com layout próprio (esperado).

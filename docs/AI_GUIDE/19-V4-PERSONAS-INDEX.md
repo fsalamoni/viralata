@@ -126,7 +126,6 @@ const { active, available, setActive, enablePersona, isLoading } = useActivePers
 
 - `/dashboard/doador` — DonorDashboard (stats + lista pets)
 - `/voluntarios/pool` — VolunteerPool (Q26)
-- `/admin/personas` — AdminPersonaView (admin master)
 
 ## §5. Ativação (Rollout Q30)
 
@@ -210,7 +209,6 @@ src/
 │       ├── ShelterEntry.jsx
 │       └── CommunityEntry.jsx
 └── modules/
-    ├── admin/pages/AdminPersonaView.jsx
     ├── pets/components/PetTransferDialog.jsx
     └── organizations/hooks/useUserClubMemberships.js
 ```

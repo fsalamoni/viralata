@@ -51,7 +51,6 @@ const PersonaSelection = lazy(() => import('@/pages/PersonaSelection'));
 const ShelterEntry = lazy(() => import('@/pages/onboarding/ShelterEntry'));
 const CommunityEntry = lazy(() => import('@/pages/onboarding/CommunityEntry'));
 const DonorDashboard = lazy(() => import('@/pages/DonorDashboard'));
-const AdminPersonaView = lazy(() => import('@/modules/admin/pages/AdminPersonaView'));
 const BannedNotice = lazy(() => import('@/pages/BannedNotice'));
 // BUG CRÍTICO-1 (2026-07-20): rota /public-debug foi REMOVIDA.
 // Renderizava OrganizationAdminPanel + KanbanPage + VolunteersRoster
@@ -123,12 +122,6 @@ const AdminAuditLog = lazy(() => import('@/modules/admin/pages/AdminAuditLog'));
 const AdminNotifications = lazy(() => import('@/modules/admin/pages/AdminNotifications'));
 const AdminPlatformSettings = lazy(() => import('@/modules/admin/pages/AdminPlatformSettings'));
 const AdminFlags = lazy(() => import('@/modules/admin/pages/AdminFlags'));
-// Fase 21: páginas de saúde, alertas de segurança, configuração de alertas e
-// gerenciamento de platform_admins. Cada uma é linkada no AdminDashboard.
-const PlatformHealth = lazy(() => import('@/modules/admin/pages/PlatformHealth'));
-const SecurityAlerts = lazy(() => import('@/modules/admin/pages/SecurityAlerts'));
-const AlertConfigs = lazy(() => import('@/modules/admin/pages/AlertConfigs'));
-const AdminUserManagement = lazy(() => import('@/modules/admin/pages/AdminUserManagement'));
 // Mock data — painel admin para carregar/limpar dados demo (TASK-400).
 const AdminMockData = lazy(() => import('@/modules/admin/pages/AdminMockData'));
 
@@ -575,22 +568,12 @@ export default function App() {
                   path="/admin/flags"
                   element={<AdminRoute>{withLayout('AdminFlags', AdminFlags)}</AdminRoute>}
                 />
-                <Route
-                  path="/admin/saude"
-                  element={<AdminRoute>{withLayout('PlatformHealth', PlatformHealth)}</AdminRoute>}
-                />
-                <Route
-                  path="/admin/security-alerts"
-                  element={<AdminRoute>{withLayout('SecurityAlerts', SecurityAlerts)}</AdminRoute>}
-                />
-                <Route
-                  path="/admin/alertas"
-                  element={<AdminRoute>{withLayout('AlertConfigs', AlertConfigs)}</AdminRoute>}
-                />
-                <Route
-                  path="/admin/admins"
-                  element={<AdminRoute>{withLayout('AdminUserManagement', AdminUserManagement)}</AdminRoute>}
-                />
+                {/* Endereços antigos, de telas que saíram ou se juntaram */}
+                <Route path="/admin/saude" element={<Navigate to="/admin" replace />} />
+                <Route path="/admin/alertas" element={<Navigate to="/admin" replace />} />
+                <Route path="/admin/security-alerts" element={<Navigate to="/admin" replace />} />
+                <Route path="/admin/admins" element={<Navigate to="/admin/usuarios" replace />} />
+                <Route path="/admin/personas" element={<Navigate to="/admin/usuarios" replace />} />
                 <Route
                   path="/admin/mock-data"
                   element={<AdminRoute>{withLayout('AdminMockData', AdminMockData)}</AdminRoute>}
@@ -644,14 +627,6 @@ export default function App() {
                   }
                 />
                 <Route path="/voluntarios/pool" element={<Navigate to="/voluntarios/seja" replace />} />
-                {/* AdminPersonaView: visão agregada de personas (admin only) */}
-                <Route
-                  path="/admin/personas"
-                  element={
-                    <AdminRoute>{withLayout('AdminPersonaView', AdminPersonaView)}</AdminRoute>
-                  }
-                />
-
                 {/* ── Redirects legados ─────────────────────────────────── */}
                 <Route path="/inicio" element={<Navigate to="/feed" replace />} />
                 <Route path="/clubes" element={<Navigate to="/comunidade" replace />} />
