@@ -20028,7 +20028,7 @@
       "branch": "claude/project-thread-g5o0eu",
       "flag": "CHAT_BLOCK_V1",
       "worktree": null,
-      "pr": null,
+      "pr": 304,
       "blockedBy": [],
       "createdAt": "2026-12-31",
       "updatedAt": "2026-12-31T23:58:00",
