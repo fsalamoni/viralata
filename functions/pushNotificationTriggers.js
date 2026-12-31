@@ -8,9 +8,8 @@
  *   2. onAdoptionWorkflowStatusUpdated → notify applicant (adopter)
  *   3. onKanbanTaskCreated        → notify assignee
  *
- * All triggers call `sendPushCore` via the callable URL to reuse the
- * existing IAM permissions (allUsers → callable → permission checks).
- * This avoids duplicating FCM logic and keeps IAM centralized.
+ * All triggers call `sendPushCore` directly. Nos de adoção o app já grava o
+ * aviso no sino (adoptionService), então aqui sai só o push (`inApp: false`).
  *
  * LGPD: notifications are transactional (Art.7 IV); feature flag
  * SHELTER_FCM_V1 (default OFF) gates all sends.
@@ -23,9 +22,15 @@
 
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
 const { logger } = require('firebase-functions');
-const { getFunctions } = require('firebase-admin/functions');
+const { getMessaging } = require('firebase-admin/messaging');
 const { getFirestore } = require('firebase-admin/firestore');
-const { validateInput, sendPushCore } = require('./sendPushNotificationCore.cjs');
+const {
+  validateInput,
+  sendPushCore,
+  adoptionStaffUids,
+  newApplicationPush,
+  applicationStatusPush,
+} = require('./sendPushNotificationCore.cjs');
 
 const DATABASE_ID = 'viralata';
 const REGION = 'southamerica-east1';
@@ -51,88 +56,33 @@ async function isFCMGloballyEnabled() {
   return false;
 }
 
-// ─── Helper: resolve shelter admins UIDs ──────────────────────────────────────
+// ─── Helper: envio ────────────────────────────────────────────────────────────
 
-/**
- * Returns the UIDs of all shelter admins (role='admin'|'owner') for a club.
- * @param {string} clubId
- * @returns {Promise<string[]>}
- */
-async function getShelterAdminUids(clubId) {
-  const db = getDb();
-  try {
-    const membersSnap = await db
-      .collection('club_members')
-      .where('club_id', '==', clubId)
-      .where('role', 'in', ['admin', 'owner'])
-      .get();
-
-    return membersSnap.docs.map((d) => d.data().user_id).filter(Boolean);
-  } catch (err) {
-    logger.warn('[pushTriggers] failed to get shelter admins:', err);
-    return [];
-  }
-}
-
-// ─── Helper: call sendPush callable (cross-function invocation) ───────────────
-
-/**
- * Calls the sendPushNotification callable internally.
- * Falls back to direct sendPushCore if the callable URL is unavailable.
- *
- * @param {object} params
- * @param {string} params.recipientUid
- * @param {string} params.type
- * @param {string} [params.title]
- * @param {string} [params.body]
- * @param {string} [params.link]
- * @param {object} [params.data]
- * @param {string} [params.actorUid]
- */
-async function dispatchPush({ recipientUid, type, title, body, link, data, actorUid }) {
-  // Check feature flag before dispatch
-  const enabled = await isFCMGloballyEnabled();
-  if (!enabled) {
-    logger.info(`[pushTriggers] SHELTER_FCM_V1 is OFF — skipping push to ${recipientUid}`);
+async function dispatchPush({ actorUid, inApp, ...input }) {
+  if (!(await isFCMGloballyEnabled())) {
+    logger.info(`[pushTriggers] SHELTER_FCM_V1 is OFF — skipping push to ${input.recipientUid}`);
     return;
   }
-
-  const input = { recipientUid, type, title, body, link, data };
   const validation = validateInput(input);
   if (!validation.ok) {
     logger.warn(`[pushTriggers] invalid input: ${validation.error}`);
     return;
   }
-
-  try {
-    const functions = getFunctions();
-    const callable = functions.httpsCallable('sendPushNotification');
-
-    const result = await callable(input);
-    logger.info(`[pushTriggers] dispatchPush → ${recipientUid} (${type}):`, result?.data || 'ok');
-  } catch (err) {
-    // If callable fails (e.g., IAM not set up yet), fall back to direct core
-    logger.warn(`[pushTriggers] callable failed, falling back to direct sendPushCore: ${err?.message}`);
-    try {
-      const { getMessaging } = require('firebase-admin/messaging');
-      await sendPushCore({
-        db: getDb(),
-        messaging: getMessaging(),
-        logger,
-        data: input,
-        actorUid: actorUid || null,
-      });
-    } catch (coreErr) {
-      logger.error('[pushTriggers] direct sendPushCore also failed:', coreErr);
-    }
-  }
+  await sendPushCore({
+    db: getDb(),
+    messaging: getMessaging(),
+    logger,
+    data: input,
+    actorUid: actorUid || null,
+    inApp,
+  });
 }
 
 // ─── Trigger 1: onAdoptionWorkflowCreated ─────────────────────────────────────
 
 /**
  * Fires when a new application is submitted in adoption_workflow.
- * Notifies all shelter admins that a new application is pending review.
+ * Notifies admins and staff with the animals permission that a new application is pending review.
  *
  * onCreate `clubs/{clubId}/adoption_workflow/{applicationId}`
  */
@@ -149,35 +99,13 @@ exports.onAdoptionWorkflowCreated = onDocumentCreated(
     if (!data) return;
 
     try {
-      const adminUids = await getShelterAdminUids(clubId);
-      if (adminUids.length === 0) {
-        logger.info(`[pushTriggers] no admins for club ${clubId} — skipping`);
-        return;
-      }
-
-      const petName = data.pet_name || data.applicant_form?.pet_name || 'um pet';
-      const applicantName = data.applicant_form?.name || 'Um candidato';
-
-      await Promise.allSettled(
-        adminUids.map((uid) =>
-          dispatchPush({
-            recipientUid: uid,
-            type: 'adoption_workflow_created',
-            title: 'Nova solicitação de adoção',
-            body: `${applicantName} se candidatou para adotar ${petName}.`,
-            link: `/shelter/${clubId}/applications/${applicationId}`,
-            data: {
-              clubId,
-              applicationId,
-              petId: data.pet_id || '',
-              applicantUid: data.applicant_uid || '',
-            },
-            actorUid: data.applicant_uid || null,
-          }),
-        ),
-      );
-
-      logger.info(`[pushTriggers] adoption_workflow_created → ${adminUids.length} admins for ${applicationId}`);
+      const members = await getDb().collection('club_members').where('club_id', '==', clubId).get();
+      const staff = adoptionStaffUids(members.docs.map((d) => d.data()))
+        .filter((uid) => uid !== data.applicant_uid);
+      const push = newApplicationPush(clubId, applicationId, data);
+      await Promise.allSettled(staff.map((recipientUid) => dispatchPush({
+        ...push, recipientUid, actorUid: data.applicant_uid, inApp: false,
+      })));
     } catch (err) {
       logger.error('[pushTriggers] onAdoptionWorkflowCreated failed:', err);
     }
@@ -192,8 +120,7 @@ exports.onAdoptionWorkflowCreated = onDocumentCreated(
  *
  * onUpdate `clubs/{clubId}/adoption_workflow/{applicationId}`
  *
- * Skips: first save (no before snapshot), same status, or terminal statuses
- * that already generated a notification.
+ * Skips: same status and `withdrawn` (decisão da própria pessoa).
  */
 exports.onAdoptionWorkflowStatusUpdated = onDocumentUpdated(
   {
@@ -208,51 +135,11 @@ exports.onAdoptionWorkflowStatusUpdated = onDocumentUpdated(
 
     if (!before || !after) return;
 
-    const oldStatus = before.status;
-    const newStatus = after.status;
-
-    // Skip if status didn't actually change
-    if (oldStatus === newStatus) return;
-
-    // Skip terminal statuses (notification sent at adoption_completed or final rejection)
-    const TERMINAL = ['adoption_completed', 'rejected', 'cancelled', 'withdrawn'];
-    if (TERMINAL.includes(newStatus)) return;
-
-    const applicantUid = after.applicant_uid;
-    if (!applicantUid) return;
+    const push = applicationStatusPush(clubId, applicationId, before, after);
+    if (!push || !after.applicant_uid) return;
 
     try {
-      // Status labels for notification body
-      const STATUS_LABELS = {
-        applied: 'recebida',
-        under_review: 'em análise',
-        approved: 'aprovada — aguardando assinatura do termo',
-        adoption_completed: 'finalizada',
-        rejected: 'recusada',
-        cancelled: 'cancelada',
-        withdrawn: 'desistida',
-      };
-
-      const statusLabel = STATUS_LABELS[newStatus] || newStatus;
-      const petName = after.pet_name || after.applicant_form?.pet_name || 'o pet';
-
-      await dispatchPush({
-        recipientUid: applicantUid,
-        type: 'adoption_workflow_status',
-        title: `Status da adoção atualizado`,
-        body: `A sua solicitação para adotar ${petName} está: ${statusLabel}.`,
-        link: `/my-adoptions/${applicationId}`,
-        data: {
-          clubId,
-          applicationId,
-          oldStatus,
-          newStatus,
-          petId: after.pet_id || '',
-        },
-        actorUid: null, // system trigger
-      });
-
-      logger.info(`[pushTriggers] adoption_workflow_status → ${applicantUid}: ${oldStatus} → ${newStatus}`);
+      await dispatchPush({ ...push, recipientUid: after.applicant_uid, inApp: false });
     } catch (err) {
       logger.error('[pushTriggers] onAdoptionWorkflowStatusUpdated failed:', err);
     }
@@ -294,7 +181,7 @@ exports.onKanbanTaskCreated = onDocumentCreated(
         type: 'kanban_task_created',
         title: `Nova ${taskType}: ${truncatedTitle}`,
         body: `Uma tarefa foi atribuída a você no abrigo. Verifique os detalhes e o prazo.`,
-        link: `/shelter/${clubId}/kanban`,
+        link: `/organizacoes/${clubId}/admin?tab=engagement:kanban`,
         data: {
           clubId,
           taskId,

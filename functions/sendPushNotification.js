@@ -88,7 +88,7 @@ async function isFCMEnabled(recipientUid) {
  *   - link?: string (optional, deep link URL)
  *   - data?: Record<string, string> (optional, extra key-value pairs for the client)
  *
- * Requires: authenticated caller.
+ * Requires: platform_admin. Os triggers chamam `sendPushCore` direto.
  *
  * Returns: { ok, sent, failed, skipped }
  */
@@ -99,6 +99,12 @@ exports.sendPushNotification = onCall(
 
     if (!callerUid) {
       throw new HttpsError('unauthenticated', 'Callable requer autenticação.');
+    }
+
+    // Texto e link são livres: aberto a qualquer conta, serviria para golpe.
+    const callerSnap = await getFirestore(DATABASE_ID).collection('users').doc(callerUid).get();
+    if (callerSnap.data()?.role !== 'platform_admin') {
+      throw new HttpsError('permission-denied', 'Apenas platform_admin pode enviar push.');
     }
 
     const { recipientUid, type, title, body, link, data: extraData } = request.data || {};
