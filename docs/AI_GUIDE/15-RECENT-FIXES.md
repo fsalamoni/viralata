@@ -1360,3 +1360,13 @@ Portado do check-in das arenas do pickleball, atrás de `SHELTER_QR_CHECKIN_V1` 
 - Em `volunteer_participations`, a alternativa nova do `create` vem **antes** de `isOwnShiftSignup`: esta falha quando falta `shift_id`, e erro numa alternativa nega as seguintes.
 - O QR não prova que a pessoa está no local. A equipe continua podendo corrigir horas.
 - Chegada há mais de 14 h sem saída pede a hora real (`ForgottenExit`), também na agenda e na lista da equipe. As rules limitam a 48 h o que o voluntário grava, uma vez só.
+
+---
+
+## §30. Comunicados por público (2026-12-31)
+
+Atrás de `SHELTER_ANNOUNCEMENTS_V1` (OFF). Engajamento, "Comunicados", só para a administração: escolhe o público (equipe, voluntários, lares temporários, adotantes, padrinhos) e envia pelo sino do app.
+
+- Registro imutável em `clubs/{id}/announcements/{id}`, com quantas pessoas receberam.
+- Quem está em dois públicos recebe uma vez só. Até 1.000 pessoas por público.
+- `notifyUsers` agora devolve quantos avisos foram gravados. E-mail e push dependem das rotinas do servidor (§23).

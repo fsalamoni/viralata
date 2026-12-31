@@ -109,6 +109,8 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_OPERATIONS_V1: 'shelter_operations_v1',
   // Certidões e licenças com aviso de vencimento. Default OFF.
   SHELTER_CERTIFICATES_V1: 'shelter_certificates_v1',
+  // Comunicado do abrigo por público, no sino do app. Default OFF.
+  SHELTER_ANNOUNCEMENTS_V1: 'shelter_announcements_v1',
   // Presença de voluntários pelo QR do abrigo. Default OFF.
   SHELTER_QR_CHECKIN_V1: 'shelter_qr_checkin_v1',
   // Padrinhos: contribuição mensal combinada, por PIX direto. Default OFF.
@@ -511,6 +513,13 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'arquivo privado, histórico e aviso na Visão Geral 30 dias antes de '
       + 'vencer. Só para quem cuida do financeiro. Requer SHELTER_FOUNDATION. '
       + 'Default OFF.',
+  },
+  [SHELTER_FEATURE_FLAG.SHELTER_ANNOUNCEMENTS_V1]: {
+    label: 'Abrigos · comunicados por público',
+    description:
+      'Aba em Engajamento para a administração do abrigo avisar membros, '
+      + 'voluntários, lares temporários, adotantes ou padrinhos pelo sino do app. '
+      + 'Não envia e-mail nem push. Requer SHELTER_FOUNDATION. Default OFF.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_QR_CHECKIN_V1]: {
     label: 'Abrigos · presença por QR',
