@@ -1100,8 +1100,6 @@ com parecer. Domínio em `modules/shelter/domain/finance/`.
 **Cuidado**: `shelter_ledger` tem leitura pública. O texto do banco (nome, CPF de
 quem doou) aparece só na tela de conferência e nunca é gravado.
 
----
-
 ## §15. Pedido de adoção de ponta a ponta (2026-12-30)
 
 **Sintomas**: ninguém conseguia concluir "Quero adotar"; o abrigo não tinha onde
@@ -1178,3 +1176,22 @@ quadro `Kanban*`. As coleções `kanban_*` e suas rules ficaram: nada foi apagad
 
 **Regra prática**: o emulador não cobra índice e não recarrega as rules do banco
 nomeado; reinicie-o depois de mudar `firestore.rules`.
+
+---
+
+## §18. Rotina, manutenção e estoque (2026-12-31)
+
+Portado das arenas do pickleball, atrás de `SHELTER_OPERATIONS_V1` (OFF). Aba
+"Rotina e estoque" no grupo Operacional (`ShelterOperationsTab`).
+
+| Caminho novo em `clubs/{id}` | Conteúdo |
+|---|---|
+| `routines/{id}` | modelo da rotina |
+| `routine_runs/{rotina}_{AAAA-MM-DD}` | o que foi feito no dia e por quem; só muda no próprio dia |
+| `maintenance_orders/{id}` | ordem, com local interditado |
+| `stock_items/{id}` | item e saldo por validade (`lots`) |
+| `stock_items/{id}/movements/{id}` | entrada ou saída; imutável |
+
+- O saldo só muda na mesma transação de um movimento (garantido nas rules).
+- Leitura e escrita pedem a permissão `animals`; ser membro comum não basta.
+- Consumo nunca tira de lote vencido; vencido sai por "Perda ou descarte".

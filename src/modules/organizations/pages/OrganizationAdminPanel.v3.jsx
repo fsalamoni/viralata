@@ -27,7 +27,7 @@ import {
   ArrowLeft, Building2, LayoutGrid, PawPrint, MessageSquare, HandCoins, Wallet, Users, ShieldCheck, Info, MessageCircle, BarChart2, TrendingUp,
   LayoutDashboard, Eye, Heart, Stethoscope, Pill, Clock, Home,
   Compass, Users2, Megaphone, Receipt, Settings as SettingsIcon,
-  AlertCircle, RefreshCw, Sparkles, ListTodo, Store,
+  AlertCircle, RefreshCw, Sparkles, ListTodo, ClipboardCheck, Store,
   Activity, Server, Database, ServerCog, FileText,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -96,6 +96,7 @@ const FostersList = lazy(() => import('@/modules/shelter/components/FostersList'
 const FostersListV2 = lazy(() => import('@/modules/shelter/components/FostersListV2'));
 const ClubMuralTabV2 = lazy(() => import('@/modules/shelter/components/ClubMuralTabV2'));
 const ShelterDonationsTab = lazy(() => import('@/modules/shelter/components/ShelterDonationsTab'));
+const ShelterOperationsTab = lazy(() => import('@/modules/shelter/components/ShelterOperationsTab'));
 const ShelterFinanceTab = lazy(() => import('@/modules/shelter/components/ShelterFinanceTab'));
 const ShelterDocumentsCentral = lazy(() => import('@/modules/shelter/components/ShelterDocumentsCentral'));
 
@@ -107,6 +108,7 @@ const TAB_ICONS = {
   overview: LayoutGrid,
   general: Info,
   tasks: ListTodo,
+  operations: ClipboardCheck,
   animals: PawPrint,
   feed: MessageSquare,
   donations: HandCoins,
@@ -131,6 +133,7 @@ const TAB_TO_GROUP = {
   overview: { group: 'overview', label: 'Visão Geral', icon: LayoutGrid },
   general: { group: 'settings', label: 'Dados gerais', icon: Info },
   tasks: { group: 'operational', label: 'Tarefas', icon: ListTodo },
+  operations: { group: 'operational', label: 'Rotina e estoque', icon: ClipboardCheck },
   animals: { group: 'operational', label: 'Pets', icon: PawPrint },
   applications: { group: 'operational', label: 'Pedidos de adoção', icon: Heart },
   medical_records: { group: 'operational', label: 'Prontuário', icon: Stethoscope },
@@ -455,6 +458,7 @@ export default function OrganizationAdminPanelV3() {
   const shelterFoster = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_FOSTER);
   const shelterDonations = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_DONATIONS);
   const shelterFinance = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_FINANCE);
+  const shelterOperations = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_OPERATIONS_V1);
   const shelterStore = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_STORE_V1);
   const shelterTeamV2 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_TEAM_V2);
   const shelterFosterV2 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_FOSTER_V2);
@@ -503,6 +507,7 @@ export default function OrganizationAdminPanelV3() {
     const tabs = [];
     // Tarefas: aba operacional (antes de Pets — reordenada em subsByGroup).
     if (shelterFoundation) tabs.push({ key: 'tasks', label: 'Tarefas', icon: TAB_ICONS.tasks });
+    if (shelterFoundation && shelterOperations && canManageAnimals) tabs.push({ key: 'operations', label: 'Rotina e estoque', icon: TAB_ICONS.operations });
     if (shelterFoundation && shelterAdoptions && canManageAnimals) tabs.push({ key: 'applications' });
     if (shelterFoundation && shelterDashboard) tabs.push({ key: 'dashboard', label: 'Dashboard', icon: TAB_ICONS.dashboard });
     if (shelterFoundation && shelterExhibitions) tabs.push({ key: 'exhibitions', label: 'Vitrines', icon: TAB_ICONS.exhibitions });
@@ -529,7 +534,7 @@ export default function OrganizationAdminPanelV3() {
     if (shelterFoundation && shelterDocumentsV1) tabs.push({ key: 'documents', label: 'Documentos', icon: TAB_ICONS.documents });
     return tabs;
   }, [
-    shelterFoundation, shelterAdoptions, canManageAnimals, shelterDashboard, shelterExhibitions,
+    shelterFoundation, shelterOperations, shelterAdoptions, canManageAnimals, shelterDashboard, shelterExhibitions,
     shelterVolunteers, shelterVolunteerProfileV1, canViewVolunteers,
     shelterHealthRecords, shelterMedication, shelterPetTimeline, shelterPetOpsTables, shelterFoster,
     shelterDonations, shelterFinance, shelterReports, shelterIndicators, shelterDocumentsV1,
@@ -862,6 +867,9 @@ export default function OrganizationAdminPanelV3() {
               canManage={isAdmin || canManageAnimals}
             />
           </SafeTab>
+        )}
+        {activeGroupKey === 'operational' && activeSubKey === 'operations' && (
+          <SafeTab label="operations"><ShelterOperationsTab clubId={orgId} isAdmin={isAdmin} /></SafeTab>
         )}
         {activeGroupKey === 'operational' && activeSubKey === 'animals' && (
           <SafeTab label="animals">
