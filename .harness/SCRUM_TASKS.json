@@ -19821,7 +19821,7 @@
     {
       "type": "bug",
       "category": "ui",
-      "status": "in_review",
+      "status": "done",
       "owner": "claude",
       "branch": "claude/project-thread-g5o0eu",
       "flag": null,
@@ -19829,7 +19829,7 @@
       "pr": 296,
       "blockedBy": [],
       "createdAt": "2026-12-31",
-      "updatedAt": "2026-12-31T19:00:00",
+      "updatedAt": "2026-12-31T20:00:00",
       "tags": [
         "projeto-2026-q4",
         "varredura-ux"
@@ -19842,6 +19842,31 @@
       ],
       "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §45",
       "description": "Critério: denunciar em um formulário curto, com telefones de emergência, documento e situação da denúncia; fotos em pasta fechada; mural com publicar, agendar, rascunho, fixar, arquivar, excluir e ocultar comentário; só quem tem a permissão do mural publica; testes no celular para denúncia, mural e presença em evento."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "in_review",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": null,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T20:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1004",
+      "priority": "high",
+      "title": "Feiras de adoção do começo ao fim e agenda de eventos",
+      "relatedTasks": [
+        "TASK-1003"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §46",
+      "description": "Critério: marcar a feira, escolher os animais pela foto, abrir vagas, adiar ou cancelar com aviso e encerrar com o destino de cada animal, tudo com a permissão de animais; evento de comunidade pode ser marcado, editado e respondido, e aparece na agenda pública; cabeçalho inteiro visível em qualquer largura; testes no celular para feira e evento."
     }
   ],
   "definitionOfDone": [

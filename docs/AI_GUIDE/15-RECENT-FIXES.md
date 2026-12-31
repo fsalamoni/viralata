@@ -1557,3 +1557,23 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 
 ### Testes no celular
 - `reports`, `mural` e `team-events` (presença por data). A conta que administra a plataforma nos testes usa o e-mail que o app reconhece: só o papel no perfil não abre `/admin`.
+
+---
+
+## §46. Feiras de adoção, agenda de eventos e cabeçalho (2026-12-31)
+
+### Feiras (na tela, "feira"; no código, `exhibition` e `/vitrines`)
+- **Painel**: `ExhibitionsManager` (lista e `?feira=<id>`), `ExhibitionForm`, `ExhibitionDetails`, `ExhibitionPets` (escolha pela foto, animal de fora), `ExhibitionShifts` (vagas de voluntários) e `ExhibitionClose` (encerra com o destino de cada animal, e corrige depois).
+- **Adiar leva tudo junto**: escalas e inscrições mudam com a feira, e quem confirmou é avisado. Cancelar libera as pessoas e avisa.
+- **Encerrar atualiza o pet**: "Foi adotado" tira o animal da lista de adoção e grava no histórico dele.
+- **Regras (`volunteer_participations`)**: quem tem só a permissão `animals` organiza a feira inteira. `event_date` muda até a chegada da pessoa e congela depois. O voluntário nunca mexe na data.
+
+### Agenda (`/eventos`)
+- **Eventos de comunidade nunca apareciam**: `z.string().datetime()` recusava o valor do campo `datetime-local`, então marcar um evento sempre dava erro, e a agenda lia `community_posts`. Agora a tela converte para ISO e a agenda lê `community_events`.
+- **Uma página só**: feiras, comunidades e equipe, com `?tipo=` e `?cidade=`. `/vitrines` leva para `/eventos?tipo=feiras`; `/vitrines/:id` continua sendo a página da feira.
+- **`EventCard`** (`src/components`) é o cartão de evento da Home, da agenda e da comunidade. **`eventWhen(início, fim)`** (`core/utils/time`) escreve a data.
+- **`SocialShare`**: usa o compartilhar do aparelho; sem ele, WhatsApp e copiar link.
+- A flag `COMMUNITY_EVENT_DETAIL_V1` saiu: a rota já não dependia dela.
+
+### Cabeçalho
+- Entre 768 e 1.279 px o seletor de acesso, o sino e o menu da conta ficavam fora da tela. O menu completo aparece a partir de `lg`, só com texto; abaixo disso vale o botão de menu. "Eventos" entrou no menu e na busca rápida.
