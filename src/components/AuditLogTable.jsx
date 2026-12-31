@@ -24,7 +24,7 @@ const MODULE_LABELS = Object.freeze({
 export function classifyAuditModule(action = '') {
   if (/^(volunteer|adoption|pet|foster|exhibition|shelter|medication|interest)_/.test(action)) return 'shelter';
   if (/^(community|club)_/.test(action)) return 'community';
-  if (/^(platform|admin)_/.test(action) || /^user_(banned|unbanned)$/.test(action)) return 'admin';
+  if (/^(platform|admin|partner)_/.test(action) || /^user_(banned|unbanned)$/.test(action)) return 'admin';
   return 'core';
 }
 

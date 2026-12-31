@@ -50,6 +50,7 @@ import MuralTab from '../components/MuralTab';
 import ForumTab from '../components/ForumTab';
 import EventsTab from '../components/EventsTab';
 import CommunityTeamTab from '../components/CommunityTeamTab';
+import PartnerBanner from '@/modules/partners/components/PartnerBanner';
 
 const ANIM = {
   hidden: { opacity: 0, y: 12 },
@@ -638,6 +639,7 @@ export default function CommunityDetailV3() {
           </div>
         </motion.section>
       )}
+      <PartnerBanner position="community_detail_inline" />
       {jsonLd && (
         <script
           type="application/ld+json"

@@ -51,7 +51,7 @@ Este projeto responde ao pedido do owner em 2026-10-11: *"crie um projeto comple
 | Abrigo | `shelter_foundation` + 44 `SHELTER_*` ON; `shelter_cutover` OFF (chave de migração) | idem |
 | Personas V4 | implementado, **11 flags `V4_PERSONA_*` OFF** (D-PERSONA-FLAG-GRADUAL, 5 etapas, nenhuma executada) | idem + `19-V4-PERSONAS-INDEX.md` |
 | Marketplace | `/mercado` implementado, `PLATFORM_MARKETPLACE_V1` **OFF** | idem |
-| Parceiros | `ADMIN_PARTNER_SPACES_V1` + `PUBLIC_PARTNER_BANNERS_V1` ON | idem |
+| Parceiros | `PUBLIC_PARTNER_BANNERS_V1` ON; módulo refeito em 2026-12-31 | `modules/06-PARTNERS.md` |
 | Flags de layout OFF com código vivo | `PAGE_HERO_ENABLED`, `STANDARDIZED_PAGE_LAYOUT`, `COMMUNITY_NGO_PARITY`, `AD_SLOTS`, `COMMUNITY_EVENT_DETAIL_V1`, `HOME_STATS_V1`, `A11Y_IMPROVEMENTS_V1` | grep de readers |
 | Issues / PRs abertos | 0 / 0 | GitHub |
 
@@ -330,7 +330,7 @@ O projeto encerra quando os marcos M1–M5 estão cumpridos ou quando o owner re
 ## §10. Rastreabilidade (fontes consultadas)
 
 - PRs #214–#253 (personas V4, pet ops, kanban, loja/marketplace, cutover) e corpo do PR #253.
-- `docs/STATE.md` (1.2.0, 2026-07-13), `docs/ROADMAP.md`, `docs/ROADMAP_SHELTER_ADMIN_V2.md §14–§16`, `docs/SHELTER_MGMT_ROADMAP.md`, `docs/PLAN_PERSONAS_V4.md`, `docs/EXEC_PLAN_V4_PERSONAS.md`, `docs/PARTNER_SPACES_PLAN.md`, `docs/REVISAO_PAGINAS.md`, `docs/FEATURE_FLAGS.md`, `docs/AI_GUIDE/13-DECISIONS.md §16–§17`, `docs/AI_GUIDE/19-V4-PERSONAS-INDEX.md`, `docs/AI_GUIDE/11-CORE-DIRECTIVES.md`.
+- `docs/STATE.md` (1.2.0, 2026-07-13), `docs/ROADMAP.md`, `docs/ROADMAP_SHELTER_ADMIN_V2.md §14–§16`, `docs/SHELTER_MGMT_ROADMAP.md`, `docs/PLAN_PERSONAS_V4.md`, `docs/EXEC_PLAN_V4_PERSONAS.md`, `docs/REVISAO_PAGINAS.md`, `docs/FEATURE_FLAGS.md`, `docs/AI_GUIDE/13-DECISIONS.md §16–§17`, `docs/AI_GUIDE/19-V4-PERSONAS-INDEX.md`, `docs/AI_GUIDE/11-CORE-DIRECTIVES.md`.
 - `.harness/SCRUM_TASKS.json` (757 → 782 tasks), `decisions[]` P1..P20, `roadmap[]`, `.harness/LOOP_PROMPT.md`, `.harness/CRON_PROMPT_FINAL.md`.
 - Código: `src/core/featureFlags.js`, `src/App.jsx`, `functions/index.js`, `functions/emailProviderAdapter.js`, `src/core/services/errorTracker.js`, `src/core/hooks/useHomeStats.js`, `scripts/smoke-routes.mjs`, `.github/workflows/*.yml`.
 - `claude design/` (handoff do redesign, 2026-07-03).

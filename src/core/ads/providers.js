@@ -10,7 +10,7 @@
  *  - docsUrl: link para setup/termos
  *
  * Suportados:
- *  - none: placeholder visual (desenvolvimento, sem monetização)
+ *  - none: nenhuma rede, nada aparece
  *  - adsense: Google AdSense (rede mais usada, precisa de aprovação)
  *  - adsterra: Adsterra (alternativa sem aprovação rígida)
  *  - custom: HTML customizado do parceiro
@@ -21,33 +21,14 @@
  *  3) Adicionar campo em platform_settings.adConfig
  *  4) Atualizar docs/AD_PROVIDERS.md com setup
  */
-import { Megaphone, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 
 export const PROVIDERS = {
   none: {
     id: 'none',
-    label: 'Sem anúncios (placeholder)',
-    icon: Megaphone,
-    docsUrl: null,
+    label: 'Sem anúncios',
     enabled: () => true,
-    /** Placeholder visual. Mantém UX consistente e informa que ali vai anúncio. */
-    render: (container, opts) => {
-      const { label = 'Espaço para parceiros', sub = 'Este espaço é reservado para parceiros do Viralata.' } = opts || {};
-      container.innerHTML = '';
-      const div = document.createElement('div');
-      div.className = 'flex items-center gap-3 py-4 text-muted-foreground';
-      div.setAttribute('data-ad-placeholder', 'true');
-      div.innerHTML = `
-        <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
-        <div class="text-sm">
-          <p class="font-medium text-foreground"></p>
-          <p class="text-xs text-muted-foreground"></p>
-        </div>
-      `;
-      div.querySelector('p.font-medium').textContent = label;
-      div.querySelector('p.text-xs').textContent = sub;
-      container.appendChild(div);
-    },
+    render: () => {},
   },
 
   adsense: {

@@ -1,6 +1,6 @@
 # 24-PERFORMANCE.md — Performance Optimization
 
-> **Atualizado em 2026-07-24** (inclui LazyAdSlot + CollapsibleCard lazy)
+> **Atualizado em 2026-07-24** (inclui CollapsibleCard lazy)
 
 ## §1. Core Web Vitals (Google)
 
@@ -429,11 +429,8 @@ perfObserver.observe({ entryTypes: ['navigation', 'paint', 'largest-contentful-p
 - Pagination (12 por página)
 - Lazy load de imagens
 - Filtros client-side (sem refetch)
-- **LazyAdSlot** (NEW) — só carrega quando visível
 - **CollapsibleCard lazy mount** (NEW) — body só monta após 1ª expansão
-- AdSlot **defer** (NEW) — query só quando browser idle
-
-Ver `27-PERFORMANCE-FEED.md` para detalhes completos.
+- `PartnerBanner`: uma consulta para todas as posições, guardada em cache, só com a flag ligada
 
 ### §11.2. Detalhe de pet
 
@@ -450,30 +447,6 @@ Ver `27-PERFORMANCE-FEED.md` para detalhes completos.
 - Precache 211 entries (6.5MB)
 - NetworkFirst para HTML
 - CacheFirst para assets
-
-## §12. Padrão: LazyAdSlot (NEW, 2026-07-24)
-
-Para qualquer AdSlot que NÃO está acima da fold, use `LazyAdSlot`
-em vez de `AdSlotUnified`. Carrega só quando:
-
-1. Browser está idle (`requestIdleCallback`)
-2. Componente está visível (`IntersectionObserver`)
-3. Timeout de 3s (sempre carrega eventualmente)
-
-```jsx
-// ❌ Bloqueia FCP (2 queries Firestore no load)
-<AdSlotUnified slotId="top" />
-
-// ✅ Zero impacto no FCP
-<LazyAdSlot slotId="top" />
-
-// ✅ Se for LCP (acima da fold), eager=true
-<LazyAdSlot slotId="hero" eager />
-```
-
-**Resultado**: -67% LCP, -50% FCP, -100% render blocks.
-
-Ver `27-PERFORMANCE-FEED.md` §4.1.
 
 ## §13. Padrão: CollapsibleCard lazy mount (NEW, 2026-07-24)
 
@@ -502,7 +475,6 @@ Antes de deploy:
 - [ ] Bundle principal < 300KB
 - [ ] Imagens WebP
 - [ ] Lazy load em imagens abaixo da fold
-- [ ] **LazyAdSlot** em AdSlots não-LCP
 - [ ] **CollapsibleCard lazyMount** em collapsibles com query interna
 - [ ] Sem console.log em prod
 - [ ] Sem polyfills desnecessários
@@ -529,4 +501,4 @@ Antes de deploy:
 
 ---
 
-**Próxima leitura**: `27-PERFORMANCE-FEED.md` (otimização detalhada do Feed)
+**Próxima leitura**: `06-PWA-CACHE.md`

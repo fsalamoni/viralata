@@ -1,71 +1,47 @@
-# Module 06 — Partners (Espaço Publicitário)
+# Módulo 06: Parceiros e banners
 
-> Parceiros (ONGs, lojas, marcas) com espaço publicitário pago. Banners
-> desktop e mobile, com tracking de impressions e clicks.
+> Quem anuncia na plataforma e os banners de cada um. Refeito em 2026-12-31 (`15-RECENT-FIXES.md`).
 
-## §1. Visão Geral
+## §1. O que existe
 
-**Path**: `src/modules/partners/`
-**Linhas**: ~2500
-**Tests**: 19
-**Status**: Ativo (TASK-027)
+| Onde | O quê |
+|---|---|
+| `/admin/parceiros` | Tela única da administração: parceiros, banners de cada um, vistas e cliques do mês e no total. |
+| `/feed`, `/pet/:petId`, `/comunidade/:id` | O banner, com o aviso "Publicidade" e um botão para fechar. |
 
-## §2. Funcionalidades
+O banner só aparece com a flag `PUBLIC_PARTNER_BANNERS_V1` ligada e quando há um banner ativo, dentro das datas, para aquela posição. Sem banner, nada ocupa o lugar.
 
-### §2.1. Lista pública (`/parceiros`)
+## §2. Arquivos (`src/modules/partners/`)
 
-- Lista de parceiros ativos
-- Cards com logo
+| Arquivo | Responsabilidade |
+|---|---|
+| `domain/banner.js` | Posições, situação (no ar, agendado, encerrado, pausado), sorteio e validação. Testado em `banner.test.js`. |
+| `services/partnersService.js` | Leitura, gravação, auditoria e contagem. |
+| `hooks/usePartners.js` | Consultas e ações com aviso de sucesso ou erro. |
+| `components/PartnerBanner.jsx` | O banner para o público: `<PartnerBanner position="feed_inline" />`. |
+| `pages/AdminPartners.jsx` | A tela da administração. |
 
-### §2.2. Detalhe público (`/parceiros/:slug`)
+## §3. Regras do negócio
 
-- Logo, descrição, website
-- Banners clicáveis
+- `startDate` e `endDate` são dias (`AAAA-MM-DD`), sem hora. O último dia vale até o fim. Sem datas, fica no ar até ser pausado.
+- Havendo mais de um banner na posição, um é sorteado a cada visita, sem repetir o anterior.
+- A vista conta quando metade do banner aparece na tela, uma vez por página aberta. Robôs não contam.
+- Fechar o banner vale até a pessoa sair do site.
+- Cada vista ou clique vira um documento só com tipo, posição, mês e hora: nada identifica a pessoa.
+- O contato do parceiro e as anotações só a administração lê. O público lê apenas banners ativos.
 
-### §2.3. Admin (em `/admin/parceiros`)
+## §4. Posição nova
 
-- CRUD de parceiros
-- Upload de banners
-- Métricas (impressions, clicks)
-- LGPD compliant (sem IP collection, UA truncado)
+1. Acrescentar em `BANNER_POSITIONS`.
+2. Colocar `<PartnerBanner position="..." />` na página.
 
-## §3. Componentes Principais
+Só entra na lista posição que tem lugar em alguma tela.
 
-| Componente | Descrição |
-|------------|-----------|
-| `PartnersListPublic.jsx` | Lista pública |
-| `PartnerDetailPublic.jsx` | Detalhe público |
-| `AdminPartners.jsx` | Admin |
-| `AdSlot.jsx` (em core) | Render de banner |
-| `AdProvider.jsx` (em core) | Provider de ad |
+## §5. Não confundir
 
-## §4. Services
+- Patrocinadores e parceiros **de um abrigo** são outra coisa e ficam no painel do abrigo.
+- Anúncios de rede (Google AdSense e afins) usam `AdSlot` e a flag `AD_SLOTS`: ver `docs/AD_PROVIDERS.md`.
 
-| Service | Responsabilidade |
-|---------|------------------|
-| `partnerService.js` | CRUD |
-| `partnerMetricsService.js` | Impressions, clicks |
-| `adsPolicy.js` (em core) | Políticas |
+## §6. Dados
 
-## §5. Hooks
-
-| Hook | O que faz |
-|------|-----------|
-| `usePartners` | Lista |
-| `usePartner` | Query |
-| `useTrackImpression` | Mutation de impression |
-| `useTrackClick` | Mutation de click |
-
-## §6. LGPD
-
-- `collect_ip: false` (NUNCA coletar IP)
-- `collect_ua: 'truncated'` (UA truncado)
-- Apenas impressions/clicks (anônimos)
-
-## §7. Schema
-
-Ver `02-DATA-MODEL.md` §7.
-
----
-
-**Próximo módulo**: `modules/07-USERS.md`
+Ver `02-DATA-MODEL.md` §7. Imagens ficam em `uploads/{uid}/partners/` no Storage.

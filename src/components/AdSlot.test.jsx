@@ -4,14 +4,12 @@
  * Cobre:
  *  - useAdProvider: lê config do Firestore, fallback em erro/offline
  *  - AdSlot: feature flag off = não renderiza
- *  - AdSlot: feature flag on + provider 'none' = placeholder
+ *  - AdSlot: feature flag on sem rede configurada = não ocupa lugar
  *  - AdSlot: feature flag on + adsense config válida = renderiza <ins>
- *  - AdSlot: provider habilitado mas config ausente = placeholder com aviso
  *  - Providers registry: cada provider tem render() válido
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
-import { renderHook } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 
 // Mock do Firestore
 const mockGetDoc = vi.fn();
@@ -85,15 +83,16 @@ describe('AdSlot + useAdProvider', () => {
       expect(container.firstChild).toBeNull();
     });
 
-    it('feature flag on + provider none → renderiza placeholder', async () => {
+    it.each([
+      ['nenhuma rede escolhida', {}],
+      ['rede escolhida sem a chave', { adProvider: 'adsterra' }],
+    ])('flag ligada, %s → não ocupa lugar', async (_, settings) => {
       mockUseFeatureFlag.mockReturnValue(true);
-      mockGetDoc.mockResolvedValueOnce(mockSnap({})); // sem adProvider
+      mockGetDoc.mockResolvedValueOnce(mockSnap(settings));
       const { container } = render(<AdSlot />);
-      await waitFor(() => {
-        const ph = container.querySelector('[data-ad-placeholder="true"]');
-        expect(ph).not.toBeNull();
-      });
-      expect(container.querySelector('[data-ad-provider="none"]')).not.toBeNull();
+      await waitFor(() => expect(mockGetDoc).toHaveBeenCalled());
+      await act(async () => {});
+      expect(container.firstChild).toBeNull();
     });
 
     it('feature flag on + adsense config → renderiza <ins class="adsbygoogle">', async () => {
@@ -116,18 +115,6 @@ describe('AdSlot + useAdProvider', () => {
       expect(ins.getAttribute('data-ad-client')).toBe('ca-pub-test');
       expect(ins.getAttribute('data-ad-slot')).toBe('slot-1');
       expect(pushSpy).toHaveBeenCalled();
-    });
-
-    it('provider habilitado mas config ausente → placeholder com aviso', async () => {
-      mockUseFeatureFlag.mockReturnValue(true);
-      mockGetDoc.mockResolvedValueOnce(mockSnap({ adProvider: 'adsterra' })); // sem adsterraKey
-      const { container } = render(<AdSlot />);
-      await waitFor(() => {
-        const ph = container.querySelector('[data-ad-placeholder="true"]');
-        expect(ph).not.toBeNull();
-      });
-      const ph = container.querySelector('[data-ad-placeholder="true"]');
-      expect(ph.textContent).toContain('Ad slot configurado');
     });
   });
 

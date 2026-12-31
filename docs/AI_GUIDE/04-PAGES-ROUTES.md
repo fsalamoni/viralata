@@ -106,10 +106,7 @@
 | `/admin/flags` | AdminFlags | admin | Recursos (flags) |
 | `/admin/configuracoes` | AdminPlatformSettings | admin | Configurações |
 | `/admin/mock-data` | AdminMockData | admin | Dados de demonstração |
-| `/admin/parceiros` | AdminPartners | partners | Parceiros |
-| `/admin/parceiros/novo` | AdminPartnerNew | partners | Novo parceiro |
-| `/admin/parceiros/relatorios` | AdminPartnerReports | partners | Relatórios |
-| `/admin/parceiros/:partnerId` | AdminPartnerDetail | partners | Parceiro e banners |
+| `/admin/parceiros` | AdminPartners | partners | Parceiros e banners, numa tela só |
 
 ## §6. Rotas de Abrigo (`ShelterAdminRoute`)
 

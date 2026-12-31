@@ -124,8 +124,8 @@ export const FEATURE_FLAG = Object.freeze({
 /** Metadados de exibição para o painel de flags (admin master). */
 export const FEATURE_FLAG_META = Object.freeze({
   [FEATURE_FLAG.AD_SLOTS]: {
-    label: 'Espaço para anúncios',
-    description: 'Reserva um lugar para conteúdo patrocinado na lista de pets e no painel do abrigo.',
+    label: 'Anúncios de rede',
+    description: 'Mostra na lista de pets anúncios de uma rede, como o Google AdSense. Enquanto nenhuma rede estiver configurada, não aparece nada.',
   },
   [FEATURE_FLAG.PAGE_HERO_ENABLED]: {
     label: 'Cabeçalho colorido nas páginas',
@@ -177,13 +177,9 @@ export const FEATURE_FLAG_META = Object.freeze({
     label: 'Dados de demonstração',
     description: 'Mostra, na Administração, a tela que coloca e tira pets, abrigos e pessoas de exemplo.',
   },
-  [FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]: {
-    label: 'Parceiros: cadastro',
-    description: 'Na Administração, o cadastro de anunciantes e banners, com relatórios.',
-  },
   [FEATURE_FLAG.PUBLIC_PARTNER_BANNERS_V1]: {
     label: 'Parceiros: banners para o público',
-    description: 'Mostra os banners ativos na página inicial, na lista de pets, na busca e na página do pet.',
+    description: 'Mostra os banners que estão no ar na lista de pets, na página do pet e na página da comunidade. O cadastro fica em Administração, Parceiros.',
   },
   [FEATURE_FLAG.PLATFORM_MARKETPLACE_V1]: {
     label: 'Mercado com as lojas dos abrigos',

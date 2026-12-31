@@ -354,12 +354,7 @@ match /platform_settings/{settingId} {
 
 ### §7.4. `partners/{partnerId}`
 
-```js
-match /partners/{partnerId} {
-  allow read: if resource.data.status == 'active' || isPlatformAdmin();
-  allow create, update, delete: if isPlatformAdmin();
-}
-```
+Parceiro (com contato e anotações): só a administração. Banner: o público lê os ativos pela regra de grupo `{path=**}/banners/{bannerId}`. Evento (vista ou clique): qualquer visitante cria, com campos fechados e hora do servidor; só a administração lê.
 
 ## §8. Princípios de Segurança
 

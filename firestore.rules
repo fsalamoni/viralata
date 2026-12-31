@@ -2564,10 +2564,9 @@ service cloud.firestore {
       allow read: if isAuth() && resource.data.responsible_uid == request.auth.uid;
     }
 
-    // banners — vitrine pública de parceiros (leitura liberada, igual à
-    // regra aninhada partners/{id}/banners).
+    // Banners de parceiros: o público lê só os ativos, em todas as páginas.
     match /{path=**}/banners/{bannerId} {
-      allow read: if true;
+      allow read: if resource.data.status == 'active' || isPlatformAdmin();
     }
 
     // Padrinhos: a pessoa acha os próprios cadastros ao excluir a conta.
@@ -3077,31 +3076,25 @@ service cloud.firestore {
       );
     }
     // ════════════════════════════════════════════════════════════════════════════
-    // PARTNER SPACES (TASK-V3-PARTNERS) — Espaço de Parceiros
+    // PARCEIROS (TASK-V3-PARTNERS)
     // ════════════════════════════════════════════════════════════════════════════
 
-    // Coleção: partners/{partnerId}
-    // Leitura PÚBLICA (necessário para renderizar AdSlot em todas as páginas).
-    // Escrita restrita a platform_admin (CRUD completo).
+    // O cadastro tem contato e anotações: só a administração lê.
     match /partners/{partnerId} {
-      allow read: if true;
-      allow list: if true;
-      allow create, update, delete: if isPlatformAdmin();
+      allow read, write: if isPlatformAdmin();
 
-      // Subcoleção: partners/{partnerId}/banners/{bannerId}
+      // A leitura pública dos ativos está na regra de grupo de `banners`.
       match /banners/{bannerId} {
-        allow read: if true;
-        allow list: if true;
-        allow create, update, delete: if isPlatformAdmin();
+        allow write: if isPlatformAdmin();
 
-        // Subcoleção: partners/{partnerId}/banners/{bannerId}/events/{eventId}
-        // Eventos de tracking (view/click). Leitura só platform_admin.
-        // Criação aberta (com shape mínimo) para tracking client-side.
+        // Uma vista ou um clique, sem conta, aparelho ou página de quem viu.
         match /events/{eventId} {
           allow read: if isPlatformAdmin();
-          allow create: if request.resource.data.keys().hasAll(['type', 'timestamp', 'position'])
+          allow create: if request.resource.data.keys().hasOnly(['type', 'position', 'month', 'timestamp'])
             && request.resource.data.type in ['view', 'click']
-            && request.resource.data.timestamp != null;
+            && request.resource.data.position is string && request.resource.data.position.size() < 40
+            && request.resource.data.month is string && request.resource.data.month.size() == 7
+            && request.resource.data.timestamp == request.time;
           allow update, delete: if isPlatformAdmin();
         }
       }

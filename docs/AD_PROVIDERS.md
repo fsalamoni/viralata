@@ -9,13 +9,13 @@ O componente `AdSlot` é controlado por:
 2. **Provider** em `platform_settings/global.adProvider`.
 3. **Config específica** em `platform_settings/global.adConfig`.
 
-Se o provider configurado não tem config válida, o `AdSlot` mostra um placeholder visual (UX consistente: usuário sabe que ali vai anúncio, mas sem monetização).
+Sem provider, ou com um provider sem a config dele, o `AdSlot` não mostra nada e não ocupa lugar. Banner vendido direto a um parceiro não passa por aqui: é o `PartnerBanner` (`docs/AI_GUIDE/modules/06-PARTNERS.md`).
 
 ## Providers Suportados
 
 | ID          | Descrição                     | Config necessária                                | Aprovação |
 |-------------|-------------------------------|--------------------------------------------------|-----------|
-| `none`      | Sem anúncios (placeholder)    | nenhuma                                          | N/A       |
+| `none`      | Sem anúncios                  | nenhuma                                          | N/A       |
 | `adsense`   | Google AdSense                | `adsenseClientId`, `adsenseSlotId`               | Sim       |
 | `adsterra`  | Adsterra                      | `adsterraKey`                                    | Não       |
 | `custom`    | HTML customizado              | `customHtml` (string)                            | Depende   |
@@ -27,7 +27,7 @@ Se o provider configurado não tem config válida, o `AdSlot` mostra um placehol
 export const DEFAULT_PROVIDER = 'none';
 ```
 
-Sem configuração no Firestore, todos os `AdSlot` mostram placeholder.
+Sem configuração no Firestore, nenhum anúncio aparece.
 
 ## Setup: Google AdSense
 
@@ -118,15 +118,10 @@ platform_settings/global
 
 E desativar a flag `ad_slots`. Sem deploy necessário.
 
-## Customização de slot
+## Uso
 
 ```jsx
-<AdSlot
-  slotId="home-hero"           // ID único deste slot
-  label="Patrocinado"          // texto do placeholder
-  sub="Conheça nossos parceiros"
-  minHeight={120}              // previne layout shift
-/>
+<AdSlot slotId="feed-between-sections" className="my-6 w-full" />
 ```
 
 Cada `slotId` deve ser único por página para não conflitar com a mesma

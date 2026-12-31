@@ -157,7 +157,6 @@
 | 24 | `24-PERFORMANCE.md` | ~11KB | Core Web Vitals |
 | 25 | `25-LGPD.md` | ~11KB | Lei Geral Proteção Dados |
 | 26 | `26-ACCESSIBILITY.md` | ~11KB | WCAG 2.1 AA |
-| 27 | `27-PERFORMANCE-FEED.md` | ~7KB | Otimização Feed (LazyAdSlot) |
 | 28 | `28-VOLUNTEER-SIGNUP-BUGFIX.md` | ~8KB | Bugfix: toast API + signature_text |
 | 29 | `29-PROJETO-CONTINUIDADE-2026-Q4.md` | ~25KB | ★ Projeto atual: meta, épicos E1..E8, backlog, sprints, decisões pendentes |
 
@@ -170,7 +169,7 @@
 | 03 | `modules/03-COMMUNITIES.md` | Comunidades (mural, fórum) | ~4KB |
 | 04 | `modules/04-SHELTER.md` | Shelter (gestão abrigos) | ~7KB |
 | 05 | `modules/05-ADMIN.md` | Admin (painel plataforma) | ~4KB |
-| 06 | `modules/06-PARTNERS.md` | Parceiros (espaço publicitário) | ~3KB |
+| 06 | `modules/06-PARTNERS.md` | Parceiros e banners | ~3KB |
 | 07 | `modules/07-USERS.md` | Users (perfil, auth) | ~3KB |
 | 08 | `modules/08-CHAT.md` | Chat (mensageria) | ~3KB |
 | 09 | `modules/09-NOTIFICATIONS.md` | Notificações (FCM) | ~3KB |

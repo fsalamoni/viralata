@@ -1,149 +1,86 @@
 /**
- * @fileoverview Partners service — CRUD + aggregations.
- *
- * @see docs/PARTNER_SPACES_PLAN.md §3.1
+ * Parceiros (`partners`, só a administração lê) e banners (`partners/{id}/banners`; o público lê os ativos).
+ * Cada vista e cada clique vira um documento em `events`, sem nada que identifique a pessoa.
  */
 import {
-  doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-  query, orderBy, limit, serverTimestamp, increment,
+  addDoc, collection, collectionGroup, deleteDoc, doc, getCountFromServer, getDocs, orderBy, query, serverTimestamp, updateDoc,
+  where, writeBatch,
 } from 'firebase/firestore';
-
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
-import { parsePartnerOrThrow } from '../schemas/partnerSchema.js';
-import { PARTNER_STATUS } from '../domain/constants.js';
+import { dayOf, parseBanner, parsePartner } from '../domain/banner';
 
-const COLLECTION = 'partners';
+const bannersOf = (partnerId) => collection(db, 'partners', partnerId, 'banners');
+const eventsOf = (partnerId, bannerId) => collection(db, 'partners', partnerId, 'banners', bannerId, 'events');
+const toBanner = (d) => ({ id: d.id, partnerId: d.ref.parent.parent.id, ...d.data() });
+const monthOf = () => dayOf().slice(0, 7);
 
-/**
- * Get all partners (admin).
- * @param {object} filters
- * @param {string} [filters.status]
- * @param {string} [filters.category]
- * @returns {Promise<Array>}
- */
-export async function listPartners(filters = {}) {
-  const snap = await getDocs(query(collection(db, COLLECTION), orderBy('updatedAt', 'desc'), limit(500)));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-    .filter((p) => (!filters.status || p.status === filters.status) && (!filters.category || p.category === filters.category));
+/** Parceiros em ordem alfabética, cada um com os próprios banners. */
+export async function listPartners() {
+  const [partners, banners] = await Promise.all([getDocs(collection(db, 'partners')), getDocs(collectionGroup(db, 'banners'))]);
+  const all = banners.docs.map(toBanner);
+  return partners.docs
+    .map((d) => ({ id: d.id, ...d.data(), banners: all.filter((b) => b.partnerId === d.id) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 }
 
-/**
- * Get a single partner by ID.
- */
-export async function getPartner(partnerId) {
-  if (!partnerId) return null;
-  const ref = doc(db, COLLECTION, partnerId);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...snap.data() };
+/** Para o público: uma consulta só, que serve todas as posições. O índice de grupo é (status, position). */
+export async function listActiveBanners() {
+  const snap = await getDocs(query(collectionGroup(db, 'banners'), where('status', '==', 'active'), orderBy('position')));
+  return snap.docs.map(toBanner);
 }
 
-/**
- * Create a new partner.
- *
- * @param {object} input - partner data (validated by partnerSchema)
- * @param {object} actor - {uid, displayName}
- * @returns {Promise<{id: string}>}
- */
-export async function createPartner(input, actor) {
-  if (!actor?.uid) throw new Error('createPartner: actor required');
+export async function savePartner(partnerId, input, actor) {
+  const partner = { ...parsePartner(input), updatedAt: serverTimestamp() };
+  if (partnerId) await updateDoc(doc(db, 'partners', partnerId), partner);
+  else await addDoc(collection(db, 'partners'), { ...partner, createdAt: serverTimestamp(), createdBy: actor.uid });
+  await createAuditLog({ action: partnerId ? 'partner_updated' : 'partner_created', actor, details: { name: partner.name } });
+}
 
-  const validated = parsePartnerOrThrow({
-    ...input,
-    status: input.status || PARTNER_STATUS.PENDING_REVIEW,
+/** Tira o parceiro e os banners. As contagens ficam órfãs no banco: não identificam ninguém e nada as lê. */
+export async function deletePartner(partner, actor) {
+  const banners = await getDocs(bannersOf(partner.id));
+  const batch = writeBatch(db);
+  banners.docs.forEach((d) => batch.delete(d.ref));
+  batch.delete(doc(db, 'partners', partner.id));
+  await batch.commit();
+  await createAuditLog({ action: 'partner_deleted', actor, details: { name: partner.name, banners: banners.size } });
+}
+
+export async function saveBanner(partnerId, bannerId, input, actor) {
+  const banner = { ...parseBanner(input), updatedAt: serverTimestamp() };
+  if (bannerId) await updateDoc(doc(bannersOf(partnerId), bannerId), banner);
+  else await addDoc(bannersOf(partnerId), { ...banner, createdAt: serverTimestamp(), createdBy: actor.uid });
+  await createAuditLog({
+    action: bannerId ? 'partner_banner_updated' : 'partner_banner_created', actor, details: { banner: banner.alt, status: banner.status },
   });
-
-  // Auto-generate ID
-  const partnerRef = doc(collection(db, COLLECTION));
-  const data = {
-    ...validated,
-    totalClicks: 0,
-    totalViews: 0,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-    activatedAt: validated.status === PARTNER_STATUS.ACTIVE ? serverTimestamp() : null,
-    createdBy: actor.uid,
-  };
-
-  await setDoc(partnerRef, data);
-  await createAuditLog('partner_created', {
-    actor_uid: actor.uid,
-    target_id: partnerRef.id,
-    metadata: { name: validated.name, category: validated.category, status: validated.status },
-  });
-
-  logger.info('partner created', { id: partnerRef.id, name: validated.name });
-  return { id: partnerRef.id };
 }
 
-/**
- * Update a partner.
- */
-export async function updatePartner(partnerId, input, actor) {
-  if (!actor?.uid) throw new Error('updatePartner: actor required');
-  if (!partnerId) throw new Error('updatePartner: partnerId required');
-
-  const validated = parsePartnerOrThrow(input);
-  const partnerRef = doc(db, COLLECTION, partnerId);
-
-  // Se mudou para active pela primeira vez
-  const current = await getPartner(partnerId);
-  const activatedNow = current && current.status !== PARTNER_STATUS.ACTIVE && validated.status === PARTNER_STATUS.ACTIVE;
-
-  const data = {
-    ...validated,
-    updatedAt: serverTimestamp(),
-    ...(activatedNow ? { activatedAt: serverTimestamp() } : {}),
-  };
-
-  await updateDoc(partnerRef, data);
-  await createAuditLog('partner_updated', {
-    actor_uid: actor.uid,
-    target_id: partnerId,
-    metadata: { changes: Object.keys(validated) },
-  });
-
-  logger.info('partner updated', { id: partnerId });
-  return { id: partnerId };
+export async function deleteBanner(banner, actor) {
+  await deleteDoc(doc(bannersOf(banner.partnerId), banner.id));
+  await createAuditLog({ action: 'partner_banner_deleted', actor, details: { banner: banner.alt } });
 }
 
-/**
- * Delete a partner (and all its banners subcollection).
- */
-export async function deletePartner(partnerId, actor) {
-  if (!actor?.uid) throw new Error('deletePartner: actor required');
-  if (!partnerId) throw new Error('deletePartner: partnerId required');
-
-  // Delete all banners (cascade)
-  const bannersSnap = await getDocs(collection(db, COLLECTION, partnerId, 'banners'));
-  for (const bannerDoc of bannersSnap.docs) {
-    await deleteDoc(bannerDoc.ref);
+/** `type`: 'view' ou 'click'. Robôs não contam, e falhar não atrapalha quem navega. */
+export async function trackBanner(banner, type) {
+  if (/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent)) return;
+  try {
+    await addDoc(eventsOf(banner.partnerId, banner.id), {
+      type, position: banner.position, month: monthOf(), timestamp: serverTimestamp(),
+    });
+  } catch (err) {
+    logger.warn('contagem do banner falhou:', err);
   }
-
-  // Delete partner doc
-  await deleteDoc(doc(db, COLLECTION, partnerId));
-
-  await createAuditLog('partner_deleted', {
-    actor_uid: actor.uid,
-    target_id: partnerId,
-    metadata: { banners_deleted: bannersSnap.size },
-  });
-
-  logger.info('partner deleted', { id: partnerId, bannersDeleted: bannersSnap.size });
 }
 
-/**
- * Increment partner totals (denormalized counters).
- */
-export async function incrementPartnerCounters(partnerId, { views = 0, clicks = 0 }) {
-  if (!partnerId) return;
-  const partnerRef = doc(db, COLLECTION, partnerId);
-  const update = { updatedAt: serverTimestamp() };
-  if (views) update.totalViews = increment(views);
-  if (clicks) update.totalClicks = increment(clicks);
-  await updateDoc(partnerRef, update).catch((err) => {
-    logger.warn('incrementPartnerCounters failed', { partnerId, err: String(err) });
-  });
+/** Vistas e cliques do mês e de sempre. Igualdade em campos simples: não pede índice composto. */
+export async function countBanner(partnerId, bannerId) {
+  const count = async (...filters) => (await getCountFromServer(query(eventsOf(partnerId, bannerId), ...filters))).data().count;
+  const month = where('month', '==', monthOf());
+  const [views, clicks, monthViews, monthClicks] = await Promise.all([
+    count(where('type', '==', 'view')), count(where('type', '==', 'click')),
+    count(where('type', '==', 'view'), month), count(where('type', '==', 'click'), month),
+  ]);
+  return { views, clicks, monthViews, monthClicks };
 }

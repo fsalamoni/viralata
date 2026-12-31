@@ -430,7 +430,7 @@ Comparação `50 === '50'` é false.
 - `docs/PLAN_V3_REDESIGN.md` — plano V3 macro (68 páginas, 15 fases)
 - `docs/PAGE_REGENCY_TEMPLATE.md` — template
 - `docs/V3_FEED_QUESTIONS.md` — Q1-Q10 + D1-D4 respondidos pelo user
-- `docs/V3_PARTNER_SPACES.md` — TASK-V3-PARTNER-1 inscrita (Fase 14)
+- `docs/AI_GUIDE/modules/06-PARTNERS.md`: parceiros e banners
 - `docs/design-system-v2/DESIGN_SYSTEM.md` — spec DS V2
 - `docs/CORE_DIRECTIVES.md` — regras permanentes (D-APP-01, D-CACHE-01, D-VITE-LAZY-01)
 - `docs/LEGAL_GUIDE_V2.md` — Guia de Implementação Legal v2 §5 (rodapé sempre visível)
