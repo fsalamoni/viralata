@@ -203,6 +203,15 @@ export async function recordBulkAcceptances(userId, items, actor, ctx = {}) {
   return results;
 }
 
+/**
+ * Grava o que o `TermsAcceptanceModal` devolve e retorna os campos de
+ * consentimento que vão no perfil.
+ */
+export async function acceptTerms(user, { items, ctx }) {
+  await recordBulkAcceptances(user.uid, items, user, ctx);
+  return { lgpd_consent: true, lgpd_consent_at: new Date().toISOString() };
+}
+
 // ─── Delete (apenas platform_admin via rules) ─────────────────────────
 
 /**

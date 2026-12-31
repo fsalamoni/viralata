@@ -30,6 +30,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/core/lib/utils';
+import { logger } from '@/core/lib/logger';
 import {
   TERMS_TYPE,
   TERMS_TYPE_META,
@@ -45,10 +46,10 @@ const DEFAULT_TYPES = [TERMS_TYPE.GENERAL, TERMS_TYPE.PRIVACY, TERMS_TYPE.CONDUC
  * @param {object} props
  * @param {boolean} props.open
  * @param {Function} props.onOpenChange
- * @param {string} [props.userId] - uid do usuário (audit)
  * @param {string} [props.userDisplayName] - nome pré-preenchido
  * @param {string[]} [props.types=DEFAULT_TYPES] - tipos a aceitar
  * @param {Function} props.onAccept - ({items, signature, ip, ua}) => void|Promise
+ * @param {Function} [props.onDecline] - quando o aceite é obrigatório: troca "Cancelar" por "Sair da conta"
  * @param {string} [props.title] - título do modal
  * @param {string} [props.description] - subtítulo
  * @param {React.ReactNode} [props.documents] - {general, privacy, conduct} overrides
@@ -56,10 +57,10 @@ const DEFAULT_TYPES = [TERMS_TYPE.GENERAL, TERMS_TYPE.PRIVACY, TERMS_TYPE.CONDUC
 export default function TermsAcceptanceModal({
   open,
   onOpenChange,
-  userId,
   userDisplayName = '',
   types = DEFAULT_TYPES,
   onAccept,
+  onDecline,
   title = 'Aceite de Termos e Política de Privacidade',
   description = 'Para usar a plataforma Viralata, precisamos do seu consentimento livre e informado nos documentos abaixo.',
   documents,
@@ -132,7 +133,8 @@ export default function TermsAcceptanceModal({
       await onAccept({ items, signature: signature.trim(), ctx });
       onOpenChange(false);
     } catch (e) {
-      setError(e?.message || 'Não foi possível registrar o aceite.');
+      logger.error('[TermsAcceptanceModal] aceite', e);
+      setError('Não foi possível registrar o aceite. Tente de novo.');
     } finally {
       setBusy(false);
     }
@@ -197,10 +199,10 @@ export default function TermsAcceptanceModal({
           <Button
             type="button"
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={onDecline || (() => onOpenChange(false))}
             disabled={busy}
           >
-            Cancelar
+            {onDecline ? 'Sair da conta' : 'Cancelar'}
           </Button>
           <Button
             type="button"
