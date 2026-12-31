@@ -20003,7 +20003,7 @@
       "branch": "claude/project-thread-g5o0eu",
       "flag": null,
       "worktree": null,
-      "pr": null,
+      "pr": 303,
       "blockedBy": [],
       "createdAt": "2026-12-31",
       "updatedAt": "2026-12-31T23:58:00",
