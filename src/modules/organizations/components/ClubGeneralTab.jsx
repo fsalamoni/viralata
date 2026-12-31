@@ -5,6 +5,7 @@ import {
   Heart, Phone, Clock, ArrowUpRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ShelterDocumentLinks } from '@/modules/shelter/components/PublishedDocuments';
 import ShelterSponsorsStrip from '@/modules/shelter/components/ShelterSponsorsStrip';
 import { safeHttpUrl } from '@/core/lib/externalUrl';
 
@@ -85,6 +86,8 @@ export default function ClubGeneralTab({ club }) {
           </p>
         </section>
       )}
+
+      <ShelterDocumentLinks clubId={club.id} />
 
       {/* FALAR COM A ONG — CTAs grandes em cor sólida (alto contraste). */}
       {(hasContactEmail || hasWhatsapp || club.chat_enabled !== false) && (

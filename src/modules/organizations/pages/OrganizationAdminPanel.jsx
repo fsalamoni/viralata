@@ -54,7 +54,7 @@ const ShelterGodparentsTab = lazy(() => import('@/modules/shelter/components/She
 const ShelterFinanceTab = lazy(() => import('@/modules/shelter/components/ShelterFinanceTab'));
 const ShelterSponsorsTab = lazy(() => import('@/modules/shelter/components/ShelterSponsorsTab'));
 const ShelterCertificatesTab = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab'));
-const ShelterDocumentsCentral = lazy(() => import('@/modules/shelter/components/ShelterDocumentsCentral'));
+const ShelterDocumentsTab = lazy(() => import('@/modules/shelter/components/ShelterDocumentsTab'));
 
 const PAGE = 'arena-page mx-auto max-w-6xl px-4 pb-24 pt-3 sm:px-6 sm:pt-6';
 
@@ -190,7 +190,7 @@ export default function OrganizationAdminPanel() {
         <ClubAdminTab club={club} />
       </div>
     ),
-    documents: () => <ShelterDocumentsCentral shelterClubId={orgId} actor={person} />,
+    documents: () => <ShelterDocumentsTab clubId={orgId} />,
     certificates: () => <ShelterCertificatesTab clubId={orgId} isAdmin={isAdmin} />,
   };
 

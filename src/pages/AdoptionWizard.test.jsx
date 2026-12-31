@@ -26,6 +26,12 @@ vi.mock('@/modules/shelter/hooks/useAdoptionApplications', () => ({
   useMyApplications: () => ({ data: myApplications }),
   useSubmitApplication: () => ({ mutateAsync: submit, isPending: false }),
 }));
+vi.mock('@/modules/shelter/hooks/useShelterDocuments', () => ({
+  usePublishedDocuments: () => [
+    { id: 'd1', title: 'Regras para adotar', body: 'Tela nas janelas.', for_adopters: true },
+    { id: 'd2', title: 'Visitas ao abrigo', body: 'Sábado de manhã.', for_adopters: false },
+  ],
+}));
 vi.mock('@/components/Seo', () => ({ Seo: () => null }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
@@ -51,6 +57,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Quero adotar', () => {
+  it('mostra só o que o abrigo pediu para ler antes do pedido', () => {
+    renderPage();
+    expect(screen.getByText('Tela nas janelas.')).toBeTruthy();
+    expect(screen.queryByText('Visitas ao abrigo')).toBeNull();
+  });
+
   it('pet de abrigo: dados, termo e envio no formato que o hook espera', async () => {
     renderPage();
     type(/Por que você quer adotar Rex/, 'Temos espaço e tempo para cuidar.');

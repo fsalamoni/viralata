@@ -2933,6 +2933,26 @@ service cloud.firestore {
       allow delete: if canManageShelterFinance(clubId) || isPlatformAdmin();
     }
 
+    // ─── Documentos (SHELTER_DOCUMENTS_V1) ────────────────────────────────
+    // Regras e orientações do abrigo. Rascunho, só a administração lê.
+    match /clubs/{clubId}/documents/{docId} {
+      allow read: if resource.data.published == true || isClubOwnerOrAdmin(clubId) || isPlatformAdmin();
+      allow create, update: if isClubOwnerOrAdmin(clubId)
+        && request.resource.data.keys().hasOnly(['title', 'body', 'published', 'for_adopters', 'club_id',
+          'updated_by', 'updated_at_ms', 'created_at_ms'])
+        && request.resource.data.club_id == clubId
+        && request.resource.data.updated_by == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 80
+        && request.resource.data.body is string
+        && request.resource.data.body.size() >= 20 && request.resource.data.body.size() <= 10000
+        && request.resource.data.published is bool
+        && request.resource.data.for_adopters is bool
+        && request.resource.data.updated_at_ms is int
+        && request.resource.data.created_at_ms is int;
+      allow delete: if isClubOwnerOrAdmin(clubId) || isPlatformAdmin();
+    }
+
     // Certidões e licenças: o arquivo abre pelo link guardado aqui, por isso só
     // o financeiro lê.
     match /clubs/{clubId}/certificates/{certId} {

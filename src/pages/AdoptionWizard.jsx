@@ -29,6 +29,7 @@ import { AdoptionFormFields } from '@/modules/pets/components/AdoptionFormFill';
 import { hasQuestions, validateAnswers } from '@/modules/pets/domain/adoptionForm';
 import { isAdoptable, petDisplayName, petPhotoUrl, petSummaryLine } from '@/modules/pets/domain/petSummary';
 import { useCreateInterest, usePet } from '@/modules/pets/hooks/usePets';
+import { AdoptionReading } from '@/modules/shelter/components/PublishedDocuments';
 import { ADOPTION_TERMS_TEXT, ADOPTION_TERMS_VERSION } from '@/modules/shelter/domain/legal/adoptionTerms';
 import {
   HOUSING_OPTIONS, applicantDefaults, isTerminal, toApplicantForm,
@@ -411,6 +412,7 @@ export default function AdoptionWizardV3() {
         {isShelterPet ? `Passo ${step + 1} de 2: ${step === 0 ? 'confira seus dados' : 'leia e assine o termo'}.` : 'Confira seus dados e envie seu pedido.'}
       </p>
 
+      {isShelterPet && step === 0 && <AdoptionReading clubId={pet.owner_id} />}
       {step === 0 ? (
         <AboutStep
           form={form}
