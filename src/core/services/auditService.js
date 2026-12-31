@@ -54,6 +54,8 @@ export const AUDIT_ACTION_LABELS = {
   shelter_maintenance_status: 'Ordem de manutenção do abrigo atualizada',
   shelter_stock_item_saved: 'Item de estoque do abrigo salvo',
   shelter_stock_item_deleted: 'Item de estoque do abrigo excluído',
+  shelter_certificate_saved: 'Certidão ou licença do abrigo salva',
+  shelter_certificate_deleted: 'Certidão ou licença do abrigo excluída',
   pet_created: 'Pet cadastrado',
   pet_updated: 'Pet atualizado',
   pet_deleted: 'Pet removido',
