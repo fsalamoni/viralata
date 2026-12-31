@@ -1195,3 +1195,17 @@ Portado das arenas do pickleball, atrás de `SHELTER_OPERATIONS_V1` (OFF). Aba
 - O saldo só muda na mesma transação de um movimento (garantido nas rules).
 - Leitura e escrita pedem a permissão `animals`; ser membro comum não basta.
 - Consumo nunca tira de lote vencido; vencido sai por "Perda ou descarte".
+
+---
+
+## §19. Certidões e licenças com vencimento (2026-12-31)
+
+Portado do cofre de certidões das federações do pickleball, atrás de
+`SHELTER_CERTIFICATES_V1` (OFF). Aba "Certidões" em Configurações
+(`ShelterCertificatesTab`) e aviso na Visão Geral (`CertificatesNotice`).
+
+- Coleção nova `clubs/{id}/certificates`, só para quem tem `finance`.
+- A atual de cada tipo é a de validade mais longa; renovar é anexar a nova.
+- O arquivo vai para a pasta fechada `shelter_receipts/` do Storage. Excluir o
+  registro não apaga o arquivo: a regra do Storage não permite.
+- O aviso é calculado na tela. Avisar por push ou e-mail depende de function.

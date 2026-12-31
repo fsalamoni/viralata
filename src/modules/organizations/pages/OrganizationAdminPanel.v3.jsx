@@ -27,7 +27,7 @@ import {
   ArrowLeft, Building2, LayoutGrid, PawPrint, MessageSquare, HandCoins, Wallet, Users, ShieldCheck, Info, MessageCircle, BarChart2, TrendingUp,
   LayoutDashboard, Eye, Heart, Stethoscope, Pill, Clock, Home,
   Compass, Users2, Megaphone, Receipt, Settings as SettingsIcon,
-  AlertCircle, RefreshCw, Sparkles, ListTodo, ClipboardCheck, Store,
+  AlertCircle, RefreshCw, Sparkles, ListTodo, ClipboardCheck, FileCheck, Store,
   Activity, Server, Database, ServerCog, FileText,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -98,6 +98,8 @@ const ClubMuralTabV2 = lazy(() => import('@/modules/shelter/components/ClubMural
 const ShelterDonationsTab = lazy(() => import('@/modules/shelter/components/ShelterDonationsTab'));
 const ShelterOperationsTab = lazy(() => import('@/modules/shelter/components/ShelterOperationsTab'));
 const ShelterFinanceTab = lazy(() => import('@/modules/shelter/components/ShelterFinanceTab'));
+const ShelterCertificatesTab = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab'));
+const CertificatesNotice = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab').then((m) => ({ default: m.CertificatesNotice })));
 const ShelterDocumentsCentral = lazy(() => import('@/modules/shelter/components/ShelterDocumentsCentral'));
 
 // ============================================================================
@@ -127,6 +129,7 @@ const TAB_ICONS = {
   foster: Home,
   store: Store,
   documents: FileText,
+  certificates: FileCheck,
 };
 
 const TAB_TO_GROUP = {
@@ -154,6 +157,7 @@ const TAB_TO_GROUP = {
   indicators: { group: 'finance', label: 'Indicadores', icon: TrendingUp },
   settings: { group: 'settings', label: 'Configurações', icon: ShieldCheck },
   documents: { group: 'settings', label: 'Documentos', icon: FileText },
+  certificates: { group: 'settings', label: 'Certidões', icon: FileCheck },
   // Tabelas operacionais V1 (SHELTER_PET_OPS_TABLES_V1) — Medicações,
   // Consultas, Tratamentos, Vacinas, Cuidados, Adoções, Devoluções.
   ...Object.fromEntries(PET_OPS_TAB_ORDER.map((v) => {
@@ -465,6 +469,7 @@ export default function OrganizationAdminPanelV3() {
   const shelterMuralV2 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_MURAL_V2);
   const shelterExhibitionOpsV1 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_EXHIBITION_OPS_V1);
   const shelterDocumentsV1 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1);
+  const shelterCertificates = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_CERTIFICATES_V1);
 
   // Item 7: no acesso de abrigo (persona shelter_staff), esconde os "escapes"
   // para a visão pública — o usuário está no painel privado do abrigo.
@@ -532,12 +537,14 @@ export default function OrganizationAdminPanelV3() {
     if (shelterFoundation && shelterReports) tabs.push({ key: 'reports', label: 'Relatórios', icon: TAB_ICONS.reports });
     if (shelterFoundation && shelterIndicators) tabs.push({ key: 'indicators', label: 'Indicadores', icon: TAB_ICONS.indicators });
     if (shelterFoundation && shelterDocumentsV1) tabs.push({ key: 'documents', label: 'Documentos', icon: TAB_ICONS.documents });
+    if (shelterFoundation && shelterCertificates && canManageFinance) tabs.push({ key: 'certificates', label: 'Certidões', icon: TAB_ICONS.certificates });
     return tabs;
   }, [
     shelterFoundation, shelterOperations, shelterAdoptions, canManageAnimals, shelterDashboard, shelterExhibitions,
     shelterVolunteers, shelterVolunteerProfileV1, canViewVolunteers,
     shelterHealthRecords, shelterMedication, shelterPetTimeline, shelterPetOpsTables, shelterFoster,
     shelterDonations, shelterFinance, shelterReports, shelterIndicators, shelterDocumentsV1,
+    shelterCertificates, canManageFinance,
   ]);
 
   // All visible tabs
@@ -847,7 +854,14 @@ export default function OrganizationAdminPanelV3() {
       {/* CONTENT */}
       <Suspense fallback={<OrgAdminSkeleton />}>
         {activeGroupKey === 'overview' && (
-          <OverviewTab club={club} pets={pets} loadingPets={loadingPets} navigate={navigate} />
+          <>
+            {shelterFoundation && shelterCertificates && canManageFinance && (
+              <Suspense fallback={null}>
+                <CertificatesNotice clubId={orgId} onOpen={() => setActiveTab('settings', 'certificates')} />
+              </Suspense>
+            )}
+            <OverviewTab club={club} pets={pets} loadingPets={loadingPets} navigate={navigate} />
+          </>
         )}
 
         {activeGroupKey === 'store' && shelterFoundation && shelterStore && (
@@ -996,6 +1010,9 @@ export default function OrganizationAdminPanelV3() {
           <SafeTab label="settings">
             <ClubAdminTab club={club} />
           </SafeTab>
+        )}
+        {activeGroupKey === 'settings' && activeSubKey === 'certificates' && (
+          <SafeTab label="certificates"><ShelterCertificatesTab clubId={orgId} isAdmin={isAdmin} /></SafeTab>
         )}
         {activeGroupKey === 'settings' && activeSubKey === 'documents' && shelterFoundation && shelterDocumentsV1 && (
           <SafeTab label="documents">
