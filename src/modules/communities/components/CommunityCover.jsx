@@ -94,21 +94,22 @@ export default function CommunityCover({ community, stats, isAdmin }) {
           </div>
 
           {/* Coluna do nome + cidade + chips. Espelha a posição da ONG. */}
+          {/* No celular o nome fica abaixo da capa, na cor do texto; no computador, sobre ela. */}
           <div className="min-w-0 flex-1 pt-1 sm:pt-2">
             <h1
-              className="text-2xl font-bold tracking-tight drop-shadow sm:text-3xl"
-              style={{ color: 'hsl(var(--cover-name, 0 0% 100%))' }}
+              className="break-words text-2xl font-bold tracking-tight text-foreground sm:line-clamp-1 sm:text-[hsl(var(--cover-name,0_0%_100%))] sm:drop-shadow sm:text-3xl"
+              title={community.name}
             >
               {community.name}
             </h1>
 
             {location && (
-              <p className="mt-10 inline-flex items-center gap-1 text-sm text-muted-foreground sm:mt-12">
+              <p className="mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground sm:mt-12">
                 <MapPin className="h-3.5 w-3.5" /> {location}
               </p>
             )}
 
-            <div className="mt-6 flex flex-wrap gap-2 sm:mt-7">
+            <div className="mt-4 flex flex-wrap gap-2 sm:mt-7">
               {founded && (
                 <InfoChip icon={Calendar} label={`Fundada em ${founded}`} />
               )}

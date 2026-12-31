@@ -238,22 +238,22 @@ export function ShelterDocumentsCentral({ shelterClubId, actor }) {
           ) : (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <SummaryCard label="Total de aceites" value={analytics.totalAcceptances} />
-                <SummaryCard label="Termos de adoção" value={analytics.adoption.termsAccepted} hint={`${analytics.adoption.totalApplications} candidatura(s)`} />
-                <SummaryCard label="Contratos assinados" value={analytics.contracts.fullySigned} hint={`${analytics.contracts.total} contrato(s)`} />
-                <SummaryCard label="Entrevistas" value={analytics.interviews.completed + analytics.interviews.evaluated} hint="concluídas/avaliadas" />
+                <SummaryCard label="Pedidos de adoção" value={analytics.applications} />
+                <SummaryCard label="Termos assinados por quem adota" value={analytics.termsAccepted} />
+                <SummaryCard label="Entregas com as duas assinaturas" value={analytics.fullySigned} />
+                <SummaryCard label="Conversas marcadas" value={analytics.interviews} />
               </div>
               <Card>
                 <CardHeader><CardTitle className="text-base">Taxa de aceite de termos (adoção)</CardTitle></CardHeader>
                 <CardContent>
-                  <p className="text-3xl font-bold text-olive-900">{Math.round((analytics.adoption.acceptanceRate || 0) * 100)}%</p>
+                  <p className="text-3xl font-bold text-olive-900">{Math.round((analytics.acceptanceRate) * 100)}%</p>
                   {analytics.lastAcceptanceAt ? (
                     <p className="mt-1 text-xs text-olive-500">Último aceite: {new Date(analytics.lastAcceptanceAt).toLocaleDateString('pt-BR')}</p>
                   ) : null}
                 </CardContent>
               </Card>
               <p className="text-xs text-olive-500">
-                As métricas são calculadas a partir de dados que o abrigo já pode ler (candidaturas, contratos e entrevistas). Nenhum dado pessoal é exposto aqui.
+                Contagem dos pedidos de adoção recebidos pelo abrigo.
               </p>
             </div>
           )}

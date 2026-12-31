@@ -19410,6 +19410,33 @@
       ],
       "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §18",
       "description": "O abrigo escolhe o pet, a pessoa e as datas; a pessoa recebe um aviso, lê o termo e aceita ou recusa no perfil; o abrigo prorroga e finaliza. Critério: fluxo inteiro no emulador, com as rules reais, no celular."
+    },
+    {
+      "type": "bug",
+      "category": "shelter",
+      "status": "in_review",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": null,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T03:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux",
+        "adocao"
+      ],
+      "id": "TASK-986",
+      "priority": "high",
+      "title": "Adoção depois do pedido: conversa, entrega, acompanhamento e devolução",
+      "relatedTasks": [
+        "TASK-984",
+        "TASK-985"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §19",
+      "description": "O abrigo marca a conversa, aprova e registra a entrega com assinatura; a família confirma o horário, imprime o termo, conta como o pet está nos prazos do termo e pode pedir a devolução. Critério: fluxo inteiro no emulador, com as rules reais, no celular."
     }
   ],
   "definitionOfDone": [

@@ -128,108 +128,15 @@ export function summarizeRegistry(registry) {
 
 // ─── Analytics de aceite (a partir de dados legíveis pelo abrigo) ────────
 
-const CONTRACT_FULLY_SIGNED = 'fully_signed';
-const CONTRACT_CANCELLED = 'cancelled';
-const INTERVIEW_COMPLETED = 'completed';
-const INTERVIEW_EVALUATED = 'evaluated';
-
-/** Escolhe a primeira data ISO válida entre uma lista de caminhos. */
-function pickIso(obj, paths) {
-  for (const path of paths) {
-    const parts = path.split('.');
-    let cur = obj;
-    for (const p of parts) {
-      cur = cur == null ? null : cur[p];
-    }
-    if (typeof cur === 'string' && cur) {
-      const ms = new Date(cur).getTime();
-      if (Number.isFinite(ms)) return cur;
-    }
-  }
-  return null;
-}
-
-/** Mantém o ISO mais recente entre dois. */
-function laterIso(a, b) {
-  if (!a) return b || null;
-  if (!b) return a || null;
-  return new Date(a).getTime() >= new Date(b).getTime() ? a : b;
-}
-
-/**
- * Computa métricas de aceite a partir de coleções legíveis pelo abrigo:
- *  - `adoptionApplications` (clubs/{clubId}/adoption_workflow): aceite quando
- *    `terms_accepted_at` está preenchido;
- *  - `contracts` (clubs/{clubId}/contracts): aceite quando `fully_signed`;
- *  - `interviews` (clubs/{clubId}/interviews): progresso (completed/evaluated).
- *
- * Não recebe/retorna PII — apenas contagens e a data do último aceite.
- */
-export function computeAcceptanceAnalytics({
-  adoptionApplications = [],
-  contracts = [],
-  interviews = [],
-} = {}) {
-  const apps = Array.isArray(adoptionApplications) ? adoptionApplications : [];
-  const ctr = Array.isArray(contracts) ? contracts : [];
-  const itv = Array.isArray(interviews) ? interviews : [];
-
-  let termsAccepted = 0;
-  let lastAcceptanceAt = null;
-  for (const a of apps) {
-    const acceptedAt = pickIso(a, ['terms_accepted_at', 'terms.accepted_at']);
-    if (acceptedAt) {
-      termsAccepted += 1;
-      lastAcceptanceAt = laterIso(lastAcceptanceAt, acceptedAt);
-    }
-  }
-
-  let fullySigned = 0;
-  let cancelledContracts = 0;
-  for (const c of ctr) {
-    if (c && c.status === CONTRACT_FULLY_SIGNED) {
-      fullySigned += 1;
-      const signedAt = pickIso(c, [
-        'adopter_signature.signed_at',
-        'shelter_signature.signed_at',
-        'updated_at',
-        'created_at',
-      ]);
-      lastAcceptanceAt = laterIso(lastAcceptanceAt, signedAt);
-    } else if (c && c.status === CONTRACT_CANCELLED) {
-      cancelledContracts += 1;
-    }
-  }
-
-  let interviewsCompleted = 0;
-  let interviewsEvaluated = 0;
-  for (const i of itv) {
-    if (i && i.status === INTERVIEW_COMPLETED) interviewsCompleted += 1;
-    else if (i && i.status === INTERVIEW_EVALUATED) interviewsEvaluated += 1;
-  }
-
-  const totalApplications = apps.length;
-  const acceptanceRate = totalApplications > 0
-    ? Math.round((termsAccepted / totalApplications) * 100) / 100
-    : 0;
-
+/** Contagens dos pedidos de adoção (`clubs/{clubId}/adoption_workflow`), sem dado pessoal. */
+export function computeAcceptanceAnalytics(applications = []) {
+  const accepted = applications.filter((a) => a.terms_accepted_at);
   return {
-    adoption: {
-      totalApplications,
-      termsAccepted,
-      acceptanceRate,
-    },
-    contracts: {
-      total: ctr.length,
-      fullySigned,
-      cancelled: cancelledContracts,
-    },
-    interviews: {
-      total: itv.length,
-      completed: interviewsCompleted,
-      evaluated: interviewsEvaluated,
-    },
-    totalAcceptances: termsAccepted + fullySigned,
-    lastAcceptanceAt,
+    applications: applications.length,
+    termsAccepted: accepted.length,
+    acceptanceRate: applications.length ? accepted.length / applications.length : 0,
+    fullySigned: accepted.filter((a) => a.shelter_signed_at).length,
+    interviews: applications.filter((a) => a.interview_at).length,
+    lastAcceptanceAt: accepted.map((a) => a.terms_accepted_at).sort().at(-1) || null,
   };
 }

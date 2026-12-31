@@ -310,42 +310,18 @@ describe('computeDashboardSummary', () => {
     expect(proc.count).toBe(3);
   });
 
-  it('conta acompanhamentos pós-adoção com milestones passados não-materializados', () => {
+  it('conta adoções com etapa vencida e sem resposta', () => {
+    const step = (scheduled_for) => [{ source_milestone_index: 0, scheduled_for }];
     const data = buildData({
       postAdoptions: [
-        {
-          id: 'p1',
-          status: 'active',
-          milestones: [
-            { scheduled_for: '2026-07-01T00:00:00.000Z', materialized: false },
-          ],
-        },
-        {
-          id: 'p2',
-          status: 'active',
-          milestones: [
-            { scheduled_for: '2026-08-01T00:00:00.000Z', materialized: false }, // futuro
-          ],
-        },
-        {
-          id: 'p3',
-          status: 'active',
-          milestones: [
-            { scheduled_for: '2026-06-01T00:00:00.000Z', materialized: true }, // já materializado
-          ],
-        },
-        {
-          id: 'p4',
-          status: 'returned',
-          milestones: [
-            { scheduled_for: '2026-07-01T00:00:00.000Z', materialized: false },
-          ],
-        },
+        { id: 'p1', status: 'active', milestones: step('2026-07-01T00:00:00.000Z') },
+        { id: 'p2', status: 'active', milestones: step('2026-08-01T00:00:00.000Z') }, // futura
+        { id: 'p3', status: 'active', milestones: step('2026-06-01T00:00:00.000Z'), check_ins: { 0: { mood: 'ok' } } },
+        { id: 'p4', status: 'returned', milestones: step('2026-07-01T00:00:00.000Z') },
       ],
     });
     const out = computeDashboardSummary('club-1', data, { now });
-    const post = out.cards.find((c) => c.key === 'post_adoption_pending');
-    expect(post.count).toBe(1);
+    expect(out.cards.find((c) => c.key === 'post_adoption_pending').count).toBe(1);
   });
 
   it('conta medicações ativas e mostra doses pendentes hoje no subtitle', () => {

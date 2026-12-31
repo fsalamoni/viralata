@@ -25,6 +25,7 @@
  */
 
 import { z } from 'zod';
+import { pendingFollowUps } from '@/modules/shelter/domain/operational/postAdoption';
 
 // ─── Coleções rastreadas pelo dashboard ─────────────────────────────────
 // Cada chave é o nome da collection no Firestore (raiz ou subcoleção).
@@ -234,17 +235,8 @@ export function computeDashboardSummary(clubId, data, options = {}) {
   // O service já calcula esse número e injeta em data.medicationsDueToday
   const dosesDueToday = data?.medicationsDueToday || 0;
 
-  // Acompanhamentos pós-adoção pendentes: postAdoptions com
-  // status='active' que têm milestones passados não-materializados
-  const postAdoptionsPending = (data?.postAdoptions || []).filter((p) => {
-    if (p.status !== 'active') return false;
-    const ms = p.milestones || [];
-    return ms.some((m) => {
-      if (m.materialized) return false;
-      const d = new Date(m.scheduled_for);
-      return d <= now;
-    });
-  }).length;
+  // Adoções com alguma etapa vencida que a família ainda não respondeu
+  const postAdoptionsPending = (data?.postAdoptions || []).filter((p) => pendingFollowUps(p, now).length > 0).length;
 
   // Processos de adoção em andamento: applications não terminais
   const processesInProgress = (data?.adoptions || []).filter((a) => {

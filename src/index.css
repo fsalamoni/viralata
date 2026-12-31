@@ -31,7 +31,7 @@
     --accent-foreground: 40 30% 96%;
     --highlight: 40 88% 54%;
     --highlight-foreground: 30 60% 18%;
-    --success: 150 38% 36%;
+    --success: 150 42% 28%;
     --success-foreground: 0 0% 100%;
     --destructive: 9 62% 46%;
     --destructive-foreground: 0 0% 100%;
@@ -74,6 +74,8 @@
     --accent-foreground: 84 30% 92%;
     --highlight: 42 88% 55%;
     --highlight-foreground: 30 40% 16%;
+    --success: 150 38% 60%;
+    --success-foreground: 150 40% 10%;
     --destructive: 4 63% 42%;
     --destructive-foreground: 0 0% 100%;
     --border: 20 16% 24%;
@@ -536,4 +538,44 @@
   .icon-md { @apply icon h-4 w-4; }         /* 16px */
   .icon-lg { @apply icon h-5 w-5; }        /* 20px */
   .icon-xl { @apply icon h-6 w-6; }        /* 24px */
+}
+
+/* Impressão: em páginas com #print-area sai só o documento, preto no branco. */
+@media print {
+  body:has(#print-area) *:not(:has(#print-area)):not(#print-area):not(#print-area *) {
+    display: none !important;
+  }
+
+  html:has(#print-area),
+  body:has(#print-area),
+  body *:has(#print-area),
+  #print-area {
+    display: block !important;
+    position: static !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    overflow: visible !important;
+  }
+
+  body *:has(#print-area)::before,
+  body *:has(#print-area)::after {
+    content: none !important;
+  }
+
+  #print-area,
+  #print-area * {
+    color: #000 !important;
+  }
+
+  @page {
+    margin: 18mm 16mm;
+  }
 }
