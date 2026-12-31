@@ -114,3 +114,18 @@ ${report.notes ? `<h2>Observações</h2><p>${e(report.notes)}</p>` : ''}
 ${report.opinion ? `<h2>Parecer</h2><p><b>${e(OPINION_LABELS[report.opinion])}</b>\n${e(report.opinion_text)}\n${e(report.opinion_by_name)}, ${day(report.opinion_at_ms)}</p>` : ''}
 </html>`;
 }
+
+/**
+ * Lançamentos da prestação antiga que ainda não vieram para esta. O id fixo
+ * evita trazer duas vezes. Sem data válida ou de ano fechado, ficam de fora: as
+ * regras do banco recusariam.
+ */
+export function oldLedgerToImport(old, entries, closedYears) {
+  const here = new Set(entries.map((e) => e.id));
+  return old
+    .filter((e) => !here.has(`old_${e.id}`) && Number(e.value) > 0
+      && /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') && !closedYears.has(entryYear(e)))
+    .map((e) => ({
+      id: `old_${e.id}`, type: e.type, category: e.category || 'Outros', value: Number(e.value), date: e.date, note: e.note, source: 'old_ledger',
+    }));
+}

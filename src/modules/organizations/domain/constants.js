@@ -31,32 +31,6 @@ export const CAMPAIGN_STATUS = Object.freeze({
   CONCLUDED: 'concluded',
 });
 
-/** Lançamentos da prestação de contas de uma organização. */
-export const LEDGER_TYPE = Object.freeze({
-  REVENUE: 'revenue',
-  EXPENSE: 'expense',
-});
-
-export const LEDGER_CATEGORY_PRESETS = Object.freeze({
-  [LEDGER_TYPE.REVENUE]: Object.freeze(['Doações', 'Eventos', 'Parcerias', 'Outros']),
-  [LEDGER_TYPE.EXPENSE]: Object.freeze(['Alimentação', 'Veterinário e saúde', 'Medicamentos', 'Transporte', 'Estrutura', 'Marketing', 'Outros']),
-});
-
-/** Janela de agregação exibida na aba de Prestação de Contas. */
-export const FINANCE_PERIOD = Object.freeze({
-  FULL: 'full',
-  MONTHLY: 'monthly',
-  SEMIANNUAL: 'semiannual',
-  ANNUAL: 'annual',
-});
-
-export const FINANCE_PERIOD_LABELS = Object.freeze({
-  [FINANCE_PERIOD.FULL]: 'Integral',
-  [FINANCE_PERIOD.MONTHLY]: 'Mensal',
-  [FINANCE_PERIOD.SEMIANNUAL]: 'Semestral',
-  [FINANCE_PERIOD.ANNUAL]: 'Anual',
-});
-
 /** Limites e regras das enquetes do fórum. */
 export const FORUM_POLL = Object.freeze({
   MIN_OPTIONS: 2,
@@ -388,7 +362,7 @@ export const ORG_TEAM_LIMITS = Object.freeze({
   NAME_MAX: 120,
   PHONE_MAX: 30,
   WHATSAPP_MAX: 30,
-  // Endereço do membro — campo administrativo (Fase 1 · SHELTER_TEAM_V2),
+  // Endereço do membro — campo administrativo (Fase 1),
   // exibido apenas na tabela de equipe para a equipe do abrigo.
   ADDRESS_MAX: 240,
 });
@@ -418,7 +392,6 @@ export const CLUB_COLLECTIONS = Object.freeze({
   donations: 'club_donations',          // nova coleção para chamados de doação (v2)
   donationReceipts: 'club_donation_receipts',
   ledger: 'club_ledger',
-  ledgerCategories: 'club_ledger_categories',
   chatThreads: 'club_chat_threads',
   chatMessages: 'messages',             // subcoleção de uma thread
   // Subcoleções de um evento (club_events/{eventId}/...).
@@ -427,15 +400,3 @@ export const CLUB_COLLECTIONS = Object.freeze({
   eventMessages: 'messages',
 });
 
-/** Limites da prestação de contas. */
-export const FINANCE_LIMITS = Object.freeze({
-  CATEGORY_MAX: 60,
-  NOTE_MAX: 280,
-  VALUE_MIN: 0.01,
-});
-
-/** Tipos de categoria configuráveis pelo admin da ONG. */
-export const LEDGER_CATEGORY_TYPE = Object.freeze({
-  REVENUE: LEDGER_TYPE.REVENUE,
-  EXPENSE: LEDGER_TYPE.EXPENSE,
-});

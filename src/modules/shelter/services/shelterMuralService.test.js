@@ -1,5 +1,5 @@
 /**
- * @fileoverview Testes do serviço do Mural V2 (Fase 4 · SHELTER_MURAL_V2).
+ * @fileoverview Testes do serviço do Mural V2 (Fase 4).
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';

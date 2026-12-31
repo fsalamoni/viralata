@@ -16,8 +16,8 @@
  * @see docs/V3_PET_DETAIL_FULL_PLAN.md
  */
 import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc,
-  deleteDoc, query, orderBy, limit, serverTimestamp,
+  collection, collectionGroup, doc, getDoc, getDocs, addDoc, updateDoc,
+  deleteDoc, query, where, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
@@ -267,6 +267,19 @@ export async function listMedications(petId, maxResults = 30) {
   );
   const snap = await getDocs(q);
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/** Medicações em uso de todos os pets do abrigo. Usa o índice shelter_club_id + status. */
+export async function listShelterActiveMedications(clubId) {
+  if (!db || !clubId) return [];
+  const snap = await getDocs(query(
+    collectionGroup(db, 'medications'),
+    where('shelter_club_id', '==', clubId),
+    where('status', '==', 'active'),
+    limit(100),
+  ));
+  // pets/{petId}/medications/{id}
+  return snap.docs.map((d) => ({ id: d.id, pet_id: d.ref.path.split('/')[1], ...d.data() }));
 }
 
 /**

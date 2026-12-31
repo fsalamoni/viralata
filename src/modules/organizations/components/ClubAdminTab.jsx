@@ -7,27 +7,9 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   useDeleteClub,
 } from '@/modules/organizations/hooks/useClubs';
-import InviteCodeCard from './InviteCodeCard';
 import ClubThemingSection from './ClubThemingSection';
 
-/**
- * Aba "Configurações" do painel de administração da organização.
- *
- * Após a consolidação, esta aba é dedicada a configurações estruturais
- * da ONG que NÃO estão duplicadas em "Geral":
- *  - Código de convite (com regen)
- *  - Exclusão definitiva (zona de risco)
- *  - Personalização visual (cores de cards, botões, textos)
- *
- * As informações de identidade, localização, contatos, CNPJ, link de
- * doação, história e chat habilitado são editadas exclusivamente na aba
- * "Geral" (`ClubGeneralAdminTab`), através do mesmo `useUpdateClub` e do
- * mesmo `normalizeClubInput`. Remover a duplicação aqui não afeta o banco
- * nem outros pontos do front-end.
- *
- * Acesso: somente o proprietário (admin_only). Membros sem a maior
- * permissão não veem esta aba — ela é filtrada em `visibleAdminTabs`.
- */
+/** Fim da aba "Dados do abrigo": cores da página e exclusão do abrigo. Só administradores. */
 export default function ClubAdminTab({ club }) {
   const navigate = useNavigate();
   const deleteClub = useDeleteClub(club.id);
@@ -45,8 +27,6 @@ export default function ClubAdminTab({ club }) {
 
   return (
     <div className="space-y-6">
-      <InviteCodeCard club={club} />
-
       <ClubThemingSection club={club} />
 
       <section className="arena-section-card border-destructive/30">

@@ -243,7 +243,7 @@ function ShelterRedirect() {
 /** Endereços antigos de contratos e entrevistas: hoje tudo fica no pedido de adoção. */
 function ShelterApplicationsRedirect() {
   const { shelterId } = useParams();
-  return <Navigate to={`/organizacoes/${shelterId}/admin?tab=operational:applications`} replace />;
+  return <Navigate to={`/organizacoes/${shelterId}/admin?tab=applications`} replace />;
 }
 
 function BannedGate({ children }) {

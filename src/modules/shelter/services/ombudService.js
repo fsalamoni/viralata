@@ -37,7 +37,7 @@ export async function sendReport(clubId, input) {
   listClubStaffIds(clubId, 'admin_only').then((ids) => notifyUsers(ids, {
     title: 'Nova mensagem na ouvidoria',
     message: `Tipo: ${OMBUD_KIND_LABELS[value.kind]}. Abra o painel para ler e responder.`,
-    link: `/organizacoes/${clubId}/admin?tab=engagement:ombud`,
+    link: `/organizacoes/${clubId}/admin?tab=ombud`,
   })).catch(() => {});
   return id;
 }

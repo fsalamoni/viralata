@@ -5,12 +5,10 @@ import {
   normalizeCommentInput,
   normalizeDonationInput,
   normalizeReceiptInput,
-  normalizeLedgerEntryInput,
-  normalizeLedgerCategoryInput,
   normalizeClubInput,
   normalizeChatMessageInput,
 } from './validators.js';
-import { POST_INTERACTION, LEDGER_TYPE, PRIVACY_LEVEL } from './constants.js';
+import { POST_INTERACTION, PRIVACY_LEVEL } from './constants.js';
 
 describe('normalizeMemberInput', () => {
   it('exige nome', () => {
@@ -99,25 +97,6 @@ describe('normalizeReceiptInput', () => {
     });
     expect(r.file_name).toBe('comprovante.png');
     expect(r.file_size).toBe(1234);
-  });
-});
-
-describe('normalizeLedgerEntryInput', () => {
-  it('aceita receita e despesa', () => {
-    expect(normalizeLedgerEntryInput({ type: LEDGER_TYPE.REVENUE, category: 'X', value: 1, date: '2025-01-01' }).type).toBe(LEDGER_TYPE.REVENUE);
-    expect(normalizeLedgerEntryInput({ type: LEDGER_TYPE.EXPENSE, category: 'X', value: 1, date: '2025-01-01' }).type).toBe(LEDGER_TYPE.EXPENSE);
-  });
-  it('rejeita valor 0', () => {
-    expect(() => normalizeLedgerEntryInput({ type: LEDGER_TYPE.REVENUE, category: 'X', value: 0, date: '2025-01-01' })).toThrow();
-  });
-  it('rejeita categoria vazia', () => {
-    expect(() => normalizeLedgerEntryInput({ type: LEDGER_TYPE.REVENUE, category: '', value: 1, date: '2025-01-01' })).toThrow();
-  });
-});
-
-describe('normalizeLedgerCategoryInput', () => {
-  it('exige label', () => {
-    expect(() => normalizeLedgerCategoryInput({ type: LEDGER_TYPE.REVENUE })).toThrow();
   });
 });
 

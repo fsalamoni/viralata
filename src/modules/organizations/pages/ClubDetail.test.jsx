@@ -32,9 +32,8 @@ for (const path of [
 ]) vi.doMock(path, () => ({ default: () => null }));
 vi.mock('../components/ClubPetsPublicTab', () => ({ default: () => <p>animais do abrigo</p> }));
 vi.mock('../components/ClubGeneralTab', () => ({ default: () => <p>sobre o abrigo</p> }));
-vi.mock('../components/ClubFeedTab', () => ({ default: () => null }));
 vi.mock('../components/ClubDonationsTab', () => ({ default: () => null }));
-vi.mock('../components/ClubFinanceTab', () => ({ default: () => null }));
+vi.mock('@/modules/shelter/components/finance/PublicAccountsTab', () => ({ default: () => null }));
 vi.mock('../components/ClubTeamPublicTab', () => ({ default: () => null }));
 vi.mock('../components/ClubVolunteersPublicTab', () => ({ default: () => null }));
 

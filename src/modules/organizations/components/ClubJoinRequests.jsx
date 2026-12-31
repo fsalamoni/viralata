@@ -43,7 +43,7 @@ export function ClubJoinRequests({ club }) {
           />
         ) : (
           requests.map((r) => (
-            <div key={r.id} className="flex items-center gap-3 rounded-xl border border-border bg-white p-3">
+            <div key={r.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
               <UserAvatar name={r.user_name} photoUrl={r.photo_url} size="sm" />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium text-foreground">{r.user_name}</div>

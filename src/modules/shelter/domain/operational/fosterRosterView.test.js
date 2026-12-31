@@ -1,5 +1,5 @@
 /**
- * @fileoverview Testes: fosterRosterView (Fase 3 — SHELTER_FOSTER_V2).
+ * @fileoverview Testes: fosterRosterView (Fase 3).
  */
 
 import { describe, it, expect } from 'vitest';

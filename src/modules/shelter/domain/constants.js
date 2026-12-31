@@ -29,16 +29,12 @@
 export const SHELTER_FEATURE_FLAG = Object.freeze({
   // Fase 0 — Preparação (renomeação + skeleton + docs)
   SHELTER_FOUNDATION: 'shelter_foundation',
-  // Fase 2 — Linha do Tempo do Animal
-  SHELTER_PET_TIMELINE: 'shelter_pet_timeline',
   // Fase 3 — Adoção (workflow completo)
   SHELTER_ADOPTION_WORKFLOW: 'shelter_adoption_workflow',
   // Fase 6 — Lares Temporários
   SHELTER_FOSTER: 'shelter_foster',
   // Fase 7 — Gestão de Saúde
   SHELTER_HEALTH_RECORDS: 'shelter_health_records',
-  // Fase 8 — Gestão de Medicamentos
-  SHELTER_MEDICATION: 'shelter_medication',
   // Fase 10 — Vitrines
   SHELTER_EXHIBITIONS: 'shelter_exhibitions',
   // Fase 12 — Gestão de Voluntários (placeholder guarda-chuva da fase)
@@ -51,8 +47,6 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_DASHBOARD: 'shelter_dashboard',
   // Fase 15 — Relatórios
   SHELTER_REPORTS: 'shelter_reports',
-  // Fase 16 — Indicadores (vitrines + voluntários)
-  SHELTER_INDICATORS: 'shelter_indicators',
   // Fase 17 — Busca Inteligente
   SHELTER_SMART_SEARCH: 'shelter_smart_search',
   // Fase 19 (no projeto) — Termos e Políticas Legais v1
@@ -66,8 +60,6 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_SECURITY_HARDENING: 'shelter_security_hardening',
   // TASK-292 — Firebase Cloud Messaging: push notifications
   SHELTER_FCM_V1: 'shelter_fcm_v1',
-  // TASK-790 — CRUD completo de Chamados de Doação (abrigo)
-  SHELTER_DONATIONS: 'shelter_donations',
   // TASK-791 — Prestação de Contas: lançamentos, saldo, exportação pública (LGPD)
   SHELTER_FINANCE: 'shelter_finance',
   // Comprovante, estorno, orçamento, extrato e relatório anual. Default OFF.
@@ -88,13 +80,6 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_VERIFIED_V1: 'shelter_verified_v1',
   // Parceiros e patrocínios com aviso de renovação. Default OFF.
   SHELTER_SPONSORS_V1: 'shelter_sponsors_v1',
-  // Tabelas operacionais agregadas do abrigo (Operacional): Medicações,
-  // Consultas veterinárias, Tratamentos, Vacinas e vermifugação, Cuidados,
-  // Adoções e Devoluções — cada uma com tabela (passado + agendados),
-  // filtros, ordenação, agendamento e alertas de proximidade. Agrega as
-  // subcoleções de cada pet do abrigo (pets/{petId}/...). Substitui as
-  // abas legadas "Prontuário" e "Timeline" quando ligada.
-  SHELTER_PET_OPS_TABLES_V1: 'shelter_pet_ops_tables_v1',
   // Loja do Abrigo v1 — marketplace próprio de cada abrigo. Habilita a aba
   // principal "Loja" no painel admin (produtos, estoque, custos/lucros,
   // fornecedores, entrega/frete, fotos e vídeos, pedidos, perguntas e
@@ -110,14 +95,6 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   // inline na UI. Default OFF. Fundação das Fases 1–3 (Pessoas). Ver
   // docs/ROADMAP_SHELTER_ADMIN_V2.md.
   SHELTER_ACTIONABLE_NOTIFICATIONS_V1: 'shelter_actionable_notifications_v1',
-  // ROADMAP V2 · Fase 1 — Pessoas · Equipe. Substitui a aba "Equipe" por uma
-  // versão enriquecida: conceito de membro permanente com atribuição, convite
-  // por notificação (aceitar/recusar inline via Fase 0), blocos de permissão
-  // por escopo explícitos (rótulos + descrições + agrupamento), tabela rica
-  // (nível/telefone/e-mail/endereço) e status/link de documentos e termos do
-  // abrigo. Com a flag OFF, a aba Equipe atual é renderizada sem alteração.
-  // Default OFF. Depende da Fase 0. Ver docs/ROADMAP_SHELTER_ADMIN_V2.md.
-  SHELTER_TEAM_V2: 'shelter_team_v2',
   // ROADMAP V2 · Fase 2 — Pessoas · Voluntários. Enriquece a aba "Voluntários":
   // deixa explícito que voluntário é um "membro" TRANSITÓRIO (não permanente),
   // que pode ser PROMOVIDO a membro por quem tem atribuição; adiciona convite/
@@ -128,41 +105,6 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   // sem alteração. Default OFF. Depende das Fases 0 e 1. Ver
   // docs/ROADMAP_SHELTER_ADMIN_V2.md.
   SHELTER_VOLUNTEERS_V2: 'shelter_volunteers_v2',
-  // ROADMAP V2 · Fase 3 — Pessoas · Lares Temporários. Enriquece a aba "Lares":
-  // deixa explícito que o lar temporário é uma ESPÉCIE de voluntário (membro
-  // transitório) que fica em uma LISTA PRÓPRIA à disposição para acolher pets;
-  // adiciona disponibilidade (datas, quantidade e tipos de pets), vínculo/
-  // promoção por notificação (aceitar/recusar inline via Fase 0), tabela rica
-  // (disponível hoje, período, capacidade, tipos de pet, contato/endereço),
-  // referência dos blocos de permissão concedíveis e status/link do termo de
-  // lar temporário. Com a flag OFF, a lista de placements atual é renderizada
-  // sem alteração. Default OFF. Depende das Fases 0 e 2. Ver
-  // docs/ROADMAP_SHELTER_ADMIN_V2.md.
-  SHELTER_FOSTER_V2: 'shelter_foster_v2',
-  // ROADMAP V2 · Fase 4 — Engajamento · Mural. Enriquece a aba "Mural" do
-  // painel do abrigo com um composer avançado (agendamento, rascunho, tags e
-  // menções), gestão (fixar, arquivar, buscar/filtrar/ordenar), moderação das
-  // interações do público (ocultar/reexibir comentários) e um painel de
-  // analytics (alcance, curtidas, comentários por post). Adiciona também uma
-  // view pública do mural na página do abrigo (`/abrigos/:shelterId`). Usa
-  // campos ADITIVOS em `club_posts` (`status`, `scheduled_for`, `pinned`,
-  // `tags`, `mentions`, `moderation`). Com a flag OFF, o mural atual
-  // (ClubFeedTab) é renderizado sem qualquer alteração. Default OFF. Ver
-  // docs/ROADMAP_SHELTER_ADMIN_V2.md.
-  SHELTER_MURAL_V2: 'shelter_mural_v2',
-  // ROADMAP V2 · Fase 5 — Engajamento · Vitrines. Transforma a Vitrine num
-  // GERENCIADOR INTEGRAL DE EVENTO: planejamento (checklist, local/venue,
-  // estrutura física, orçamento), logística (transporte, alimentação, água,
-  // energia, internet — itens, responsáveis e custos), mutirão de saúde
-  // (vacinas/cirurgias/consultas por pet, agenda e status) e fila de
-  // tratativas de adoção/doação (funil com etapas e reuniões com adotantes).
-  // Torna a lista de vitrines FUNCIONAL no painel (selecionar → detalhes +
-  // gestão do evento), reutilizando ExhibitionsList/ExhibitionDetails. Usa um
-  // campo ADITIVO `ops` no MESMO doc `clubs/{clubId}/exhibitions/{id}` (sem
-  // subcoleção nova, sem mudança em firestore.rules — a regra de update não
-  // tem hasOnly()). Com a flag OFF, a lista atual de vitrines é renderizada
-  // sem qualquer alteração. Default OFF. Ver docs/ROADMAP_SHELTER_ADMIN_V2.md.
-  SHELTER_EXHIBITION_OPS_V1: 'shelter_exhibition_ops_v1',
 
   // Fase 6 — Documentos do abrigo. Central de documentos (nova sub-aba em
   // Configurações) que unifica formulários, termos e contratos do abrigo com
@@ -213,10 +155,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
     label: 'Abrigos: painel do abrigo',
     description: 'A base de tudo que é de abrigo. Desligado, os demais recursos de abrigo somem.',
   },
-  [SHELTER_FEATURE_FLAG.SHELTER_PET_TIMELINE]: {
-    label: 'Abrigos: linha do tempo do pet',
-    description: 'Histórico do pet: resgate, vacinas, adoções e devoluções.',
-  },
   [SHELTER_FEATURE_FLAG.SHELTER_ADOPTION_WORKFLOW]: {
     label: 'Abrigos: etapas da adoção',
     description: 'Do pedido à entrega: conversa, visita, aprovação, adaptação e devolução.',
@@ -226,12 +164,8 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
     description: 'Cadastro de quem acolhe e o histórico de pets de cada lar.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_HEALTH_RECORDS]: {
-    label: 'Abrigos: prontuário',
-    description: 'Consultas, cirurgias, exames, vacinas e tratamentos de cada pet.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_MEDICATION]: {
-    label: 'Abrigos: remédios',
-    description: 'Doses de cada pet, com o que já foi dado e o que falta.',
+    label: 'Abrigos: saúde dos pets',
+    description: 'Aba com remédios, consultas, tratamentos, vacinas e cuidados de todos os pets do abrigo.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_EXHIBITIONS]: {
     label: 'Abrigos: vitrines',
@@ -251,11 +185,7 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   },
   [SHELTER_FEATURE_FLAG.SHELTER_REPORTS]: {
     label: 'Abrigos: relatórios',
-    description: 'Resgates, adoções, devoluções e tempo até a adoção, em gráficos e planilha.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_INDICATORS]: {
-    label: 'Abrigos: indicadores',
-    description: 'Resultado das vitrines e horas de voluntariado.',
+    description: 'Resgates, adoções, devoluções, tempo até a adoção, vitrines e voluntariado, em gráficos e planilha.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_SMART_SEARCH]: {
     label: 'Abrigos: busca geral',
@@ -268,10 +198,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   [SHELTER_FEATURE_FLAG.SHELTER_FCM_V1]: {
     label: 'Avisos no celular',
     description: 'Notificações no aparelho, mesmo com o app fechado, para quem permitir.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_DONATIONS]: {
-    label: 'Abrigos: campanhas de doação',
-    description: 'Pedidos de ração, remédio ou dinheiro, com meta, prazo e comprovantes.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_FINANCE]: {
     label: 'Abrigos: prestação de contas',
@@ -317,10 +243,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
     label: 'Abrigos: rotina e estoque',
     description: 'Aba no painel do abrigo com rotinas do dia (quem fez e quando), ordens de manutenção com local interditado, estoque com validade por lote e patrimônio com empréstimo a lares.',
   },
-  [SHELTER_FEATURE_FLAG.SHELTER_PET_OPS_TABLES_V1]: {
-    label: 'Abrigos: tabelas de cuidados',
-    description: 'Remédios, consultas, tratamentos, vacinas, adoções e devoluções de todos os pets em tabelas. Substitui as abas Prontuário e Linha do tempo.',
-  },
   [SHELTER_FEATURE_FLAG.SHELTER_STORE_V1]: {
     label: 'Abrigos: loja',
     description: 'Produtos, pedidos, perguntas e avaliações. Cada abrigo decide se abre a sua ao público.',
@@ -329,25 +251,9 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
     label: 'Responder convite pelo sino',
     description: 'Aceitar ou recusar um convite sem sair da tela.',
   },
-  [SHELTER_FEATURE_FLAG.SHELTER_TEAM_V2]: {
-    label: 'Abrigos: equipe com permissões',
-    description: 'Convites, o que cada pessoa pode fazer, contatos e termos assinados.',
-  },
   [SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS_V2]: {
     label: 'Abrigos: voluntários com agenda',
     description: 'Quem está disponível hoje, contatos e convite para virar equipe. Depende de Voluntários.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_FOSTER_V2]: {
-    label: 'Abrigos: lares com disponibilidade',
-    description: 'Datas, quantidade e tipo de pet que cada lar aceita, com convite. Depende de Lares temporários.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_MURAL_V2]: {
-    label: 'Abrigos: mural completo',
-    description: 'Rascunho, publicação agendada, destaque, moderação de comentários e números de cada publicação.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_EXHIBITION_OPS_V1]: {
-    label: 'Abrigos: organização das vitrines',
-    description: 'Lista de tarefas, transporte, custos, mutirão de saúde e fila de adoção de cada vitrine. Depende de Vitrines.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: {
     label: 'Abrigos: documentos',

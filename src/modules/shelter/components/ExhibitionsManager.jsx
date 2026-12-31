@@ -1,36 +1,18 @@
-/**
- * @fileoverview Componente: ExhibitionsManagerV2 (Fase 5 — SHELTER_EXHIBITION_OPS_V1).
- *
- * Torna a lista de vitrines FUNCIONAL no painel do abrigo. Só é renderizado
- * quando a flag `SHELTER_EXHIBITION_OPS_V1` está ligada (o painel V3 faz o swap;
- * com a flag OFF, `ExhibitionsList` é renderizado exatamente como antes — hoje
- * sem `onSelect`/`onCreate`, portanto somente leitura).
- *
- * Reaproveita, sem modificá-los:
- *  - `ExhibitionsList`  → lista + ações de status (agora com selecionar/criar);
- *  - `ExhibitionForm`   → criação de vitrine (autocontido);
- *  - `ExhibitionDetails`→ pets, escala de voluntários e log pós-evento;
- * e injeta o novo `ExhibitionOpsPanel` (planejamento/logística/mutirão/adoção)
- * abaixo do detalhe. Nenhuma escrita nova fora do campo aditivo `ops`.
- */
+/** Vitrines no painel do abrigo: a lista, a criação e, ao abrir uma, os detalhes e a gestão do dia. */
 
 import { useState } from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
-import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { ExhibitionsList } from '@/modules/shelter/components/ExhibitionsList';
 import { ExhibitionForm } from '@/modules/shelter/components/ExhibitionForm';
 import { ExhibitionDetails } from '@/modules/shelter/components/ExhibitionDetails';
 import { ExhibitionOpsPanel } from '@/modules/shelter/components/ExhibitionOpsPanel';
 
-export function ExhibitionsManagerV2({ shelterClubId, actor }) {
-  const enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_EXHIBITION_OPS_V1);
+export function ExhibitionsManager({ shelterClubId, actor }) {
   const [selectedId, setSelectedId] = useState(null);
   const [creating, setCreating] = useState(false);
 
-  if (!enabled) return null;
   if (!shelterClubId) return <p className="text-sm text-muted-foreground">Selecione um abrigo.</p>;
 
   if (selectedId) {
@@ -80,4 +62,4 @@ export function ExhibitionsManagerV2({ shelterClubId, actor }) {
   );
 }
 
-export default ExhibitionsManagerV2;
+export default ExhibitionsManager;

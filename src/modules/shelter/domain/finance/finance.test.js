@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildAnnualReport, buildReversal, compareBudget, csvCell, reportHtml,
+  buildAnnualReport, buildReversal, compareBudget, csvCell, oldLedgerToImport, reportHtml,
 } from './accountability';
 import {
   bankEntryId, decodeBankFile, parseBankDate, parseBankStatement, parseSignedCents,
@@ -114,5 +114,25 @@ describe('orçamento e relatório', () => {
   it('planilha não executa fórmula vinda de texto', () => {
     expect(csvCell('=HYPERLINK("x")')).toBe('"\'=HYPERLINK(""x"")"');
     expect(csvCell('Ração')).toBe('"Ração"');
+  });
+});
+
+describe('oldLedgerToImport', () => {
+  const old = [
+    { id: 'a', type: 'revenue', category: 'Doações', value: '100', date: '2025-03-01', note: 'feira' },
+    { id: 'b', type: 'expense', category: '', value: 40, date: '2025-04-01' },
+    { id: 'fechado', type: 'expense', category: 'Ração', value: 10, date: '2024-04-01' },
+    { id: 'sem-data', type: 'expense', category: 'Ração', value: 10 },
+    { id: 'zero', type: 'expense', category: 'Ração', value: 0, date: '2025-04-01' },
+  ];
+
+  it('traz o que falta, com número fixo, e deixa de fora o que as regras recusariam', () => {
+    const rows = oldLedgerToImport(old, [], new Set(['2024']));
+    expect(rows.map((r) => [r.id, r.category, r.value])).toEqual([['old_a', 'Doações', 100], ['old_b', 'Outros', 40]]);
+    expect(rows[0]).toMatchObject({ type: 'revenue', date: '2025-03-01', note: 'feira', source: 'old_ledger' });
+  });
+
+  it('não traz de novo o que já veio', () => {
+    expect(oldLedgerToImport(old, [{ id: 'old_a' }, { id: 'old_b' }], new Set(['2024']))).toEqual([]);
   });
 });

@@ -21,7 +21,7 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_REPORTS);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 62 | 32 | 30 |
+| 53 | 23 | 30 |
 
 As páginas redesenhadas (V3) deixaram de ter flag em 2026-12-31: só existe uma
 versão de cada tela. `V4_PERSONA_*` e `PLATFORM_MARKETPLACE_V1` seguem OFF por
@@ -62,7 +62,7 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `V4_PERSONA_VOLUNTEER` | `v4_persona_volunteer` | OFF | Perfis de uso: voluntário | Menus para quem é voluntário em um ou mais abrigos. Depende de Perfis de uso. | 1 |
 | `V4_PERSONA_VOLUNTEER_POOL` | `v4_persona_volunteer_pool` | OFF | — | — | 1 |
 
-## Flags ON por default (32)
+## Flags ON por default (23)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -74,27 +74,18 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `SHELTER_ADOPTION_WORKFLOW` | `shelter_adoption_workflow` | **ON** | Abrigos: etapas da adoção | Do pedido à entrega: conversa, visita, aprovação, adaptação e devolução. | 2 |
 | `SHELTER_DASHBOARD` | `shelter_dashboard` | **ON** | Abrigos: para resolver hoje | Lista no início do painel do abrigo com o que espera pela equipe: pedidos de adoção, conversas do dia, remédios, tarefas, rotina, estoque, lares temporários, comprovantes e pedidos da loja. Cada linha abre a aba onde se resolve. | 1 |
 | `SHELTER_DOCUMENTS_V1` | `shelter_documents_v1` | **ON** | Abrigos: documentos | Formulários, termos e contratos com versões e quem já aceitou. | 1 |
-| `SHELTER_DONATIONS` | `shelter_donations` | **ON** | Abrigos: campanhas de doação | Pedidos de ração, remédio ou dinheiro, com meta, prazo e comprovantes. | 4 |
-| `SHELTER_EXHIBITION_OPS_V1` | `shelter_exhibition_ops_v1` | **ON** | Abrigos: organização das vitrines | Lista de tarefas, transporte, custos, mutirão de saúde e fila de adoção de cada vitrine. Depende de Vitrines. | 1 |
 | `SHELTER_EXHIBITIONS` | `shelter_exhibitions` | **ON** | Abrigos: vitrines | Eventos de adoção com um ou mais abrigos, e o destino de cada pet. | 1 |
 | `SHELTER_FCM_V1` | `shelter_fcm_v1` | **ON** | Avisos no celular | Notificações no aparelho, mesmo com o app fechado, para quem permitir. | 1 |
-| `SHELTER_FINANCE` | `shelter_finance` | **ON** | Abrigos: prestação de contas | Entradas, saídas, saldo e planilha para o público. | 4 |
+| `SHELTER_FINANCE` | `shelter_finance` | **ON** | Abrigos: prestação de contas | Entradas, saídas, saldo e planilha para o público. | 5 |
 | `SHELTER_FOSTER` | `shelter_foster` | **ON** | Abrigos: lares temporários | Cadastro de quem acolhe e o histórico de pets de cada lar. | 3 |
-| `SHELTER_FOSTER_V2` | `shelter_foster_v2` | **ON** | Abrigos: lares com disponibilidade | Datas, quantidade e tipo de pet que cada lar aceita, com convite. Depende de Lares temporários. | 1 |
 | `SHELTER_FOUNDATION` | `shelter_foundation` | **ON** | Abrigos: painel do abrigo | A base de tudo que é de abrigo. Desligado, os demais recursos de abrigo somem. | 2 |
-| `SHELTER_HEALTH_RECORDS` | `shelter_health_records` | **ON** | Abrigos: prontuário | Consultas, cirurgias, exames, vacinas e tratamentos de cada pet. | 2 |
-| `SHELTER_INDICATORS` | `shelter_indicators` | **ON** | Abrigos: indicadores | Resultado das vitrines e horas de voluntariado. | 1 |
+| `SHELTER_HEALTH_RECORDS` | `shelter_health_records` | **ON** | Abrigos: saúde dos pets | Aba com remédios, consultas, tratamentos, vacinas e cuidados de todos os pets do abrigo. | 1 |
 | `SHELTER_LEGAL_TERMS_V1` | `shelter_legal_terms_v1` | **ON** | Termos e políticas | Páginas legais, aceite dos termos de adoção, voluntariado e abrigo, e o aviso de cookies. | 1 |
-| `SHELTER_MEDICATION` | `shelter_medication` | **ON** | Abrigos: remédios | Doses de cada pet, com o que já foi dado e o que falta. | 2 |
-| `SHELTER_MURAL_V2` | `shelter_mural_v2` | **ON** | Abrigos: mural completo | Rascunho, publicação agendada, destaque, moderação de comentários e números de cada publicação. | 1 |
-| `SHELTER_PET_OPS_TABLES_V1` | `shelter_pet_ops_tables_v1` | **ON** | Abrigos: tabelas de cuidados | Remédios, consultas, tratamentos, vacinas, adoções e devoluções de todos os pets em tabelas. Substitui as abas Prontuário e Linha do tempo. | 1 |
-| `SHELTER_PET_TIMELINE` | `shelter_pet_timeline` | **ON** | Abrigos: linha do tempo do pet | Histórico do pet: resgate, vacinas, adoções e devoluções. | 2 |
-| `SHELTER_REPORTS` | `shelter_reports` | **ON** | Abrigos: relatórios | Resgates, adoções, devoluções e tempo até a adoção, em gráficos e planilha. | 1 |
+| `SHELTER_REPORTS` | `shelter_reports` | **ON** | Abrigos: relatórios | Resgates, adoções, devoluções, tempo até a adoção, vitrines e voluntariado, em gráficos e planilha. | 1 |
 | `SHELTER_SECURITY_HARDENING` | `shelter_security_hardening` | **ON** | — | — | 1 |
 | `SHELTER_SMART_SEARCH` | `shelter_smart_search` | **ON** | Abrigos: busca geral | Uma busca só para pets, pessoas, lares e vitrines do abrigo. | 4 |
 | `SHELTER_STORE_V1` | `shelter_store_v1` | **ON** | Abrigos: loja | Produtos, pedidos, perguntas e avaliações. Cada abrigo decide se abre a sua ao público. | 2 |
 | `SHELTER_STORE_V2` | `shelter_store_v2` | **ON** | Abrigos: loja com carrinho | Carrinho, pedidos, entrega, variações de produto e números de venda. Depende da Loja. | 1 |
-| `SHELTER_TEAM_V2` | `shelter_team_v2` | **ON** | Abrigos: equipe com permissões | Convites, o que cada pessoa pode fazer, contatos e termos assinados. | 1 |
 | `SHELTER_VOLUNTEER_PROFILE_V1` | `shelter_volunteer_profile_v1` | **ON** | Abrigos: voluntários | Perfil, equipe de cada abrigo e turnos com chegada e saída. | 6 |
 | `SHELTER_VOLUNTEERS` | `shelter_volunteers` | **ON** | Abrigos: aba de voluntários | Mostra a aba no painel do abrigo. Depende de Voluntários. | 1 |
 | `SHELTER_VOLUNTEERS_V2` | `shelter_volunteers_v2` | **ON** | Abrigos: voluntários com agenda | Quem está disponível hoje, contatos e convite para virar equipe. Depende de Voluntários. | 1 |

@@ -1,6 +1,6 @@
 /**
  * @fileoverview petOpsScheduling — lógica pura de agendamento/proximidade
- * das tabelas operacionais do abrigo (SHELTER_PET_OPS_TABLES_V1).
+ * das tabelas operacionais do abrigo.
  *
  * Modelo uniforme para TODAS as subcoleções operacionais do pet
  * (medications, vet_visits, treatments, health_records, care_log,

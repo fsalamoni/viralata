@@ -1,4 +1,4 @@
-/** Pedido do selo de verificado, em Configurações › Dados gerais (flag SHELTER_VERIFIED_V1). */
+/** Pedido do selo de verificado, em Ajustes › Dados do abrigo (flag SHELTER_VERIFIED_V1). */
 import { useState } from 'react';
 import { BadgeCheck } from 'lucide-react';
 import { toast } from 'sonner';

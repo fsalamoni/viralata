@@ -17,10 +17,8 @@ import {
   ORG_MURAL_LIMITS,
   ORG_DONATION_LIMITS,
   ORG_CHAT_LIMITS,
-  FINANCE_LIMITS,
   PRIVACY_LEVEL,
   POST_INTERACTION,
-  LEDGER_TYPE,
 } from './constants.js';
 import { normalizePrivacyMap } from './privacy.js';
 
@@ -150,31 +148,6 @@ export function normalizeReceiptInput(input = {}) {
 }
 
 /* ============================== Lançamento (prestação de contas) ============================== */
-
-export function normalizeLedgerEntryInput(input = {}) {
-  const type = input.type === LEDGER_TYPE.EXPENSE ? LEDGER_TYPE.EXPENSE : LEDGER_TYPE.REVENUE;
-  const value = Number(input.value) || 0;
-  assert(value >= FINANCE_LIMITS.VALUE_MIN, 'Informe um valor maior que zero.');
-  const category = trimOrEmpty(input.category);
-  assert(category, 'Selecione uma categoria.');
-  const date = trimOrEmpty(input.date);
-  assert(date, 'Informe a data do lançamento.');
-  return {
-    type,
-    category: cap(category, FINANCE_LIMITS.CATEGORY_MAX),
-    value,
-    date,
-    note: cap(trimOrEmpty(input.note), FINANCE_LIMITS.NOTE_MAX),
-  };
-}
-
-/** Categoria configurável pelo admin. */
-export function normalizeLedgerCategoryInput(input = {}) {
-  const type = input.type === LEDGER_TYPE.EXPENSE ? LEDGER_TYPE.EXPENSE : LEDGER_TYPE.REVENUE;
-  const label = cap(trimOrEmpty(input.label), FINANCE_LIMITS.CATEGORY_MAX);
-  assert(label, 'Informe o nome da categoria.');
-  return { type, label };
-}
 
 /* ============================== ONG (campos extras da aba Geral) ============================== */
 

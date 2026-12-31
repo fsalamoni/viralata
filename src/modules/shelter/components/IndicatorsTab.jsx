@@ -3,9 +3,8 @@
  *
  * Renderiza indicadores de vitrines e voluntários com charts (recharts).
  *
- * Gated por feature flag `SHELTER_INDICATORS`.
  *
- * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 17 (SHELTER_INDICATORS)
+ * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 17
  */
 
 import React, { useState } from 'react';

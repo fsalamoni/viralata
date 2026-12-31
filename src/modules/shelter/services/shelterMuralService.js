@@ -1,5 +1,5 @@
 /**
- * Serviço do Mural V2 do abrigo (ROADMAP · Fase 4 · SHELTER_MURAL_V2).
+ * Serviço do Mural V2 do abrigo (ROADMAP · Fase 4).
  *
  * Escreve nos MESMOS documentos `club_posts` do mural atual, apenas com campos
  * ADITIVOS (`status`, `scheduled_for`, `pinned`, `pinned_at`, `tags`,

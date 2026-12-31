@@ -1,6 +1,5 @@
 /**
- * @fileoverview Hooks React Query para as Operações de Vitrine (Fase 5 ·
- * SHELTER_EXHIBITION_OPS_V1). Envolvem `exhibitionOpsService` e invalidam a
+ * @fileoverview Hooks React Query para as Operações de Vitrine (Fase 5 ·). Envolvem `exhibitionOpsService` e invalidam a
  * query da vitrine (`['exhibition', clubId, exhibitionId]`) a cada mutação,
  * de modo que o painel reflita o novo `ops` sem recarregar a página.
  *

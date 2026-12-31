@@ -59,6 +59,10 @@ export default async function setup() {
       club_id: 'abrigo-sol', user_id: uid, user_name: PEOPLE[who].name, role: 'admin', joined_at: now,
     });
   }
+  const iva = PEOPLE.iva.session.localId;
+  await put(`club_members/abrigo-sol_${iva}`, {
+    club_id: 'abrigo-sol', user_id: iva, user_name: PEOPLE.iva.name, role: 'member', permissions: { finance: true }, joined_at: now,
+  });
   const pet = (name, more) => ({
     name, title: name, species: 'dog', size: 'medium', age_group: 'adult', gender: 'female', status: 'available', vaccinated: 'yes',
     description: 'Dócil e brincalhona.', city: 'Porto Alegre', state: 'RS', photos: [], owner_type: 'organization', owner_id: 'abrigo-sol',

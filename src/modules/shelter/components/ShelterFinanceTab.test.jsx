@@ -24,6 +24,8 @@ vi.mock('firebase/firestore', () => {
     },
     query: (c) => c,
     orderBy: () => null,
+    where: () => null,
+    limit: () => null,
     getDocs: list,
     getDocsFromServer: list,
     getDoc: missing,

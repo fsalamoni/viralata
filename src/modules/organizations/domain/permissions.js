@@ -90,41 +90,6 @@ export function effectiveClubPermissions(club, membership, currentUserUid) {
 }
 
 
-/**
- * Quais abas do painel admin o usuário pode ver. Usado por
- * `OrganizationAdminPanel` para filtrar a lista de TabsTrigger.
- */
-export function visibleAdminTabs({ club, membership, currentUserUid, isAdmin }) {
-  const owner = isClubOwner(club, membership, currentUserUid);
-  if (!hasAnyClubPermission(club, membership, currentUserUid)) return [];
-  // Configurações da ONG: apenas admins (proprietário conta). Outras abas
-  // seguem as permissões granulares (mas o owner sempre pode tudo).
-  // "Visão Geral" (overview) é sempre visível para quem entrou no painel.
-  // "Geral" (edição de dados da ONG) exige permissão `team`.
-  // "Chat" (responder ao público) usa `canReplyInClubChat` (feed OU team).
-  return [
-    { key: 'overview', label: 'Visão Geral', always: true },
-    { key: 'general', label: 'Geral', permission: 'team' },
-    { key: 'animals', label: 'Pets para Adoção', permission: 'animals' },
-    { key: 'feed', label: 'Mural do abrigo', permission: 'feed' },
-    { key: 'donations', label: 'Chamados de Doação', permission: 'donations' },
-    { key: 'finance', label: 'Prestação de Contas', permission: 'finance' },
-    { key: 'reports', label: 'Relatórios', permission: 'animals' },
-    { key: 'indicators', label: 'Indicadores', permission: 'animals' },
-    { key: 'chat', label: 'Conversas', permission: 'chat' },
-    { key: 'team', label: 'Equipe', permission: 'team' },
-    { key: 'settings', label: 'Configurações', permission: 'admin_only' },
-  ].filter((tab) => {
-    if (tab.always) return true;
-    if (tab.permission === 'admin_only') return isAdmin || owner;
-    if (tab.permission === 'chat') {
-      return canReplyInClubChat(club, membership, currentUserUid);
-    }
-    return hasClubPermission(club, membership, tab.permission, currentUserUid);
-  });
-}
-
-
 /** O usuário pode criar/editar/excluir QUALQUER post do mural? */
 export function canManageClubFeed(club, membership, currentUserUid) {
   return hasClubPermission(club, membership, 'feed', currentUserUid);

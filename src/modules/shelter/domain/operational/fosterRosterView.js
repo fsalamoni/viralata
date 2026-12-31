@@ -1,5 +1,5 @@
 /**
- * @fileoverview Domínio (view helpers): Lares Temporários v2 (Fase 3 — SHELTER_FOSTER_V2).
+ * @fileoverview Domínio (view helpers): Lares Temporários v2 (Fase 3).
  *
  * Funções PURAS (sem React/Firebase) para a "lista própria" de lares temporários:
  *  - agrupa os placements por lar (foster_uid) → um registro por lar, com o

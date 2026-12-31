@@ -1,6 +1,5 @@
 /**
- * Derivações (puras) das Operações de Vitrine V1 (ROADMAP · Fase 5 ·
- * SHELTER_EXHIBITION_OPS_V1).
+ * Derivações (puras) das Operações de Vitrine V1 (ROADMAP · Fase 5 ·).
  *
  * Extrai as listas do campo `ops` de um doc de vitrine e calcula os resumos
  * usados na UI do gerenciador integral de evento (progresso do planejamento,

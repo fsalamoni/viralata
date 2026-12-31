@@ -1,6 +1,6 @@
 /**
  * @fileoverview useShelterPetRecords — agrega uma subcoleção operacional
- * de TODOS os pets do abrigo (SHELTER_PET_OPS_TABLES_V1).
+ * de TODOS os pets do abrigo.
  *
  * As subcoleções operacionais do pet (vet_visits, treatments, care_log,
  * medications, health_records, adopters_history, devolutions) vivem em
@@ -16,6 +16,7 @@
  */
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { listShelterActiveMedications } from '@/modules/pets/services/petMedicalService';
 import { useMyPets } from '@/modules/pets/hooks/usePets';
 import { petNumber } from '@/modules/pets/domain/petSummary';
 import { logger } from '@/core/lib/logger';
@@ -79,4 +80,14 @@ export function useShelterPetRecords(orgId, config) {
     petsById,
     petsCount: pets.length,
   };
+}
+
+/** Medicações em uso de todos os pets do abrigo. */
+export function useShelterActiveMedications(clubId) {
+  return useQuery({
+    queryKey: ['shelter-pet-records', 'medications', clubId, 'active'],
+    queryFn: () => listShelterActiveMedications(clubId),
+    enabled: Boolean(clubId),
+    staleTime: STALE_TIME_MS,
+  });
 }

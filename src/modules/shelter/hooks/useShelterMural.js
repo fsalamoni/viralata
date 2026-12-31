@@ -1,5 +1,5 @@
 /**
- * Hooks do Mural V2 do abrigo (Fase 4 · SHELTER_MURAL_V2).
+ * Hooks do Mural V2 do abrigo (Fase 4).
  *
  * Envolvem `shelterMuralService` com React Query, invalidando as mesmas
  * chaves usadas pelo mural atual (`['club-posts', clubId]`) para que as

@@ -15,7 +15,9 @@ import { routineState, runId } from './routines';
 import { stockPosition } from './stock';
 import { assetState } from './assets';
 import { isOngoing } from './petOpsScheduling';
+import { certificateName, certificatesSummary } from '../documents/certificates';
 import { godparentState } from '../finance/godparents';
+import { sponsorsSummary } from '../finance/sponsors';
 import { ORDER_STATUS } from '../store/products';
 
 const DAY_MS = 86_400_000;
@@ -39,7 +41,7 @@ export function todayItems(data = {}, now = new Date()) {
   const petName = (x) => x.pet_name;
 
   // ── Adoção ──
-  const adoption = 'operational:applications';
+  const adoption = 'applications';
   const open = list('applications').filter((a) => !isTerminal(a.status));
   const applied = open.filter((a) => a.status === 'applied');
   const oldest = Math.min(...applied.map((a) => toMillis(a.created_at) ?? now.getTime()));
@@ -66,47 +68,53 @@ export function todayItems(data = {}, now = new Date()) {
   // ── Cuidados, tarefas e rotina ──
   const names = Object.fromEntries(list('pets').map((p) => [p.id, p.name]));
   const treated = [...new Set(list('medications').filter((m) => isOngoing(m, now)).map((m) => m.pet_id))];
-  add('medications', treated, 'pet toma remédio hoje', 'pets tomam remédio hoje', 'operational:ops_medications', { hint: firstNames(treated, (id) => names[id]) });
+  add('medications', treated, 'pet toma remédio hoje', 'pets tomam remédio hoje', 'ops_medications', { hint: firstNames(treated, (id) => names[id]) });
   const tasks = list('tasks').filter((t) => ![TASK_PHASE.DONE, TASK_PHASE.ARCHIVED].includes(t.phase));
   const dueToday = tasks.filter((t) => isToday(t.due_at));
   add('tasks_late', tasks.filter((t) => isTaskOverdue(t, now.getTime()) && !dueToday.includes(t)),
-    'tarefa atrasada', 'tarefas atrasadas', 'operational:tasks', { urgent: true });
-  add('tasks_today', dueToday, 'tarefa para hoje', 'tarefas para hoje', 'operational:tasks', { hint: firstNames(dueToday, (t) => t.title) });
+    'tarefa atrasada', 'tarefas atrasadas', 'tasks', { urgent: true });
+  add('tasks_today', dueToday, 'tarefa para hoje', 'tarefas para hoje', 'tasks', { hint: firstNames(dueToday, (t) => t.title) });
   add('tasks_waiting', tasks.filter((t) => t.phase === TASK_PHASE.AWAITING_THIRD_PARTY && taskHasOverdueThirdParty(t, now.getTime())),
-    'tarefa espera alguém de fora além do prazo', 'tarefas esperam alguém de fora além do prazo', 'operational:tasks');
+    'tarefa espera alguém de fora além do prazo', 'tarefas esperam alguém de fora além do prazo', 'tasks');
   const runs = Object.fromEntries(list('routineRuns').map((r) => [r.id, r]));
   const routines = list('routines').filter((r) => !routineState(r, runs[runId(r.id, today)]).complete);
-  add('routines', routines, 'rotina de hoje por concluir', 'rotinas de hoje por concluir', 'operational:operations', { hint: firstNames(routines, (r) => r.title) });
+  add('routines', routines, 'rotina de hoje por concluir', 'rotinas de hoje por concluir', 'operations', { hint: firstNames(routines, (r) => r.title) });
   const stock = list('stock').map((item) => ({ item, position: stockPosition(item, today) })).filter((s) => s.position.alert);
-  add('stock', stock, 'item do estoque pede atenção', 'itens do estoque pedem atenção', 'operational:operations', {
+  add('stock', stock, 'item do estoque pede atenção', 'itens do estoque pedem atenção', 'operations', {
     urgent: stock.some((s) => s.position.situation === 'out' || s.position.expired > 0),
     hint: firstNames(stock, (s) => s.item.name),
   });
   const loans = list('assets').filter((a) => assetState(a, today).overdue.length);
-  add('loans', loans, 'empréstimo passou da data de devolução', 'empréstimos passaram da data de devolução', 'operational:operations', { hint: firstNames(loans, (a) => a.name) });
+  add('loans', loans, 'empréstimo passou da data de devolução', 'empréstimos passaram da data de devolução', 'operations', { hint: firstNames(loans, (a) => a.name) });
 
   // ── Pessoas ──
-  add('join', list('joinRequests'), 'pessoa quer entrar na equipe', 'pessoas querem entrar na equipe', 'people:team',
+  add('join', list('joinRequests'), 'pessoa quer entrar na equipe', 'pessoas querem entrar na equipe', 'team',
     { hint: firstNames(list('joinRequests'), (r) => r.user_name) });
   const housed = list('fosters').filter((f) => ['active', 'extended'].includes(f.status));
   const overdue = housed.filter((f) => isFosterOverdue(f.end_date, now));
   const ending = housed.filter((f) => isFosterNearEnd(f.end_date, now));
-  add('foster_late', overdue, 'lar temporário com prazo vencido', 'lares temporários com prazo vencido', 'people:foster', { urgent: true, hint: firstNames(overdue, petName) });
-  add('foster_ending', ending, 'lar temporário termina nesta semana', 'lares temporários terminam nesta semana', 'people:foster', { hint: firstNames(ending, petName) });
+  add('foster_late', overdue, 'lar temporário com prazo vencido', 'lares temporários com prazo vencido', 'foster', { urgent: true, hint: firstNames(overdue, petName) });
+  add('foster_ending', ending, 'lar temporário termina nesta semana', 'lares temporários terminam nesta semana', 'foster', { hint: firstNames(ending, petName) });
   const chats = list('chats').filter((t) => t.status === 'open' && t.last_message && t.last_message_sender_id === t.user_id);
-  add('chats', chats, 'conversa sem resposta', 'conversas sem resposta', 'engagement:chat', { hint: firstNames(chats, (t) => t.user_name) });
+  add('chats', chats, 'conversa sem resposta', 'conversas sem resposta', 'chat', { hint: firstNames(chats, (t) => t.user_name) });
   add('ombud', list('ombud').filter((r) => r.status !== 'closed'),
-    'mensagem da ouvidoria sem resposta', 'mensagens da ouvidoria sem resposta', 'engagement:ombud');
+    'mensagem da ouvidoria sem resposta', 'mensagens da ouvidoria sem resposta', 'ombud');
 
   // ── Dinheiro ──
   add('receipts', list('receipts').filter((r) => r.status === 'pending'),
-    'comprovante de doação para conferir', 'comprovantes de doação para conferir', 'finance:donations');
-  add('campaign_receipts', list('campaignReceipts').filter((r) => r.status === 'pending'),
-    'comprovante de campanha para conferir', 'comprovantes de campanha para conferir', 'finance:shelter_donations');
+    'comprovante de doação para conferir', 'comprovantes de doação para conferir', 'donations');
   add('godparents', list('godparents').filter((p) => godparentState(p, today).declared.length),
-    'contribuição de padrinho para confirmar', 'contribuições de padrinhos para confirmar', 'finance:godparents');
+    'contribuição de padrinho para confirmar', 'contribuições de padrinhos para confirmar', 'godparents');
   add('orders', list('orders').filter((o) => [ORDER_STATUS.PENDING, ORDER_STATUS.CONFIRMED, ORDER_STATUS.PAID].includes(o.status)),
     'pedido da loja para atender', 'pedidos da loja para atender', 'store');
+
+  // ── Prazos ──
+  const certificates = certificatesSummary(list('certificates'), today);
+  add('certificates', certificates.expired, 'certidão vencida', 'certidões vencidas', 'certificates', { urgent: true, hint: firstNames(certificates.expired, certificateName) });
+  add('certificates_ending', certificates.expiring, 'certidão vence em até 30 dias', 'certidões vencem em até 30 dias', 'certificates', { hint: firstNames(certificates.expiring, certificateName) });
+  const sponsors = sponsorsSummary(list('sponsors'), today);
+  add('sponsors', sponsors.expired, 'parceria com prazo terminado', 'parcerias com prazo terminado', 'sponsors', { hint: firstNames(sponsors.expired, (s) => s.name) });
+  add('sponsors_ending', sponsors.expiring, 'parceria para renovar em até 30 dias', 'parcerias para renovar em até 30 dias', 'sponsors', { hint: firstNames(sponsors.expiring, (s) => s.name) });
 
   // `sort` é estável: dentro de cada grupo vale a ordem acima.
   return items.sort((a, b) => Number(b.urgent) - Number(a.urgent));

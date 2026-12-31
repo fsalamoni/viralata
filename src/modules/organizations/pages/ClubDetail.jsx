@@ -33,6 +33,7 @@ import VolunteerCtaCard from '@/modules/shelter/components/VolunteerCtaCard';
 import FosterCtaCard from '@/modules/shelter/components/FosterCtaCard';
 import GodparentCard from '@/modules/shelter/components/GodparentCard';
 import PublicGallerySection from '@/modules/shelter/components/PublicGallerySection';
+import PublicAccountsTab from '@/modules/shelter/components/finance/PublicAccountsTab';
 import { getClub } from '../services/clubService';
 import {
   useMyMembership, useRequestToJoinClub, useMyJoinRequests, useMyClubInvites,
@@ -40,9 +41,7 @@ import {
 import { JOIN_REQUEST_STATUS } from '../domain/constants';
 import ClubPetsPublicTab from '../components/ClubPetsPublicTab';
 import ClubGeneralTab from '../components/ClubGeneralTab';
-import ClubFeedTab from '../components/ClubFeedTab';
 import ClubDonationsTab from '../components/ClubDonationsTab';
-import ClubFinanceTab from '../components/ClubFinanceTab';
 import ClubTeamPublicTab from '../components/ClubTeamPublicTab';
 import ClubVolunteersPublicTab from '../components/ClubVolunteersPublicTab';
 import ClubCover from '../components/ClubCover';
@@ -104,7 +103,6 @@ export default function ClubDetail() {
   // Com o acesso por tipo ligado, esta é a visão do público também para quem
   // é da equipe: o painel fica no acesso "Abrigo".
   const v4Enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
-  const muralV2 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_MURAL_V2);
   const ombud = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_OMBUD_V1);
   const storeFlag = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_STORE_V1);
   const { data: storeSettings } = useStoreSettings(storeFlag ? orgId : null);
@@ -249,9 +247,7 @@ export default function ClubDetail() {
           </TabsContent>
 
           <TabsContent value="feed" className="mt-6 outline-none">
-            {muralV2
-              ? <ShelterMuralPublicBlock clubId={orgId} club={club} />
-              : <ClubFeedTab clubId={orgId} club={club} membership={membership} canManageFeed={false} />}
+            <ShelterMuralPublicBlock clubId={orgId} club={club} />
           </TabsContent>
 
           <TabsContent value="donations" className="mt-6 outline-none">
@@ -264,7 +260,7 @@ export default function ClubDetail() {
           </TabsContent>
 
           <TabsContent value="finance" className="mt-6 outline-none">
-            <ClubFinanceTab clubId={orgId} canManage={false} />
+            <PublicAccountsTab clubId={orgId} />
           </TabsContent>
 
           <TabsContent value="team" className="mt-6 outline-none">

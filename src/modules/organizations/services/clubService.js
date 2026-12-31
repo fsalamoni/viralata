@@ -40,7 +40,6 @@ import {
   JOIN_REQUEST_STATUS,
   MEMBER_INVITE_STATUS,
   CAMPAIGN_STATUS,
-  LEDGER_TYPE,
 } from '../domain/constants.js';
 import { nextEventDate, overallRsvp } from '../domain/events.js';
 import { listClubStaffIds, publishMember } from './clubStaffService.js';
@@ -1217,43 +1216,4 @@ export async function addCampaignFunds(campaignId, amount, actor) {
 export async function deleteClubCampaign(campaignId, actor) {
   await deleteDoc(doc(db, COL.campaigns, campaignId));
   await createAuditLog({ action: 'club_campaign_deleted', actor, details: { campaign_id: campaignId } });
-}
-
-/* --------------------- Prestação de contas (financeiro) ------------------ */
-
-export async function listClubLedger(clubId) {
-  if (!db || !clubId) return [];
-  const snap = await getDocs(query(collection(db, COL.ledger), where('club_id', '==', clubId)));
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-}
-
-export async function createLedgerEntry(clubId, data, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
-  const type = data.type === LEDGER_TYPE.EXPENSE ? LEDGER_TYPE.EXPENSE : LEDGER_TYPE.REVENUE;
-  const value = Number(data.value) || 0;
-  if (value <= 0) throw new Error('Informe um valor maior que zero.');
-  if (!trimmed(data.category)) throw new Error('Selecione uma categoria.');
-  if (!trimmed(data.date)) throw new Error('Informe a data do lançamento.');
-  const id = doc(collection(db, COL.ledger)).id;
-  await setDoc(doc(db, COL.ledger, id), {
-    id,
-    club_id: clubId,
-    type,
-    category: trimmed(data.category),
-    value,
-    date: trimmed(data.date),
-    note: trimmed(data.note),
-    created_by: user.uid,
-    created_at_ms: Date.now(),
-    created_at: serverTimestamp(),
-  });
-  await createAuditLog({ action: 'club_ledger_entry_created', actor: user, details: { club_id: clubId, entry_id: id, type, value } });
-  return id;
-}
-
-export async function deleteLedgerEntry(entryId, actor) {
-  await deleteDoc(doc(db, COL.ledger, entryId));
-  await createAuditLog({ action: 'club_ledger_entry_deleted', actor, details: { entry_id: entryId } });
 }

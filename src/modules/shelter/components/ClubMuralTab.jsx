@@ -1,11 +1,6 @@
 /**
- * @fileoverview Componente: ClubMuralTabV2 (Fase 4 — SHELTER_MURAL_V2).
+ * @fileoverview Componente: ClubMuralTab, o mural no painel do abrigo.
  *
- * Superset retrocompatível do mural (`ClubFeedTab`, V1). Só é renderizado quando
- * a flag `SHELTER_MURAL_V2` está ligada (o painel V3 faz o swap; com a flag OFF,
- * o `ClubFeedTab` é renderizado intacto).
- *
- * Aprimoramentos (aditivos, gravados nos MESMOS documentos `club_posts`):
  *  - Composer avançado: título/mensagem/imagens/interação (como no V1) + tags,
  *    menções a membros, agendamento (data/hora) e salvar como rascunho.
  *  - Gestão: busca, filtro por status, filtro por tag, ordenação (fixados no
@@ -38,8 +33,6 @@ import {
 } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
-import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import {
   useClubPosts, useDeleteClubPost, useClubPostComments,
 } from '@/modules/organizations/hooks/useClubFeed';
@@ -86,8 +79,7 @@ const STATUS_FILTERS = [
 /**
  * Mural V2 do abrigo. `canManageFeed` é resolvido pelo chamador (painel admin).
  */
-export function ClubMuralTabV2({ clubId, club, membership, canManageFeed }) {
-  const isV2Enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_MURAL_V2);
+export function ClubMuralTab({ clubId, club, membership, canManageFeed }) {
   const { user } = useAuth();
   const { data: posts = [], isLoading } = useClubPosts(clubId);
   const { data: members = [] } = useClubMembers(clubId);
@@ -128,7 +120,6 @@ export function ClubMuralTabV2({ clubId, club, membership, canManageFeed }) {
     return sortMuralPosts(filtered);
   }, [posts, statusFilter, search, tagFilter]);
 
-  if (!isV2Enabled) return null;
 
   const handleDelete = async () => {
     if (!confirmDelete) return;
@@ -171,8 +162,6 @@ export function ClubMuralTabV2({ clubId, club, membership, canManageFeed }) {
 
   return (
     <div className="space-y-4">
-      <ConceptHeader />
-
       {canPost && <AnalyticsCards analytics={analytics} />}
 
       {canPost && (
@@ -291,45 +280,7 @@ export function ClubMuralTabV2({ clubId, club, membership, canManageFeed }) {
   );
 }
 
-export default ClubMuralTabV2;
-
-/* ============================== ConceptHeader ============================== */
-
-function ConceptHeader() {
-  return (
-    <section className="arena-section-card">
-      <div className="arena-section-card-header">
-        <div>
-          <h3 className="arena-section-card-title flex items-center gap-2">
-            <Megaphone className="h-4 w-4 text-primary" /> Mural do abrigo
-          </h3>
-          <p className="arena-section-card-description">
-            O mural é o canal do abrigo para <strong>comunicar avisos, eventos e conquistas</strong> ao público.
-            Aqui você pode <strong>agendar</strong> publicações, salvar <strong>rascunhos</strong>, organizar por
-            <strong> tags</strong> e <strong>menções</strong>, <strong>fixar</strong> o que importa, <strong>arquivar</strong>
-            o que saiu de pauta, <strong>buscar</strong> no histórico e <strong>moderar</strong> as interações do público.
-          </p>
-        </div>
-      </div>
-      <div className="arena-section-card-body p-6 pt-0 sm:p-7 sm:pt-0">
-        <ul className="grid grid-cols-1 gap-2 text-xs text-muted-foreground sm:grid-cols-3">
-          <li className="flex items-start gap-1.5 rounded-lg border border-border bg-card p-3">
-            <Calendar className="mt-[2px] h-4 w-4 shrink-0 text-primary" />
-            <span><strong className="text-foreground">Agende e rascunhe.</strong> Publique agora, depois ou guarde para revisar.</span>
-          </li>
-          <li className="flex items-start gap-1.5 rounded-lg border border-border bg-card p-3">
-            <Pin className="mt-[2px] h-4 w-4 shrink-0 text-primary" />
-            <span><strong className="text-foreground">Fixe e organize.</strong> Destaque avisos e classifique por tags.</span>
-          </li>
-          <li className="flex items-start gap-1.5 rounded-lg border border-border bg-card p-3">
-            <EyeOff className="mt-[2px] h-4 w-4 shrink-0 text-primary" />
-            <span><strong className="text-foreground">Modere.</strong> Oculte comentários impróprios sem apagar o histórico.</span>
-          </li>
-        </ul>
-      </div>
-    </section>
-  );
-}
+export default ClubMuralTab;
 
 /* ============================== AnalyticsCards ============================== */
 

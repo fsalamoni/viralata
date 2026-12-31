@@ -1,11 +1,9 @@
 /**
- * @fileoverview Componente: ExhibitionOpsPanel (Fase 5 — SHELTER_EXHIBITION_OPS_V1).
+ * @fileoverview Componente: ExhibitionOpsPanel (Fase 5).
  *
- * Gestor integral do evento (vitrine). Renderizado dentro do detalhe da vitrine
- * quando a flag `SHELTER_EXHIBITION_OPS_V1` está ligada — grava tudo de forma
- * ADITIVA no campo `ops` do próprio doc da vitrine (planejamento, logística,
- * mutirão de saúde e fila de tratativas de adoção/doação). Com a flag OFF este
- * componente não é montado e a vitrine atual permanece idêntica.
+ * Gestor integral do evento (vitrine). Fica dentro do detalhe da vitrine e grava
+ * tudo de forma ADITIVA no campo `ops` do próprio doc da vitrine (planejamento, logística,
+ * mutirão de saúde e fila de tratativas de adoção/doação).
  *
  * A escala de voluntários (shifts) e o log pós-evento continuam sendo geridos
  * pelo `ExhibitionDetails` — aqui apenas os complementamos.
@@ -27,8 +25,6 @@ import {
 } from '@/components/ui/select';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 import { useToast } from '@/components/ui/use-toast';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
-import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { useExhibition } from '@/modules/shelter/hooks/useExhibitions';
 import { useExhibitionOps } from '@/modules/shelter/hooks/useExhibitionOps';
 import {
@@ -556,7 +552,6 @@ function AdoptionSection({ exhibition, ops, actor, disabled }) {
 // ─── Painel ─────────────────────────────────────────────────────────────
 
 export function ExhibitionOpsPanel({ shelterClubId, exhibitionId, actor, disabled = false }) {
-  const enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_EXHIBITION_OPS_V1);
   const { data: exhibition, isLoading } = useExhibition(shelterClubId, exhibitionId);
   const ops = useExhibitionOps(shelterClubId, exhibitionId);
 
@@ -565,7 +560,6 @@ export function ExhibitionOpsPanel({ shelterClubId, exhibitionId, actor, disable
     [exhibition],
   );
 
-  if (!enabled) return null;
   if (!shelterClubId || !exhibitionId) return null;
   if (isLoading) {
     return <p className="text-sm text-muted-foreground">Carregando gestão do evento…</p>;

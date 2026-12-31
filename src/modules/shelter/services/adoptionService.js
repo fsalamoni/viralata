@@ -188,7 +188,7 @@ export async function submitAdoptionApplication(input, actor) {
     title: 'Novo pedido de adoção',
     message: `${parsed.applicant_form.full_name} quer adotar ${parsed.pet_name || 'um pet do abrigo'}.`,
     type: NOTIFICATION_TYPE.ADOPTION_INTEREST,
-    link: `/organizacoes/${parsed.shelter_club_id}/admin?tab=operational:applications`,
+    link: `/organizacoes/${parsed.shelter_club_id}/admin?tab=applications`,
     actor,
   });
 
@@ -397,7 +397,7 @@ export async function cancelApplication(shelterClubId, applicationId, reason, ac
       message: `${current.applicant_form?.full_name || 'A pessoa'} desistiu de adotar ${current.pet_name || 'o pet'}.${
         current.status === 'approved' ? ' O pet continua como adotado: edite a situação dele para anunciar de novo.' : ''}`,
       type: NOTIFICATION_TYPE.ADOPTION_REJECTED,
-      link: `/organizacoes/${shelterClubId}/admin?tab=operational:applications`,
+      link: `/organizacoes/${shelterClubId}/admin?tab=applications`,
       actor,
     });
   } else {
@@ -468,7 +468,7 @@ export async function replyInterview(shelterClubId, applicationId, { confirmed, 
       ? `${name} confirmou a conversa de ${formatInterviewDate(application.interview_at)}.`
       : `${name} não pode nesse horário: ${reply}`,
     type: NOTIFICATION_TYPE.ADOPTION_INTEREST,
-    link: `/organizacoes/${shelterClubId}/admin?tab=operational:applications`,
+    link: `/organizacoes/${shelterClubId}/admin?tab=applications`,
     actor,
   });
 }

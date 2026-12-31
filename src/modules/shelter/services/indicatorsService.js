@@ -10,7 +10,7 @@
  *
  * Multi-tenant: TODAS as queries filtram por `shelter_club_id`.
  *
- * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 17 (SHELTER_INDICATORS)
+ * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 17
  */
 
 import { z } from 'zod';

@@ -157,7 +157,7 @@ async function notifyThread(threadId, message) {
       type: NOTIFICATION_TYPE.CHAT_MESSAGE,
       link: fromStaff
         ? `/chat?abrigo=${thread.club_id}`
-        : `/organizacoes/${thread.club_id}/admin?tab=engagement:chat`,
+        : `/organizacoes/${thread.club_id}/admin?tab=chat`,
       actor: { uid: message.sender_id, displayName: message.sender_name },
     });
   } catch (err) {

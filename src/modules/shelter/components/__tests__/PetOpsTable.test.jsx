@@ -1,5 +1,5 @@
 /**
- * @fileoverview Testes de render de PetOpsTable (SHELTER_PET_OPS_TABLES_V1).
+ * @fileoverview Testes de render de PetOpsTable.
  * Verifica linhas por pet, badges de status (Realizada/Agendada/Atrasada)
  * e o banner de alertas de proximidade.
  */

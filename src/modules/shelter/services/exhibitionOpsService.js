@@ -1,6 +1,5 @@
 /**
- * Serviço das Operações de Vitrine V1 (ROADMAP · Fase 5 ·
- * SHELTER_EXHIBITION_OPS_V1).
+ * Serviço das Operações de Vitrine V1 (ROADMAP · Fase 5 ·).
  *
  * Grava de forma ADITIVA o campo `ops` no MESMO documento
  * `clubs/{clubId}/exhibitions/{exhibitionId}` — planejamento (checklist +

@@ -79,7 +79,7 @@ export async function pledge(clubId, mine, input, user) {
     await notifyUsers(await listClubStaffIds(clubId, CLUB_PERMISSION.FINANCE), {
       title: 'Novo padrinho ou madrinha',
       message: `${value.name} vai ajudar todo mês${value.pet_name ? `, por ${value.pet_name}` : ''}.`,
-      link: `/organizacoes/${clubId}/admin?tab=finance:godparents`,
+      link: `/organizacoes/${clubId}/admin?tab=godparents`,
       actor: user,
     });
   }

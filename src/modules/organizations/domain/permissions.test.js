@@ -12,7 +12,6 @@ import {
   hasClubPermission,
   hasAnyClubPermission,
   effectiveClubPermissions,
-  visibleAdminTabs,
   canReplyInClubChat,
 } from '@/modules/organizations/domain/permissions';
 import { CLUB_PERMISSION, CLUB_ROLE, CLUB_PERMISSION_KEYS } from '@/modules/organizations/domain/constants';
@@ -162,88 +161,6 @@ describe('effectiveClubPermissions — owner sem membership tem todas ON', () =>
     const perms = effectiveClubPermissions(modernOrg, memberWithAnimalPerm, member);
     expect(perms[CLUB_PERMISSION.ANIMALS]).toBe(true);
     expect(perms[CLUB_PERMISSION.FINANCE]).toBe(false);
-  });
-});
-
-describe('visibleAdminTabs — admin panel: granular + chat', () => {
-  it('owner vê todas as abas (incluindo Configurações e Chat)', () => {
-    const tabs = visibleAdminTabs({
-      club: modernOrg,
-      membership: ownerMembership,
-      currentUserUid: owner,
-      isAdmin: true,
-    });
-    const keys = tabs.map((t) => t.key);
-    expect(keys).toContain('general');
-    expect(keys).toContain('animals');
-    expect(keys).toContain('feed');
-    expect(keys).toContain('donations');
-    expect(keys).toContain('finance');
-    expect(keys).toContain('team');
-    expect(keys).toContain('chat');
-    expect(keys).toContain('settings');
-  });
-
-  it('admin (sem permissions explícito, role=admin) vê todas as abas', () => {
-    const tabs = visibleAdminTabs({
-      club: modernOrg,
-      membership: adminMembership,
-      currentUserUid: admin,
-      isAdmin: true,
-    });
-    const keys = tabs.map((t) => t.key);
-    expect(keys).toEqual(expect.arrayContaining(['animals', 'feed', 'donations', 'finance', 'team', 'chat', 'settings']));
-  });
-
-  it('membro só com feed vê só Mural + Chat (não vê Configurações)', () => {
-    const tabs = visibleAdminTabs({
-      club: modernOrg,
-      membership: memberWithFeedOnly,
-      currentUserUid: memberWithFeedOnly.user_id,
-      isAdmin: false,
-    });
-    const keys = tabs.map((t) => t.key);
-    expect(keys).toContain('overview');
-    expect(keys).toContain('feed');
-    expect(keys).toContain('chat');
-    // Não tem permissão donations/finance/team/animals
-    expect(keys).not.toContain('donations');
-    expect(keys).not.toContain('finance');
-    expect(keys).not.toContain('team');
-    expect(keys).not.toContain('animals');
-    // Sem `admin_only` → não vê Configurações
-    expect(keys).not.toContain('settings');
-    // Geral exige team, e esse membro não tem
-    expect(keys).not.toContain('general');
-  });
-
-  it('membro só com animals vê só Pets (sem Mural, sem Chat)', () => {
-    const tabs = visibleAdminTabs({
-      club: modernOrg,
-      membership: memberWithAnimalOnly,
-      currentUserUid: memberWithAnimalOnly.user_id,
-      isAdmin: false,
-    });
-    const keys = tabs.map((t) => t.key);
-    expect(keys).toContain('overview');
-    expect(keys).toContain('animals');
-    // Sem team/feed → Mural e Chat escondidos
-    expect(keys).not.toContain('feed');
-    expect(keys).not.toContain('chat');
-    // Geral exige team
-    expect(keys).not.toContain('general');
-    // Sem admin_only
-    expect(keys).not.toContain('settings');
-  });
-
-  it('visitante sem nenhuma permissão vê lista vazia', () => {
-    const tabs = visibleAdminTabs({
-      club: modernOrg,
-      membership: null,
-      currentUserUid: visitor,
-      isAdmin: false,
-    });
-    expect(tabs).toEqual([]);
   });
 });
 

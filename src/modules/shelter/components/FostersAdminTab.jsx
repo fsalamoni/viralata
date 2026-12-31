@@ -1,5 +1,5 @@
 /**
- * @fileoverview FostersListV2 (Fase 3, SHELTER_FOSTER_V2): os acolhimentos do
+ * @fileoverview FostersAdminTab: os acolhimentos do
  * abrigo e, abaixo, a lista de lares temporários (quem já acolheu ou se
  * ofereceu na inscrição de voluntário) com contato, disponibilidade,
  * capacidade, tipos de pet aceitos e convite para virar membro.
@@ -37,8 +37,6 @@ import {
   useFosters,
   useUpdateFosterAvailability,
 } from '@/modules/shelter/hooks/useFosters';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
-import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import {
   useClub, useMyMembership, useClubMembers, useInviteMemberToClub,
 } from '@/modules/organizations/hooks/useClubs';
@@ -59,8 +57,7 @@ function initials(name) {
   return String(name || 'L').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || 'L';
 }
 
-export function FostersListV2({ shelterClubId, actor, canAbriho = false }) {
-  const isV2Enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_FOSTER_V2);
+export function FostersAdminTab({ shelterClubId, actor, canAbriho = false }) {
   const { data: placements = [], isLoading, isError, refetch } = useFosters(shelterClubId);
 
   const { data: club } = useClub(shelterClubId);
@@ -81,7 +78,6 @@ export function FostersListV2({ shelterClubId, actor, canAbriho = false }) {
   const [editingHome, setEditingHome] = useState(null);
   const [proposeTo, setProposeTo] = useState(null);
 
-  if (!isV2Enabled) return null;
   if (!shelterClubId) return <p className="text-sm text-muted-foreground">Selecione um abrigo.</p>;
 
   const handlePromote = async (home) => {
@@ -437,4 +433,4 @@ function AvailabilityEditorDialog({ home, pending, onClose, onSave }) {
   );
 }
 
-export default FostersListV2;
+export default FostersAdminTab;
