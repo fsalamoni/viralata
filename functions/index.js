@@ -38,10 +38,6 @@ const {
   runOnCommunityPostCommentedSafe,
   runOnCommunityEventCreatedSafe,
 } = require('./communityNotifications');
-const {
-  aggregateVolunteerHours,
-  sendShiftReminders,
-} = require('./volunteerHoursCron');
 const mockData = require('./mockData');
 
 const DATABASE_ID = 'viralata';
@@ -128,9 +124,14 @@ exports.healthCheck = require('./healthCheck').healthCheck;
 // ─── Volunteer triggers (TASK-220) ────────────────────────────────────────
 const { onDocumentCreated: _onDocCreated, onDocumentUpdated: _onDocUpdated } = require('firebase-functions/v2/firestore');
 
-// onUpdate users/{uid}/volunteer_profile/main → propagate to rosters
-exports.runPropagateVolunteerProfileSnapshot = (event) =>
-  runPropagateVolunteerProfileSnapshotSafe(event);
+// onUpdate users/{uid}/volunteer_profile/main → atualiza nome e contato nos
+// abrigos. Altera dados reais: só age com `volunteer_snapshot_v1` (serverFlags.js).
+exports.onVolunteerProfileUpdated = _onDocUpdated(
+  { document: 'users/{userId}/volunteer_profile/main', database: DATABASE_ID, region: REGION },
+  async (event) => {
+    try { await runPropagateVolunteerProfileSnapshotSafe(event); } catch (e) { logger.error(e); }
+  },
+);
 
 // onCreate clubs/{clubId}/volunteers/{uid} → notify admin
 exports.onVolunteerCreatedNotifyAdmin = _onDocCreated(
@@ -164,9 +165,11 @@ exports.onParticipationUpdatedCheckInOut = _onDocUpdated(
   },
 );
 
-// Scheduled crons (TASK-220)
-exports.aggregateVolunteerHours = aggregateVolunteerHours;
-exports.sendShiftReminders = sendShiftReminders;
+// Tarefas de hora em hora: lembretes (o nome é o publicado em produção)
+exports.sendShiftReminders = require('./hourlyJobs').sendShiftReminders;
+
+// Nomes publicados em produção, sem efeito (ver retired.js)
+Object.assign(exports, require('./retired'));
 
 // ─── Fase 22 / TASK-272: LGPD volunteer privacy (soft-delete + erase) ────────
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
@@ -246,10 +249,6 @@ exports.hardDeleteVolunteerDocument = onCall(
   },
 );
 
-// ─── TASK-291: Email onCall (adoption workflow) ────────────────────────────
-const { sendEmailOnCall } = require('./sendEmailOnCall');
-exports.sendEmailOnCall = sendEmailOnCall;
-
 // ─── TASK-336: Community notifications ──────────────────────────────────
 
 // onCreate community_posts/{postId} → notify community admins
@@ -284,17 +283,15 @@ exports.onCommunityEventCreated = onDocumentCreated(
   },
 );
 
-// ─── TASK-292: FCM push notifications ──────────────────────────────────────────
+// ─── TASK-292: avisos no celular e por e-mail ──────────────────────────────────────────
 const { sendPushNotification } = require('./sendPushNotification');
 const {
-  onAdoptionWorkflowCreated,
-  onAdoptionWorkflowStatusUpdated,
+  onNotificationCreated,
   onKanbanTaskCreated,
 } = require('./pushNotificationTriggers');
 
 exports.sendPushNotification = sendPushNotification;
-exports.onAdoptionWorkflowCreated = onAdoptionWorkflowCreated;
-exports.onAdoptionWorkflowStatusUpdated = onAdoptionWorkflowStatusUpdated;
+exports.onNotificationCreated = onNotificationCreated;
 exports.onKanbanTaskCreated = onKanbanTaskCreated;
 
 // ─── TASK-022: LLM parser para importação de planilha ──────────────────

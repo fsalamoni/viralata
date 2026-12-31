@@ -17,7 +17,6 @@
  *  7. Retorna { downloadUrl }
  *
  * @see generateVolunteerCertificate.js (callable CF wrapper)
- * @see volunteerHoursCronCore.js (padrão de horas compatível)
  */
 
 'use strict';

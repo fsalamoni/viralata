@@ -5,7 +5,7 @@
  * opcional de agregação de horas. Padrão de design: o handler de
  * lógica (testável sem `firebase-functions`) fica aqui; a amarração
  * com os triggers (v2) é feita em `functions/index.js` (mesmo padrão
- * de `adminAlerts.js`).
+ * das demais).
  *
  * Triggers:
  *   1. propagateVolunteerProfileSnapshot
@@ -43,12 +43,12 @@
  *   enriquecer o log. O Firebase já faz retry automático do trigger.
  *
  * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 13
- * @see functions/adminAlerts.js (mesmo padrão Core/Trigger)
  */
 
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const crypto = require('crypto');
+const { getServerFlags } = require('./serverFlags');
 
 if (!global.__viralataInitialized) {
   initializeApp();
@@ -221,6 +221,7 @@ function _fieldsChanged(before, after) {
  * individualmente em runtime).
  */
 async function runPropagateVolunteerProfileSnapshot(event) {
+  if ((await getServerFlags(db)).volunteer_snapshot_v1 !== true) return { propagated: 0, reason: 'flag_off' };
   const before = event.data?.before?.data();
   const after = event.data?.after?.data();
   if (!after) return { propagated: 0 };
@@ -233,6 +234,7 @@ async function runPropagateVolunteerProfileSnapshot(event) {
   const rosters = await db
     .collectionGroup('volunteers')
     .where('volunteer_uid', '==', userId)
+    .orderBy('volunteer_name') // usa o índice que já existe
     .get();
 
   if (rosters.empty) {

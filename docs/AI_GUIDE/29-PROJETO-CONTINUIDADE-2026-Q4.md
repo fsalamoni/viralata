@@ -67,13 +67,13 @@ Este projeto responde ao pedido do owner em 2026-10-11: *"crie um projeto comple
 | Rotas em `src/App.jsx` | 90 · smoke cobre 35 (`scripts/smoke-routes.mjs`) |
 | E2E Playwright | 11 specs em `tests/e2e/` — **não rodam no CI** (`deploy.yml` só roda vitest + build) |
 | Cloud Functions | 30+ exports (crons, triggers, callables); `/healthz` **não exposto** |
-| `npm test` em `functions/` | **12 testes falhando em 4 arquivos** (createContractCore, generateEventIcsCore, sendPushNotification, volunteerTriggers); invisível porque o step de CI tem `continue-on-error` → TASK-979 |
+| `npm test` em `functions/` | verde e bloqueando o deploy desde 2026-12-31 (TASK-979) |
 
 ### §2.3 Decisões do owner (2026-07-15) e situação no código
 
 | Decisão | Escolha | Código hoje | Ação |
 |---|---|---|---|
-| P1 / D-04 Email | **Resend** | `functions/emailProviderAdapter.js`: Stub (default) + SendGrid; nenhum envio real em prod | **TASK-960** (decisão + config) |
+| P1 / D-04 Email | **Resend** | `functions/notificationDelivery.js`: pronto e desligado (`email_v1`) | **TASK-960** (conta e domínio) |
 | P2 Push | **Web Push API, não FCM** | `fcmService.js` + `SHELTER_FCM_V1` ON (FCM) | **TASK-961** (confirmar ou migrar) |
 | P3 Calendar | só Google Calendar | `.ics` gerado (`generateEventIcs`) | ok para v1 |
 | P4 CPF | algoritmo local | `src/core/lib/cpfUtils.js` (`isValidCpf`) | ok |
@@ -93,7 +93,7 @@ Este projeto responde ao pedido do owner em 2026-10-11: *"crie um projeto comple
 | 1 | Sentry "entregue" sem SDK | `@sentry/react` ausente do `package.json`; `auditService.js:315` TODO; `errorTracker.js` só faz dynamic import | TASK-951 |
 | 2 | `/admin/cargos` "entregue" sem código | nenhuma rota em `App.jsx`, nenhuma página em `modules/admin/pages` | TASK-963 |
 | 3 | Espelhos públicos sem writer | `exhibitions_public` e `foster_placements_public` têm leitor e nenhuma Function/regra (PR #253 "Adiado") | TASK-939/940/949 |
-| 4 | Email transacional não sai | provedor stub por default | TASK-960/953 |
+| 4 | Email transacional não sai | código pronto; faltam conta no Resend e domínio | TASK-960/953 |
 | 5 | Push contradiz decisão | FCM em uso vs P2 | TASK-961 |
 | 6 | Estatística falsa na landing | `useHomeStats.js:37` `adoptedCount: 500` hardcoded | TASK-971/973 |
 | 7 | 8 `TODO(JURÍDICO)` em textos legais publicados | `src/modules/shelter/domain/legal/texts/*` | TASK-964 (blocked, humano) |
@@ -274,7 +274,7 @@ W50 (07/12–20/12)  E4 (959: 100%)  E8 (977, 978 se estável)  Encerramento + r
 
 | Task | Pergunta | Default assumido se não houver resposta |
 |---|---|---|
-| TASK-960 | Resend (decisão P1) ou SendGrid (código pronto)? | **SendGrid** (zero código novo; registrar D-EMAIL-SENDGRID revogando P1). |
+| TASK-960 | Resend (decisão P1) ou SendGrid? | **Resend**, já no código (D-EMAIL-RESEND). Falta a conta e o domínio. |
 | TASK-961 | Manter FCM ou migrar para Web Push? | **Manter FCM** (já entregue e ON; registrar D-PUSH-FCM revogando P2). |
 | TASK-977 | 5 flags de layout OFF: ativar ou remover? | **Remover** código morto após E7 (menos bundle). |
 | TASK-964 | Quem faz a revisão jurídica? | Fica `blocked` até o owner designar. |

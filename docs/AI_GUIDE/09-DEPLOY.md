@@ -191,17 +191,37 @@ firebase deploy --only firestore:rules,firestore:indexes
 
 ## §7. Cloud Functions Deploy
 
-```bash
-# Build
-cd functions
-npm run build
+Saem no deploy de `main`, com os testes de `functions/` bloqueando.
 
-# Deploy
-firebase deploy --only functions
+**Nunca tirar do código uma função já publicada, nem mudar o tipo do gatilho:**
+o deploy automático para. Função aposentada fica em `functions/retired.js`, sem
+efeito, até alguém apagar em produção (`firebase functions:delete NOME`, com
+autorização do Flavio) e só então sai do arquivo e da lista em
+`functions/pushNotificationTriggers.test.js`.
 
-# Deploy function específica
-firebase deploy --only functions:rankPlayers
-```
+### §7.1. Chaves do servidor
+
+Ficam no Firestore `viralata`, documento `platform_config/feature_flags`, e são
+separadas das flags do app. **Sem o documento ou sem o campo `true`, a rotina não
+faz nada.** Ligar envia mensagem a pessoas reais ou altera dados: só com
+autorização do Flavio. A troca vale na hora.
+
+| Chave | O que liga | Precisa de |
+|---|---|---|
+| `shelter_fcm_v1` | cada aviso do sino também vai ao celular | chave VAPID (`13-DECISIONS`, D-PUSH-FCM) |
+| `email_v1` | e-mail de pedido, decisão, convite e lembrete | `RESEND_API_KEY` e `EMAIL_FROM` nas functions, com domínio verificado |
+| `reminder_medication` | remédios do dia, para quem cuida dos animais | nada |
+| `reminder_health` | retorno ao veterinário, na véspera | nada |
+| `reminder_interview` | conversa de adoção do dia, para a família e a equipe | nada |
+| `reminder_certificates` | certidões a 30 e 7 dias e no dia | nada |
+| `reminder_events` | evento das próximas 24 horas, para quem confirmou | nada |
+| `reminder_shifts` | turno do voluntário no dia | nada |
+| `community_notices_v1` | publicação, comentário, curtida e evento de comunidade | nada |
+| `volunteer_snapshot_v1` | copia nome e foto novos para as fichas do voluntário nos abrigos | nada |
+
+Os lembretes saem às 8h de Brasília (`dailyReminders.js`), dentro do agendamento
+horário que já existe. O lembrete de acompanhamento depois da adoção
+(`postAdoptionReminders.js`) não tem chave: está ligado e só grava no sino.
 
 ## §8. Rollback
 

@@ -7,6 +7,16 @@
 
 ---
 
+## §0. Rotinas do servidor (2026-12-31)
+
+- **Aviso em dobro**: cada recurso mandava o seu push. Agora só `notificationDelivery.js` envia.
+- **Avisos de comunidade nunca saíam**: o fan-out lia o id do documento de membro como se fosse o da pessoa, e os links levavam a páginas inexistentes.
+- **E-mail aberto**: `sendEmailOnCall` deixava qualquer conta mandar e-mail a qualquer endereço. Desativada.
+- **Código morto**: cinco rotinas agendadas que nunca foram publicadas saíram; os lembretes ficam em `dailyReminders.js`, cada um com sua chave (`09-DEPLOY` §7.1).
+- **Testes de `functions/` verdes e bloqueando o deploy** (TASK-979).
+
+---
+
 ## §1. Hotfixes PWA em Cadeia (2026-07-22)
 
 ### §1.1. sw-v72.5 — MessageSquare undefined

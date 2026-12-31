@@ -26,7 +26,7 @@ PWA brasileira de adoção responsável de pets, gestão de abrigos e comunidade
 ```bash
 npx vitest run <arquivo ou pasta>   # durante o trabalho
 npm test && npm run lint && npm run typecheck && npm run build   # antes do PR
-npm --prefix functions test         # 12 falhas já conhecidas em main (TASK-979)
+npm --prefix functions test         # bloqueia o deploy
 ```
 
 ## Nesta ferramenta
