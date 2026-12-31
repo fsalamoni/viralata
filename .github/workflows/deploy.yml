@@ -88,6 +88,7 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: viralata-4cf0b
           channelId: pr-${{ github.event.pull_request.number }}
+          expires: 2d # o padrão, 7 dias, enche a cota de prévias do Hosting
 
       # TASK-950/970: smoke das 35 rotas no canal de preview do PR. Pulado
       # quando o preview não subiu (quota de channels, ver continue-on-error acima).
