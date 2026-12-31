@@ -1,132 +1,97 @@
 /**
- * @fileoverview Teste do OrganizationAdminPanel com todas as flags ativas.
- *
- * ESTE TESTE É A PROVA REAL: monta o painel com todas as feature flags
- * de shelter ativas, mockando useMyPets/useClub/useMyMembership, e
- * verifica que não há crash.
- *
- * Se o teste passar, o painel carrega sem erro. Se quebrar, sabemos
- * EXATAMENTE onde está o bug.
+ * O painel do abrigo: menu conforme a permissão, endereços antigos e erro com
+ * "tentar de novo". As abas são trocadas por marcadores.
  */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import React from 'react';
-import { renderToString } from 'react-dom/server';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-// Mocks DEVEM vir antes dos imports do componente sob teste
+const state = vi.hoisted(() => ({ membership: null, clubError: null, refetch: null }));
+
+vi.mock('@/core/config/firebase', () => ({ db: {}, auth: {}, storage: {} }));
 vi.mock('@/core/lib/FirebaseAuthContext', () => ({
-  useAuth: () => ({
-    isAuthenticated: true,
-    isLoadingAuth: false,
-    isPlatformAdmin: false,
-    user: { uid: 'test-user', email: 'test@example.com' },
-  }),
+  useAuth: () => ({ isAuthenticated: true, user: { uid: 'u1', displayName: 'Ana' } }),
 }));
-
-vi.mock('@/modules/pets/hooks/usePets', () => ({
-  useMyPets: () => ({
-    data: [
-      { id: 'p1', name: 'Rex', species: 'Cachorro', breed: 'Vira-lata' },
-      { id: 'p2', name: 'Mia', species: 'Gato', breed: 'Siamês' },
-    ],
-    isLoading: false,
-  }),
-}));
-
-vi.mock('@/modules/organizations/hooks/useClubs', () => ({
-  useClub: () => ({
-    data: {
-      id: 'club-1',
-      name: 'Abrigo Teste',
-      city: 'São Paulo',
-      state: 'SP',
-      description: 'Abrigo de teste',
-      member_count: 10,
-      community_name: 'Comunidade Teste',
-      created_at: { toDate: () => new Date('2024-01-01') },
-    },
-    isLoading: false,
-  }),
-  useMyMembership: () => ({
-    data: { role: 'admin', permissions: ['animals', 'feed', 'donations', 'finance', 'team'] },
-    isLoading: false,
-  }),
-}));
-
-// TODAS as flags ativas.
-// `useFeatureFlag` em produção retorna um boolean direto, NÃO um tuple
-// [bool, fn]. Mock alinhado com o contrato real. Caso o componente
-// volte a fazer `const [x] = useFeatureFlag(...)`, este teste vai
-// falhar (boolean não é iterável) — exatamente o bug que derrubou
-// /organizacoes/{id}/admin em produção. TASK-071.
 vi.mock('@/core/lib/FeatureFlagsContext', () => ({
-  useFeatureFlag: (key) => {
-    if (typeof key === 'string') {
-      // Ativa tudo que é SHELTER_
-      return key.startsWith('SHELTER_');
-    }
-    return true;
-  },
-  FEATURE_FLAG: new Proxy({}, { get: (_, k) => k }),
+  useFeatureFlag: () => true,
+  useFeatureFlags: () => ({ flags: new Proxy({}, { get: () => true }) }),
 }));
-
-vi.mock('@/core/lib/useArenaPageClasses', () => ({
-  useArenaPageClasses: (cls) => cls,
-}));
-
-// Item 7: o painel usa useIsStaffPersonaActive para esconder os "escapes"
-// para a visão pública. Este teste cobre a renderização legacy (V4 off),
-// então o hook retorna false — isola o painel do subsistema de personas.
-vi.mock('@/core/hooks/useStaffPersonaView', () => ({
-  useIsStaffPersonaActive: () => false,
-}));
-
-vi.mock('@/core/featureFlags', () => ({
-  FEATURE_FLAG: new Proxy({}, { get: (_, k) => k }),
-  FEATURE_FLAG_META: {},
-}));
-
-vi.mock('@/core/services/platformSettingsService', () => ({
-  setFeatureFlag: vi.fn(),
-  markFlagsMigrationApplied: vi.fn(),
-}));
-
-// SONNER
-vi.mock('sonner', () => ({
-  toast: Object.assign(vi.fn(), {
-    success: vi.fn(),
-    error: vi.fn(),
-    info: vi.fn(),
-    warning: vi.fn(),
+vi.mock('@/core/hooks/useStaffPersonaView', () => ({ useIsStaffPersonaActive: () => false }));
+vi.mock('@/modules/pets/hooks/usePets', () => ({ useMyPets: () => ({ data: [{ id: 'p1' }, { id: 'p2' }], isLoading: false }) }));
+vi.mock('../hooks/useClubs', () => ({
+  useClub: () => ({
+    data: state.clubError ? undefined : { id: 'c1', name: 'Abrigo Sol', city: 'Santos', state: 'SP', owner_id: 'outra' },
+    isLoading: false,
+    error: state.clubError,
+    refetch: state.refetch,
   }),
+  useMyMembership: () => ({ data: state.membership, isLoading: false, error: null, refetch: vi.fn() }),
 }));
+vi.mock('@/modules/shelter/components/ShelterHomeTab', () => ({
+  default: ({ has }) => <p>início{has('applications') ? ' com pedidos' : ''}</p>,
+}));
+vi.mock('@/modules/shelter/components/ApplicationsList', () => ({ default: () => <p>lista de pedidos</p> }));
+vi.mock('@/modules/shelter/components/PetOpsTab', () => ({ default: ({ variant }) => <p>tabela {variant}</p> }));
 
-// Agora importa o componente
-import OrganizationAdminPanel from '@/modules/organizations/pages/OrganizationAdminPanel';
-import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
+import OrganizationAdminPanel from './OrganizationAdminPanel';
 
-describe('OrganizationAdminPanel - com TODAS flags ativas', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+function open(search = '') {
+  return render(
+    <MemoryRouter initialEntries={[`/organizacoes/c1/admin${search}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Routes>
+        <Route path="/organizacoes/:orgId/admin" element={<OrganizationAdminPanel />} />
+        <Route path="/organizacoes/:orgId" element={<p>página pública</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const tabs = (name) => within(screen.getByRole('navigation', { name })).getAllByRole('link').map((a) => a.textContent);
+
+beforeEach(() => {
+  Object.assign(state, { membership: { role: 'admin', status: 'active' }, clubError: null, refetch: vi.fn() });
+});
+
+describe('OrganizationAdminPanel', () => {
+  it('abre no início, com o nome do abrigo e as sete áreas', async () => {
+    open();
+    expect(screen.getByRole('heading', { level: 1, name: 'Abrigo Sol' })).toBeTruthy();
+    expect(screen.getByText('Santos, SP · 2 pets')).toBeTruthy();
+    expect(tabs('Áreas do painel')).toEqual(['Início', 'Animais', 'Equipe', 'Comunicação', 'Loja', 'Financeiro', 'Ajustes']);
+    expect(await screen.findByText('início com pedidos')).toBeTruthy();
   });
 
-  it('não quebra com todas as flags SHELTER ativas', () => {
-    expect(() => {
-      const html = renderToString(
-        React.createElement(
-          MemoryRouter,
-          { initialEntries: ['/organizacoes/club-1/admin'] },
-          React.createElement(Routes, null,
-            React.createElement(Route, {
-              path: '/organizacoes/:orgId/admin',
-              element: React.createElement(OrganizationAdminPanel),
-            })
-          )
-        )
-      );
-      // Sanity: o HTML deve ter pelo menos o nome do abrigo
-      expect(html).toContain('Abrigo Teste');
-    }).not.toThrow();
+  it('o endereço antigo de um aviso abre a aba certa, marcada no menu', async () => {
+    open('?tab=operational:applications');
+    expect(await screen.findByText('lista de pedidos')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Pedidos de adoção' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('trocar de visão em Saúde troca a tabela', async () => {
+    open('?tab=health');
+    expect(await screen.findByText('tabela medications')).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Saúde' })).getAllByRole('link')[1]);
+    expect(await screen.findByText('tabela vet_visits')).toBeTruthy();
+  });
+
+  it('quem só cuida dos animais não vê dinheiro nem ajustes', async () => {
+    state.membership = { role: 'member', status: 'active', permissions: { animals: true } };
+    open('?tab=general');
+    expect(tabs('Áreas do painel')).not.toContain('Financeiro');
+    expect(tabs('Áreas do painel')).not.toContain('Ajustes');
+    expect(await screen.findByText('início com pedidos')).toBeTruthy();
+  });
+
+  it('quem não é da equipe volta para a página pública', async () => {
+    state.membership = null;
+    open();
+    expect(await screen.findByText('página pública')).toBeTruthy();
+  });
+
+  it('falha de leitura mostra o botão de tentar de novo', () => {
+    state.clubError = new Error('offline');
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /tentar/i }));
+    expect(state.refetch).toHaveBeenCalled();
   });
 });

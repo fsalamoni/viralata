@@ -1,8 +1,7 @@
 /**
- * @fileoverview Componente: ShelterMuralPublicBlock (Fase 4 — SHELTER_MURAL_V2).
+ * @fileoverview Componente: ShelterMuralPublicBlock.
  *
- * View pública do mural do abrigo. Só é renderizado quando a flag
- * `SHELTER_MURAL_V2` está ligada (a página pública faz a aba condicional).
+ * View pública do mural do abrigo.
  *
  * Mostra APENAS posts públicos (status efetivo `published` — rascunhos,
  * agendados e arquivados nunca aparecem), com fixados no topo, tags e as
@@ -24,8 +23,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
-import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import {
   useClubPosts, useClubPostComments, useAddClubPostComment,
   useToggleClubPostLike, useMyLikedPostIds,
@@ -49,11 +46,8 @@ function timeAgo(post) {
 }
 
 export function ShelterMuralPublicBlock({ clubId, club }) {
-  const isV2Enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_MURAL_V2);
   const { data: posts = [], isLoading } = useClubPosts(clubId);
   const publicPosts = useMemo(() => publicMuralPosts(posts), [posts]);
-
-  if (!isV2Enabled) return null;
 
   if (isLoading) {
     return (

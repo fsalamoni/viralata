@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   Save, MessageCircle, Building2, MapPin, Phone, Mail, Link2, Instagram,
-  FileText, ImageIcon, History, ToggleRight, RotateCcw, AlertCircle, CheckCircle2, Info,
+  FileText, ImageIcon, History, ToggleRight, RotateCcw, AlertCircle, CheckCircle2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,7 +30,7 @@ import { formatCnpj, isValidCnpj } from '@/core/lib/cnpjUtils';
  *  - Dirty state indicator ("Alterações não salvas")
  *  - Botão Cancelar que reseta o form
  *  - Sticky save bar no fim do form
- *  - Preview da logo no card Identidade
+ *  - Prévia da logo no card Identidade
  *  - <textarea inline> substituído por <Textarea> do UI
  *  - Validação visual do CNPJ (placeholder formatado)
  *  - Empty state quando ONG não tem logo
@@ -136,9 +136,9 @@ export default function ClubGeneralAdminTab({ club }) {
         </header>
         <div className="arena-section-card-body space-y-5">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-            {/* Preview da logo */}
+            {/* Prévia da logo */}
             <div className="flex shrink-0 flex-col items-center gap-2">
-              <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-border/70 bg-white/60">
+              <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-border/70 bg-card">
                 {form.logo_url ? (
                   <img
                     src={form.logo_url}
@@ -152,7 +152,7 @@ export default function ClubGeneralAdminTab({ club }) {
                   </div>
                 )}
               </div>
-              <span className="text-[10.5px] text-muted-foreground">Preview</span>
+              <span className="text-[10.5px] text-muted-foreground">Prévia</span>
             </div>
             {/* Upload + nome + descrição */}
             <div className="flex-1 space-y-4">
@@ -352,16 +352,14 @@ export default function ClubGeneralAdminTab({ club }) {
         </div>
       </section>
 
-      {/* Sticky save bar com dirty indicator + Cancelar + Salvar */}
-      <div className="sticky bottom-[calc(var(--bottom-tab-bar-height,0px)+0.5rem)] z-20 mt-2 md:bottom-[calc(var(--legal-footer-height,0px)+0.5rem)]">
+      {/* Barra de salvar: aparece quando algo mudou ou acabou de ser salvo */}
+      {(dirty || saving || lastSavedAt) && <div className="sticky bottom-[calc(var(--bottom-tab-bar-height,0px)+0.5rem)] z-20 mt-2 md:bottom-[calc(var(--legal-footer-height,0px)+0.5rem)]">
         <div
           className={cn(
-            'flex flex-col items-stretch gap-2 rounded-2xl border bg-white/95 p-3 shadow-[0_18px_42px_-12px_rgba(64,34,18,0.28)] backdrop-blur-xl transition-colors sm:flex-row sm:items-center sm:justify-between',
+            'flex flex-col items-stretch gap-2 rounded-2xl border bg-card/95 p-3 shadow-[0_18px_42px_-12px_rgba(64,34,18,0.28)] backdrop-blur-xl transition-colors sm:flex-row sm:items-center sm:justify-between',
             dirty
-              ? 'border-amber-300/70 ring-2 ring-amber-100'
-              : lastSavedAt
-                ? 'border-emerald-300/60'
-                : 'border-border/70'
+              ? 'border-primary/40 ring-2 ring-primary/15'
+              : 'border-success/60'
           )}
         >
           <div className="flex items-center gap-2 text-[12.5px]">
@@ -372,18 +370,13 @@ export default function ClubGeneralAdminTab({ club }) {
               </>
             ) : dirty ? (
               <>
-                <AlertCircle className="h-4 w-4 text-amber-600" />
-                <span className="font-semibold text-amber-800">Alterações não salvas</span>
-              </>
-            ) : lastSavedAt ? (
-              <>
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                <span className="text-emerald-800">Salvo às {lastSavedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+                <AlertCircle className="h-4 w-4 text-primary" />
+                <span className="font-semibold text-foreground">Alterações não salvas</span>
               </>
             ) : (
               <>
-                <Info className="h-4 w-4 text-muted-foreground" />
-                <span className="text-muted-foreground">Tudo em dia</span>
+                <CheckCircle2 className="h-4 w-4 text-success" />
+                <span className="text-foreground">Salvo às {lastSavedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
               </>
             )}
           </div>
@@ -410,7 +403,7 @@ export default function ClubGeneralAdminTab({ club }) {
             </Button>
           </div>
         </div>
-      </div>
+      </div>}
     </form>
   );
 }
@@ -423,7 +416,7 @@ function Field({ label, hint, required, full, icon: Icon, children }) {
         {Icon && <Icon className="h-3.5 w-3.5 text-muted-foreground" />}
         <Label className="text-[12.5px] font-semibold text-foreground/90">
           {label}
-          {required && <span className="ml-0.5 text-rose-600">*</span>}
+          {required && <span className="ml-0.5 text-destructive">*</span>}
         </Label>
       </div>
       {children}

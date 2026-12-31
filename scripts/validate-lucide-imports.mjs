@@ -23,7 +23,7 @@ const CRITICAL_FILES = [
   'src/modules/pets/components/PetTimelineView.jsx',
   'src/modules/organizations/components/PetsOpsTable.jsx',
   'src/modules/organizations/pages/ClubDetail.v3.jsx',
-  'src/modules/organizations/pages/OrganizationAdminPanel.v3.jsx',
+  'src/modules/organizations/pages/OrganizationAdminPanel.jsx',
 ];
 
 // Componentes do projeto/shadcn que NÃO devem ser confundidos com ícones do lucide

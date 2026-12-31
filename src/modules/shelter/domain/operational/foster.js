@@ -63,7 +63,7 @@ export const FOSTER_EXPERIENCE = Object.freeze([
   'professional',   // Trabalha com animais
 ]);
 
-// ─── Fase 3 (SHELTER_FOSTER_V2) · Disponibilidade do lar temporário ─────
+// ─── Fase 3 · Disponibilidade do lar temporário ─────
 //
 // Aditivos. Um lar temporário é uma espécie de voluntário em lista própria;
 // indica as DATAS em que fica à disposição para acolher pets, a QUANTIDADE
@@ -149,7 +149,7 @@ export const fosterPlacementSchema = z.object({
   pet_returned_healthy: z.boolean().optional(), // animal voltou saudável
   foster_rating: z.number().int().min(1).max(5).optional(),
   foster_feedback: z.string().max(2000).optional(),
-  // ─── Fase 3 (SHELTER_FOSTER_V2) · Disponibilidade declarada (aditivo) ──
+  // ─── Fase 3 · Disponibilidade declarada (aditivo) ──
   // Datas em que o lar fica à disposição, capacidade e tipos de pet aceitos.
   // Opcionais: placements existentes seguem válidos sem eles.
   availability_dates: z.array(fosterAvailabilityDateSchema).max(60).optional(),
@@ -206,7 +206,7 @@ export const endFosterPlacementSchema = z.object({
 }).strict();
 
 /**
- * Fase 3 (SHELTER_FOSTER_V2) · Schema para o abrigo editar a disponibilidade
+ * Fase 3 · Schema para o abrigo editar a disponibilidade
  * declarada de um lar temporário (datas à disposição, capacidade e tipos de
  * pet aceitos). Todos os campos são opcionais — envie só o que mudou. Aditivo:
  * não altera o ciclo de vida (status) do placement.

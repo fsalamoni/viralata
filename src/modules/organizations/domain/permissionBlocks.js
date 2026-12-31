@@ -1,5 +1,5 @@
 /**
- * Blocos de permissão por ESCOPO da equipe do abrigo (Fase 1 — SHELTER_TEAM_V2).
+ * Blocos de permissão por ESCOPO da equipe do abrigo (Fase 1).
  *
  * O modelo de permissões (deny-by-default; owner sempre total) vive em
  * `domain/permissions.js`. Este módulo apenas ORGANIZA as permissões

@@ -7,7 +7,7 @@ import {
   DndContext, DragOverlay, PointerSensor, KeyboardSensor, useSensor, useSensors,
   useDroppable, closestCorners,
 } from '@dnd-kit/core';
-import { Plus, ListTodo, Loader2 } from 'lucide-react';
+import { Plus, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -159,11 +159,8 @@ export default function TasksBoard({ clubId, actor, canManage = false }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <ListTodo className="h-4 w-4 text-primary" />
-          Arraste a tarefa para outra fase ou toque nela para mover.
-        </p>
-        <Button size="sm" onClick={() => setCreateOpen(true)} disabled={createTask.isPending}>
+        <p className="text-sm text-muted-foreground">Arraste a tarefa para outra fase ou toque nela para mover.</p>
+        <Button size="sm" className="shrink-0" onClick={() => setCreateOpen(true)} disabled={createTask.isPending}>
           {createTask.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Plus className="mr-1.5 h-4 w-4" />}
           Nova tarefa
         </Button>

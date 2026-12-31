@@ -114,7 +114,7 @@ function PetAdmin({ pet }) {
   }
 
   const back = isOrg
-    ? { to: `/organizacoes/${pet.owner_id}/admin?tab=operational:animals`, label: 'Pets do abrigo' }
+    ? { to: `/organizacoes/${pet.owner_id}/admin?tab=animals`, label: 'Pets do abrigo' }
     : { to: '/meus-pets', label: 'Meus pets' };
   const shareUrl = `${window.location.origin}${publicPath}`;
 

@@ -266,7 +266,7 @@ describe('submitAdoptionApplication', () => {
     }, { uid: 'u1', displayName: 'Maria' });
     expect(mockNotifyUsers).toHaveBeenCalledWith(['staff-1'], expect.objectContaining({
       message: 'Maria Silva quer adotar Rex.',
-      link: '/organizacoes/c1/admin?tab=operational:applications',
+      link: '/organizacoes/c1/admin?tab=applications',
     }));
   });
 });

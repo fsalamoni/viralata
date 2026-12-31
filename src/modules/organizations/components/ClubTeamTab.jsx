@@ -1,56 +1,48 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Check, Edit2, Trash2, Mail, Phone, MessageCircle, Lock, Info, Users } from 'lucide-react';
+import {
+  Check, Edit2, Trash2, Mail, Phone, MessageCircle, Lock, Users,
+  ShieldCheck, FileText, Clock, X, MapPin, ExternalLink,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { cn } from '@/core/lib/utils';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { cn } from '@/core/lib/utils';
 import {
   useClubMembers, useSetMemberPermissions, useRemoveMember,
+  useClubInvites, useCancelClubInvite,
 } from '@/modules/organizations/hooks/useClubs';
 import InviteCodeCard from './InviteCodeCard';
 import { ClubJoinRequests } from './ClubJoinRequests';
 import { ClubAddMembers } from './ClubAddMembers';
 import ClubMemberEditorDialog from './ClubMemberEditorDialog';
 import {
-  CLUB_ROLE,
-  CLUB_PERMISSION,
-  CLUB_PERMISSION_KEYS,
-  CLUB_PERMISSION_LABELS,
+  CLUB_ROLE, CLUB_PERMISSION_LABELS,
 } from '@/modules/organizations/domain/constants';
 import {
   isClubOwner, effectiveClubPermissions, canEditMember, canManageClubTeam,
 } from '@/modules/organizations/domain/permissions';
+import {
+  CLUB_PERMISSION_BLOCKS, CLUB_PERMISSION_DESCRIPTIONS, accessLevelSummary,
+} from '@/modules/organizations/domain/permissionBlocks';
+import { shelterDocumentsForMember } from '@/modules/organizations/domain/memberDocuments';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 
 /**
- * Descrições curtas de cada permissão, exibidas na seção de permissões
- * da equipe. Mantém o painel autoexplicativo para quem administra pela
- * primeira vez.
- */
-const PERMISSION_DESCRIPTIONS = {
-  [CLUB_PERMISSION.ANIMALS]: 'Importar, editar e remover pets da planilha.',
-  [CLUB_PERMISSION.FINANCE]: 'Criar e remover lançamentos, gerenciar categorias.',
-  [CLUB_PERMISSION.DONATIONS]: 'Criar, editar e excluir chamados de doação. Registrar valor arrecadado e analisar comprovantes.',
-  [CLUB_PERMISSION.FEED]: 'Publicar, editar e remover posts do mural do abrigo.',
-  [CLUB_PERMISSION.TEAM]: 'Admitir e remover membros, promover a admin, e atribuir permissões.',
-};
-
-/**
- * Aba "Equipe" do painel de administração: crescimento (código de convite,
- * pedidos de ingresso, convite de novos membros) + grade de permissões
- * por membro + grade de cards de membros com privacidade e edição inline.
- *
- * As permissões granulares (animals, finance, donations, feed, team)
- * ficam visíveis para cada membro. O owner é sempre travado em todas;
- * quem pode editar essas permissões é resolvido por `canManageClubTeam`.
+ * Aba "Pessoas" do painel do abrigo:
+ *  - Crescimento: código de convite, pedidos de ingresso acionáveis
+ *    (ClubJoinRequests), convite por notificação (ClubAddMembers, Fase 0) e a
+ *    NOVA lista de convites pendentes com status e opção de cancelar.
+ *  - Blocos de permissão por ESCOPO (explícitos, deny-by-default).
+ *  - Tabela rica de membros: nível/escopo, telefone/WhatsApp, e-mail, endereço
+ *    e vínculo com os documentos/termos da plataforma.
  */
 export default function ClubTeamTab({ club, viewerMembership, viewerUid }) {
   const { user } = useAuth();
-
-  const viewerCanManageTeam = canManageClubTeam(club, viewerMembership, viewerUid || user?.uid);
-  const owner = isClubOwner(club, viewerMembership, viewerUid || user?.uid);
+  const uid = viewerUid || user?.uid;
+  const viewerCanManageTeam = canManageClubTeam(club, viewerMembership, uid);
 
   return (
     <div className="space-y-6">
@@ -59,11 +51,17 @@ export default function ClubTeamTab({ club, viewerMembership, viewerUid }) {
           <InviteCodeCard club={club} />
           <ClubJoinRequests club={club} />
           <ClubAddMembers club={club} />
+          <PendingInvitesCard club={club} />
         </>
       )}
 
-      <ClubPermissionsCard club={club} viewerMembership={viewerMembership} viewerUid={viewerUid || user?.uid} />
-      <ClubMembersCardsSection club={club} viewerMembership={viewerMembership} viewerUid={viewerUid || user?.uid} />
+      <PermissionBlocksCard club={club} viewerMembership={viewerMembership} viewerUid={uid} />
+      <MembersTableCard
+        club={club}
+        viewerMembership={viewerMembership}
+        viewerUid={uid}
+        viewerCanManageTeam={viewerCanManageTeam}
+      />
     </div>
   );
 }
@@ -73,19 +71,86 @@ function initials(name) {
 }
 
 /**
- * Grade de permissões por membro (admin ou comum). Cada membro da equipe
- * tem 5 toggles para as permissões granulares. O proprietário sempre
- * trava todas as permissões (não pode ser editado).
- *
- * Quem pode editar é resolvido por `canManageClubTeam` + `canEditMember`:
- * apenas o owner ou alguém com permissão `team` consegue alterar.
+ * Lista de convites pendentes (aguardando o convidado aceitar/recusar na
+ * própria notificação — Fase 0). Um admin pode cancelar um convite pendente.
  */
-function ClubPermissionsCard({ club, viewerMembership, viewerUid }) {
+function PendingInvitesCard({ club }) {
+  const { data: invites = [], isLoading } = useClubInvites(club.id);
+  const cancelInvite = useCancelClubInvite(club.id);
+  const [confirmCancel, setConfirmCancel] = useState(null);
+
+  if (isLoading) return null;
+  if (invites.length === 0) return null;
+
+  return (
+    <section className="arena-section-card">
+      <div className="arena-section-card-header">
+        <div>
+          <h3 className="arena-section-card-title flex items-center gap-2">
+            <Clock className="h-4 w-4 text-primary" /> Convites pendentes
+          </h3>
+          <p className="arena-section-card-description">
+            Convidados que ainda não responderam. A pessoa aceita ou recusa direto na notificação.
+          </p>
+        </div>
+      </div>
+      <div className="arena-section-card-body space-y-2 p-6 pt-0 sm:p-7 sm:pt-0">
+        <ul className="space-y-2">
+          {invites.map((inv) => (
+            <li key={inv.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
+              {inv.photo_url ? (
+                <img src={inv.photo_url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+              ) : (
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                  {initials(inv.user_name)}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{inv.user_name || 'Convidado'}</p>
+                {inv.user_email && <p className="truncate text-xs text-muted-foreground">{inv.user_email}</p>}
+              </div>
+              <Badge variant="outline" className="shrink-0 rounded-full text-muted-foreground">
+                <Clock className="mr-1 h-3 w-3" /> Aguardando resposta
+              </Badge>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="shrink-0 text-destructive"
+                onClick={() => setConfirmCancel(inv)}
+              >
+                <X className="mr-1 h-3.5 w-3.5" /> Cancelar
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <ConfirmDialog
+        open={!!confirmCancel}
+        onOpenChange={(v) => !v && setConfirmCancel(null)}
+        title="Cancelar convite"
+        description={`Cancelar o convite para "${confirmCancel?.user_name}"? A notificação deixará de permitir o aceite.`}
+        confirmLabel="Cancelar convite"
+        destructive
+        loading={cancelInvite.isPending}
+        onConfirm={async () => {
+          try {
+            await cancelInvite.mutateAsync(confirmCancel);
+            toast.success('Convite cancelado.');
+            setConfirmCancel(null);
+          } catch (err) {
+            toast.error(err?.message || 'Não foi possível cancelar.');
+          }
+        }}
+      />
+    </section>
+  );
+}
+
+/** Ordena: owner → admins → membros; desempate por nome. */
+function useSortedMembers(club) {
   const { data: members = [], isLoading } = useClubMembers(club.id);
   const sorted = useMemo(() => {
     return [...members].sort((a, b) => {
-      // Owner primeiro; depois admins; depois membros comuns. Desempate
-      // por nome para deixar a lista estável.
       const ao = isClubOwner(club, a, undefined);
       const bo = isClubOwner(club, b, undefined);
       if (ao !== bo) return ao ? -1 : 1;
@@ -95,46 +160,37 @@ function ClubPermissionsCard({ club, viewerMembership, viewerUid }) {
       return String(a.user_name || '').localeCompare(String(b.user_name || ''));
     });
   }, [members, club]);
+  return { sorted, isLoading };
+}
+
+/**
+ * Blocos de permissão por ESCOPO. Reaproveita a persistência do V1
+ * (useSetMemberPermissions + effectiveClubPermissions) — apenas reorganiza os
+ * toggles em blocos rotulados e descritos (deny-by-default).
+ */
+function PermissionBlocksCard({ club, viewerMembership, viewerUid }) {
+  const { sorted, isLoading } = useSortedMembers(club);
 
   return (
     <section className="arena-section-card">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title">Permissões da equipe</h3>
-      </div>
-      <div className="arena-section-card-body p-5 sm:p-6">
-        <div className="arena-section-card-description flex items-start gap-2">
-          <Info className="mt-[2px] h-3.5 w-3.5 shrink-0" />
-          <span>
-            Marque ou desmarque para atribuir cada poder a um membro.
-            O proprietário sempre tem todas as permissões (não editável).
-          </span>
+        <div>
+          <h3 className="arena-section-card-title flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-primary" /> O que cada pessoa pode fazer
+          </h3>
+          <p className="arena-section-card-description">
+            Quem entra na equipe começa sem acesso. Marque aqui o que cada pessoa pode fazer no painel.
+          </p>
         </div>
-        {/* Legenda curta das 5 permissões */}
-        <ul className="mt-3 grid grid-cols-1 gap-2 text-xs text-muted-foreground sm:grid-cols-2">
-          {CLUB_PERMISSION_KEYS.map((key) => (
-            <li key={key} className="flex items-start gap-1.5">
-              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-              <span>
-                <strong className="font-semibold text-foreground">{CLUB_PERMISSION_LABELS[key]}.</strong>{' '}
-                {PERMISSION_DESCRIPTIONS[key]}
-              </span>
-            </li>
-          ))}
-        </ul>
       </div>
       <div className="arena-section-card-body space-y-3 p-6 pt-0 sm:p-7 sm:pt-0">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Carregando…</p>
         ) : sorted.length === 0 ? (
-          <EmptyState
-            icon={Users}
-            title="Nenhum membro na equipe"
-            description="Adicione membros para começar a colaborar."
-            className="py-4"
-          />
+          <EmptyState icon={Users} title="Nenhum membro na equipe" description="Adicione membros para começar a colaborar." className="py-4" />
         ) : (
           sorted.map((member) => (
-            <MemberPermissionsRow
+            <MemberPermissionBlocksRow
               key={member.id}
               club={club}
               member={member}
@@ -148,13 +204,11 @@ function ClubPermissionsCard({ club, viewerMembership, viewerUid }) {
   );
 }
 
-function MemberPermissionsRow({ club, member, viewerMembership, viewerUid }) {
+function MemberPermissionBlocksRow({ club, member, viewerMembership, viewerUid }) {
   const setPermissions = useSetMemberPermissions(club.id);
   const owner = isClubOwner(club, member, undefined);
   const isAdmin = member.role === CLUB_ROLE.ADMIN;
   const perms = effectiveClubPermissions(club, member, undefined);
-  // Apenas o owner ou alguém com permissão `team` pode editar; também
-  // bloqueamos a alteração do próprio owner (imutável).
   const canEditThis = canEditMember(club, member, viewerMembership, viewerUid);
 
   const toggle = async (key) => {
@@ -184,40 +238,38 @@ function MemberPermissionsRow({ club, member, viewerMembership, viewerUid }) {
           {owner ? 'Proprietário' : isAdmin ? 'Administrador' : 'Membro'}
         </Badge>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {CLUB_PERMISSION_KEYS.map((key) => {
-          const checked = !!perms[key];
-          const disabled = owner || !canEditThis || setPermissions.isPending;
-          return (
-            <label
-              key={key}
-              className={cn(
-                'inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors select-none',
-                checked ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground',
-                disabled && 'cursor-not-allowed opacity-70',
-              )}
-              title={PERMISSION_DESCRIPTIONS[key]}
-            >
-              <input
-                type="checkbox"
-                className="sr-only"
-                checked={checked}
-                disabled={disabled}
-                onChange={() => toggle(key)}
-              />
-              <span
-                className={cn(
-                  'flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border',
-                  checked ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background',
-                )}
-              >
-                {checked && <Check className="h-3 w-3" />}
-              </span>
-              {CLUB_PERMISSION_LABELS[key]}
-            </label>
-          );
-        })}
+
+      <div className="space-y-3">
+        {CLUB_PERMISSION_BLOCKS.map((block) => (
+          <div key={block.key}>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{block.label}</p>
+            <div className="flex flex-wrap gap-2">
+              {block.permissions.map((key) => {
+                const checked = !!perms[key];
+                const disabled = owner || !canEditThis || setPermissions.isPending;
+                return (
+                  <label
+                    key={key}
+                    className={cn(
+                      'inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors select-none',
+                      checked ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground',
+                      disabled && 'cursor-not-allowed opacity-70',
+                    )}
+                    title={CLUB_PERMISSION_DESCRIPTIONS[key]}
+                  >
+                    <input type="checkbox" className="sr-only" checked={checked} disabled={disabled} onChange={() => toggle(key)} />
+                    <span className={cn('flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border', checked ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background')}>
+                      {checked && <Check className="h-3 w-3" />}
+                    </span>
+                    {CLUB_PERMISSION_LABELS[key]}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
+
       {owner && (
         <p className="mt-2 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
           <Lock className="h-3 w-3" /> O proprietário sempre tem todas as permissões.
@@ -232,9 +284,43 @@ function MemberPermissionsRow({ club, member, viewerMembership, viewerUid }) {
   );
 }
 
-/** Grade de cards dos membros da equipe com edição, privacidade e remoção. */
-function ClubMembersCardsSection({ club, viewerMembership, viewerUid }) {
-  const { data: members = [], isLoading } = useClubMembers(club.id);
+/** Rotas legais efetivamente registradas (evita links quebrados). */
+const KNOWN_LEGAL_ROUTES = new Set(['/termos', '/politica-privacidade']);
+
+/** Célula de documentos/termos aplicáveis ao membro (link quando a rota existe). */
+function MemberDocsCell({ member, club }) {
+  const owner = isClubOwner(club, member, undefined);
+  const isAdmin = member.role === CLUB_ROLE.ADMIN;
+  const docs = shelterDocumentsForMember({ owner, isAdmin });
+  if (docs.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {docs.map((d) => {
+        const linkable = KNOWN_LEGAL_ROUTES.has(d.path);
+        const content = (
+          <>
+            <FileText className="h-3 w-3" /> {d.short || d.label}
+            {linkable && <ExternalLink className="h-2.5 w-2.5 opacity-70" />}
+          </>
+        );
+        const cls = 'inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground';
+        return linkable ? (
+          <Link key={d.type} to={d.path} target="_blank" className={cn(cls, 'hover:border-primary/40 hover:text-primary')} title={`${d.label} (v${d.version})`}>
+            {content}
+          </Link>
+        ) : (
+          <span key={d.type} className={cls} title={`${d.label} (v${d.version}) — documento da plataforma`}>
+            {content}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Tabela rica de membros (nível/escopo, contato, endereço, documentos). */
+function MembersTableCard({ club, viewerMembership, viewerUid, viewerCanManageTeam }) {
+  const { sorted, isLoading } = useSortedMembers(club);
   const removeMember = useRemoveMember(club.id);
   const [editing, setEditing] = useState(null);
   const [confirmRemove, setConfirmRemove] = useState(null);
@@ -242,83 +328,117 @@ function ClubMembersCardsSection({ club, viewerMembership, viewerUid }) {
   return (
     <section className="arena-section-card">
       <div className="arena-section-card-header">
-          <div>
-            <h3 className="arena-section-card-title">Membros da equipe</h3>
-            <p className="arena-section-card-description">Cada membro tem um card com privacidade por campo. Edite as informações e a visibilidade pelo botão de edição.</p>
-          </div>
+        <div>
+          <h3 className="arena-section-card-title">Membros da equipe</h3>
+          <p className="arena-section-card-description">
+            Contato e função de quem faz parte do abrigo. Voluntários e lares temporários ficam nas abas ao lado.
+          </p>
         </div>
+      </div>
       <div className="arena-section-card-body p-6 pt-0 sm:p-7 sm:pt-0">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Carregando…</p>
-        ) : members.length === 0 ? (
-          <EmptyState
-            icon={Users}
-            title="Nenhum membro"
-            description="Convide membros para participar deste abrigo."
-            className="py-4"
-          />
+        ) : sorted.length === 0 ? (
+          <EmptyState icon={Users} title="Nenhum membro" description="Convide membros para participar deste abrigo." className="py-4" />
         ) : (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {members.map((m) => {
-              const owner = isClubOwner(club, m);
-              const canEdit = canEditMember(club, m, viewerMembership, viewerUid);
-              const canRemove = canEdit && !owner && m.user_id !== viewerUid;
-              const whatsappClean = String(m.whatsapp || '').replace(/\D/g, '');
-              const phoneClean = String(m.phone || '').replace(/\D/g, '');
-              return (
-                <li key={m.id} className="rounded-xl border border-border bg-card p-3">
-                  <div className="flex items-start gap-3">
-                    {m.photo_url ? (
-                      <img src={m.photo_url} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
-                    ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-                        {initials(m.user_name)}
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{m.user_name || '—'}</p>
-                      {m.title && <p className="truncate text-xs text-muted-foreground">{m.title}</p>}
-                    </div>
-                    <Badge variant={owner ? 'warning' : m.role === CLUB_ROLE.ADMIN ? 'default' : 'outline'} className="rounded-full">
-                      {owner ? 'Proprietário' : (m.role === CLUB_ROLE.ADMIN ? 'Administrador' : 'Membro')}
-                    </Badge>
-                  </div>
-                  {m.bio && <p className="mt-2 line-clamp-2 text-xs text-foreground/85">{m.bio}</p>}
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {m.user_email && (
-                      <Button asChild size="icon" variant="outline" className="h-7 w-7" title={`E-mail: ${m.user_email}`}>
-                        <a href={`mailto:${m.user_email}`}><Mail className="h-3 w-3" /></a>
-                      </Button>
-                    )}
-                    {m.whatsapp && (
-                      <Button asChild size="icon" variant="outline" className="h-7 w-7" title={`WhatsApp: ${m.whatsapp}`}>
-                        <a href={`https://wa.me/55${whatsappClean}`} target="_blank" rel="noreferrer">
-                          <MessageCircle className="h-3 w-3 text-emerald-600" />
-                        </a>
-                      </Button>
-                    )}
-                    {m.phone && (
-                      <Button asChild size="icon" variant="outline" className="h-7 w-7" title={`Telefone: ${m.phone}`}>
-                        <a href={`tel:${phoneClean}`}><Phone className="h-3 w-3" /></a>
-                      </Button>
-                    )}
-                  </div>
-                  <div className="mt-3 flex items-center justify-end gap-1.5">
-                    {canEdit && (
-                      <Button size="sm" variant="ghost" onClick={() => setEditing(m)}>
-                        <Edit2 className="mr-1.5 h-3.5 w-3.5" /> Editar
-                      </Button>
-                    )}
-                    {canRemove && (
-                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setConfirmRemove(m)}>
-                        <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Remover
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <th scope="col" className="px-2 py-2 font-semibold">Membro</th>
+                  <th scope="col" className="px-2 py-2 font-semibold">Nível / escopo</th>
+                  <th scope="col" className="px-2 py-2 font-semibold">Contato</th>
+                  {viewerCanManageTeam && <th scope="col" className="px-2 py-2 font-semibold">Endereço</th>}
+                  <th scope="col" className="px-2 py-2 font-semibold">Documentos</th>
+                  <th scope="col" className="px-2 py-2 text-right font-semibold">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sorted.map((m) => {
+                  const owner = isClubOwner(club, m);
+                  const isAdmin = m.role === CLUB_ROLE.ADMIN;
+                  const level = accessLevelSummary({ owner, isAdmin, permissions: effectiveClubPermissions(club, m, undefined) });
+                  const canEdit = canEditMember(club, m, viewerMembership, viewerUid);
+                  const canRemove = canEdit && !owner && m.user_id !== viewerUid;
+                  const whatsappClean = String(m.whatsapp || '').replace(/\D/g, '');
+                  const phoneClean = String(m.phone || '').replace(/\D/g, '');
+                  return (
+                    <tr key={m.id} className="border-b border-border/60 align-top">
+                      <td className="px-2 py-3">
+                        <div className="flex items-start gap-2">
+                          {m.photo_url ? (
+                            <img src={m.photo_url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+                          ) : (
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                              {initials(m.user_name)}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold">{m.user_name || '—'}</p>
+                            {m.user_email && <p className="truncate text-xs text-muted-foreground">{m.user_email}</p>}
+                            {m.title && <p className="truncate text-[11px] text-muted-foreground">{m.title}</p>}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-2 py-3">
+                        <Badge variant={level.tone === 'owner' ? 'warning' : level.tone === 'admin' ? 'default' : 'outline'} className="rounded-full">
+                          {owner ? 'Proprietário' : isAdmin ? 'Administrador' : 'Membro'}
+                        </Badge>
+                        <p className="mt-1 text-[11px] text-muted-foreground">{level.label}</p>
+                      </td>
+                      <td className="px-2 py-3">
+                        <div className="flex flex-col gap-1 text-xs">
+                          {m.phone ? (
+                            <a href={`tel:${phoneClean}`} className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary">
+                              <Phone className="h-3 w-3" /> {m.phone}
+                            </a>
+                          ) : null}
+                          {m.whatsapp ? (
+                            <a href={`https://wa.me/55${whatsappClean}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary">
+                              <MessageCircle className="h-3 w-3" /> {m.whatsapp}
+                            </a>
+                          ) : null}
+                          {m.user_email ? (
+                            <a href={`mailto:${m.user_email}`} className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary">
+                              <Mail className="h-3 w-3" /> E-mail
+                            </a>
+                          ) : null}
+                          {!m.phone && !m.whatsapp && !m.user_email && <span className="text-muted-foreground">—</span>}
+                        </div>
+                      </td>
+                      {viewerCanManageTeam && (
+                        <td className="px-2 py-3">
+                          {m.address ? (
+                            <span className="inline-flex items-start gap-1 text-xs text-muted-foreground">
+                              <MapPin className="mt-[2px] h-3 w-3 shrink-0" /> <span className="line-clamp-2">{m.address}</span>
+                            </span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </td>
+                      )}
+                      <td className="px-2 py-3"><MemberDocsCell member={m} club={club} /></td>
+                      <td className="px-2 py-3">
+                        <div className="flex items-center justify-end gap-1">
+                          {canEdit && (
+                            <Button size="sm" variant="ghost" onClick={() => setEditing(m)}>
+                              <Edit2 className="mr-1 h-3.5 w-3.5" /> Editar
+                            </Button>
+                          )}
+                          {canRemove && (
+                            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setConfirmRemove(m)}>
+                              <Trash2 className="mr-1 h-3.5 w-3.5" /> Remover
+                            </Button>
+                          )}
+                          {!canEdit && !canRemove && <span className="text-xs text-muted-foreground">—</span>}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
 
         {editing && (
@@ -327,6 +447,7 @@ function ClubMembersCardsSection({ club, viewerMembership, viewerUid }) {
             onOpenChange={(v) => !v && setEditing(null)}
             member={{ ...editing, club_id: club.id }}
             canEditProfile
+            showAddress
           />
         )}
 

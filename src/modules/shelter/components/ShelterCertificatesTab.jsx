@@ -3,7 +3,7 @@
  * (flag SHELTER_CERTIFICATES_V1). Só para quem cuida do financeiro.
  */
 import React, { useState } from 'react';
-import { AlertTriangle, FileCheck, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react';
+import { FileCheck, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,7 +26,6 @@ const STATE_BADGE = {
   expiring: ['Vence em breve', 'warning'],
   expired: ['Vencida', 'destructive'],
 };
-const names = (certs) => certs.map(certificateName).join(', ');
 
 function CertificateForm({ clubId, cert, onClose }) {
   const save = useSaveCertificate(clubId);
@@ -174,25 +173,5 @@ export default function ShelterCertificatesTab({ clubId, isAdmin }) {
       </QueryState>
       {editing && <CertificateForm clubId={clubId} cert={editing} onClose={() => setEditing(null)} />}
     </Section>
-  );
-}
-
-/** Aviso na Visão Geral; some quando está tudo em dia. */
-export function CertificatesNotice({ clubId, onOpen }) {
-  const { data } = useCertificates(clubId);
-  if (!data) return null;
-  const { expired, expiring } = certificatesSummary(data, todayISO());
-  if (!expired.length && !expiring.length) return null;
-  return (
-    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
-      <div className="flex min-w-0 flex-[1_1_12rem] items-start gap-2 text-sm">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
-        <div>
-          {expired.length > 0 && <p><strong>Documento vencido:</strong> {names(expired)}.</p>}
-          {expiring.length > 0 && <p><strong>Vence em até 30 dias:</strong> {names(expiring)}.</p>}
-        </div>
-      </div>
-      <Button size="sm" variant="outline" onClick={onOpen}>Ver certidões</Button>
-    </div>
   );
 }

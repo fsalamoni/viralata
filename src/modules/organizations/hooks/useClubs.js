@@ -59,9 +59,6 @@ import {
   updateClubCampaign,
   addCampaignFunds,
   deleteClubCampaign,
-  listClubLedger,
-  createLedgerEntry,
-  deleteLedgerEntry,
 } from '../services/clubService';
 
 /* --------------------------------- Clubs -------------------------------- */
@@ -668,29 +665,3 @@ export function useDeleteClubCampaign(clubId) {
 }
 
 /* --------------------- Prestação de contas (financeiro) ------------------ */
-
-export function useClubLedger(clubId) {
-  return useQuery({
-    queryKey: ['club-ledger', clubId],
-    queryFn: () => listClubLedger(clubId),
-    enabled: !!clubId,
-  });
-}
-
-export function useCreateLedgerEntry(clubId) {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data) => createLedgerEntry(clubId, data, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-ledger', clubId] }),
-  });
-}
-
-export function useDeleteLedgerEntry(clubId) {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (entryId) => deleteLedgerEntry(entryId, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-ledger', clubId] }),
-  });
-}

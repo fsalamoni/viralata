@@ -48,7 +48,7 @@
 | `ClubsDirectory.jsx` | Diretório |
 | `ClubDetail.v3.jsx` | Detalhe PÚBLICO |
 | `ClubDetailAdmin.jsx` | Detalhe ADMIN |
-| `OrganizationAdminPanel.v3.jsx` | Painel admin (11 abas) |
+| `OrganizationAdminPanel.jsx` | Painel do abrigo. Menu, permissões e endereços em `domain/adminTabs.js` |
 | `PetsOpsTable.jsx` | Tabela de pets (TASK-029) |
 | `OrgMembersTab.jsx` | Aba membros |
 | `OrgFinanceTab.jsx` | Aba financeiro |

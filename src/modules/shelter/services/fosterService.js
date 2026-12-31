@@ -89,7 +89,7 @@ function notifyFoster(placement, title, message, actor) {
 async function notifyShelter(placement, title, message, actor) {
   await notifyUsers(
     [placement.proposed_by_uid, ...await listClubStaffIds(placement.shelter_club_id, CLUB_PERMISSION.ANIMALS)],
-    { title, message, link: `/organizacoes/${placement.shelter_club_id}/admin?tab=people:foster`, actor },
+    { title, message, link: `/organizacoes/${placement.shelter_club_id}/admin?tab=foster`, actor },
   );
 }
 
@@ -407,7 +407,7 @@ export async function cancelFosterPlacement(shelterClubId, fosterId, reason, act
   return { id: fosterId, status: 'cancelled' };
 }
 
-// ─── Fase 3 (SHELTER_FOSTER_V2): Disponibilidade declarada do lar ──────
+// ─── Fase 3: Disponibilidade declarada do lar ──────
 //
 // Aditivo. O abrigo registra as datas em que o lar fica à disposição, a
 // capacidade (quantidade de pets) e os tipos de pet aceitos. Não altera o

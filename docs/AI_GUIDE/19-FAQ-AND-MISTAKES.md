@@ -22,7 +22,8 @@ R: `src/modules/pets/pages/PetDetail.jsx` (admin) ou
 R: `src/modules/admin/pages/AdminDashboard.jsx`. Rota: `/admin`.
 
 **P: Onde está o painel admin de ONG?**
-R: `src/modules/organizations/pages/OrganizationAdminPanel.v3.jsx`.
+R: `src/modules/organizations/pages/OrganizationAdminPanel.jsx`
+(o menu fica em `domain/adminTabs.js`).
 Rota: `/organizacoes/:id/admin`.
 
 **P: Onde está o painel de abrigo?**

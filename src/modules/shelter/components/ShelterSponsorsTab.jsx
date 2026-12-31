@@ -3,7 +3,7 @@
  * Só para quem cuida do financeiro.
  */
 import React, { useState } from 'react';
-import { AlertTriangle, Handshake, Pencil, Plus } from 'lucide-react';
+import { Handshake, Pencil, Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,7 +34,6 @@ const STATE_BADGE = {
   expired: ['Prazo terminou', 'destructive'],
   ended: ['Encerrada', 'outline'],
 };
-const names = (list) => list.map((s) => s.name).join(', ');
 
 function SponsorForm({ clubId, sponsor, onClose }) {
   const save = useSaveSponsor(clubId);
@@ -178,25 +177,5 @@ export default function ShelterSponsorsTab({ clubId }) {
       </QueryState>
       {editing && <SponsorForm clubId={clubId} sponsor={editing} onClose={() => setEditing(null)} />}
     </Section>
-  );
-}
-
-/** Aviso na Visão Geral; some quando não há nada a renovar. */
-export function SponsorsNotice({ clubId, onOpen }) {
-  const { data } = useSponsors(clubId);
-  if (!data) return null;
-  const { expired, expiring } = sponsorsSummary(data, todayISO());
-  if (!expired.length && !expiring.length) return null;
-  return (
-    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
-      <div className="flex min-w-0 flex-1 items-start gap-2 text-sm">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-        <div>
-          {expired.length > 0 && <p><strong>Parceria com prazo terminado:</strong> {names(expired)}.</p>}
-          {expiring.length > 0 && <p><strong>Parceria para renovar em até 30 dias:</strong> {names(expiring)}.</p>}
-        </div>
-      </div>
-      <Button size="sm" variant="outline" onClick={onOpen}>Ver parceiros</Button>
-    </div>
   );
 }

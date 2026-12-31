@@ -73,8 +73,8 @@ const CAPABILITIES = {
     bottomNav: [
       { label: 'Painel', icon: Home, to: `/organizacoes/${scopeId}/admin` },
       { label: 'Mural', icon: MessageCircle, to: `/organizacoes/${scopeId}?tab=feed` },
-      { label: 'Pets', icon: PawPrint, to: `/organizacoes/${scopeId}/admin?tab=operational:animals` },
-      { label: 'Candidatos', icon: ClipboardList, to: `/organizacoes/${scopeId}/admin?tab=operational:applications` },
+      { label: 'Pets', icon: PawPrint, to: `/organizacoes/${scopeId}/admin?tab=animals` },
+      { label: 'Candidatos', icon: ClipboardList, to: `/organizacoes/${scopeId}/admin?tab=applications` },
       { label: 'Perfil', icon: User, to: '/perfil' },
     ],
   }),
@@ -157,6 +157,8 @@ export default getPersonaCapabilities;
  */
 export function activeNavIndex(items, { pathname = '', search = '', hash = '' } = {}) {
   const current = new URLSearchParams(search);
+  // links antigos do painel do abrigo vinham como `grupo:aba`
+  const value = (key) => current.get(key)?.split(':').pop();
   let best = -1;
   let bestScore = -1;
   items.forEach(({ to }, index) => {
@@ -164,7 +166,7 @@ export function activeNavIndex(items, { pathname = '', search = '', hash = '' } 
     const params = [...url.searchParams];
     const specific = params.length > 0 || Boolean(url.hash);
     const samePath = pathname === url.pathname || (!specific && pathname.startsWith(`${url.pathname}/`));
-    if (!samePath || params.some(([k, v]) => current.get(k) !== v) || (url.hash && url.hash !== hash)) return;
+    if (!samePath || params.some(([k, v]) => value(k) !== v) || (url.hash && url.hash !== hash)) return;
     const score = url.pathname.length + (specific ? 1000 : 0);
     if (score > bestScore) { best = index; bestScore = score; }
   });

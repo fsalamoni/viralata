@@ -1,6 +1,6 @@
 /**
  * Vínculo entre um MEMBRO da equipe e os DOCUMENTOS/TERMOS do abrigo/plataforma
- * (Fase 1 — SHELTER_TEAM_V2).
+ * (Fase 1).
  *
  * A Fase 1 apenas EXPÕE quais documentos/termos se aplicam a cada membro (com
  * base no seu papel) e o LINK para a versão canônica na plataforma. O

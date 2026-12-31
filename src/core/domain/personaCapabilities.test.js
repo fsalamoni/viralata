@@ -62,7 +62,7 @@ describe('activeNavIndex', () => {
     const pathname = '/organizacoes/c1/admin';
     expect(label({ pathname })).toBe('Painel');
     expect(label({ pathname, search: '?tab=operational:animals' })).toBe('Pets');
-    expect(label({ pathname, search: '?tab=operational:applications' })).toBe('Candidatos');
+    expect(label({ pathname, search: '?tab=applications' })).toBe('Candidatos');
     expect(label({ pathname, search: '?tab=feed' })).toBe('Painel');
     expect(label({ pathname: '/organizacoes/c1', search: '?tab=feed' })).toBe('Mural');
   });

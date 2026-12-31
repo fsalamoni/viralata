@@ -79,7 +79,7 @@ export const useCancelFoster = () => useFosterMutation(
   ({ shelterClubId, fosterId, reason, actor }) => cancelFosterPlacement(shelterClubId, fosterId, reason, actor),
 );
 
-/** Fase 3 (SHELTER_FOSTER_V2): disponibilidade declarada do lar. */
+/** Fase 3: disponibilidade declarada do lar. */
 export const useUpdateFosterAvailability = (shelterClubId) => useFosterMutation(
   ({ fosterId, input, actor }) => updateFosterAvailability(shelterClubId, fosterId, input, actor),
 );

@@ -1,6 +1,5 @@
 /**
- * Domínio das Operações de Vitrine V1 (ROADMAP · Fase 5 ·
- * SHELTER_EXHIBITION_OPS_V1).
+ * Domínio das Operações de Vitrine V1 (ROADMAP · Fase 5 ·).
  *
  * Camada PURA (sem Firestore): enums, limites, normalizadores e operações de
  * lista para o "gerenciador integral de evento" da vitrine. Todos os dados são

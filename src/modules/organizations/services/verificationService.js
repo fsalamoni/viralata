@@ -79,6 +79,6 @@ export async function decideVerification(clubId, reason, user, shown) {
     userId: request.requested_by,
     title: approve ? 'Abrigo verificado' : 'Selo de verificado não concedido',
     message: approve ? `${request.club_name} agora mostra o selo de verificado.` : text,
-    link: `/organizacoes/${clubId}/admin?tab=settings:general`,
+    link: `/organizacoes/${clubId}/admin?tab=general`,
   }).catch(() => {});
 }

@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, Loader2, MessageCircle, X, Users, Lock, CheckCircle2, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, Lock, MessageCircle, Send, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/core/lib/utils';
+import { parseTimestamp } from '@/core/utils/timestamp';
 import {
   useClubChatThreads,
   useClubChatMessages,
@@ -12,7 +14,6 @@ import {
   useSetClubChatThreadStatus,
   useChatPolling,
 } from '../hooks/useClubChat';
-import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { CHAT_THREAD_STATUS, ORG_CHAT_LIMITS } from '../domain/constants';
 
 /**
@@ -20,28 +21,17 @@ import { CHAT_THREAD_STATUS, ORG_CHAT_LIMITS } from '../domain/constants';
  * `feed` ou `team` (ou o owner) visualize as conversas abertas pelo
  * público e responda em nome da ONG.
  *
- * Mostra:
- *  - Lista lateral de threads (esquerda) com usuário, último trecho e
- *    status (aberta, fechada).
- *  - Janela de conversa (direita) com mensagens em ordem cronológica.
- *  - Input para enviar mensagem (com `sender_role: 'ong_member'`).
- *  - Botões para fechar/reabrir a thread.
+ * No computador, lista à esquerda e conversa à direita, com a primeira já
+ * aberta. No celular, uma tela por vez: a lista, e a conversa com "voltar".
  */
 export default function ClubChatAdminTab({ club }) {
-  const { user, userProfile } = useAuth();
   const { data: threads = [], isLoading } = useClubChatThreads(club.id);
-  const [selectedId, setSelectedId] = useState(null);
-
-  // Seleciona a primeira thread automaticamente quando a lista carrega.
-  useEffect(() => {
-    if (!selectedId && threads.length > 0) {
-      setSelectedId(threads[0].id);
-    }
-  }, [threads, selectedId]);
+  const [chosenId, setChosenId] = useState(null);
+  const selectedId = chosenId || threads[0]?.id;
 
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[320px,1fr]">
-      <section className="arena-section-card rounded-2xl">
+      <section className={cn('arena-section-card rounded-2xl', chosenId && 'hidden lg:block')}>
         <div className="arena-section-card-header">
           <h3 className="arena-section-card-title flex items-center gap-2 text-base">
             <Users className="h-4 w-4 text-primary" /> Conversas
@@ -61,12 +51,11 @@ export default function ClubChatAdminTab({ club }) {
                 <li key={t.id}>
                   <button
                     type="button"
-                    onClick={() => setSelectedId(t.id)}
-                    className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors ${
-                      selectedId === t.id
-                        ? 'border-primary bg-primary/10'
-                        : 'border-transparent hover:bg-secondary/60'
-                    }`}
+                    onClick={() => setChosenId(t.id)}
+                    className={cn(
+                      'flex w-full items-center gap-2 rounded-xl border border-transparent px-3 py-2 text-left text-sm transition-colors hover:bg-secondary/60',
+                      selectedId === t.id && 'lg:border-primary lg:bg-primary/10',
+                    )}
                   >
                     {t.user_photo ? (
                       <img src={t.user_photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
@@ -94,25 +83,26 @@ export default function ClubChatAdminTab({ club }) {
         </div>
       </section>
 
-      <section className="arena-section-card rounded-2xl">
+      <section className={cn('arena-section-card rounded-2xl', !chosenId && 'hidden lg:block')}>
         {!selectedId ? (
           <div className="arena-section-card-body flex h-80 items-center justify-center">
             <EmptyState
               icon={MessageCircle}
-              title="Selecione uma conversa"
-              description="Escolha uma thread na lista à esquerda para visualizar e responder."
+              title="Nenhuma conversa ainda"
+              description="Quando alguém escrever para o abrigo, a conversa aparece aqui para a equipe responder."
             />
           </div>
         ) : (
-          <AdminThreadView threadId={selectedId} club={club} key={selectedId} />
+          <AdminThreadView threadId={selectedId} club={club} key={selectedId} onBack={() => setChosenId(null)} />
         )}
       </section>
     </div>
   );
 }
 
-function AdminThreadView({ threadId, club }) {
-  const { user } = useAuth();
+const when = (value) => parseTimestamp(value)?.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) || '';
+
+function AdminThreadView({ threadId, club, onBack }) {
   const { data: threads = [] } = useClubChatThreads(club.id);
   const thread = threads.find((t) => t.id === threadId) || null;
   const { data: messages = [], isLoading } = useClubChatMessages(threadId);
@@ -121,17 +111,12 @@ function AdminThreadView({ threadId, club }) {
   const setStatus = useSetClubChatThreadStatus(threadId);
   const [text, setText] = useState('');
   const scrollRef = useRef(null);
-  const inputRef = useRef(null);
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
   }, [messages.length, threadId]);
-
-  useEffect(() => {
-    if (threadId) setTimeout(() => inputRef.current?.focus(), 100);
-  }, [threadId]);
 
   const handleSend = async () => {
     const value = text.trim();
@@ -160,9 +145,12 @@ function AdminThreadView({ threadId, club }) {
   }
 
   return (
-    <div className="flex h-[60vh] flex-col">
-      <div className="flex items-center justify-between border-b border-border bg-secondary/30 px-4 py-3">
-        <div className="min-w-0">
+    <div className="flex h-[70vh] flex-col lg:h-[60vh]">
+      <div className="flex items-center gap-2 border-b border-border bg-secondary/30 px-3 py-3 sm:px-4">
+        <Button size="icon" variant="ghost" className="h-10 w-10 shrink-0 lg:hidden" onClick={onBack} aria-label="Voltar para as conversas">
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{thread.user_name}</p>
           <p className="truncate text-[11px] text-muted-foreground">
             {thread.user_email}
@@ -189,7 +177,7 @@ function AdminThreadView({ threadId, club }) {
         </div>
       </div>
 
-      <div ref={scrollRef} className="flex-1 space-y-2 overflow-y-auto bg-secondary/20 p-4">
+      <div ref={scrollRef} className="flex-1 space-y-2 overflow-y-auto bg-secondary/20 p-4" role="log" aria-label={`Conversa com ${thread.user_name}`}>
         {isLoading ? (
           <div className="space-y-2">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-2/3 rounded-xl" />)}</div>
         ) : messages.length === 0 ? (
@@ -209,6 +197,7 @@ function AdminThreadView({ threadId, club }) {
                   ) : (
                     <p className="whitespace-pre-wrap break-words">{m.text}</p>
                   )}
+                  <p className="mt-0.5 text-right text-[10px] opacity-70">{when(m.created_at)}</p>
                 </div>
               </div>
             );
@@ -219,7 +208,6 @@ function AdminThreadView({ threadId, club }) {
       <div className="border-t border-border bg-background p-3">
         <div className="flex items-end gap-2">
           <textarea
-            ref={inputRef}
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, ORG_CHAT_LIMITS.MESSAGE_MAX))}
             onKeyDown={onKeyDown}

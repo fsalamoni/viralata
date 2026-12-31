@@ -1,6 +1,5 @@
 /**
- * @fileoverview Testes do serviço de Operações de Vitrine (Fase 5 ·
- * SHELTER_EXHIBITION_OPS_V1). Verifica escrita ADITIVA por caminho pontilhado,
+ * @fileoverview Testes do serviço de Operações de Vitrine (Fase 5 ·). Verifica escrita ADITIVA por caminho pontilhado,
  * geração de ids, validações e trilha de auditoria — sem tocar campos da
  * vitrine nem exigir mudança nas regras.
  */

@@ -12,7 +12,7 @@
 
 import {
   collection, deleteDoc, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer,
-  setDoc, updateDoc, writeBatch,
+  query, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { createAuditLog } from '@/core/services/auditService';
@@ -101,7 +101,7 @@ export async function importMovements(clubId, movements, user) {
         value: m.value,
         date: m.date,
         note: String(m.note || '').trim().slice(0, 300),
-        source: 'bank_statement',
+        source: m.source || 'bank_statement',
         created_by: user.uid,
         created_at_ms: now,
       });
@@ -111,6 +111,11 @@ export async function importMovements(clubId, movements, user) {
     await batch.commit();
   }
   await audit('shelter_ledger_imported', user, { club_id: clubId, count: movements.length });
+}
+
+/** Lançamentos da aba antiga (`club_ledger`), que só a equipe financeira lê. */
+export async function listOldLedger(clubId) {
+  return rows(await getDocs(query(collection(db, 'club_ledger'), where('club_id', '==', clubId))));
 }
 
 /* ============================== Orçamento ============================== */

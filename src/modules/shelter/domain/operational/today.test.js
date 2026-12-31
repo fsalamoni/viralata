@@ -14,7 +14,7 @@ describe('todayItems', () => {
 
   it('pedido novo vira urgente depois de dois dias sem resposta', () => {
     const today = item('applied', { applications: [{ status: 'applied', created_at: at(0), applicant_form: { full_name: 'Bia' } }] });
-    expect(today).toMatchObject({ count: 1, urgent: false, hint: 'Bia', tab: 'operational:applications' });
+    expect(today).toMatchObject({ count: 1, urgent: false, hint: 'Bia', tab: 'applications' });
     const old = item('applied', { applications: [{ status: 'applied', created_at: at(-3) }, { status: 'applied', created_at: at(0) }] });
     expect(old).toMatchObject({ count: 2, urgent: true, hint: 'O mais antigo espera há 3 dias' });
   });

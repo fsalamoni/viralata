@@ -12,10 +12,10 @@ import { effectiveClubTheme, buildClubThemeStyle } from '../domain/clubTheme';
  * default (mesmo do `index.css`), portanto nunca há pintura
  * "quebrada" — só personalização opcional.
  */
-export default function ClubThemedScope({ club, className, children, as: As = 'div' }) {
+export default function ClubThemedScope({ club, className, children, as: As = 'div', ...rest }) {
   const style = useMemo(() => buildClubThemeStyle(effectiveClubTheme(club)), [club?.theme]);
   return (
-    <As className={className} style={style}>
+    <As className={className} style={style} {...rest}>
       {children}
     </As>
   );

@@ -22,7 +22,7 @@ import { checkInMoodLabel, checkInSchema } from '@/modules/shelter/domain/operat
 import { addTimelineEvent } from '@/modules/shelter/services/timelineService';
 
 const postRef = (clubId, id) => doc(db, 'clubs', clubId, 'post_adoption', id);
-const shelterLink = (clubId) => `/organizacoes/${clubId}/admin?tab=operational:applications`;
+const shelterLink = (clubId) => `/organizacoes/${clubId}/admin?tab=applications`;
 
 async function requirePost(clubId, id, actor) {
   if (!db) throw new Error('Firebase não disponível');

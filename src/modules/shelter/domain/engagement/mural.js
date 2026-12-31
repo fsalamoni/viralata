@@ -1,5 +1,5 @@
 /**
- * Domínio do Mural V2 do abrigo (ROADMAP · Fase 4 · SHELTER_MURAL_V2).
+ * Domínio do Mural V2 do abrigo (ROADMAP · Fase 4).
  *
  * Camada PURA (sem Firestore): enums de estado/moderação, limites e
  * normalizadores de entrada. Estende — de forma ADITIVA — o normalizador de

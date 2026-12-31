@@ -157,7 +157,7 @@ export default function PetsOpsTable({ pets = [], canManage = true }) {
           />
         </div>
         {MAIN_FILTERS.map(renderFilter)}
-        <Button type="button" variant="outline" className="h-11" aria-expanded={more} onClick={() => setMore((v) => !v)}>
+        <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" aria-expanded={more} onClick={() => setMore((v) => !v)}>
           <SlidersHorizontal className="mr-1.5 h-4 w-4" aria-hidden="true" /> Mais filtros{hiddenActive > 0 && ` (${hiddenActive})`}
         </Button>
       </div>

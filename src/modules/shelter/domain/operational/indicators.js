@@ -9,7 +9,7 @@
  * Read-only: não há coleções próprias — os indicadores agregam dados das
  * coleções existentes (exhibitions, volunteer_participations, volunteers).
  *
- * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 17 (SHELTER_INDICATORS)
+ * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 17
  */
 
 import { z } from 'zod';

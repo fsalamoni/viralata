@@ -6,34 +6,37 @@ import { useAllClubReceipts } from '@/modules/organizations/hooks/useClubDonatio
 import { todayItems } from '@/modules/shelter/domain/operational/today';
 import { useApplications, usePostAdoptions } from './useAdoptionApplications';
 import { useFosters } from './useFosters';
-import { useAllShelterDonationReceipts } from './useShelterDonations';
-import { useShelterActiveMedications } from './useMedications';
+import { useShelterActiveMedications } from './useShelterPetRecords';
 import { useGodparents } from './useShelterGodparents';
 import { useAssets, useRoutineRuns, useRoutines, useStock } from './useShelterOperations';
 import { useOmbudReports } from './useOmbud';
+import { useCertificates } from './useShelterCertificates';
+import { useSponsors } from './useShelterSponsors';
 import { useStoreOrders } from './useShelterStore';
 import { useShelterTasks } from './useShelterTasks';
 
-/** `can`: o que a pessoa pode ver e o que está ligado. Lista fora do alcance dela nem é pedida. */
-export function useShelterToday(clubId, can, pets) {
-  const when = (allowed) => (allowed ? clubId : null);
+/** `has(aba)`: se a pessoa vê aquela aba do painel. Lista fora do alcance dela nem é pedida. */
+export function useShelterToday(clubId, has, pets) {
+  const when = (tab) => (has(tab) ? clubId : null);
+  // Pedidos para entrar: as regras do banco só mostram à administração, como a aba `general`.
   const queries = {
-    applications: useApplications(when(can.applications)),
-    postAdoptions: usePostAdoptions(when(can.applications)),
-    medications: useShelterActiveMedications(when(can.medications)),
-    tasks: useShelterTasks(when(can.tasks)),
-    routines: useRoutines(when(can.operations)),
-    routineRuns: useRoutineRuns(when(can.operations)),
-    stock: useStock(when(can.operations)),
-    assets: useAssets(when(can.operations)),
-    joinRequests: useJoinRequests(when(can.admin)),
-    fosters: useFosters(when(can.fosters)),
-    chats: useClubChatThreads(when(can.chats)),
-    ombud: useOmbudReports(when(can.ombud)),
-    receipts: useAllClubReceipts(when(can.receipts)),
-    campaignReceipts: useAllShelterDonationReceipts(when(can.campaignReceipts)),
-    godparents: useGodparents(when(can.godparents)),
-    orders: useStoreOrders(when(can.orders)),
+    applications: useApplications(when('applications')),
+    postAdoptions: usePostAdoptions(when('applications')),
+    medications: useShelterActiveMedications(when('health')),
+    tasks: useShelterTasks(when('tasks')),
+    routines: useRoutines(when('operations')),
+    routineRuns: useRoutineRuns(when('operations')),
+    stock: useStock(when('operations')),
+    assets: useAssets(when('operations')),
+    joinRequests: useJoinRequests(when('general')),
+    fosters: useFosters(when('foster')),
+    chats: useClubChatThreads(when('chat')),
+    ombud: useOmbudReports(when('ombud')),
+    receipts: useAllClubReceipts(when('donations')),
+    godparents: useGodparents(when('godparents')),
+    orders: useStoreOrders(when('store')),
+    certificates: useCertificates(when('certificates')),
+    sponsors: useSponsors(when('sponsors')),
   };
   const all = Object.values(queries);
   const stamp = all.map((q) => q.dataUpdatedAt).join();

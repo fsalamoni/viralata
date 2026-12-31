@@ -29,6 +29,15 @@ export function useFinanceReports(clubId, enabled) {
   });
 }
 
+export function useOldLedger(clubId) {
+  return useQuery({
+    queryKey: key(clubId, 'old-ledger'),
+    queryFn: () => service.listOldLedger(clubId),
+    enabled: !!clubId,
+    staleTime: Infinity,
+  });
+}
+
 /** Uma mutação por ação; todas atualizam o livro e a prestação de contas. */
 function useAction(clubId, run) {
   const { user } = useAuth();

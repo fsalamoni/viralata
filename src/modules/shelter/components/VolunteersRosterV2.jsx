@@ -6,11 +6,6 @@
  * swap; com a flag OFF, o painel usa o roster V1 intacto).
  *
  * Aprimoramentos (aditivos, sem alterar segurança/escrita):
- *  - Cabeçalho conceitual: voluntário = "membro" TRANSITÓRIO (faz parte da
- *    equipe de forma temporária); pode ser PROMOVIDO a membro permanente; fica à
- *    disposição para receber atividades/tarefas.
- *  - Cartão de referência de permissões: atribuições só são concedidas quando o
- *    voluntário é promovido a membro (reusa o bloco "Voluntários" da Fase 1).
  *  - Tabela rica: atividades a que se dispõe, "disponível hoje", período de
  *    disponibilidade, contato (telefone/WhatsApp/e-mail), endereço (admin-only),
  *    status + background check, documentos/termos vinculados.
@@ -24,7 +19,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Users, ShieldCheck, UserCheck, Lock, UserPlus, Phone, MessageCircle, Mail,
+  Users, UserPlus, Phone, MessageCircle, Mail,
   MapPin, FileText, ExternalLink, CalendarCheck, Edit2, Check, Clock,
 } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -73,7 +68,6 @@ import {
   canDeleteVolunteer,
   canManageClubTeam,
 } from '@/modules/organizations/domain/permissions';
-import { CLUB_PERMISSION_BLOCKS } from '@/modules/organizations/domain/permissionBlocks';
 
 const SHELTER_STATUS_LABELS = {
   active: 'Ativo', paused: 'Pausado', blocked: 'Bloqueado', left: 'Saiu',
@@ -207,16 +201,12 @@ export function VolunteersRosterV2({ shelterClubId, actor, canAbriho }) {
 
   return (
     <div className="space-y-6">
-      <ConceptHeader />
-      <PermissionReferenceCard />
-
       <section className="arena-section-card">
         <div className="arena-section-card-header">
           <div>
             <h3 className="arena-section-card-title">Voluntários ({volunteers.length})</h3>
             <p className="arena-section-card-description">
-              Lista à disposição dos membros com atribuição. Filtre por status, veja atividades e
-              disponibilidade, gerencie o vínculo e promova voluntários a membros permanentes.
+              Quem ajuda quando pode. Para alguém cuidar do painel, promova a membro da equipe.
             </p>
           </div>
           <div className="flex gap-2 flex-wrap pt-2">
@@ -440,86 +430,6 @@ export function VolunteersRosterV2({ shelterClubId, actor, canAbriho }) {
         />
       )}
     </div>
-  );
-}
-
-/** Cabeçalho que esclarece o conceito de "voluntário = membro transitório". */
-function ConceptHeader() {
-  return (
-    <section className="arena-section-card">
-      <div className="arena-section-card-header">
-        <div>
-          <h3 className="arena-section-card-title flex items-center gap-2">
-            <Users className="h-4 w-4 text-primary" /> Voluntários do abrigo
-          </h3>
-          <p className="arena-section-card-description">
-            Voluntários são uma espécie de <strong>membro</strong> que <strong>não é permanente</strong> no
-            manejo do abrigo: fazem parte da equipe de modo <strong>temporário e transitório</strong>. Ficam
-            à disposição dos membros com atribuição para receber atividades e tarefas, e indicam os tipos de
-            atividade a que se dispõem. Um voluntário pode se tornar <strong>membro permanente</strong> quando
-            um membro com atribuição o promove.
-          </p>
-        </div>
-      </div>
-      <div className="arena-section-card-body p-6 pt-0 sm:p-7 sm:pt-0">
-        <ul className="grid grid-cols-1 gap-2 text-xs text-muted-foreground sm:grid-cols-3">
-          <li className="flex items-start gap-1.5 rounded-lg border border-border bg-card p-3">
-            <Clock className="mt-[2px] h-4 w-4 shrink-0 text-primary" />
-            <span><strong className="text-foreground">Transitório.</strong> Vínculo temporário, não permanente.</span>
-          </li>
-          <li className="flex items-start gap-1.5 rounded-lg border border-border bg-card p-3">
-            <CalendarCheck className="mt-[2px] h-4 w-4 shrink-0 text-primary" />
-            <span><strong className="text-foreground">À disposição.</strong> Recebe atividades conforme disponibilidade.</span>
-          </li>
-          <li className="flex items-start gap-1.5 rounded-lg border border-border bg-card p-3">
-            <UserPlus className="mt-[2px] h-4 w-4 shrink-0 text-primary" />
-            <span><strong className="text-foreground">Promovível.</strong> Pode virar membro permanente com atribuições.</span>
-          </li>
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-/**
- * Cartão de referência das atribuições concedíveis. Voluntários não têm slot de
- * permissão próprio — para conceder atribuições, promova-os a membro (Fase 1).
- */
-function PermissionReferenceCard() {
-  const volunteersBlock = CLUB_PERMISSION_BLOCKS.find((b) => b.key === 'volunteers');
-  return (
-    <section className="arena-section-card">
-      <div className="arena-section-card-header">
-        <div>
-          <h3 className="arena-section-card-title flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-primary" /> Atribuições e níveis de acesso
-          </h3>
-          <p className="arena-section-card-description">
-            Qualquer atribuição pode ser concedida a um voluntário — a critério dos membros com atribuição.
-            Como o voluntário não tem um nível de acesso próprio, conceder atribuições significa
-            <strong> promovê-lo a membro</strong> (deny-by-default; nada é concedido automaticamente).
-          </p>
-        </div>
-      </div>
-      <div className="arena-section-card-body p-6 pt-0 sm:p-7 sm:pt-0">
-        <ul className="grid grid-cols-1 gap-2 text-xs text-muted-foreground sm:grid-cols-2">
-          <li className="flex items-start gap-1.5 rounded-lg border border-border bg-card p-3">
-            <UserCheck className="mt-[2px] h-4 w-4 shrink-0 text-primary" />
-            <span>
-              <strong className="text-foreground">Gestão de voluntários.</strong>{' '}
-              {volunteersBlock?.description || 'Acesso e gestão da lista de voluntários.'}
-            </span>
-          </li>
-          <li className="flex items-start gap-1.5 rounded-lg border border-border bg-card p-3">
-            <Lock className="mt-[2px] h-4 w-4 shrink-0 text-primary" />
-            <span>
-              <strong className="text-foreground">Promoção a membro.</strong> Envia convite por notificação;
-              ao aceitar, o voluntário passa a receber blocos de permissão como qualquer membro.
-            </span>
-          </li>
-        </ul>
-      </div>
-    </section>
   );
 }
 

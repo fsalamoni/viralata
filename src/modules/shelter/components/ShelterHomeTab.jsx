@@ -2,7 +2,7 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Heart, HandCoins, Home, ListTodo, MessageCircle, MessageSquareWarning,
+  AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, FileCheck, Heart, HandCoins, Handshake, Home, ListTodo, MessageCircle, MessageSquareWarning,
   PackageOpen, PawPrint, Pill, Store, UserPlus,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,15 +18,16 @@ const ICON = {
   tasks_late: ListTodo, tasks_today: ListTodo, tasks_waiting: ListTodo, routines: ListTodo,
   stock: PackageOpen, loans: PackageOpen,
   join: UserPlus, foster_late: Home, foster_ending: Home, chats: MessageCircle, ombud: MessageSquareWarning,
-  receipts: HandCoins, campaign_receipts: HandCoins, godparents: HandCoins, orders: Store,
+  receipts: HandCoins, godparents: HandCoins, orders: Store,
+  certificates: FileCheck, certificates_ending: FileCheck, sponsors: Handshake, sponsors_ending: Handshake,
 };
 const STATUS_LABEL = { available: 'Disponíveis', in_process: 'Em processo', adopted: 'Adotados', unavailable: 'Indisponíveis' };
 const SPECIES_LABEL = { dog: 'Cachorros', cat: 'Gatos', rabbit: 'Coelhos', bird: 'Pássaros', other: 'Outros' };
 
 const card = 'rounded-2xl border border-border bg-card';
 
-function Today({ clubId, can, pets }) {
-  const { items, isLoading, isError, refetch } = useShelterToday(clubId, can, pets);
+function Today({ clubId, has, pets }) {
+  const { items, isLoading, isError, refetch } = useShelterToday(clubId, has, pets);
   // Abrigo que ainda não cadastrou pet: os primeiros passos já dizem o que fazer.
   if (!pets.length && !items.length && !isError) return null;
   return (
@@ -70,11 +71,11 @@ function Today({ clubId, can, pets }) {
   );
 }
 
-function FirstSteps({ can }) {
+function FirstSteps({ has }) {
   const steps = [
-    can.animals && { to: '?tab=operational:animals', icon: PawPrint, title: 'Cadastrar o primeiro pet', text: 'Foto, nome e jeito dele. Leva uns dois minutos.' },
-    can.admin && { to: '?tab=people:team', icon: UserPlus, title: 'Chamar a equipe', text: 'Convide quem ajuda no dia a dia.' },
-    can.admin && { to: '?tab=settings:general', icon: Home, title: 'Completar a página do abrigo', text: 'Descrição, contato e fotos para o público.' },
+    has('animals') && { to: '?tab=animals', icon: PawPrint, title: 'Cadastrar o primeiro pet', text: 'Foto, nome e jeito dele. Leva uns dois minutos.' },
+    has('team') && { to: '?tab=team', icon: UserPlus, title: 'Chamar a equipe', text: 'Convide quem ajuda no dia a dia.' },
+    has('general') && { to: '?tab=general', icon: Home, title: 'Completar a página do abrigo', text: 'Descrição, contato e fotos para o público.' },
   ].filter(Boolean);
   if (!steps.length) return null;
   return (
@@ -126,10 +127,10 @@ const rowsOf = (counts, labels) => Object.entries(counts)
 function Numbers({ pets, canSeeRequests }) {
   const stats = useMemo(() => computeShelterStats(pets), [pets]);
   const main = [
-    ['Animais', stats.total, 'operational:animals'],
-    ['Disponíveis', stats.available, 'operational:animals'],
-    ['Em processo', stats.inProcess, canSeeRequests ? 'operational:applications' : 'operational:animals'],
-    ['Adotados', stats.adopted, 'operational:animals'],
+    ['Animais', stats.total, 'animals'],
+    ['Disponíveis', stats.available, 'animals'],
+    ['Em processo', stats.inProcess, canSeeRequests ? 'applications' : 'animals'],
+    ['Adotados', stats.adopted, 'animals'],
   ];
   return (
     <section aria-labelledby="numbers-title">
@@ -175,14 +176,15 @@ function Numbers({ pets, canSeeRequests }) {
 
 const NONE = [];
 
-export default function ShelterHomeTab({ clubId, pets = NONE, loadingPets = false, can }) {
+/** `has(aba)`: se a pessoa vê aquela aba. Só entra aqui o que ela pode abrir. */
+export default function ShelterHomeTab({ clubId, pets = NONE, loadingPets = false, has, showToday }) {
   const empty = !loadingPets && pets.length === 0;
   return (
     <div className="space-y-6" data-testid="org-admin-overview">
-      {empty && <FirstSteps can={can} />}
-      {can.today && <Today clubId={clubId} can={can} pets={pets} />}
+      {empty && <FirstSteps has={has} />}
+      {showToday && <Today clubId={clubId} has={has} pets={pets} />}
       {loadingPets && <Skeleton className="h-24 rounded-2xl" />}
-      {!loadingPets && !empty && <Numbers pets={pets} canSeeRequests={can.applications} />}
+      {!loadingPets && !empty && <Numbers pets={pets} canSeeRequests={has('applications')} />}
     </div>
   );
 }

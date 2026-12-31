@@ -55,7 +55,7 @@ src/modules/<name>/
 | Radar de pets compatíveis | pets | `RadarSettings.jsx` |
 | Listar ONGs | organizations | `ClubsDirectory.jsx` |
 | Perfil público de ONG | organizations | `ClubDetail.v3.jsx` |
-| Painel admin ONG | organizations | `OrganizationAdminPanel.v3.jsx` |
+| Painel admin ONG | organizations | `OrganizationAdminPanel.jsx` |
 | Listar comunidades | communities | `CommunitiesDirectory.jsx` |
 | Perfil de comunidade | communities | `CommunityDetail.jsx` |
 | Mural da comunidade | communities | `PublicMuralFeed.jsx` |

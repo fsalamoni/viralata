@@ -69,6 +69,6 @@ describe('PetDetail (gestão do pet)', () => {
     expect(screen.getByRole('tab', { name: /2.*esperando resposta/ })).toBeInTheDocument();
     expect(screen.getByText('Pedidos de p1')).toBeInTheDocument();
     expect(screen.getByText('Interessados, escolher: false')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Pets do abrigo/ })).toHaveAttribute('href', '/organizacoes/abrigo/admin?tab=operational:animals');
+    expect(screen.getByRole('link', { name: /Pets do abrigo/ })).toHaveAttribute('href', '/organizacoes/abrigo/admin?tab=animals');
   });
 });
