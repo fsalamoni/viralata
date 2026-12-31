@@ -171,7 +171,7 @@ function Now({ pets }) {
   );
 }
 
-/** Lares, vitrines e voluntários do período. Cada linha leva à aba onde aquilo é registrado. */
+/** Lares, feiras e voluntários do período. Cada linha leva à aba onde aquilo é registrado. */
 function Activity({ clubId, period, has }) {
   // ponytail: lê até 1.000 registros de cada; um abrigo maior que isso pede contagem no servidor.
   const fosters = useFosters(has('foster') ? clubId : null);
@@ -186,8 +186,8 @@ function Activity({ clubId, period, has }) {
       text: plural((fosters.data || []).filter((f) => !['pending', 'cancelled'].includes(f.status) && inPeriod(toDay(f.start_date), period)).length, 'acolhimento começou', 'acolhimentos começaram'),
     },
     has('exhibitions') && {
-      tab: 'exhibitions', icon: Eye, label: 'Vitrines', query: exhibitions,
-      text: plural((exhibitions.data || []).filter((e) => e.status === 'completed' && inPeriod(toDay(e.datetime_start), period)).length, 'vitrine realizada', 'vitrines realizadas'),
+      tab: 'exhibitions', icon: Eye, label: 'Feiras de adoção', query: exhibitions,
+      text: plural((exhibitions.data || []).filter((e) => e.status === 'completed' && inPeriod(toDay(e.datetime_start), period)).length, 'feira realizada', 'feiras realizadas'),
     },
     has('volunteers') && {
       tab: 'participations', icon: Heart, label: 'Voluntários', query: participations,

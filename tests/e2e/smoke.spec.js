@@ -230,10 +230,10 @@ test.describe('Smoke: diretórios públicos', () => {
     await expect(page).toHaveURL(/eventos/);
   });
 
-  test('página de vitrines (/vitrines) carrega', async ({ page }) => {
+  test('endereço antigo das feiras (/vitrines) leva para a agenda', async ({ page }) => {
     await page.goto('/vitrines');
     await waitForAppReady(page);
-    await expect(page).toHaveURL(/vitrines/);
+    await expect(page).toHaveURL(/eventos\?tipo=feiras/);
   });
 
   test('mural público (/mural) carrega', async ({ page }) => {

@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, PawPrint, Building2, Users, Heart, User, LayoutDashboard } from 'lucide-react';
+import { Search, PawPrint, Building2, Users, Heart, User, LayoutDashboard, CalendarDays } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
@@ -22,6 +22,7 @@ const COMMANDS = [
   { id: 'feed', label: 'Pets para adoção', keywords: 'pets feed animais adotar', to: '/feed', icon: PawPrint },
   { id: 'orgs', label: 'Abrigos', keywords: 'organizacoes ongs abrigos', to: '/organizacoes', icon: Building2 },
   { id: 'comunidades', label: 'Comunidades', keywords: 'comunidades forum mural', to: '/comunidade', icon: Users },
+  { id: 'eventos', label: 'Eventos e feiras de adoção', keywords: 'eventos feiras adocao vitrine agenda', to: '/eventos', icon: CalendarDays },
   { id: 'voluntarios', label: 'Seja voluntário', keywords: 'voluntarios voluntariado ajudar', to: '/voluntarios', icon: Heart },
   { id: 'perfil', label: 'Meu perfil', keywords: 'perfil conta adocoes voluntariadas', to: '/perfil', icon: User },
   { id: 'admin', label: 'Painel admin', keywords: 'admin dashboard flags', to: '/admin', icon: LayoutDashboard },

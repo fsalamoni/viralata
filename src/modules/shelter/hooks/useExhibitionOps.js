@@ -1,10 +1,10 @@
 /**
- * @fileoverview Hooks React Query para as Operações de Vitrine (Fase 5 ·). Envolvem `exhibitionOpsService` e invalidam a
- * query da vitrine (`['exhibition', clubId, exhibitionId]`) a cada mutação,
+ * @fileoverview Hooks React Query para as preparativos da feira de adoção. Envolvem `exhibitionOpsService` e invalidam a
+ * query da feira (`['exhibition', clubId, exhibitionId]`) a cada mutação,
  * de modo que o painel reflita o novo `ops` sem recarregar a página.
  *
  * Exposto como um hook agregador (`useExhibitionOps`) já vinculado a uma
- * vitrine — o painel opera sempre sobre um evento por vez.
+ * feira — o painel opera sempre sobre um evento por vez.
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';

@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
  * Com `input: 'Motivo'`, o diálogo pede um texto (3 caracteres ou mais) e a
  * promise resolve o texto digitado:
  *
- *   const reason = await confirm({ title: 'Cancelar vitrine?', input: 'Motivo' });
+ *   const reason = await confirm({ title: 'Cancelar a feira?', input: 'Motivo' });
  *   if (!reason) return;
  *
  * Fora do provider (ex.: teste unitário sem wrapper), cai no fallback

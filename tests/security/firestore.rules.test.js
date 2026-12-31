@@ -41,11 +41,16 @@ describe('firestore.rules — TASK-212 (multi-tenant volunteer)', () => {
     expect(block).toMatch(/request\.resource\.data\.volunteer_uid == resource\.data\.volunteer_uid/);
   });
 
-  it('regra tem event_date IMUTÁVEL após 24h', () => {
+  it('a data da participação acompanha a feira adiada e congela depois da chegada', () => {
     const idx = RULES.indexOf('match /volunteer_participations/{participationId}');
-    const block = RULES.substring(idx, idx + 4000);
-    // Check que existe a regra que congela event_date se passou
-    expect(block).toMatch(/event_date >= request\.time/);
+    const update = RULES.substring(RULES.indexOf('allow update', idx), RULES.indexOf('allow delete', idx));
+    expect(update).toMatch(/event_date == resource\.data\.event_date \|\|\s+resource\.data\.get\('check_in', null\) == null/);
+  });
+
+  it('quem cuida dos animais organiza a feira: lê, inscreve, adia e cancela participações', () => {
+    const idx = RULES.indexOf('match /volunteer_participations/{participationId}');
+    const block = RULES.substring(idx, RULES.indexOf('match /dashboard_widgets', idx));
+    expect(block.match(/hasClubPermission\(clubId, 'animals'\)/g)).toHaveLength(4);
   });
 
   it('regra tem self-service check-in/out (hasOnly)', () => {

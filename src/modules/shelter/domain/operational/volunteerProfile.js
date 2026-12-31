@@ -129,7 +129,7 @@ export const VOLUNTEER_PARTICIPATION_EVENT_TYPES = Object.freeze([
 ]);
 
 export const VOLUNTEER_PARTICIPATION_EVENT_TYPE_LABELS = Object.freeze({
-  exhibition: 'Vitrine / feira',
+  exhibition: 'Feira de adoção',
   shelter_visit: 'Visita ao abrigo',
   foster_transport: 'Transporte para lar temporário',
   event_other: 'Outro evento',

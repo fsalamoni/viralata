@@ -21,19 +21,18 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_REPORTS);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 52 | 22 | 30 |
+| 51 | 22 | 29 |
 
 As páginas redesenhadas (V3) deixaram de ter flag em 2026-12-31: só existe uma
 versão de cada tela. `V4_PERSONA_*` e `PLATFORM_MARKETPLACE_V1` seguem OFF por
 padrão; quem liga é o admin em `/admin/flags`.
 
-## Flags OFF por default (30)
+## Flags OFF por default (29)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
 | `AD_SLOTS` | `ad_slots` | OFF | Anúncios de rede | Mostra na lista de pets anúncios de uma rede, como o Google AdSense. Enquanto nenhuma rede estiver configurada, não aparece nada. | 2 |
-| `COMMUNITY_EVENT_DETAIL_V1` | `community_event_detail_v1` | OFF | Comunidades: página do evento | Cada evento da comunidade ganha página própria, com confirmação de presença. | 2 |
-| `EVENT_ACTIONS_V1` | `event_actions_v1` | OFF | Eventos: como chegar e agenda | Rota no mapa e botão de adicionar à agenda nos eventos e nas vitrines. | 1 |
+| `EVENT_ACTIONS_V1` | `event_actions_v1` | OFF | Eventos: como chegar e agenda | Rota no mapa e botão de adicionar à agenda nos eventos e nas feiras de adoção. | 1 |
 | `HELP_CENTER_V1` | `help_center_v1` | OFF | Ajuda | Perguntas frequentes e o guia do abrigo em oito passos, no rodapé e no menu. | 1 |
 | `OFFLINE_BANNER_V1` | `offline_banner_v1` | OFF | Aviso de falta de conexão | Faixa no topo da tela quando o aparelho fica sem internet. | 1 |
 | `PAGE_HERO_ENABLED` | `page_hero_enabled` | OFF | Cabeçalho colorido nas páginas | Título das páginas dentro da faixa com as cores da marca. Desligado, vira um título simples. | 1 |
@@ -74,16 +73,16 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `SHELTER_ADOPTION_WORKFLOW` | `shelter_adoption_workflow` | **ON** | Abrigos: etapas da adoção | Do pedido à entrega: conversa, visita, aprovação, adaptação e devolução. | 2 |
 | `SHELTER_DASHBOARD` | `shelter_dashboard` | **ON** | Abrigos: para resolver hoje | Lista no início do painel do abrigo com o que espera pela equipe: pedidos de adoção, conversas do dia, remédios, tarefas, rotina, estoque, lares temporários, comprovantes e pedidos da loja. Cada linha abre a aba onde se resolve. | 1 |
 | `SHELTER_DOCUMENTS_V1` | `shelter_documents_v1` | **ON** | Abrigos: documentos | Formulários, termos e contratos com versões e quem já aceitou. | 1 |
-| `SHELTER_EXHIBITIONS` | `shelter_exhibitions` | **ON** | Abrigos: vitrines | Eventos de adoção com um ou mais abrigos, e o destino de cada pet. | 1 |
+| `SHELTER_EXHIBITIONS` | `shelter_exhibitions` | **ON** | Abrigos: feiras de adoção | Eventos de adoção com um ou mais abrigos, e o destino de cada pet. | 1 |
 | `SHELTER_FCM_V1` | `shelter_fcm_v1` | **ON** | Avisos no celular | Notificações no aparelho, mesmo com o app fechado, para quem permitir. | 1 |
 | `SHELTER_FINANCE` | `shelter_finance` | **ON** | Abrigos: prestação de contas | Entradas, saídas, saldo e planilha para o público. | 5 |
 | `SHELTER_FOSTER` | `shelter_foster` | **ON** | Abrigos: lares temporários | Cadastro de quem acolhe e o histórico de pets de cada lar. | 3 |
 | `SHELTER_FOUNDATION` | `shelter_foundation` | **ON** | Abrigos: painel do abrigo | A base de tudo que é de abrigo. Desligado, os demais recursos de abrigo somem. | 2 |
 | `SHELTER_HEALTH_RECORDS` | `shelter_health_records` | **ON** | Abrigos: saúde dos pets | Aba com remédios, consultas, tratamentos, vacinas e cuidados de todos os pets do abrigo. | 1 |
 | `SHELTER_LEGAL_TERMS_V1` | `shelter_legal_terms_v1` | **ON** | Termos e políticas | Páginas legais, aceite dos termos de adoção, voluntariado e abrigo, e o aviso de cookies. | 1 |
-| `SHELTER_REPORTS` | `shelter_reports` | **ON** | Abrigos: relatórios | Resgates, adoções, devoluções, tempo até a adoção, vitrines e voluntariado, em gráficos e planilha. | 1 |
+| `SHELTER_REPORTS` | `shelter_reports` | **ON** | Abrigos: relatórios | Resgates, adoções, devoluções, tempo até a adoção, feiras e voluntariado, em gráficos e planilha. | 1 |
 | `SHELTER_SECURITY_HARDENING` | `shelter_security_hardening` | **ON** | — | — | 1 |
-| `SHELTER_SMART_SEARCH` | `shelter_smart_search` | **ON** | Abrigos: busca geral | Uma busca só para pets, pessoas, lares e vitrines do abrigo. | 4 |
+| `SHELTER_SMART_SEARCH` | `shelter_smart_search` | **ON** | Abrigos: busca geral | Uma busca só para pets, pessoas, lares e feiras do abrigo. | 4 |
 | `SHELTER_STORE_V1` | `shelter_store_v1` | **ON** | Abrigos: loja | Produtos, pedidos, perguntas e avaliações. Cada abrigo decide se abre a sua ao público. | 2 |
 | `SHELTER_STORE_V2` | `shelter_store_v2` | **ON** | Abrigos: loja com carrinho | Carrinho, pedidos, entrega, variações de produto e números de venda. Depende da Loja. | 1 |
 | `SHELTER_VOLUNTEER_PROFILE_V1` | `shelter_volunteer_profile_v1` | **ON** | Abrigos: voluntários | Perfil, equipe de cada abrigo e turnos com chegada e saída. | 3 |

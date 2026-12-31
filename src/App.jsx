@@ -34,7 +34,6 @@ const VolunteerTermPreview = lazy(() => import('@/pages/VolunteerTermPreview'));
 // 6 páginas legais integrais (rota /legal/:slug*).
 const LegalPageViewer = lazy(() => import('@/pages/legal/LegalPageViewer'));
 const SearchPage = lazy(() => import('@/pages/SearchPage'));
-const PublicExhibitions = lazy(() => import('@/pages/PublicExhibitions'));
 const EventsUnified = lazy(() => import('@/pages/EventsUnified'));
 // AdopterDashboard é export nomeado (não default) → interop com React.lazy.
 const AdopterDashboard = lazy(() =>
@@ -333,7 +332,7 @@ export default function App() {
                 <Route path="/legal/:slug/*" element={withLayout('LegalPageViewer', LegalPageViewer)} />
                 <Route path="/ajuda" element={withLayout('Help', Help)} />
                 <Route path="/busca" element={withLayout('SearchPage', SearchPage)} />
-                <Route path="/vitrines" element={withLayout('PublicExhibitions', PublicExhibitions)} />
+                <Route path="/vitrines" element={<Navigate to="/eventos?tipo=feiras" replace />} />
                 <Route path="/eventos" element={withLayout('EventsUnified', EventsUnified)} />
                 <Route path="/lares-temporarios/dashboard" element={<Navigate to="/perfil#lares-temporarios" replace />} />
                 {/* TASK-339: painel unificado do adotante (auto-gated pela flag

@@ -101,7 +101,7 @@ export const PHOTO_CATEGORY_LABELS = Object.freeze({
   foster: 'Lar temporário',
   adoption: 'Adoção',
   post_adoption: 'Pós-adoção',
-  exhibition: 'Vitrine',
+  exhibition: 'Feira de adoção',
   other: 'Outro',
 });
 

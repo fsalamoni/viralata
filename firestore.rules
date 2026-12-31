@@ -1619,6 +1619,7 @@ service cloud.firestore {
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'volunteers') ||
+          hasClubPermission(clubId, 'animals') || // quem organiza a feira
           // O próprio voluntário pode ler suas participações
           resource.data.volunteer_uid == request.auth.uid
         );
@@ -1638,6 +1639,7 @@ service cloud.firestore {
            isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
            hasClubPermission(clubId, 'volunteers') ||
+           hasClubPermission(clubId, 'animals') || // quem organiza a feira
            isOwnVisitCheckIn() ||
            isOwnShiftSignup(clubId, participationId))
         );
@@ -1646,16 +1648,15 @@ service cloud.firestore {
           request.resource.data.shelter_club_id == resource.data.shelter_club_id &&
           request.resource.data.volunteer_uid == resource.data.volunteer_uid &&
           request.resource.data.event_type == resource.data.event_type &&
-          // TASK-230: event_date congelado se já passou > 24h (imutável para
-          // preservar histórico). Mas se o voluntário está só atualizando
-          // check_in/check_out/updated_at, a mudança de event_date não pode
-          // acontecer — protege contra "voltar no tempo" malicioso.
-          (resource.data.event_date >= request.time ||
-            request.resource.data.event_date == resource.data.event_date) &&
+          // Depois da chegada a data não muda mais. Antes, acompanha a feira
+          // adiada; o próprio voluntário nunca mexe nela (hasOnly abaixo).
+          (request.resource.data.event_date == resource.data.event_date ||
+            resource.data.get('check_in', null) == null) &&
           (isPlatformAdmin() ||
            isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
            hasClubPermission(clubId, 'volunteers') ||
+           hasClubPermission(clubId, 'animals') || // quem organiza a feira
            // Self-service check-in/out: o voluntário só pode mexer em
            // check_in / check_out / updated_at. hasOnly garante que ele
            // não toque em event_date, role, notes, etc.
@@ -1673,6 +1674,7 @@ service cloud.firestore {
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'volunteers') ||
+          hasClubPermission(clubId, 'animals') || // quem organiza a feira
           (resource.data.volunteer_uid == request.auth.uid &&
            resource.data.get('check_in', null) == null)
         );

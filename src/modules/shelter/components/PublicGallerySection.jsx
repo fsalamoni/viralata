@@ -20,7 +20,7 @@ const CATEGORY_LABELS = {
   rescue: 'Resgate',
   profile: 'Perfil',
   adoption: 'Adoção',
-  exhibition: 'Vitrine',
+  exhibition: 'Feira de adoção',
 };
 
 export function PublicGallerySection({ clubId }) {

@@ -54,21 +54,20 @@ export function PersonaTopbarNav() {
   const activeIndex = activeNavIndex(items, location);
 
   return (
-    <nav className="hidden md:flex items-center gap-1" aria-label="Navegação principal">
-      {items.map(({ label, to, icon: Icon }, index) => {
+    <nav className="hidden items-center gap-1 lg:flex" aria-label="Navegação principal">
+      {items.map(({ label, to }, index) => {
         const isActive = index === activeIndex;
         return (
           <Link
             key={`${to}-${label}`}
             to={to}
             className={cn(
-              'flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-full text-sm font-medium transition-all lg:px-3',
+              'whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium transition-all',
               isActive
                 ? 'bg-primary text-primary-foreground shadow-[0_10px_20px_-12px_rgba(64,34,18,0.55)]'
                 : 'text-foreground/70 hover:bg-secondary/70',
             )}
           >
-            {Icon ? <Icon className="hidden h-4 w-4 lg:block" aria-hidden="true" /> : null}
             {label}
           </Link>
         );

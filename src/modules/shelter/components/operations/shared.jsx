@@ -13,12 +13,12 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 
-/** Executa a mutação e avisa o resultado; devolve se deu certo. */
+/** Executa a mutação e avisa o resultado; devolve o que ela devolveu (ou `true`), e `false` se falhou. */
 export async function run(mutation, vars, success) {
   try {
-    await mutation.mutateAsync(vars);
+    const result = await mutation.mutateAsync(vars);
     if (success) toast.success(success);
-    return true;
+    return result || true;
   } catch (err) {
     toast.error(err?.code === 'permission-denied'
       ? 'Você não tem permissão para isso neste abrigo.'

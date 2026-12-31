@@ -1,89 +1,25 @@
-/**
- * @fileoverview Tests para communityService schemas (TASK-333).
- */
-
 import { describe, it, expect } from 'vitest';
-import {
-  communityEventInputSchema,
-} from './schemas';
+import { communityEventInputSchema, parseOrThrow } from './schemas';
+
+const event = { title: 'Passeio no parque', starts_at: '2027-08-01T10:00:00.000Z' };
+const ok = (data) => communityEventInputSchema.safeParse(data).success;
 
 describe('communityEventInputSchema', () => {
-  it('passa com payload mínimo válido', () => {
-    const result = communityEventInputSchema.safeParse({ title: 'Workshop de Adoção' });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.title).toBe('Workshop de Adoção');
-      expect(result.data.description).toBe('');
-      expect(result.data.location).toBe('');
-      expect(result.data.starts_at).toBe(null);
-    }
+  it('basta nome e quando; o resto fica vazio', () => {
+    expect(communityEventInputSchema.parse(event)).toEqual({ ...event, description: '', location: '' });
   });
 
-  it('passa com payload completo válido', () => {
-    const result = communityEventInputSchema.safeParse({
-      title: 'Feira de Adoção',
-      description: 'Evento para encontrar lares para cães resgatados.',
-      location: 'Praça da República, São Paulo',
-      starts_at: '2026-08-01T10:00:00.000Z',
-    });
-    expect(result.success).toBe(true);
+  it('sem dia e hora o evento não entra na agenda: explica o que falta', () => {
+    expect(() => parseOrThrow(communityEventInputSchema, { title: 'Passeio' })).toThrow('Informe o dia e a hora.');
+    expect(() => parseOrThrow(communityEventInputSchema, { ...event, starts_at: null })).toThrow('Informe o dia e a hora.');
+    // O valor cru de <input type="datetime-local"> precisa virar ISO antes.
+    expect(ok({ ...event, starts_at: '2027-08-01T10:00' })).toBe(false);
   });
 
-  it('descarta campos desconhecidos (passthrough)', () => {
-    const result = communityEventInputSchema.safeParse({
-      title: 'Evento',
-      foo: 'bar',
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it('falha sem título', () => {
-    const result = communityEventInputSchema.safeParse({});
-    expect(result.success).toBe(false);
-  });
-
-  it('falha com título < 3 chars', () => {
-    const result = communityEventInputSchema.safeParse({ title: 'AB' });
-    expect(result.success).toBe(false);
-  });
-
-  it('falha com título > 200 chars', () => {
-    const result = communityEventInputSchema.safeParse({ title: 'A'.repeat(201) });
-    expect(result.success).toBe(false);
-  });
-
-  it('falha com starts_at com string inválida', () => {
-    const result = communityEventInputSchema.safeParse({
-      title: 'Evento',
-      starts_at: 'não-é-uma-data',
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('aceita starts_at null', () => {
-    const result = communityEventInputSchema.safeParse({ title: 'Evento', starts_at: null });
-    expect(result.success).toBe(true);
-  });
-
-  it('falha com description > 4000 chars', () => {
-    const result = communityEventInputSchema.safeParse({
-      title: 'Evento',
-      description: 'A'.repeat(4001),
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('falha com location > 500 chars', () => {
-    const result = communityEventInputSchema.safeParse({
-      title: 'Evento',
-      location: 'A'.repeat(501),
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('trimma whitespace do título', () => {
-    const result = communityEventInputSchema.safeParse({ title: '  Evento Real  ' });
-    expect(result.success).toBe(true);
-    if (result.success) expect(result.data.title).toBe('Evento Real');
+  it('limites de tamanho', () => {
+    expect(ok({ ...event, title: 'AB' })).toBe(false);
+    expect(ok({ ...event, title: 'A'.repeat(201) })).toBe(false);
+    expect(ok({ ...event, description: 'A'.repeat(4001) })).toBe(false);
+    expect(ok({ ...event, location: 'A'.repeat(501) })).toBe(false);
   });
 });

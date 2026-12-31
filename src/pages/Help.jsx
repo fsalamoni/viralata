@@ -25,7 +25,7 @@ export const HELP_SECTIONS = [
     items: [
       {
         q: 'Preciso de conta para usar a Viralata?',
-        a: 'Para ver animais, abrigos, vitrines e o mercado, não. Para pedir uma adoção, conversar ou comprar, entre com a sua conta Google.',
+        a: 'Para ver animais, abrigos, feiras de adoção e o mercado, não. Para pedir uma adoção, conversar ou comprar, entre com a sua conta Google.',
         to: '/login', cta: 'Entrar',
       },
       {
@@ -148,7 +148,7 @@ export const SHELTER_STEPS = [
   { title: 'Chame a equipe', text: 'Envie o código de convite e escolha o que cada pessoa pode fazer.', tab: 'team', cta: 'Equipe' },
   { title: 'Responda aos pedidos de adoção', text: 'Leia as respostas, converse, faça o termo e acompanhe depois da entrega, tudo no pedido.', tab: 'applications', cta: 'Pedidos' },
   { title: 'Organize o dia a dia', text: 'Tarefas da equipe, lares temporários e voluntários ficam ligados a cada animal.', tab: 'tasks', cta: 'Tarefas' },
-  { title: 'Divulgue', text: 'Publique no mural, marque vitrines de adoção e abra campanhas de doação.', tab: 'feed', cta: 'Mural' },
+  { title: 'Divulgue', text: 'Publique no mural, marque feiras de adoção e abra campanhas de doação.', tab: 'feed', cta: 'Mural' },
   { title: 'Preste contas', text: 'Registre entradas e saídas. Transparência traz mais doações.', tab: 'finance', cta: 'Prestação de contas' },
 ];
 

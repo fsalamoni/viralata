@@ -87,6 +87,11 @@ import {
   removeCommunityMember,
   joinCommunity,
   listMyUpcomingCommunityEvents,
+  listCommunityEvents,
+  listUpcomingCommunityEvents,
+  createCommunityEvent,
+  updateCommunityEvent,
+  deleteCommunityEvent,
   getCommunityEvent,
   getCommunityEventRsvps,
   setCommunityEventRsvp,
@@ -157,6 +162,42 @@ export function useRemoveCommunityMember(communityId) {
 }
 
 // ─── Community Event ──────────────────────────────────────────────────────────
+
+/** Agenda aberta: próximos eventos de todas as comunidades públicas. */
+export function useUpcomingCommunityEvents() {
+  return useQuery({ queryKey: ['community-events', 'upcoming'], queryFn: () => listUpcomingCommunityEvents(), staleTime: 5 * 60 * 1000 });
+}
+
+export function useCommunityEvents(communityId) {
+  return useQuery({
+    queryKey: ['community-events', communityId],
+    queryFn: () => listCommunityEvents(communityId),
+    enabled: Boolean(communityId),
+  });
+}
+
+function useCommunityEventAction(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => Promise.all(['community-events', 'communityEvent', 'myUpcomingCommunityEvents']
+      .map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+  });
+}
+
+/** `{ id?, title, description, location, starts_at }`: com id, altera; sem id, cria. Devolve o id. */
+export function useSaveCommunityEvent(communityId) {
+  const { user } = useAuth();
+  return useCommunityEventAction(async ({ id, ...data }) => {
+    if (!id) return createCommunityEvent(communityId, data, user);
+    await updateCommunityEvent(id, data);
+    return id;
+  });
+}
+
+export function useDeleteCommunityEvent() {
+  return useCommunityEventAction((id) => deleteCommunityEvent(id));
+}
 
 export function useCommunityEvent(communityId, eventId) {
   return useQuery({

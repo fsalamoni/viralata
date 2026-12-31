@@ -8,7 +8,7 @@
  * antiga `?tab=grupo:aba` continua valendo: avisos já enviados usam os dois.
  */
 import {
-  BarChart2, CalendarDays, ClipboardCheck, Eye, FileCheck, FileText, Handshake, HandCoins, Heart, HeartHandshake,
+  BarChart2, CalendarDays, CalendarHeart, ClipboardCheck, FileCheck, FileText, Handshake, HandCoins, Heart, HeartHandshake,
   Home, Info, LayoutGrid, ListTodo, Megaphone, MessageCircle, MessageSquare, MessageSquareWarning, PawPrint, Receipt,
   Settings, Stethoscope, Store, Users, Users2, Wallet,
 } from 'lucide-react';
@@ -80,7 +80,7 @@ export const ADMIN_MENU = [
     tabs: [
       { key: 'feed', label: 'Mural', icon: MessageSquare, needs: 'feed' },
       { key: 'chat', label: 'Conversas', icon: MessageCircle, needs: 'chat' },
-      { key: 'exhibitions', label: 'Vitrines', icon: Eye, needs: 'animals', flags: [F.SHELTER_EXHIBITIONS] },
+      { key: 'exhibitions', label: 'Feiras de adoção', icon: CalendarHeart, needs: 'animals', flags: [F.SHELTER_EXHIBITIONS] },
       { key: 'events', label: 'Eventos', icon: CalendarDays },
       { key: 'announcements', label: 'Comunicados', icon: Megaphone, needs: 'admin', flags: [F.SHELTER_ANNOUNCEMENTS_V1] },
       { key: 'ombud', label: 'Ouvidoria', icon: MessageSquareWarning, needs: 'admin', flags: [F.SHELTER_OMBUD_V1] },

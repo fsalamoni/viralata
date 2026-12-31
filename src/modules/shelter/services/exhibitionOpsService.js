@@ -1,17 +1,17 @@
 /**
- * Serviço das Operações de Vitrine V1 (ROADMAP · Fase 5 ·).
+ * Serviço das Preparativos da feira de adoção.
  *
  * Grava de forma ADITIVA o campo `ops` no MESMO documento
  * `clubs/{clubId}/exhibitions/{exhibitionId}` — planejamento (checklist +
  * venue/estrutura/orçamento), logística, mutirão de saúde e fila de tratativas
  * de adoção/doação. Nenhuma subcoleção nova é criada e nenhuma regra do
- * Firestore precisa mudar: o ramo de `update` da vitrine não usa `hasOnly()`,
+ * Firestore precisa mudar: o ramo de `update` da feira não usa `hasOnly()`,
  * então campos extras passam desde que `shelter_club_id`/`organizer_uid`
  * permaneçam imutáveis e o `status` continue válido (o que aqui nunca tocamos).
  *
  * Escrita por caminho pontilhado (`ops.logistics`, `ops.planning.checklist`, …)
  * para nunca sobrescrever os demais ramos de `ops`. Com a flag OFF este serviço
- * não é chamado e a vitrine atual permanece byte-a-byte idêntica.
+ * não é chamado e a feira atual permanece byte-a-byte idêntica.
  *
  * A escala de voluntários (`shifts`) e o log pós-evento (`post_event_log`)
  * continuam sendo a fonte de verdade desses módulos — não são duplicados aqui.
@@ -58,13 +58,13 @@ function _mintId(shelterClubId) {
   return doc(_exhibitionsCollection(shelterClubId)).id;
 }
 
-/** Lê a vitrine e valida o tenant. Retorna os dados atuais do doc. */
+/** Lê a feira e valida o tenant. Retorna os dados atuais do doc. */
 async function _verifyExhibitionTenant(exhibitionId, shelterClubId) {
   if (!exhibitionId || !shelterClubId) {
     throw new Error('exhibitionId e shelterClubId são obrigatórios');
   }
   const snap = await getDoc(_exhibitionRef(shelterClubId, exhibitionId));
-  if (!snap.exists()) throw new Error('Vitrine não encontrada.');
+  if (!snap.exists()) throw new Error('Feira não encontrada.');
   const data = snap.data();
   if (data.shelter_club_id !== shelterClubId) {
     throw new Error('Cross-tenant access blocked.');

@@ -77,7 +77,7 @@ export function PersonaSwitcher({ onSelectPersona, onAddPersona }) {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Trocar persona (atual: ${activeLabel})`}
+        aria-label={`Trocar de acesso (atual: ${activeLabel})`}
         className={cn(
           'flex items-center gap-2 rounded-full border border-border bg-card/95 px-3 py-1.5 text-sm font-medium text-foreground shadow-sm transition hover:bg-card',
           'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
@@ -85,14 +85,14 @@ export function PersonaSwitcher({ onSelectPersona, onAddPersona }) {
         data-testid="persona-switcher-button"
       >
         <ActiveIcon className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden whitespace-nowrap sm:inline">{activeLabel}</span>
+        <span className="hidden whitespace-nowrap sm:inline lg:hidden xl:inline">{activeLabel}</span>
         <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} aria-hidden="true" />
       </button>
 
       {open && (
         <div
           role="menu"
-          aria-label="Trocar persona"
+          aria-label="Trocar de acesso"
           className="absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border border-border bg-card p-2 shadow-xl"
           data-testid="persona-switcher-dropdown"
         >

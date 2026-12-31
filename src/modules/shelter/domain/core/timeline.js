@@ -258,8 +258,8 @@ export const TIMELINE_EVENT_LABELS = Object.freeze({
   asilomar_assessment: 'Avaliação Asilomar',
   deceased: 'Óbito',
   returned: 'Devolvido pelo adotante',
-  adoption: 'Adoção (pós-vitrine)',
-  foster_start: 'Início de lar temporário (pós-vitrine)',
+  adoption: 'Adoção',
+  foster_start: 'Início de lar temporário',
 });
 
 // ─── Helpers ────────────────────────────────────────────────────────────

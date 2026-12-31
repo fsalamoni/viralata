@@ -2,14 +2,14 @@
  * @fileoverview Página inicial pública (rota /).
  *
  * Só mostra o que existe na plataforma: pets disponíveis, quantos são e as
- * próximas vitrines. Sem dado, a seção some em vez de exibir número inventado.
+ * próximas feiras de adoção. Sem dado, a seção some em vez de exibir número inventado.
  * Quem já entrou na conta vai direto para a tela do seu acesso.
  */
 import { Link, Navigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowRight, Building2, Calendar, Cat, ClipboardList, Dog, Heart, MapPin, MessageCircle, PawPrint, Rabbit,
+  ArrowRight, Building2, Cat, ClipboardList, Dog, Heart, MessageCircle, PawPrint, Rabbit,
 } from 'lucide-react';
+import EventCard from '@/components/EventCard';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import Seo from '@/components/Seo';
@@ -19,7 +19,7 @@ import { useActivePersona } from '@/core/hooks/useActivePersona';
 import { personaHome } from '@/core/domain/personas';
 import PetCard from '@/modules/pets/components/PetCard';
 import { useAvailablePets, useAvailablePetsCount } from '@/modules/pets/hooks/usePets';
-import { listPublicExhibitions } from '@/modules/shelter/services/exhibitionPublicService';
+import { useUpcomingPublicExhibitions } from '@/modules/shelter/hooks/usePublicExhibitions';
 
 const SPECIES = [
   { value: 'dog', label: 'Cães', icon: Dog },
@@ -47,11 +47,6 @@ const JSON_LD = JSON.stringify({
   description: 'Plataforma gratuita de adoção responsável de pets',
   url: 'https://viralata.web.app',
 });
-
-function formatDate(value) {
-  const d = value?.toDate ? value.toDate() : new Date(value);
-  return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
-}
 
 function PageSkeleton() {
   return (
@@ -97,33 +92,15 @@ function PetsWaiting() {
   );
 }
 
-function NextExhibitions() {
-  const { data: exhibitions = [] } = useQuery({
-    queryKey: ['public_exhibitions', 'upcoming'],
-    queryFn: () => listPublicExhibitions({ upcomingOnly: true, max: 12 }),
-    staleTime: 5 * 60 * 1000,
-  });
-  if (exhibitions.length === 0) return null;
-  // A consulta vem da mais distante para a mais próxima.
-  const next = [...exhibitions].reverse().slice(0, 3);
+function NextFairs() {
+  const { data: fairs = [] } = useUpcomingPublicExhibitions();
+  if (fairs.length === 0) return null;
   return (
     <section className="space-y-4" data-testid="home-exhibitions">
-      <SectionTitle title="Próximas vitrines de adoção" to="/eventos" action="Ver agenda" />
+      <SectionTitle title="Próximas feiras de adoção" to="/eventos" action="Ver agenda" />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {next.map((ex) => (
-          <Link key={ex.id} to={`/vitrines/${ex.id}`} className="arena-panel block space-y-2 rounded-2xl p-5 transition hover:border-primary/50">
-            <h3 className="line-clamp-2 font-bold text-foreground">{ex.title || 'Vitrine de adoção'}</h3>
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Calendar className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              {formatDate(ex.datetime_start)}
-            </p>
-            {ex.location && (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <span className="truncate">{ex.location}</span>
-              </p>
-            )}
-          </Link>
+        {fairs.slice(0, 3).map((f) => (
+          <EventCard key={f.id} to={`/vitrines/${f.id}`} title={f.title} start={f.datetime_start} end={f.datetime_end} place={f.location} by={f.shelter_name} />
         ))}
       </div>
     </section>
@@ -195,7 +172,7 @@ function Landing() {
 
         <PersonaEntryGrid />
 
-        <NextExhibitions />
+        <NextFairs />
 
         <section className="space-y-6">
           <SectionTitle title="Como funciona a adoção" />

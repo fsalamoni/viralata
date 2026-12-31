@@ -67,12 +67,16 @@ export default async function setup() {
   await put(`club_members/abrigo-sol_${iva}`, {
     club_id: 'abrigo-sol', user_id: iva, user_name: PEOPLE.iva.name, role: 'member', permissions: { finance: true }, joined_at: now,
   });
-  for (const [who, permissions] of [['duda', { feed: true }], ['noa', {}], ['bel', {}]]) {
+  for (const [who, permissions] of [['duda', { feed: true }], ['noa', {}], ['bel', {}], ['mia', { animals: true }]]) {
     const uid = PEOPLE[who].session.localId;
     await put(`club_members/abrigo-sol_${uid}`, {
       club_id: 'abrigo-sol', user_id: uid, user_name: PEOPLE[who].name, role: 'member', permissions, joined_at: now,
     });
   }
+  await put('communities/turma-sol', {
+    id: 'turma-sol', name: 'Turma do Sol', description: 'Quem passeia com os cães do abrigo.', city: 'Porto Alegre', state: 'RS',
+    kind: 'community', visibility: 'public', owner_id: PEOPLE.gil.session.localId, member_count: 0, created_at: now, updated_at: now,
+  });
   const lia = PEOPLE.lia.session.localId;
   const help = { skills: ['dog_walking'], availability: [{ day_of_week: 'sat', start_time: '08:00', end_time: '12:00' }] };
   const term = { terms_accepted_at: '2026-12-01T12:00:00.000Z', terms_version: '2026-07-10-v2', signature_text: PEOPLE.lia.name };
