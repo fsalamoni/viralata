@@ -129,6 +129,18 @@ export async function getOrCreateDirectConversation(user, profile, other, petCon
   return id;
 }
 
+/** Abre a conversa com o tutor de um pet cadastrado por uma pessoa. */
+export async function openConversationAboutPet(user, profile, pet) {
+  const snap = await getDoc(doc(db, 'users', pet.owner_id));
+  const owner = snap.exists() ? snap.data() : {};
+  return getOrCreateDirectConversation(
+    user,
+    profile,
+    { uid: pet.owner_id, name: owner.platform_name || owner.full_name || 'Responsável pelo pet', photo_url: owner.photo_url || '' },
+    { pet_id: pet.id, pet_title: pet.name || pet.title || '' },
+  );
+}
+
 /**
  * Cria uma conversa em grupo com os participantes informados (inclui o autor).
  */

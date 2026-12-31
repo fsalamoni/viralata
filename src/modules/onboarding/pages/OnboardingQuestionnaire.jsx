@@ -19,8 +19,9 @@
  * @see src/modules/onboarding/domain/profileCompletion.js
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { getReturnTo } from '@/core/lib/returnTo';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -176,6 +177,7 @@ export default function OnboardingQuestionnaire() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isEditMode = searchParams.get('edit') === '1';
+  const returnTo = getReturnTo(useLocation());
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
 
@@ -209,13 +211,13 @@ export default function OnboardingQuestionnaire() {
     lgpd_consent: Boolean(userProfile?.lgpd_consent_at),
   }));
 
-  // Se não tem nada para perguntar, redireciona para /feed.
+  // Se não tem nada para perguntar, segue para a página que a pessoa queria.
   useEffect(() => {
     if (visibleSteps.length === 0) {
       // User JÁ está na versão atual — não precisa de questionário
-      navigate('/feed', { replace: true });
+      navigate(returnTo, { replace: true });
     }
-  }, [visibleSteps, navigate]);
+  }, [visibleSteps, navigate, returnTo]);
 
   // Loading state — userProfile ainda carregando
   if (!userProfile) {
@@ -302,7 +304,7 @@ export default function OnboardingQuestionnaire() {
           ? 'Perfil concluído! Bem-vindo ao Viralata 🐾'
           : 'Atualização salva com sucesso!',
       );
-      navigate(isEditMode ? '/perfil' : '/feed');
+      navigate(isEditMode ? '/perfil' : returnTo);
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('Onboarding save error', err);

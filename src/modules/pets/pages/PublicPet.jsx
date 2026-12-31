@@ -150,28 +150,9 @@ export default function PublicPet() {
   const speciesEmoji = SPECIES_EMOJI[pet.species] || '🐾';
   const isOrg = pet.owner_type === 'organization';
 
-  function handleAdoptClick() {
-    if (!user) {
-      // Salva URL para voltar após login
-      sessionStorage.setItem('postLoginRedirect', `/quero-adotar/${petId}`);
-      navigate('/login');
-      return;
-    }
-    // User logado vai para o wizard de adoção
-    navigate(`/quero-adotar/${petId}`);
-  }
-
-  function handleChatClick() {
-    if (!user) {
-      sessionStorage.setItem('postLoginRedirect', `/pet/${petId}`);
-      navigate('/login');
-      toast.info('Faça login para falar com o abrigo.');
-      return;
-    }
-    // SEMPRE vai para o chat geral (com petId). Antes ia para /pets/<id>
-    // (admin) que dava flash. Agora vai direto para o chat.
-    navigate(`/chat?pet=${petId}`);
-  }
+  // Sem login, a própria rota leva para a entrada e traz a pessoa de volta.
+  const handleAdoptClick = () => navigate(`/quero-adotar/${petId}`);
+  const handleChatClick = () => navigate(`/chat?pet=${petId}`);
 
   async function handleShare() {
     const url = `${window.location.origin}/pet/${petId}`;

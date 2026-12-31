@@ -47,6 +47,9 @@ import { conversationTitle } from '@/modules/chat/domain/conversations';
 import ConversationList from '@/modules/chat/components/ConversationList';
 import ChatWindow from '@/modules/chat/components/ChatWindow';
 import NewChatDialog from '@/modules/chat/components/NewChatDialog';
+import ShelterConversations from '@/modules/chat/components/ShelterConversations';
+import { petDisplayName } from '@/modules/pets/domain/petSummary';
+import { usePet } from '@/modules/pets/hooks/usePets';
 
 const ANIM = {
   hidden: { opacity: 0, y: 12 },
@@ -305,6 +308,35 @@ export default function ChatPageV3() {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
+  // `?pet=` vem de "Falar com o responsável": pet de abrigo abre a conversa com
+  // a equipe; pet de tutor abre a conversa direta. `?abrigo=` vem dos avisos.
+  const petId = searchParams.get('pet');
+  const { data: contactPet, isError: petError } = usePet(petId);
+  const petClubId = contactPet?.owner_type === 'organization' ? contactPet.owner_id : null;
+  const shelterId = searchParams.get('abrigo') || petClubId;
+
+  const setContact = useCallback((next = {}) => {
+    setSearchParams(next, { replace: true });
+  }, [setSearchParams]);
+
+  useEffect(() => {
+    if (petError) setContact();
+    if (!contactPet || petClubId || !user?.uid) return;
+    if (contactPet.owner_id === user.uid) {
+      toast({ title: 'Este pet é seu', description: 'As conversas com interessados aparecem aqui.' });
+      setContact();
+      return;
+    }
+    actions.startAboutPet(contactPet)
+      .then((id) => setContact({ c: id }))
+      .catch(() => {
+        toast({ title: 'Não foi possível abrir a conversa', description: 'Tente de novo em instantes.', variant: 'destructive' });
+        setContact();
+      });
+    // `actions` e `toast` mudam a cada render; o gatilho é o pet do link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contactPet, petClubId, petError, user?.uid]);
+
   // Stats
   const stats = useMemo(() => {
     const list = conversations || [];
@@ -357,7 +389,7 @@ export default function ChatPageV3() {
         ? await actions.createGroup(people, title)
         : await actions.startDirect(people[0]);
       toast({
-        title: 'Conversa iniciada 🎉',
+        title: 'Conversa iniciada',
         description: 'Você pode começar a conversar agora.',
       });
       setNewOpen(false);
@@ -416,6 +448,10 @@ export default function ChatPageV3() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
+      {/* Com uma conversa aberta, só ela aparece: a capa e a busca empurravam
+          as mensagens para fora da tela no celular. */}
+      {view === 'list' && (
+        <>
       {/* HERO */}
       <motion.section
         initial="hidden"
@@ -570,6 +606,15 @@ export default function ChatPageV3() {
           </p>
         )}
       </div>
+
+      <ShelterConversations
+        clubId={shelterId}
+        initialText={petClubId ? `Olá! Gostaria de saber mais sobre ${petDisplayName(contactPet)}.` : ''}
+        onOpen={(id) => setContact({ abrigo: id })}
+        onClose={() => setContact()}
+      />
+        </>
+      )}
 
       {/* VIEW: LIST ou CONVERSATION */}
       {view === 'list' && (

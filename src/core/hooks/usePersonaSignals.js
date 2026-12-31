@@ -34,10 +34,11 @@ export function usePersonaSignals() {
   const uid = user?.uid;
   const on = Boolean(v4Enabled && uid);
 
-  const { data: clubs = [] } = useMyClubs({ enabled: on });
-  const { data: communities = [] } = useMyCommunities({ enabled: on });
-  const { data: pets = [] } = useMyPets(on ? uid : undefined);
-  const { data: volunteerProfile } = useVolunteerProfile(uid, { enabled: on });
+  const { data: clubs = [], isLoading: loadingClubs } = useMyClubs({ enabled: on });
+  const { data: communities = [], isLoading: loadingCommunities } = useMyCommunities({ enabled: on });
+  const { data: pets = [], isLoading: loadingPets } = useMyPets(on ? uid : undefined);
+  const { data: volunteerProfile, isLoading: loadingVolunteer } = useVolunteerProfile(uid, { enabled: on });
+  const isReady = !(loadingClubs || loadingCommunities || loadingPets || loadingVolunteer);
 
   // Chaves primitivas para memoização estável (D-REACT-QUERY-KEY-PRIMITIVES):
   // sem isso, os arrays mudam de referência a cada render e disparam loops.
@@ -51,6 +52,8 @@ export function usePersonaSignals() {
 
   return useMemo(
     () => ({
+      // Enquanto `false`, a ausência de um vínculo ainda não quer dizer nada.
+      isReady,
       petCount: personalPetCount,
       // Inclui o NOME da entidade para o switcher distinguir cada acesso
       // (ex.: "Meu abrigo — Cão do Bem") — resolve o item de "vários acessos
@@ -60,7 +63,7 @@ export function usePersonaSignals() {
       hasVolunteerProfile: hasVolunteer,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [personalPetCount, clubKey, communityKey, hasVolunteer],
+    [isReady, personalPetCount, clubKey, communityKey, hasVolunteer],
   );
 }
 

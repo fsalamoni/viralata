@@ -56,6 +56,16 @@ export const SCOPED_PERSONAS = Object.freeze([
   PERSONA_TYPE.VOLUNTEER,
 ]);
 
+/**
+ * Acessos que a própria pessoa liga, sem convite nem vínculo prévio. O de
+ * voluntário só ganha escopo depois, quando um abrigo aceita a pessoa.
+ */
+export const SELF_SERVICE_PERSONAS = Object.freeze([
+  PERSONA_TYPE.ADOPTER,
+  PERSONA_TYPE.DONOR,
+  PERSONA_TYPE.VOLUNTEER,
+]);
+
 /** Nomes UX canônicos (D-PERSONA-NAMES-UX). */
 export const PERSONA_LABEL = Object.freeze({
   [PERSONA_TYPE.ADOPTER]: 'Adotar / Ajudar',

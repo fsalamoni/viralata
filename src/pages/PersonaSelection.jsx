@@ -25,7 +25,9 @@ import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useActivePersona } from '@/core/hooks/useActivePersona';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
-import { PERSONA_TYPE, PERSONA_LABEL, PERSONA_TAGLINE } from '@/core/domain/personas';
+import {
+  PERSONA_TYPE, PERSONA_LABEL, PERSONA_TAGLINE, SELF_SERVICE_PERSONAS,
+} from '@/core/domain/personas';
 import { canUsePlatformAdminPersona, enablePersona } from '@/core/services/personaService';
 import { cn } from '@/core/lib/utils';
 import { logger } from '@/core/lib/logger';
@@ -158,16 +160,18 @@ export function PersonaSelection() {
     setError(null);
     setIsSubmitting(true);
     try {
-      // 1. Habilita a persona para o user
-      await enablePersona(user.uid, personaType);
-      // 2. Define como ativa
-      await setActivePersonaHook(personaType);
-      // 3. Redireciona para a home da persona OU para o onboarding dela
+      // Abrigo e comunidade são ligados na tela seguinte, depois de escolher
+      // qual: sem o id, `enablePersona` recusa.
+      if (SELF_SERVICE_PERSONAS.includes(personaType)) {
+        await enablePersona(user.uid, personaType);
+        await setActivePersonaHook(personaType);
+      }
+      // Redireciona para a home da persona OU para o onboarding dela
       const home = getPersonaHome(personaType);
       navigate(home, { replace: true });
     } catch (err) {
       logger.error('[PersonaSelection] select failed:', err);
-      setError('Não foi possível selecionar essa persona. Tente novamente.');
+      setError('Não foi possível abrir esse acesso. Tente de novo.');
     } finally {
       setIsSubmitting(false);
     }
@@ -185,7 +189,7 @@ export function PersonaSelection() {
         {reason === 'persona_mismatch' && fromPath && (
           <p className="mt-3 inline-flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
             <AlertCircle className="h-4 w-4" aria-hidden="true" />
-            Sua persona atual não tem acesso a essa página.
+            Só a equipe pode abrir essa página. Entre com um código de convite ou escolha outro acesso.
           </p>
         )}
       </header>
@@ -210,7 +214,7 @@ export function PersonaSelection() {
               onClick={() => setSelected(p.type)}
               disabled={isSubmitting}
               aria-pressed={isSelected}
-              aria-label={`Selecionar persona ${label}`}
+              aria-label={`Selecionar acesso ${label}`}
               className={cn(
                 'group relative flex h-full flex-col items-start gap-3 rounded-2xl border-2 bg-card p-5 text-left transition',
                 isSelected
@@ -290,7 +294,7 @@ export function PersonaSelection() {
 
       {isAdmin && (
         <p className="mt-8 text-center text-xs text-muted-foreground">
-          Você tem acesso de admin master — ele aparecerá automaticamente no switcher.
+          Você tem acesso de admin master — ele aparece no menu de acessos.
         </p>
       )}
     </div>

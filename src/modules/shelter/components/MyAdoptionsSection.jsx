@@ -74,6 +74,9 @@ export function MyAdoptionsSection({ userUid }) {
           <ol className="space-y-2">
             {applications.map((app) => (
               <li key={app.id} className="rounded-lg border border-border p-3">
+                <p className="mb-1.5 text-sm font-semibold text-foreground">
+                  Pedido para adotar {app.pet_name || 'um pet'}
+                </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge className={APPLICATION_STATUS_TONES[app.status] || ''}>
                     {APPLICATION_STATUS_LABELS[app.status] || app.status}
@@ -96,9 +99,9 @@ export function MyAdoptionsSection({ userUid }) {
                     </Link>
                   )}
                 </div>
-                {app.decision_note && (
+                {app.decision_notes && (
                   <p className="mt-1.5 text-xs text-muted-foreground">
-                    Nota do abrigo: {app.decision_note}
+                    Mensagem do abrigo: {app.decision_notes}
                   </p>
                 )}
                 {app.terms_accepted_at && (

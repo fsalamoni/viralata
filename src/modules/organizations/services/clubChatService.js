@@ -31,8 +31,10 @@ import {
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
-import { CLUB_COLLECTIONS, CHAT_THREAD_STATUS, ORG_CHAT_LIMITS } from '../domain/constants.js';
+import { notifyUsers, NOTIFICATION_TYPE } from '@/core/services/notificationService';
+import { CLUB_COLLECTIONS, CLUB_PERMISSION, CHAT_THREAD_STATUS, ORG_CHAT_LIMITS } from '../domain/constants.js';
 import { normalizeChatMessageInput } from '../domain/validators.js';
+import { listClubStaffIds } from './clubStaffService.js';
 
 const COL = CLUB_COLLECTIONS;
 
@@ -134,8 +136,33 @@ export async function sendClubChatMessage(threadId, input, user, profile) {
     last_message_sender_id: user.uid,
     status: CHAT_THREAD_STATUS.OPEN,
     updated_at: serverTimestamp(),
-  }).catch(() => {});
+  }).catch((err) => logger.warn('sendClubChatMessage: resumo da conversa', { threadId, err: err?.code }));
+  await notifyThread(threadId, payload);
   return { id: ref.id, ...payload };
+}
+
+/** Avisa o outro lado da conversa. Falha no aviso não desfaz o envio. */
+async function notifyThread(threadId, message) {
+  try {
+    const snap = await getDoc(doc(db, COL.chatThreads, threadId));
+    if (!snap.exists()) return;
+    const thread = snap.data();
+    const fromStaff = message.sender_id !== thread.user_id;
+    const recipients = fromStaff
+      ? [thread.user_id]
+      : await listClubStaffIds(thread.club_id, CLUB_PERMISSION.TEAM);
+    await notifyUsers(recipients, {
+      title: fromStaff ? thread.club_name || 'Abrigo' : `${message.sender_name} falou com o abrigo`,
+      message: message.text.slice(0, 140),
+      type: NOTIFICATION_TYPE.CHAT_MESSAGE,
+      link: fromStaff
+        ? `/chat?abrigo=${thread.club_id}`
+        : `/organizacoes/${thread.club_id}/admin?tab=engagement:chat`,
+      actor: { uid: message.sender_id, displayName: message.sender_name },
+    });
+  } catch (err) {
+    logger.warn('sendClubChatMessage: aviso', { threadId, err: err?.code });
+  }
 }
 
 /** Edita uma mensagem (somente o próprio autor). */

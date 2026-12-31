@@ -8,7 +8,8 @@ import { MessageCircle, X, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { getOrCreateDirectConversation } from '@/modules/chat/services/chatService';
 import { useNavigate } from 'react-router-dom';
-import { hasQuestions, summarizeAnswers } from '../domain/adoptionForm';
+import ApplicantAnswers from '@/modules/shelter/components/ApplicantAnswers';
+import { hasQuestions } from '../domain/adoptionForm';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 
 const STATUS_BADGE = {
@@ -69,7 +70,7 @@ export default function InterestPanel({ petId, pet }) {
     if (!(await confirmDialog({ title: `Confirmar adoção para ${interest.user_name}?` }))) return;
     try {
       await completeAdoption.mutateAsync({ petId, adoptedByUid: interest.user_id });
-      toast.success('Adoção concluída! 🎉');
+      toast.success('Adoção concluída.');
     } catch (e) {
       toast.error('Erro ao concluir adoção.');
     }
@@ -129,15 +130,14 @@ export default function InterestPanel({ petId, pet }) {
             </div>
           </div>
 
-          {petHasForm && interest.form_answers && (
-            <dl className="mt-3 space-y-1.5 border-t border-border pt-2.5">
-              {summarizeAnswers(pet.adoption_form, interest.form_answers).map((row) => (
-                <div key={row.id} className="text-[12.5px] leading-snug">
-                  <dt className="font-semibold text-foreground/80">{row.label}</dt>
-                  <dd className="text-muted-foreground">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
+          {(interest.applicant_form || (petHasForm && interest.form_answers)) && (
+            <div className="mt-3 border-t border-border pt-3">
+              <ApplicantAnswers
+                form={interest.applicant_form}
+                petForm={pet?.adoption_form}
+                formAnswers={petHasForm ? interest.form_answers : null}
+              />
+            </div>
           )}
         </div>
       ))}

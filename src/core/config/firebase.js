@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
+import { initializeFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
@@ -31,7 +31,10 @@ export const app = firebaseServicesEnabled ? initializeApp(firebaseConfig) : nul
 
 const firestoreDatabaseId = import.meta.env.VITE_FIRESTORE_DATABASE_ID || 'viralata';
 export const auth = app ? getAuth(app) : null;
-export const db = app ? getFirestore(app, firestoreDatabaseId) : null;
+// Campo opcional vazio (`undefined`) é ignorado em vez de derrubar a gravação inteira.
+export const db = app
+  ? initializeFirestore(app, { ignoreUndefinedProperties: true }, firestoreDatabaseId)
+  : null;
 export const functions = app ? getFunctions(app, 'southamerica-east1') : null;
 export const storage = app ? getStorage(app) : null;
 

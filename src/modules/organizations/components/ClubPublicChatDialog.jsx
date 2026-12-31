@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Send, Loader2, MessageCircle, X } from 'lucide-react';
+import { Send, Loader2, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+  Dialog, DialogContent, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -24,14 +24,14 @@ import { ORG_CHAT_LIMITS } from '../domain/constants';
  * - Caso contrário, abre (ou cria) a thread e exibe as mensagens em ordem
  *   cronológica, com input para enviar.
  */
-export default function ClubPublicChatDialog({ club, open, onOpenChange }) {
+export default function ClubPublicChatDialog({ club, open, onOpenChange, initialText = '' }) {
   const { isAuthenticated } = useAuth();
   const open_ = useOpenClubChatThread(club);
   const threadQ = useMyClubChatThread(club, { autoCreate: false });
 
   // Quando o diálogo abre, cria a thread se ainda não existir.
   useEffect(() => {
-    if (open && isAuthenticated && club && !threadQ.data && !open_.isPending) {
+    if (open && isAuthenticated && club && !threadQ.data && open_.isIdle) {
       open_.mutate();
     }
   }, [open, isAuthenticated, club, threadQ.data, open_]);
@@ -44,15 +44,12 @@ export default function ClubPublicChatDialog({ club, open, onOpenChange }) {
           <div className="flex items-center gap-2 min-w-0">
             <MessageCircle className="h-4 w-4 text-primary shrink-0" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">Conversa com {club?.name || 'a ONG'}</p>
-              <p className="text-[11px] text-muted-foreground">
-                As mensagens são visíveis para a equipe autorizada da ONG.
-              </p>
+              <DialogTitle className="truncate text-sm font-semibold">Conversa com {club?.name || 'o abrigo'}</DialogTitle>
+              <DialogDescription className="text-[11px] text-muted-foreground">
+                As mensagens são visíveis para a equipe autorizada do abrigo.
+              </DialogDescription>
             </div>
           </div>
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOpenChange(false)} aria-label="Fechar">
-            <X className="h-4 w-4" />
-          </Button>
         </div>
 
         {!isAuthenticated ? (
@@ -73,19 +70,19 @@ export default function ClubPublicChatDialog({ club, open, onOpenChange }) {
             />
           </div>
         ) : (
-          <ChatBody thread={thread} loadingThread={open_.isPending || threadQ.isLoading} role="user" />
+          <ChatBody thread={thread} loadingThread={open_.isPending || threadQ.isLoading} role="user" initialText={initialText} />
         )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function ChatBody({ thread, loadingThread, role = 'user' }) {
+function ChatBody({ thread, loadingThread, role = 'user', initialText = '' }) {
   const { user, userProfile } = useAuth();
   const messagesQ = useClubChatMessages(thread?.id);
   useChatPolling(thread?.id);
   const send = useSendClubChatMessage(thread?.id);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -144,7 +141,7 @@ function ChatBody({ thread, loadingThread, role = 'user' }) {
         {list.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center text-xs text-muted-foreground">
             <MessageCircle className="mb-2 h-6 w-6" />
-            Comece a conversa enviando uma mensagem. A equipe da ONG responderá assim que possível.
+            Comece a conversa enviando uma mensagem. A equipe do abrigo recebe um aviso.
           </div>
         ) : (
           list.map((m) => {

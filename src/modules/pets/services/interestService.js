@@ -18,7 +18,7 @@ function interestId(petId, userId) {
 }
 
 /** Registra o interesse de um adotante em um pet. */
-export async function createInterest(petId, userId, actor, formAnswers = null) {
+export async function createInterest(petId, userId, actor, formAnswers = null, applicantForm = null) {
   if (!db || !petId || !userId) throw new Error('Dados inválidos');
   const id = interestId(petId, userId);
   const ref = doc(db, COLLECTION, id);
@@ -64,6 +64,8 @@ export async function createInterest(petId, userId, actor, formAnswers = null) {
   if (formAnswers && typeof formAnswers === 'object' && Object.keys(formAnswers).length > 0) {
     payload.form_answers = formAnswers;
   }
+  // Contato, moradia e motivo informados em "Quero adotar".
+  if (applicantForm) payload.applicant_form = applicantForm;
 
   await setDoc(ref, payload);
 
