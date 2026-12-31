@@ -71,7 +71,7 @@ export function Field({ id, label, hint, children }) {
 export function Choice({ id, value, onChange, options }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger id={id}><SelectValue /></SelectTrigger>
+      <SelectTrigger id={id}><SelectValue placeholder="Escolha" /></SelectTrigger>
       <SelectContent>
         {options.map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
       </SelectContent>

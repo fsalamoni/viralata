@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   addDays, buildRoutineItems, isAreaClosed, maintenanceSchema, routineHistory, routineState,
 } from './routines';
+import { editAsset, lendAsset, retireAsset, returnAsset, assetState } from './assets';
 import { applyMovement, movementSchema, parseQuantity, stockAlerts, stockPosition } from './stock';
 
 const TODAY = '2026-12-31';
@@ -91,5 +92,35 @@ describe('estoque', () => {
     expect(moved({ '2027-01-10': 3 })).toMatchObject({ expiringSoon: true, alert: true });
     expect(stockAlerts(moved({ '2026-12-30': 3 }), 'kg').map((a) => a.text)).toEqual(['3 kg vencido', 'Acabou']);
     expect(moved({ [TODAY]: 3 }).usable).toBe(3); // vence hoje: ainda serve
+  });
+});
+
+describe('patrimônio', () => {
+  const ctx = { id: 'l1', today: TODAY, by: 'u1' };
+  const box = { name: 'Caixa', category: 'Outros', quantity: 2, condition: 'good', value_cents: 0, status: 'active', loans: [] };
+  const lent = { ...box, ...lendAsset(box, { borrower_uid: 'f1', borrower_name: 'Bia', quantity: 2, due_at: '2027-01-05' }, ctx) };
+
+  it('empresta até o que há e avisa quando passa da data', () => {
+    expect(assetState(lent, TODAY)).toMatchObject({ lent: 2, available: 0, overdue: [] });
+    expect(assetState(lent, '2027-01-06').overdue).toHaveLength(1);
+    expect(() => lendAsset(lent, { borrower_name: 'Caio', quantity: 1 }, ctx)).toThrow('Não há nenhum disponível');
+    expect(() => lendAsset(box, { borrower_name: 'Caio', quantity: 3 }, ctx)).toThrow('Só há 2');
+    expect(() => lendAsset(box, { borrower_name: '', quantity: 1 }, ctx)).toThrow('Para quem');
+    expect(() => lendAsset(box, { borrower_name: 'Caio', quantity: 1, due_at: '2026-12-30' }, ctx)).toThrow('antes de hoje');
+  });
+
+  it('com algo emprestado, não diminui abaixo disso nem dá baixa', () => {
+    expect(() => editAsset(lent, { ...box, quantity: 1 })).toThrow('Há 2 emprestado');
+    expect(() => retireAsset(lent, true)).toThrow('Registre a devolução');
+    expect(retireAsset(box, true)).toEqual({ status: 'retired' });
+    expect(() => lendAsset({ ...box, status: 'retired' }, { borrower_name: 'Caio', quantity: 1 }, ctx)).toThrow('baixa');
+  });
+
+  it('devolução libera, não repete, e muda o estado só do bem único', () => {
+    const back = returnAsset(lent, 'l1', { condition: 'damaged' }, ctx);
+    expect(back.condition).toBeUndefined();
+    expect(assetState({ ...lent, ...back }, TODAY).available).toBe(2);
+    expect(() => returnAsset({ ...lent, ...back }, 'l1', { condition: 'good' }, ctx)).toThrow('já foi devolvido');
+    expect(returnAsset({ ...lent, quantity: 1 }, 'l1', { condition: 'damaged' }, ctx).condition).toBe('damaged');
   });
 });
