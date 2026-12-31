@@ -27,6 +27,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { personName } from '@/core/utils/person';
 import { getPublicProfile } from '@/core/services/publicProfileService';
 import { logger } from '@/core/lib/logger';
 import { deleteAttachment } from '@/core/services/storageService';
@@ -83,7 +84,7 @@ export async function getConversation(id) {
  */
 export async function getOrCreateDirectConversation(user, profile, other, petContext = null) {
   if (!user?.uid) throw new Error('Usuário não autenticado.');
-  const me = toMember({ uid: user.uid, name: profile?.platform_name || user.displayName || user.email, photo_url: profile?.photo_url || user.photoURL });
+  const me = toMember({ uid: user.uid, name: personName(user, profile, 'Usuário'), photo_url: profile?.photo_url || user.photoURL });
   const target = toMember(other);
   if (!target) throw new Error('Selecione um participante válido.');
   if (target.uid === me.uid) throw new Error('Você não pode iniciar uma conversa consigo mesmo.');
@@ -146,7 +147,7 @@ export async function openConversationAboutPet(user, profile, pet) {
  */
 export async function createGroupConversation(user, profile, people, title) {
   if (!user?.uid) throw new Error('Usuário não autenticado.');
-  const me = toMember({ uid: user.uid, name: profile?.platform_name || user.displayName || user.email, photo_url: profile?.photo_url || user.photoURL });
+  const me = toMember({ uid: user.uid, name: personName(user, profile, 'Usuário'), photo_url: profile?.photo_url || user.photoURL });
   const members = dedupeMembers([me, ...(people || [])]);
   if (members.length < 2) throw new Error('Selecione pelo menos uma pessoa.');
   if (members.length > CHAT_LIMITS.MAX_GROUP_MEMBERS) {
@@ -302,7 +303,7 @@ export async function sendMessage(conversation, { text, attachments } = {}, user
   if (!cleanText && cleanAttachments.length === 0) return null;
 
   const memberIds = conversation.member_ids || [];
-  const senderName = profile?.platform_name || user.displayName || user.email || 'Usuário';
+  const senderName = personName(user, profile, 'Usuário');
   const senderPhoto = profile?.photo_url || user.photoURL || '';
   const nowMs = Date.now();
 

@@ -1577,3 +1577,25 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 
 ### Cabeçalho
 - Entre 768 e 1.279 px o seletor de acesso, o sino e o menu da conta ficavam fora da tela. O menu completo aparece a partir de `lg`, só com texto; abaixo disso vale o botão de menu. "Eventos" entrou no menu e na busca rápida.
+
+---
+
+## §47. Comunidades, mural aberto e nome das pessoas (2026-12-31)
+
+### O que não funcionava
+- **Criar comunidade** sempre dava erro: a página mandava o `uid` onde o service esperava a pessoa, a comunidade ia sem dono e as regras recusavam. **Excluir** era só da plataforma e deixava o conteúdo órfão.
+- **Quem administrava sem ser dono** não conseguia moderar: as regras liam `community.id`, que comunidade antiga não tem.
+- **Duas regras para `/communities`**: a primeira abria a escrita só para a plataforma, a segunda para o dono. Regras se somam, então a primeira só confundia. Ficou uma.
+- **Dono de comunidade sem dono**: qualquer pessoa podia se declarar dona. O caminho saiu do app e das regras.
+- **Aba cortada no celular**: `TabsList` centralizava as abas, e a primeira sumia quando não cabiam. Agora é `safe center`, que vale também para a página do abrigo.
+
+### Como ficou
+- Uma página para todo mundo, com o que cada pessoa pode (ver `modules/03-COMMUNITIES.md`). Painel, seis componentes do fórum e o "claim" saíram.
+- **`/mural`** junta abrigos e comunidades com os mesmos cartões das páginas deles.
+- **`PostCard` e `PostComments`** (`src/components`) servem abrigo, comunidade e conversa. **`PlaceFilter`** é o filtro de cidade e distância das listas.
+
+### Nome no lugar do e-mail
+- Quem não tinha nome no perfil aparecia pelo e-mail em comentários, conversas, chat, pedidos e doações. Agora o nome vem de `personName`, e a reserva é "Participante". Textos já gravados não mudam.
+
+### Anexos
+- O app oferecia Word e ZIP, que o Storage recusa. Agora oferece só foto e PDF.

@@ -8,7 +8,8 @@ export const TabsList = React.forwardRef(({ className, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      'inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground',
+      // "safe": quando as abas não cabem, começa da primeira. Só "center" cortava a primeira, sem como rolar até ela.
+      'inline-flex h-10 items-center [justify-content:safe_center] rounded-md bg-muted p-1 text-muted-foreground',
       className,
     )}
     {...props}

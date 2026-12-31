@@ -201,7 +201,7 @@ describe('personas (V4)', () => {
       expect(personaHome({ type: PERSONA_TYPE.SHELTER_STAFF, scopeId: 'club1' }))
         .toBe('/organizacoes/club1/admin');
       expect(personaHome({ type: PERSONA_TYPE.COMMUNITY_STAFF, scopeId: 'com1' }))
-        .toBe('/comunidade/com1/admin');
+        .toBe('/comunidade/com1');
     });
 
     it('aceita PersonaKey string e faz fallback seguro', () => {

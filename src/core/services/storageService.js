@@ -274,10 +274,10 @@ export async function downloadImage(url, fileName = 'imagem') {
 
 /* ------------------------- Anexos genéricos (qualquer arquivo) ----------- */
 
-// Limite maior para documentos (PDF, planilhas, etc.) usados em chat e fóruns.
+// Limite maior para os anexos do chat e das conversas.
 export const MAX_FILE_BYTES = 25 * 1024 * 1024; // 25 MB
-export const ACCEPTED_FILE_ATTR =
-  'image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z';
+// O mesmo que storage.rules aceita em `uploads/`: outro tipo seria recusado no envio.
+export const ACCEPTED_FILE_ATTR = 'image/*,application/pdf';
 
 export function maxFileMb() {
   return Math.round(MAX_FILE_BYTES / (1024 * 1024));
@@ -299,9 +299,10 @@ export function isImageContentType(contentType) {
   return String(contentType || '').startsWith('image/');
 }
 
-/** Valida um arquivo genérico (qualquer tipo). Retorna mensagem de erro ou null. */
+/** Valida uma foto ou um PDF. Retorna mensagem de erro ou null. */
 export function validateUploadFile(file) {
   if (!file) return 'Selecione um arquivo.';
+  if (!ACCEPTED_ATTACHMENT_RE.test(file.type || '')) return 'Envie uma foto ou um PDF.';
   if (file.size > MAX_FILE_BYTES) return `Arquivo muito grande (máximo ${maxFileMb()} MB).`;
   return null;
 }

@@ -13,10 +13,12 @@ import {
   where,
   serverTimestamp,
   orderBy,
+  limit,
   increment,
   runTransaction,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { personName } from '@/core/utils/person';
 import { logger } from '@/core/lib/logger';
 import { CLUB_COLLECTIONS } from '../domain/constants.js';
 import { normalizeCommentInput } from '../domain/validators.js';
@@ -35,6 +37,13 @@ export async function listClubPosts(clubId) {
   return snap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (b.created_at_ms || 0) - (a.created_at_ms || 0));
+}
+
+/** As mais novas de todos os abrigos, para o mural aberto. */
+export async function listLatestClubPosts(max = 50) {
+  if (!db) return [];
+  const snap = await getDocs(query(collection(db, COL.posts), orderBy('created_at_ms', 'desc'), limit(max)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
 /* ============================== Likes ============================== */
@@ -107,7 +116,7 @@ export async function addClubPostComment(post, text, user, profile) {
     post_id: post.id,
     club_id: post.club_id,
     author_id: user.uid,
-    author_name: profile?.platform_name || profile?.full_name || user.displayName || user.email || 'Membro',
+    author_name: personName(user, profile, 'Membro'),
     author_photo: profile?.photo_url || user.photoURL || '',
     text: clean,
     created_at_ms: Date.now(),

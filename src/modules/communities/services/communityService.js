@@ -1,6 +1,5 @@
 import {
   increment,
-  runTransaction,
   collection,
   deleteDoc,
   doc,
@@ -9,7 +8,6 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  addDoc,
   updateDoc,
   where,
   limit,
@@ -21,56 +19,44 @@ import { parseTimestamp } from '@/core/utils/timestamp';
 import { createAuditLog } from '@/core/services/auditService';
 import { COMMUNITY_COLLECTION, COMMUNITY_VISIBILITY, normalizeCommunityVisibility } from '@/modules/communities/domain/constants';
 import { isCommunityPubliclyVisible, sortCommunities } from '@/modules/communities/domain/directory';
-import {
-  postInputSchema,
-  commentInputSchema,
-  threadInputSchema,
-  threadMessageInputSchema,
-  communityEventInputSchema,
-  parseOrThrow,
-} from '@/modules/communities/domain/schemas';
+import { communityEventInputSchema, parseOrThrow } from '@/modules/communities/domain/schemas';
+import { deleteCommunityContent } from './communityContentService';
 
 function trimmed(value) {
   return String(value ?? '').trim();
 }
 
-function toPriority(value) {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isNaN(parsed) ? 0 : parsed;
+const CLEAN = {
+  name: trimmed,
+  description: trimmed,
+  city: trimmed,
+  state: (value) => trimmed(value).toUpperCase(),
+  cover_url: trimmed,
+  visibility: normalizeCommunityVisibility,
+  // Destaque e posição: só a plataforma muda (as regras do banco conferem).
+  featured: Boolean,
+  priority: (value) => Number.parseInt(value, 10) || 0,
+};
+
+/** Só os campos que vieram: salvar o nome não pode apagar a cidade. */
+function cleanCommunity(data = {}) {
+  const fields = Object.fromEntries(Object.entries(CLEAN)
+    .filter(([key]) => data[key] !== undefined)
+    .map(([key, clean]) => [key, clean(data[key])]));
+  if ('name' in fields && !fields.name) throw new Error('Informe o nome da comunidade.');
+  return fields;
 }
 
-function sanitizeCommunity(data = {}) {
-  return {
-    name: trimmed(data.name),
-    description: trimmed(data.description),
-    city: trimmed(data.city),
-    state: trimmed(data.state),
-    cover_url: trimmed(data.cover_url),
-    featured: Boolean(data.featured),
-    priority: toPriority(data.priority),
-    visibility: normalizeCommunityVisibility(data.visibility),
-  };
-}
-
+/**
+ * Repete a mudança nos abrigos ligados à comunidade. Quem cuida da comunidade
+ * pode não cuidar do abrigo: o que as regras recusarem fica para o abrigo.
+ */
 async function updateLinkedClubs(communityId, payload) {
-  const clubsSnap = await getDocs(query(collection(db, 'clubs'), where('community_id', '==', communityId)));
-  const docs = clubsSnap.docs;
-  // Firestore aceita no máximo 500 operações por batch; usamos 450 para manter
-  // margem segura caso este fluxo cresça com metadados adicionais.
-  const chunkSize = 450;
-
-  for (let start = 0; start < docs.length; start += chunkSize) {
-    const batch = writeBatch(db);
-    docs.slice(start, start + chunkSize).forEach((item) => {
-      batch.update(item.ref, {
-        ...payload,
-        updated_at: serverTimestamp(),
-      });
-    });
-    await batch.commit();
-  }
-
-  return clubsSnap.size;
+  const clubs = await getDocs(query(collection(db, 'clubs'), where('community_id', '==', communityId)));
+  const results = await Promise.allSettled(
+    clubs.docs.map((club) => updateDoc(club.ref, { ...payload, updated_at: serverTimestamp() })),
+  );
+  return results.filter((r) => r.status === 'fulfilled').length;
 }
 
 export async function listCommunities({ includeHidden = false } = {}) {
@@ -119,51 +105,54 @@ export async function listMyCommunities(userId) {
   return Array.from(byId.values());
 }
 
-export async function createCommunity(data, actor) {
+export async function createCommunity(data, user) {
   if (!db) throw new Error('Banco indisponível.');
-  const payload = sanitizeCommunity(data);
-  if (!payload.name) throw new Error('Informe o nome da comunidade.');
+  if (!user?.uid) throw new Error('Entre na sua conta para criar uma comunidade.');
+  const fields = cleanCommunity({ description: '', city: '', state: '', cover_url: '', visibility: '', ...data, name: data?.name ?? '' });
 
-  const id = doc(collection(db, COMMUNITY_COLLECTION)).id;
-  await setDoc(doc(db, COMMUNITY_COLLECTION, id), {
-    id,
-    ...payload,
-    owner_id: actor?.uid || null,
+  const ref = doc(collection(db, COMMUNITY_COLLECTION));
+  await setDoc(ref, {
+    id: ref.id,
+    featured: false,
+    priority: 0,
+    ...fields,
+    owner_id: user.uid,
     invite_code: communityInviteCode(),
     member_count: 1,
     created_at: serverTimestamp(),
     updated_at: serverTimestamp(),
   });
-  
-  if (actor?.uid) {
-    await setDoc(doc(db, 'community_members', `${id}_${actor.uid}`), {
-      community_id: id,
-      user_id: actor.uid,
-      role: 'admin',
-      joined_at: serverTimestamp()
-    });
-  }
+  // Separado de propósito: as regras conferem o dono na comunidade já gravada.
+  await setDoc(doc(db, 'community_members', `${ref.id}_${user.uid}`), {
+    community_id: ref.id,
+    user_id: user.uid,
+    role: 'admin',
+    joined_at: serverTimestamp(),
+  });
 
-  await createAuditLog({ action: 'community_created', actor, details: { community_id: id, name: payload.name } });
-  return id;
+  await createAuditLog({ action: 'community_created', actor: user, details: { community_id: ref.id, name: fields.name } });
+  return ref.id;
 }
 
 export async function updateCommunity(id, updates, actor) {
   if (!db || !id) throw new Error('Comunidade inválida.');
-  const payload = sanitizeCommunity(updates);
-  if (!payload.name) throw new Error('Informe o nome da comunidade.');
-  await updateDoc(doc(db, COMMUNITY_COLLECTION, id), {
-    ...payload,
-    updated_at: serverTimestamp(),
-  });
-  const linkedClubs = await updateLinkedClubs(id, { community_name: payload.name });
-  await createAuditLog({ action: 'community_updated', actor, details: { community_id: id, fields: Object.keys(payload) } });
-  return linkedClubs;
+  const fields = cleanCommunity(updates);
+  await updateDoc(doc(db, COMMUNITY_COLLECTION, id), { ...fields, updated_at: serverTimestamp() });
+  if (fields.name) await updateLinkedClubs(id, { community_name: fields.name });
+  await createAuditLog({ action: 'community_updated', actor, details: { community_id: id, fields: Object.keys(fields) } });
 }
 
+/** Exclui a comunidade com tudo o que é dela. O documento dela sai por último: as regras o consultam até lá. */
 export async function deleteCommunity(id, actor) {
   if (!db || !id) throw new Error('Comunidade inválida.');
+  // Confere antes de começar: quem administra pode apagar o conteúdo, e as regras só recusariam no último passo.
+  const community = await getCommunity(id);
+  if (!community || community.owner_id !== actor?.uid) {
+    const me = await getDoc(doc(db, 'users', actor.uid));
+    if (me.data()?.role !== 'platform_admin') throw new Error('Só quem criou a comunidade pode excluir.');
+  }
   const detachedClubs = await updateLinkedClubs(id, { community_id: '', community_name: '' });
+  await deleteCommunityContent(id);
   await deleteDoc(doc(db, COMMUNITY_COLLECTION, id));
   await createAuditLog({ action: 'community_deleted', actor, details: { community_id: id, detached_clubs: detachedClubs } });
 }
@@ -186,23 +175,6 @@ export async function joinCommunity(communityId, userId) {
 /** Gera um código de convite curto para a comunidade (ex.: COM-AB12CD). */
 export function communityInviteCode() {
   return `COM-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-}
-
-/**
- * Garante que a comunidade tenha um código de convite (backfill de legadas).
- * Se já tiver, retorna o existente; senão gera, persiste e retorna. Idempotente.
- */
-export async function ensureCommunityInviteCode(communityId, actor) {
-  if (!db || !communityId) return null;
-  const ref = doc(db, COMMUNITY_COLLECTION, communityId);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) return null;
-  const existing = snap.data()?.invite_code;
-  if (existing) return existing;
-  const code = communityInviteCode();
-  await updateDoc(ref, { invite_code: code, updated_at: serverTimestamp() });
-  await createAuditLog({ action: 'community_invite_code_generated', actor, details: { community_id: communityId } }).catch(() => {});
-  return code;
 }
 
 /** Busca uma comunidade pelo código de convite. Retorna null se não achar. */
@@ -230,51 +202,10 @@ export async function joinCommunityByCode(code, user) {
   return community;
 }
 
-/**
- * Claim de ownership para uma comunidade LEGADA cujo doc foi criado em uma
- * versão antiga do `createCommunity` que não setava o campo `owner_id`.
- *
- * Comportamento esperado:
- *  - Só funciona se `community.owner_id` for `null` ou inexistente.
- *  - Seta `community.owner_id = currentUserUid`. Outras campos do doc não
- *    são tocados (a Firestore rule do PR que introduziu essa função
- *    restringe o update a `owner_id` apenas — sem mudar nada mais).
- *  - Lança erro se a comunidade não existe ou se já tem owner.
- *
- * Defense-in-depth: o client checa (community.owner_id == null) antes de
- * chamar; o Firestore rule reforça que o destino tem que ser == auth.uid
- * e a origem tem que ser null.
- *
- * @param {string} communityId
- * @param {string} currentUserUid  o usuário que está fazendo o claim
- * @returns {Promise<void>}
- */
-export async function claimCommunityOwnership(communityId, currentUserUid) {
-  if (!db) throw new Error('Banco indisponível.');
-  if (!communityId || !currentUserUid) throw new Error('Argumentos inválidos.');
-  const ref = doc(db, COMMUNITY_COLLECTION, communityId);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Comunidade não encontrada.');
-  const data = snap.data();
-  if (data.owner_id) {
-    throw new Error('Esta comunidade já tem um dono definido. Operação cancelada.');
-  }
-  await updateDoc(ref, {
-    owner_id: currentUserUid,
-    updated_at: serverTimestamp(),
-  });
-}
-
-
 export async function getCommunityMembership(communityId, userId) {
   if (!db || !communityId || !userId) return null;
   const snap = await getDoc(doc(db, 'community_members', `${communityId}_${userId}`));
   return snap.exists() ? { id: snap.id, ...snap.data() } : null;
-}
-
-export async function isCommunityAdmin(communityId, userId) {
-  const membership = await getCommunityMembership(communityId, userId);
-  return membership?.role === 'admin';
 }
 
 export async function listCommunityEvents(communityId) {
@@ -329,252 +260,6 @@ export async function updateCommunityEvent(eventId, data) {
 export async function deleteCommunityEvent(eventId) {
   await deleteDoc(doc(db, 'community_events', eventId));
 }
-
-export async function getCommunityPosts(communityId) {
-  const q = query(collection(db, 'community_posts'), where('community_id', '==', communityId), orderBy('created_at', 'desc'));
-  const snap = await getDocs(q);
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-}
-
-/**
- * Cria um post no mural da comunidade. Aceita um quinto argumento opcional
- * `authorMeta` com `author_name` e `author_photo` para denormalizar no doc
- * (evita 1 GET por post só pra mostrar o nome do autor).
- */
-export async function createPost(communityId, authorId, text, attachments = [], authorMeta = {}) {
-  const input = parseOrThrow(postInputSchema, { text, attachments });
-  const postRef = await addDoc(collection(db, 'community_posts'), {
-    community_id: communityId,
-    author_id: authorId,
-    text: input.text,
-    attachments: input.attachments,
-    likes_count: 0,
-    comments_count: 0,
-    author_name: authorMeta?.author_name || null,
-    author_photo: authorMeta?.author_photo || null,
-    created_at: serverTimestamp()
-  });
-
-  await createAuditLog({
-    action: 'community_post_created',
-    actor: { uid: authorId },
-    details: { community_id: communityId, post_id: postRef.id }
-  });
-
-  return postRef;
-}
-
-export async function deletePost(postId, userId) {
-  await deleteDoc(doc(db, 'community_posts', postId));
-  
-  if (userId) {
-    await createAuditLog({
-      action: 'community_post_deleted',
-      actor: { uid: userId },
-      details: { post_id: postId }
-    });
-  }
-}
-
-export async function toggleThreadLike(threadId, userId) {
-  const likeRef = doc(db, 'community_forum_threads', threadId, 'likes', userId);
-  const snap = await getDoc(likeRef);
-
-  if (snap.exists()) {
-    await deleteDoc(likeRef);
-    await updateDoc(doc(db, 'community_forum_threads', threadId), { likes_count: increment(-1) });
-    return false; // unliked
-  } else {
-    await setDoc(likeRef, { created_at: serverTimestamp() });
-    await updateDoc(doc(db, 'community_forum_threads', threadId), { likes_count: increment(1) });
-    return true; // liked
-  }
-}
-
-export async function getThreadLikes(threadId) {
-  const q = query(collection(db, 'community_forum_threads', threadId, 'likes'));
-  const snap = await getDocs(q);
-  return snap.docs.map(d => d.id);
-}
-
-export async function toggleMessageLike(messageId, userId) {
-  const likeRef = doc(db, 'community_forum_messages', messageId, 'likes', userId);
-  const snap = await getDoc(likeRef);
-
-  if (snap.exists()) {
-    await deleteDoc(likeRef);
-    await updateDoc(doc(db, 'community_forum_messages', messageId), { likes_count: increment(-1) });
-    return false; // unliked
-  } else {
-    await setDoc(likeRef, { created_at: serverTimestamp() });
-    await updateDoc(doc(db, 'community_forum_messages', messageId), { likes_count: increment(1) });
-    return true; // liked
-  }
-}
-
-export async function getMessageLikes(messageId) {
-  const q = query(collection(db, 'community_forum_messages', messageId, 'likes'));
-  const snap = await getDocs(q);
-  return snap.docs.map(d => d.id);
-}
-
-export async function votePoll(entityType, entityId, optionIndex, userId) {
-  // entityType: 'thread' | 'message'
-  const collectionName = entityType === 'thread' ? 'community_forum_threads' : 'community_forum_messages';
-  const voteRef = doc(db, collectionName, entityId, 'poll_votes', userId);
-  const entityRef = doc(db, collectionName, entityId);
-
-  const voteSnap = await getDoc(voteRef);
-  const isUpdate = voteSnap.exists();
-  const oldOption = isUpdate ? voteSnap.data().optionIndex : null;
-
-  await setDoc(voteRef, { optionIndex, updated_at: serverTimestamp() });
-
-  // We don't increment a counter here to avoid transaction complexity if multiple vote,
-  // typically poll voting recalculates from reading all votes, or we can use transactions.
-  // For simplicity we just record the vote. The UI will fetch all votes to calculate %.
-}
-
-export async function getPollVotes(entityType, entityId) {
-  const collectionName = entityType === 'thread' ? 'community_forum_threads' : 'community_forum_messages';
-  const q = query(collection(db, collectionName, entityId, 'poll_votes'));
-  const snap = await getDocs(q);
-  return snap.docs.map(d => ({ userId: d.id, ...d.data() }));
-}
-
-
-
-export async function togglePostLike(postId, userId) {
-  const likeId = `${postId}_${userId}`;
-  const likeRef = doc(db, 'community_post_likes', likeId);
-  const postRef = doc(db, 'community_posts', postId);
-  
-  await runTransaction(db, async (transaction) => {
-    const likeDoc = await transaction.get(likeRef);
-    const postDoc = await transaction.get(postRef);
-    if (!postDoc.exists()) throw new Error('Post not found');
-    
-    if (likeDoc.exists()) {
-      transaction.delete(likeRef);
-      transaction.update(postRef, { likes_count: increment(-1) });
-    } else {
-      transaction.set(likeRef, { post_id: postId, user_id: userId, created_at: serverTimestamp() });
-      transaction.update(postRef, { likes_count: increment(1) });
-    }
-  });
-}
-
-export async function getPostLikes(postId) {
-  const snap = await getDocs(query(collection(db, 'community_post_likes'), where('post_id', '==', postId)));
-  return snap.docs.map(d => d.data().user_id);
-}
-
-/**
- * Retorna os IDs de todos os posts curtidos por um usuário. Usado pelo mural
- * para pré-marcar quais curtidas já estão ativas sem precisar buscar
- * like-a-like em cada post.
- * @param {string} userId
- * @returns {Promise<string[]>}
- */
-export async function getMyLikedPostIds(userId) {
-  if (!db || !userId) return [];
-  const snap = await getDocs(query(collection(db, 'community_post_likes'), where('user_id', '==', userId)));
-  return snap.docs.map((d) => d.data().post_id);
-}
-
-export async function getPostComments(postId) {
-  const q = query(collection(db, 'community_post_comments'), where('post_id', '==', postId), orderBy('created_at', 'asc'));
-  const snap = await getDocs(q);
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-}
-
-export async function addPostComment(postId, text, user, profile) {
-   const input = parseOrThrow(commentInputSchema, { text });
-   const ref = doc(collection(db, 'community_post_comments'));
-   await setDoc(ref, {
-     post_id: postId,
-     text: input.text,
-     author_id: user.uid,
-     author_name: profile?.platform_name || user.displayName || user.email || 'Usuário',
-     author_photo: profile?.photo_url || user.photoURL || '',
-     created_at: serverTimestamp()
-   });
-   await updateDoc(doc(db, 'community_posts', postId), { comments_count: increment(1) });
-   return ref.id;
-}
-
-export async function deletePostComment(commentId, postId) {
-   await deleteDoc(doc(db, 'community_post_comments', commentId));
-   await updateDoc(doc(db, 'community_posts', postId), { comments_count: increment(-1) });
-}
-
-export async function getForumThreads(communityId) {
-  const q = query(collection(db, 'community_forum_threads'), where('community_id', '==', communityId), orderBy('updated_at', 'desc'));
-  const snap = await getDocs(q);
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-}
-
-export async function createForumThread(communityId, title, text, user, profile, attachments = [], poll = null) {
-   const input = parseOrThrow(threadInputSchema, { title, text, attachments, poll });
-   const ref = doc(collection(db, 'community_forum_threads'));
-   await setDoc(ref, {
-     community_id: communityId,
-     title: input.title,
-     text: input.text,
-     attachments: input.attachments,
-     poll: input.poll,
-     author_id: user.uid,
-     author_name: profile?.platform_name || user.displayName || user.email || 'Usuário',
-     author_photo: profile?.photo_url || user.photoURL || '',
-     messages_count: 0,
-     likes_count: 0,
-     created_at: serverTimestamp(),
-     updated_at: serverTimestamp()
-   });
-   return ref.id;
-}
-
-export async function deleteForumThread(threadId) {
-  await deleteDoc(doc(db, 'community_forum_threads', threadId));
-}
-
-export async function getThreadMessages(threadId) {
-  const q = query(collection(db, 'community_forum_messages'), where('thread_id', '==', threadId), orderBy('created_at', 'asc'));
-  const snap = await getDocs(q);
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-}
-
-export async function addThreadMessage(threadId, text, user, profile, attachments = [], poll = null) {
-   const input = parseOrThrow(threadMessageInputSchema, { text, attachments, poll });
-   const ref = doc(collection(db, 'community_forum_messages'));
-   await setDoc(ref, {
-     thread_id: threadId,
-     text: input.text,
-     attachments: input.attachments,
-     poll: input.poll,
-     author_id: user.uid,
-     author_name: profile?.platform_name || user.displayName || user.email || 'Usuário',
-     author_photo: profile?.photo_url || user.photoURL || '',
-     likes_count: 0,
-     created_at: serverTimestamp()
-   });
-   await updateDoc(doc(db, 'community_forum_threads', threadId), { 
-     messages_count: increment(1),
-     updated_at: serverTimestamp() 
-   });
-   return ref.id;
-}
-
-export async function deleteThreadMessage(messageId, threadId) {
-  await deleteDoc(doc(db, 'community_forum_messages', messageId));
-  if (threadId) {
-    await updateDoc(doc(db, 'community_forum_threads', threadId), { 
-      messages_count: increment(-1)
-    });
-  }
-}
-
-// Admin Panel specific functions
 
 export async function listCommunityMembers(communityId) {
   const q = query(collection(db, 'community_members'), where('community_id', '==', communityId));

@@ -59,7 +59,7 @@ export async function appendPetLog(petId, { action, actor, target, details = {} 
     const entry = {
       action,
       actor_uid: actor?.uid || null,
-      actor_name: actor?.displayName || actor?.name || actor?.email || 'Sistema',
+      actor_name: actor?.displayName || actor?.name || 'Sistema',
       actor_email: actor?.email || null,
       target_collection: target?.collection || null,
       target_doc_id: target?.docId || null,

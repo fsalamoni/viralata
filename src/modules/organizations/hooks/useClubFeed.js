@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import {
   listClubPosts,
+  listLatestClubPosts,
   listMyLikedPostIds,
   toggleClubPostLike,
   listClubPostComments,
@@ -15,6 +16,11 @@ export function useClubPosts(clubId) {
     queryFn: () => listClubPosts(clubId),
     enabled: !!clubId,
   });
+}
+
+/** As mais novas de todos os abrigos. */
+export function useLatestClubPosts() {
+  return useQuery({ queryKey: ['club-posts', 'latest'], queryFn: () => listLatestClubPosts() });
 }
 
 export function useMyLikedPostIds(clubId) {

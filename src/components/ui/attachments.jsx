@@ -1,6 +1,6 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
-import { Download, FileText, ImagePlus, Loader2, Paperclip, X } from 'lucide-react';
+import { Download, FileText, Loader2, Paperclip, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/core/lib/utils';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
@@ -9,7 +9,6 @@ import {
   deleteAttachment,
   downloadAttachment,
   formatBytes,
-  maxFileMb,
   ACCEPTED_FILE_ATTR,
 } from '@/core/services/storageService';
 
@@ -23,9 +22,11 @@ import {
 
 const DEFAULT_MAX = 10;
 
-export function useAttachmentUploader({ folder = 'attachments', max = DEFAULT_MAX } = {}) {
+/** `initial`: anexos já publicados. Tirar um deles não apaga o arquivo: a pessoa ainda pode desistir de salvar. */
+export function useAttachmentUploader({ folder = 'attachments', max = DEFAULT_MAX, initial = [] } = {}) {
   const { user } = useAuth();
-  const [items, setItems] = useState([]);
+  const [published] = useState(initial);
+  const [items, setItems] = useState(initial);
   const [uploading, setUploading] = useState(false);
   // Ref espelha `items` para o cálculo de "restantes" sem recriar o callback.
   const itemsRef = useRef(items);
@@ -61,8 +62,8 @@ export function useAttachmentUploader({ folder = 'attachments', max = DEFAULT_MA
 
   const remove = useCallback((path) => {
     setItems((prev) => prev.filter((it) => it.path !== path));
-    deleteAttachment(path); // best-effort: remove do Storage o que não será enviado
-  }, []);
+    if (!published.some((it) => it.path === path)) deleteAttachment(path); // best-effort: não será enviado
+  }, [published]);
 
   const reset = useCallback(() => setItems([]), []);
 
@@ -123,7 +124,7 @@ export function PendingAttachmentList({ items = [], onRemove, className }) {
       {items.map((item) => (
         <div
           key={item.path}
-          className="group relative flex items-center gap-2 overflow-hidden rounded-lg border border-accent/15 bg-secondary/40"
+          className="relative flex items-center gap-2 overflow-hidden rounded-lg border border-accent/15 bg-secondary/40"
         >
           {item.kind === 'image' ? (
             <img src={item.url} alt="" className="h-16 w-16 object-cover" />
@@ -140,9 +141,9 @@ export function PendingAttachmentList({ items = [], onRemove, className }) {
             type="button"
             onClick={() => onRemove?.(item.path)}
             aria-label="Remover anexo"
-            className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100"
+            className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end p-1"
           >
-            <X className="h-3 w-3" />
+            <span className="rounded-full border border-border bg-card p-1 text-foreground"><X className="h-3 w-3" aria-hidden="true" /></span>
           </button>
         </div>
       ))}
@@ -169,7 +170,7 @@ export function AttachmentGallery({ attachments = [], className }) {
                 type="button"
                 onClick={() => downloadAttachment(image.url, image.name)}
                 aria-label="Baixar imagem"
-                className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card text-foreground sm:opacity-0 sm:transition-opacity sm:focus-visible:opacity-100 sm:group-hover:opacity-100"
               >
                 <Download className="h-3.5 w-3.5" />
               </button>
@@ -200,4 +201,3 @@ export function AttachmentGallery({ attachments = [], className }) {
   );
 }
 
-export { ImagePlus };

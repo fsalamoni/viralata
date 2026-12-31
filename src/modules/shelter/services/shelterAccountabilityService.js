@@ -27,7 +27,7 @@ const BATCH = 200;
 const col = (clubId, name) => collection(db, 'clubs', clubId, name);
 const ref = (clubId, name, id) => doc(db, 'clubs', clubId, name, String(id));
 const rows = (snap) => snap.docs.map((d) => ({ ...d.data(), id: d.id }));
-const nameOf = (user) => user?.displayName || user?.email || 'Equipe do abrigo';
+const nameOf = (user) => user?.displayName || 'Equipe do abrigo';
 
 function requireUser(user) {
   if (!user?.uid) throw new Error('Usuário não autenticado.');
@@ -107,7 +107,7 @@ export async function importMovements(clubId, movements, user) {
       });
     });
     // Em série: se um lote falhar, os anteriores ficam e reimportar completa o resto.
-    // eslint-disable-next-line no-await-in-loop
+
     await batch.commit();
   }
   await audit('shelter_ledger_imported', user, { club_id: clubId, count: movements.length });

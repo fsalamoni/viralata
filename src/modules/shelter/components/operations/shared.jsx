@@ -21,7 +21,7 @@ export async function run(mutation, vars, success) {
     return result || true;
   } catch (err) {
     toast.error(err?.code === 'permission-denied'
-      ? 'Você não tem permissão para isso neste abrigo.'
+      ? 'Você não tem permissão para fazer isso.'
       : err?.message || 'Não foi possível salvar. Tente de novo.');
     return false;
   }

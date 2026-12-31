@@ -42,7 +42,7 @@ export async function createPetNote(petId, { text }, actor) {
   const payload = {
     text: trimmed,
     author_uid: actor?.uid || null,
-    author_name: actor?.displayName || actor?.name || actor?.email || 'Anônimo',
+    author_name: actor?.displayName || actor?.name || 'Anônimo',
     author_email: actor?.email || null,
     created_at: serverTimestamp(),
   };

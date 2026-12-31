@@ -6,8 +6,8 @@ export const COMMUNITY_VISIBILITY = Object.freeze({
 });
 
 export const COMMUNITY_VISIBILITY_LABELS = Object.freeze({
-  [COMMUNITY_VISIBILITY.PUBLIC]: 'Pública',
-  [COMMUNITY_VISIBILITY.HIDDEN]: 'Oculta',
+  [COMMUNITY_VISIBILITY.PUBLIC]: 'Aparece na lista de comunidades',
+  [COMMUNITY_VISIBILITY.HIDDEN]: 'Só abre quem tem o link',
 });
 
 export function normalizeCommunityVisibility(value) {
@@ -21,23 +21,15 @@ export const COMMUNITY_ROLE = Object.freeze({
   MEMBER: 'member',
 });
 
-export const COMMUNITY_ROLE_LABELS = Object.freeze({
-  [COMMUNITY_ROLE.ADMIN]: 'Administrador',
-  [COMMUNITY_ROLE.MEMBER]: 'Membro',
-});
-
+/** Tarefas que a administração pode dar a um participante comum. */
 export const COMMUNITY_PERMISSION = Object.freeze({
   FEED: 'feed',
   EVENTS: 'events',
-  TEAM: 'team',
 });
-
-export const COMMUNITY_PERMISSION_KEYS = Object.freeze(Object.values(COMMUNITY_PERMISSION));
 
 export const COMMUNITY_PERMISSION_LABELS = Object.freeze({
   [COMMUNITY_PERMISSION.FEED]: 'Publicar no mural',
-  [COMMUNITY_PERMISSION.EVENTS]: 'Gerenciar eventos',
-  [COMMUNITY_PERMISSION.TEAM]: 'Gerenciar equipe',
+  [COMMUNITY_PERMISSION.EVENTS]: 'Marcar e editar eventos',
 });
 
 /** RSVP para eventos de comunidade (going / maybe / not_going). */

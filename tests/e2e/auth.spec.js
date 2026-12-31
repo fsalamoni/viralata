@@ -358,12 +358,6 @@ test.describe('Auth: comunidades e organizações autenticadas', () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test('/comunidade/:communityId/admin redireciona para /login', async ({ page }) => {
-    await page.goto('/comunidade/comunidade-fake-id/admin');
-    await waitForAppReady(page);
-    await expect(page).toHaveURL(/\/login/);
-  });
-
   test('/organizacoes/hub redireciona para /login', async ({ page }) => {
     // Hub de gestão de organização (autenticado).
     await page.goto('/organizacoes/hub');

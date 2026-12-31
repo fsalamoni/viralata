@@ -10,7 +10,7 @@ vi.mock('../components/CommunityEventParticipantsPanel', () => ({ default: () =>
 vi.mock('../components/CommunityEventForm', () => ({ CommunityEventForm: () => null }));
 vi.mock('../hooks/useCommunities', () => ({
   useCommunity: () => ({ data: { id: 'c1', name: 'Cães de Olinda', owner_id: 'dona' } }),
-  useMyCommunityMembership: () => ({ data: null }),
+  useCommunityAccess: () => ({ canEvents: user?.uid === 'dona' }),
   useCommunityEvent: () => event,
   useDeleteCommunityEvent: () => ({ mutateAsync: vi.fn() }),
 }));
@@ -37,16 +37,18 @@ describe('CommunityEventDetail', () => {
     expect(button('Excluir')).toBeNull();
   });
 
-  it('quem criou edita e exclui; quem é dono da comunidade só exclui', () => {
-    user = { uid: 'ana' };
-    const { unmount } = show();
+  it.each(['ana', 'dona'])('quem criou e quem cuida dos eventos editam e excluem (%s)', (uid) => {
+    user = { uid };
+    show();
     expect(button('Editar')).toBeTruthy();
     expect(button('Excluir')).toBeTruthy();
-    unmount();
-    user = { uid: 'dona' };
+  });
+
+  it('outra pessoa só vê', () => {
+    user = { uid: 'bia' };
     show();
     expect(button('Editar')).toBeNull();
-    expect(button('Excluir')).toBeTruthy();
+    expect(button('Excluir')).toBeNull();
   });
 
   it('falha de leitura não vira "não encontrado"', () => {
