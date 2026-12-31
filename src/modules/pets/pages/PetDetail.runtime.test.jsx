@@ -49,10 +49,8 @@ vi.mock('../hooks/usePetPermissions', () => ({
 vi.mock('../hooks/usePetShareImage', () => ({
   usePetShareImage: vi.fn(() => ({ generate: vi.fn() })),
 }));
-vi.mock('@/modules/shelter/hooks/useMedications', () => ({
-  useMedications: vi.fn(() => ({ data: [], isLoading: false })),
-}));
 vi.mock('../hooks/usePetMedical', () => ({
+  usePetMedications: vi.fn(() => ({ data: [], isLoading: false })),
   usePetVetVisits: vi.fn(() => ({ data: [], isLoading: false })),
   usePetTreatments: vi.fn(() => ({ data: [], isLoading: false })),
   usePetCareLog: vi.fn(() => ({ data: [], isLoading: false })),

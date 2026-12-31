@@ -15,6 +15,7 @@
  * A "data efetiva" de um registro é `scheduled_for ?? <campo nativo>`.
  *
  * Status derivado (sem persistir — calculado em runtime):
+ *  - `ongoing`   : medicação ou tratamento já começado e ainda sem fim.
  *  - `done`      : realizado — com `completed_at`, ou sem agendamento e com
  *                  data efetiva hoje/no passado.
  *  - `scheduled` : agendado para o futuro (via `scheduled_for` OU apenas com
@@ -29,14 +30,18 @@
  * Nada aqui toca Firestore nem React — é lógica pura e testável.
  */
 
+import { parseTimestamp } from '@/core/utils/timestamp';
+
 export const PET_OPS_RECORD_STATUS = Object.freeze({
   DONE: 'done',
+  ONGOING: 'ongoing',
   SCHEDULED: 'scheduled',
   OVERDUE: 'overdue',
 });
 
 export const PET_OPS_STATUS_LABELS = Object.freeze({
   done: 'Realizada',
+  ongoing: 'Em andamento',
   scheduled: 'Agendada',
   overdue: 'Atrasada',
 });
@@ -44,31 +49,8 @@ export const PET_OPS_STATUS_LABELS = Object.freeze({
 /** Janela (em dias) para considerar um agendamento "próximo". */
 export const PROXIMITY_WINDOW_DAYS = 7;
 
-/**
- * Converte um valor de data (ISO string, Firestore Timestamp, Date ou
- * número epoch) em `Date`. Retorna null se inválido/ausente.
- * @param {*} value
- * @returns {Date|null}
- */
-export function toDate(value) {
-  if (!value) return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  // Firestore Timestamp (client SDK) tem toDate(); admin tem toMillis()
-  if (typeof value?.toDate === 'function') {
-    try {
-      const d = value.toDate();
-      return d instanceof Date && !Number.isNaN(d.getTime()) ? d : null;
-    } catch {
-      return null;
-    }
-  }
-  if (typeof value?.seconds === 'number') {
-    const d = new Date(value.seconds * 1000);
-    return Number.isNaN(d.getTime()) ? null : d;
-  }
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
+/** Só a data ('2026-12-31') vale como meia-noite local, não em UTC, que no Brasil é a véspera. */
+export const toDate = parseTimestamp;
 
 /**
  * Início do dia (00:00:00.000 local) de um Date — para comparações por
@@ -117,10 +99,22 @@ export function isScheduled(record) {
   return Boolean(record?.scheduled_for) && !record?.completed_at;
 }
 
+/** Só medicação e tratamento têm `start_date`: duram até o fim marcado ou até alguém encerrar. */
+export const lasts = (dateField) => dateField === 'start_date';
+
+/** Já começou, não passou do fim e ninguém encerrou. */
+export function isOngoing(record, now = new Date()) {
+  const start = toDate(record?.start_date);
+  const end = toDate(record?.end_date);
+  return !record?.completed_at && ['active', 'in_progress', undefined, null].includes(record?.status)
+    && Boolean(start) && daysUntil(start, now) <= 0 && !(end && daysUntil(end, now) < 0);
+}
+
 /**
- * Status derivado do registro (done | scheduled | overdue).
+ * Status derivado do registro (done | ongoing | scheduled | overdue).
  *
  * Ordem de decisão:
+ *  0. Medicação e tratamento (`start_date`) → em andamento, agendado ou encerrado.
  *  1. `completed_at` → done (agendamento cumprido).
  *  2. `scheduled_for` presente → overdue se no passado, senão scheduled.
  *  3. Só o campo nativo (`dateField`) → scheduled se no futuro, senão done.
@@ -131,10 +125,15 @@ export function isScheduled(record) {
  * @param {object} record
  * @param {Date} [now=new Date()]
  * @param {string} [dateField] campo de data nativo do registro
- * @returns {'done'|'scheduled'|'overdue'}
+ * @returns {'done'|'ongoing'|'scheduled'|'overdue'}
  */
 export function recordStatus(record, now = new Date(), dateField) {
   if (record?.completed_at) return PET_OPS_RECORD_STATUS.DONE;
+  if (lasts(dateField)) {
+    if (isOngoing(record, now)) return PET_OPS_RECORD_STATUS.ONGOING;
+    const start = toDate(record?.start_date);
+    return start && daysUntil(start, now) > 0 ? PET_OPS_RECORD_STATUS.SCHEDULED : PET_OPS_RECORD_STATUS.DONE;
+  }
   if (record?.scheduled_for) {
     const when = toDate(record.scheduled_for);
     if (!when) return PET_OPS_RECORD_STATUS.SCHEDULED;
@@ -226,7 +225,7 @@ export function applyScheduling(payload, scheduled, dateField, isEdit = false) {
  */
 export function proximityLabel(record, now = new Date(), dateField) {
   const st = recordStatus(record, now, dateField);
-  if (st === PET_OPS_RECORD_STATUS.DONE) return '';
+  if (st === PET_OPS_RECORD_STATUS.DONE || st === PET_OPS_RECORD_STATUS.ONGOING) return '';
   const when = effectiveDate(record, dateField);
   if (!when) return '';
   const d = daysUntil(when, now);

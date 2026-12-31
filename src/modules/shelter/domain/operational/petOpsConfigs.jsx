@@ -24,6 +24,7 @@ import {
 } from '@/modules/pets/services/petHealthRecordsService';
 
 // ── Option sets (value → label) ─────────────────────────────────────────
+const MEDICATION_STATUS = { active: 'Em uso', paused: 'Pausada', completed: 'Concluída', cancelled: 'Cancelada' };
 const TREATMENT_STATUS = { in_progress: 'Em andamento', completed: 'Concluído', paused: 'Pausado', cancelled: 'Cancelado' };
 const CARE_TYPES = { bath: 'Banho', grooming: 'Tosa', brushing: 'Escovação', dental: 'Dental', nails: 'Unhas', deshedding: 'Deslanugem', exercise: 'Exercício', other: 'Outro' };
 const ADOPTION_STATUS = { active: 'Vigente', completed: 'Concluída', returned: 'Devolvida', ended: 'Encerrada' };
@@ -54,7 +55,9 @@ export const PET_OPS_CONFIGS = {
       { name: 'name', label: 'Medicação', type: 'text', required: true, placeholder: 'Ex.: Dipirona' },
       { name: 'dosage', label: 'Dose', type: 'text', placeholder: 'Ex.: 1 comprimido' },
       { name: 'frequency', label: 'Frequência', type: 'text', placeholder: 'Ex.: 12/12h' },
+      { name: 'status', label: 'Situação', type: 'select', options: toOptions(MEDICATION_STATUS), defaultValue: 'active' },
       { name: 'start_date', label: 'Início', type: 'date', required: true },
+      { name: 'end_date', label: 'Fim (deixe vazio se for de uso contínuo)', type: 'date' },
       { name: 'notes', label: 'Observações', type: 'textarea' },
     ],
     columns: [

@@ -274,8 +274,10 @@ export async function listMedications(petId, maxResults = 30) {
  */
 export async function createMedication(petId, data, actor) {
   if (!db) throw new Error('Firebase não disponível');
-  await ensureCanMutatePet(petId, actor);
+  const pet = await ensureCanMutatePet(petId, actor);
   const payload = {
+    // O início do painel e os lembretes acham os remédios do abrigo por este campo.
+    ...(pet?.owner_type === 'organization' && { shelter_club_id: pet.owner_id }),
     ...data,
     status: data.status || 'active',
     created_at: serverTimestamp(),

@@ -25,9 +25,9 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft, Building2, LayoutGrid, PawPrint, MessageSquare, HandCoins, Wallet, Users, ShieldCheck, Info, MessageCircle, BarChart2, TrendingUp,
-  LayoutDashboard, Eye, Heart, Stethoscope, Pill, Clock, Home,
+  Eye, Heart, Stethoscope, Pill, Clock, Home,
   Compass, Users2, Megaphone, Receipt, Settings as SettingsIcon,
-  AlertCircle, RefreshCw, Sparkles, ListTodo, ClipboardCheck, FileCheck, Store, Activity, Server, Database, ServerCog,
+  RefreshCw, ListTodo, ClipboardCheck, FileCheck, Store,
   FileText, HeartHandshake, MessageSquareWarning, Handshake,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -43,15 +43,10 @@ import { useIsStaffPersonaActive } from '@/core/hooks/useStaffPersonaView';
 import { useClub, useMyMembership } from '@/modules/organizations/hooks/useClubs';
 import { useMyPets } from '@/modules/pets/hooks/usePets';
 import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';
-import { CLUB_DIRECTORY_STATUS, CLUB_DIRECTORY_STATUS_LABELS } from '@/modules/communities/domain/directory';
 import { isClubOwner, hasClubPermission, hasAnyClubPermission, canViewVolunteersRoster } from '@/modules/organizations/domain/permissions';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { PET_OPS_CONFIGS, PET_OPS_TAB_ORDER } from '@/modules/shelter/domain/operational/petOpsConfigs';
-import { FEATURE_FLAG } from '@/core/featureFlags';
-import { parseTimestamp } from '@/core/utils/timestamp';
-import { computeShelterStats } from '@/modules/organizations/domain/shelterOverviewStats';
-import { CURRENT_LOCATION_LABELS } from '@/modules/shelter/domain/core/animal';
 import { cn } from '@/core/lib/utils';
 import { captureError } from '@/core/services/errorTracker';
 import { recordClientError } from '@/core/services/observabilityService';
@@ -82,7 +77,7 @@ const ApplicationsList = lazy(() => import('@/modules/shelter/components/Applica
 
 const ReportsTab = lazy(() => import('@/modules/shelter/components/ReportsTab'));
 const IndicatorsTab = lazy(() => import('@/modules/shelter/components/IndicatorsTab'));
-const DashboardPage = lazy(() => import('@/modules/shelter/components/DashboardPage'));
+const ShelterHomeTab = lazy(() => import('@/modules/shelter/components/ShelterHomeTab'));
 const ExhibitionsList = lazy(() => import('@/modules/shelter/components/ExhibitionsList'));
 const ExhibitionsManagerV2 = lazy(() => import('@/modules/shelter/components/ExhibitionsManagerV2'));
 const VolunteersAdminTab = lazy(() => import('@/modules/shelter/components/VolunteersAdminTab'));
@@ -128,7 +123,6 @@ const TAB_ICONS = {
   team: Users,
   chat: MessageCircle,
   settings: ShieldCheck,
-  dashboard: LayoutDashboard,
   exhibitions: Eye,
   volunteers: Heart,
   medical_records: Stethoscope,
@@ -158,7 +152,6 @@ const TAB_TO_GROUP = {
   announcements: { group: 'engagement', label: 'Comunicados', icon: Megaphone },
   ombud: { group: 'engagement', label: 'Ouvidoria', icon: MessageSquareWarning },
   exhibitions: { group: 'engagement', label: 'Vitrines', icon: Eye },
-  dashboard: { group: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   donations: { group: 'finance', label: 'Doações', icon: HandCoins },
   shelter_donations: { group: 'finance', label: 'Campanhas', icon: HandCoins },
   godparents: { group: 'finance', label: 'Padrinhos', icon: HeartHandshake },
@@ -233,75 +226,6 @@ function SafeTab({ label, children }) {
 // SUB-COMPONENTS
 // ============================================================================
 
-/** Card de KPI do dashboard da Visão Geral (clicável quando `onClick`). */
-function DashKpi({ icon: Icon, label, value, hint, accent = 'primary', onClick }) {
-  const accentMap = {
-    primary: 'bg-primary/10 text-primary',
-    amber: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
-    sky: 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300',
-    rose: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300',
-    emerald: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
-    violet: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300',
-  };
-  const Comp = onClick ? motion.button : motion.div;
-  return (
-    <Comp
-      type={onClick ? 'button' : undefined}
-      variants={ANIM}
-      onClick={onClick}
-      className={cn(
-        'flex items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left',
-        onClick && 'transition-all hover:border-primary/50 hover:shadow-md',
-      )}
-    >
-      <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', accentMap[accent])}>
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
-        <p className="text-2xl font-extrabold leading-tight text-foreground">{value}</p>
-        {hint && <p className="text-[10.5px] text-muted-foreground">{hint}</p>}
-      </div>
-    </Comp>
-  );
-}
-
-/** Bloco de distribuição com barras horizontais proporcionais. */
-function DashBreakdown({ icon: Icon, title, rows, total, emptyLabel = 'Sem dados' }) {
-  const max = Math.max(1, ...rows.map((r) => r.value));
-  return (
-    <section className="rounded-2xl border border-border bg-card p-5">
-      <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-foreground">
-        <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
-        {title}
-      </h3>
-      {rows.length === 0 || total === 0 ? (
-        <p className="text-sm text-muted-foreground">{emptyLabel}</p>
-      ) : (
-        <ul className="space-y-2.5">
-          {rows.map((r) => (
-            <li key={r.key}>
-              <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="font-medium text-foreground">{r.label}</span>
-                <span className="tabular-nums text-muted-foreground">
-                  {r.value}
-                  {total ? <span className="ml-1 text-[10.5px]">({Math.round((r.value / total) * 100)}%)</span> : null}
-                </span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted">
-                <div
-                  className={cn('h-full rounded-full', r.color || 'bg-primary')}
-                  style={{ width: `${Math.max(4, Math.round((r.value / max) * 100))}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 function OrgAdminSkeleton() {
   return (
     <div className="space-y-6">
@@ -317,93 +241,6 @@ function OrgAdminSkeleton() {
           <Skeleton key={i} className="h-24 rounded-2xl" />
         ))}
       </div>
-    </div>
-  );
-}
-
-function OverviewTab({ club, pets = [], loadingPets = false, navigate }) {
-  const founded = parseTimestamp(club?.created_at)?.getFullYear() ?? null;
-  const yearsActive = founded != null ? Math.max(0, new Date().getFullYear() - founded) : null;
-  const stats = useMemo(() => computeShelterStats(pets), [pets]);
-
-  const goTo = (group, sub) => navigate(`/organizacoes/${club?.id}/admin?tab=${group}:${sub}`);
-
-  const STATUS_LABEL = { available: 'Disponível', in_process: 'Em processo', adopted: 'Adotado', unavailable: 'Indisponível' };
-  const STATUS_COLOR = { available: 'bg-emerald-500', in_process: 'bg-amber-500', adopted: 'bg-slate-400', unavailable: 'bg-rose-500' };
-  const SPECIES_LABEL = { dog: 'Cachorros', cat: 'Gatos', rabbit: 'Coelhos', bird: 'Pássaros', other: 'Outros' };
-
-  const statusRows = ['available', 'in_process', 'adopted', 'unavailable'].map((k) => ({
-    key: k, label: STATUS_LABEL[k], value: stats.byStatus[k] || 0, color: STATUS_COLOR[k],
-  }));
-  const speciesRows = Object.entries(stats.bySpecies)
-    .sort((a, b) => b[1] - a[1])
-    .map(([k, v]) => ({ key: k, label: SPECIES_LABEL[k] || k, value: v, color: 'bg-primary' }));
-  const locationRows = Object.entries(stats.byLocation)
-    .sort((a, b) => b[1] - a[1])
-    .map(([k, v]) => ({
-      key: k,
-      label: CURRENT_LOCATION_LABELS[k] || (k === 'unknown' ? 'Não informado' : k),
-      value: v,
-      color: 'bg-sky-500',
-    }));
-
-  const adoptions = club?.adoption_count ?? stats.adopted;
-
-  return (
-    <div className="space-y-6" data-testid="org-admin-overview">
-      {/* KPIs principais */}
-      <motion.div
-        initial="hidden"
-        animate="show"
-        variants={stagger}
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
-      >
-        <DashKpi icon={PawPrint} label="Animais" value={loadingPets ? '…' : stats.total} accent="amber" onClick={() => goTo('operational', 'animals')} />
-        <DashKpi icon={Heart} label="Disponíveis" value={loadingPets ? '…' : stats.available} accent="emerald" onClick={() => goTo('operational', 'animals')} />
-        <DashKpi icon={Clock} label="Em processo" value={loadingPets ? '…' : stats.inProcess} accent="violet" />
-        <DashKpi icon={Sparkles} label="Adoções" value={adoptions} accent="rose" />
-        <DashKpi icon={Users2} label="Membros" value={club?.member_count || 0} accent="sky" onClick={() => goTo('people', 'team')} />
-        <DashKpi
-          icon={Building2}
-          label="Fundação"
-          value={founded || '—'}
-          hint={yearsActive != null ? `${yearsActive} ano(s) de atuação` : undefined}
-          accent="primary"
-        />
-      </motion.div>
-
-      {/* Destaques rápidos */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <DashKpi icon={Activity} label="Novos (30 dias)" value={loadingPets ? '…' : stats.newLast30} hint="Cadastrados no último mês" accent="emerald" />
-        <DashKpi icon={Clock} label="Permanência média" value={stats.avgStayDays != null ? `${stats.avgStayDays} d` : '—'} hint="Tempo médio no abrigo" accent="sky" />
-        <DashKpi icon={ShieldCheck} label="Castrados" value={`${stats.neuteredPct}%`} hint={`${stats.neutered} de ${stats.total} animais`} accent="violet" />
-      </div>
-
-      {/* Distribuições */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <DashBreakdown icon={Heart} title="Por situação" rows={statusRows} total={stats.total} emptyLabel="Nenhum animal cadastrado ainda." />
-        <DashBreakdown icon={PawPrint} title="Por espécie" rows={speciesRows} total={stats.total} emptyLabel="Nenhum animal cadastrado ainda." />
-        <DashBreakdown icon={Home} title="Por localização atual" rows={locationRows} total={stats.total} emptyLabel="Sem localização registrada." />
-      </div>
-
-      {/* Animal há mais tempo no abrigo */}
-      {stats.longest && (
-        <button
-          type="button"
-          onClick={() => stats.longest.id && navigate(`/pets/${stats.longest.id}`)}
-          className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-primary/50"
-          data-testid="overview-longest-stay"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
-            <Clock className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Há mais tempo no abrigo</p>
-            <p className="truncate text-sm font-bold text-foreground">{stats.longest.name || 'Animal'}</p>
-          </div>
-          <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-foreground">{stats.longest.days} dias</span>
-        </button>
-      )}
     </div>
   );
 }
@@ -468,6 +305,24 @@ export default function OrganizationAdminPanelV3() {
   const canManageTeam = hasClubPermission(club, membership, CLUB_PERMISSION.TEAM, user?.uid);
   const canViewVolunteers = canViewVolunteersRoster(club, membership, user?.uid);
 
+  // O início só pede as listas que a pessoa pode ver (mesmas regras das abas).
+  const homeAccess = {
+    today: shelterDashboard,
+    admin: isAdmin,
+    animals: canManageAnimals,
+    applications: shelterFoundation && shelterAdoptions && canManageAnimals,
+    medications: shelterFoundation && shelterMedication && shelterPetOpsTables && canManageAnimals,
+    tasks: shelterFoundation,
+    operations: shelterFoundation && shelterOperations && canManageAnimals,
+    fosters: shelterFoundation && shelterFoster && canManageAnimals,
+    chats: canManageTeam,
+    ombud: shelterFoundation && shelterOmbud && isAdmin,
+    receipts: canManageDonations,
+    campaignReceipts: shelterFoundation && shelterDonations && canManageDonations,
+    godparents: shelterFoundation && shelterGodparents && canManageFinance,
+    orders: shelterFoundation && shelterStore && canManageAnimals,
+  };
+
   // Tabs (community)
   const visibleTabs = useMemo(() => {
     const baseTabs = [
@@ -495,7 +350,6 @@ export default function OrganizationAdminPanelV3() {
     if (shelterFoundation) tabs.push({ key: 'tasks', label: 'Tarefas', icon: TAB_ICONS.tasks });
     if (shelterFoundation && shelterOperations && canManageAnimals) tabs.push({ key: 'operations', label: 'Rotina e estoque', icon: TAB_ICONS.operations });
     if (shelterFoundation && shelterAdoptions && canManageAnimals) tabs.push({ key: 'applications' });
-    if (shelterFoundation && shelterDashboard) tabs.push({ key: 'dashboard', label: 'Dashboard', icon: TAB_ICONS.dashboard });
     if (shelterFoundation && shelterExhibitions) tabs.push({ key: 'exhibitions', label: 'Vitrines', icon: TAB_ICONS.exhibitions });
     if (shelterFoundation && shelterVolunteers && shelterVolunteerProfileV1 && canViewVolunteers) {
       tabs.push({ key: 'volunteers', label: 'Voluntários', icon: TAB_ICONS.volunteers });
@@ -525,7 +379,7 @@ export default function OrganizationAdminPanelV3() {
     if (shelterFoundation && shelterCertificates && canManageFinance) tabs.push({ key: 'certificates', label: 'Certidões', icon: TAB_ICONS.certificates });
     return tabs;
   }, [
-    shelterFoundation, shelterOperations, shelterAdoptions, canManageAnimals, shelterDashboard, shelterExhibitions,
+    shelterFoundation, shelterOperations, shelterAdoptions, canManageAnimals, shelterExhibitions,
     shelterVolunteers, shelterVolunteerProfileV1, canViewVolunteers,
     shelterHealthRecords, shelterMedication, shelterPetTimeline, shelterPetOpsTables, shelterFoster,
     shelterDonations, shelterFinance, shelterReports, shelterIndicators, shelterDocumentsV1, shelterCertificates,
@@ -801,7 +655,9 @@ export default function OrganizationAdminPanelV3() {
                 <SponsorsNotice clubId={orgId} onOpen={() => setActiveTab('finance', 'sponsors')} />
               </Suspense>
             )}
-            <OverviewTab club={club} pets={pets} loadingPets={loadingPets} navigate={navigate} />
+            <SafeTab label="overview">
+              <ShelterHomeTab clubId={orgId} pets={pets} loadingPets={loadingPets} can={homeAccess} />
+            </SafeTab>
           </>
         )}
 
@@ -977,9 +833,6 @@ export default function OrganizationAdminPanelV3() {
               actor={{ uid: user?.uid, displayName: user?.displayName }}
             />
           </SafeTab>
-        )}
-        {activeGroupKey === 'settings' && activeSubKey === 'dashboard' && shelterFoundation && shelterDashboard && (
-          <SafeTab label="dashboard"><DashboardPage clubId={orgId} /></SafeTab>
         )}
       </Suspense>
     </ClubThemedScope>

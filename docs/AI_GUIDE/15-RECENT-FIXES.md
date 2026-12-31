@@ -1417,7 +1417,17 @@ Atrás de `SHELTER_VERIFIED_V1` (OFF). O abrigo pede em Configurações, "Dados 
 
 ---
 
-## §35. Parceiros e patrocínios (2026-12-31)
+## §35. Início do painel do abrigo, remédios e datas (2026-12-31)
+
+- **"Para resolver hoje"** (`ShelterHomeTab.jsx`): a regra de cada linha está em `src/modules/shelter/domain/operational/today.js`, função pura com teste. `useShelterToday` só junta as listas que as abas já usam (mesmo cache). Pendência nova entra ali, com a aba onde se resolve em `tab`. A flag `shelter_dashboard` liga e desliga a lista.
+- **O dashboard antigo saiu**: a aba não abria nada e os cartões personalizados mostravam sempre 0. Os dados de `dashboard_widgets` continuam no banco. `/admin-debug` também saiu.
+- **Remédio e tratamento duram**: ficam "Em andamento" do início até o fim marcado ou até alguém encerrar (`isOngoing` em `petOpsScheduling.js`). Encerrar grava `status` e `end_date`, que a edição desfaz.
+- **Remédio criado na página do pet** não recebia `shelter_club_id` e por isso não aparecia em lugar nenhum. A página agora lê a lista do próprio pet, e o serviço grava o abrigo.
+- **Data sem hora** (`'2026-12-31'`): usar `parseTimestamp`, nunca `new Date(texto)`, que no Brasil dá a véspera. Os testes rodam em `America/Sao_Paulo` (`vite.config.js`) para isso aparecer.
+
+---
+
+## §36. Parceiros e patrocínios (2026-12-31)
 
 Portado dos contratos e patrocinadores das federações do pickleball, atrás de `SHELTER_SPONSORS_V1` (OFF). Financeiro, "Parceiros"; vitrine "Quem apoia este abrigo" na aba Sobre.
 

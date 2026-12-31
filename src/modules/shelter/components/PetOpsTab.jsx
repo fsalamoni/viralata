@@ -16,6 +16,8 @@ import { useShelterPetRecords } from '@/modules/shelter/hooks/useShelterPetRecor
 import { PetOpsTable } from './PetOpsTable';
 import { PetOpsForm } from './PetOpsForm';
 import { PET_OPS_CONFIGS } from '@/modules/shelter/domain/operational/petOpsConfigs';
+import { lasts } from '@/modules/shelter/domain/operational/petOpsScheduling';
+import { todayISO } from '@/core/utils/time';
 
 export function PetOpsTab({ variant, shelterClubId, canManage = false, actor }) {
   const config = PET_OPS_CONFIGS[variant];
@@ -71,8 +73,13 @@ export function PetOpsTab({ variant, shelterClubId, canManage = false, actor }) 
 
   const handleComplete = async (r) => {
     try {
-      await config.updateFn(r._petId, r.id, { scheduled_for: null, completed_at: new Date().toISOString() }, actor);
-      toast({ title: 'Marcado como realizado.' });
+      // Medicação e tratamento encerram com situação e data de fim, que a edição pode desfazer.
+      const ending = lasts(config.dateField);
+      await config.updateFn(r._petId, r.id, {
+        scheduled_for: null,
+        ...(ending ? { status: 'completed', end_date: todayISO() } : { completed_at: new Date().toISOString() }),
+      }, actor);
+      toast({ title: ending ? 'Encerrado.' : 'Marcado como realizado.' });
       await refetch();
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });

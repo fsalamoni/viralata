@@ -5,6 +5,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   listMedications,
+  listShelterActiveMedications,
   getMedication,
   createMedication,
   updateMedication,
@@ -25,6 +26,16 @@ export function useMedications(petId, shelterClubId, options = {}) {
     queryKey: ['medications', petId, shelterClubId, status ?? null, maxResults ?? 200],
     queryFn: () => listMedications(petId, shelterClubId, options),
     enabled: Boolean(petId && shelterClubId),
+    staleTime: STALE_TIME_MS,
+  });
+}
+
+/** Medicações em uso de todos os pets do abrigo. */
+export function useShelterActiveMedications(shelterClubId) {
+  return useQuery({
+    queryKey: ['shelter-active-medications', shelterClubId],
+    queryFn: () => listShelterActiveMedications(shelterClubId),
+    enabled: Boolean(shelterClubId),
     staleTime: STALE_TIME_MS,
   });
 }

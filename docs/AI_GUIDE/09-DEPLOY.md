@@ -210,7 +210,7 @@ autorização do Flavio. A troca vale na hora.
 | `shelter_fcm_v1` | cada aviso do sino também vai ao celular | chave VAPID (`13-DECISIONS`, D-PUSH-FCM) |
 | `email_v1` | e-mail de pedido, decisão, convite e lembrete | `RESEND_API_KEY` e `EMAIL_FROM` nas functions, com domínio verificado |
 | `reminder_medication` | remédios do dia, para quem cuida dos animais | nada |
-| `reminder_health` | retorno ao veterinário, na véspera | nada |
+| `reminder_health` | consulta veterinária agendada, na véspera | nada |
 | `reminder_interview` | conversa de adoção do dia, para a família e a equipe | nada |
 | `reminder_certificates` | certidões a 30 e 7 dias e no dia | nada |
 | `reminder_events` | evento das próximas 24 horas, para quem confirmou | nada |

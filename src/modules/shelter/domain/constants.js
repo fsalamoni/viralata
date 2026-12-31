@@ -279,12 +279,12 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'opcional para a Fase 11 (vitrines).',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD]: {
-    label: 'Abrigos · dashboard em tempo real',
+    label: 'Abrigos · para resolver hoje',
     description:
-      'Tela inicial do painel do abrigo com cards clicáveis: cães/gatos '
-      + 'no abrigo, em LT, resgates/adoções do mês, castrações '
-      + 'pendentes, medicações, pós-adoção, processos. Métricas '
-      + 'customizáveis.',
+      'Lista no início do painel do abrigo com o que espera pela equipe: '
+      + 'pedidos de adoção, conversas do dia, remédios, tarefas, rotina, '
+      + 'estoque, lares temporários, comprovantes e pedidos da loja. Cada '
+      + 'linha abre a aba onde se resolve.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_REPORTS]: {
     label: 'Abrigos · relatórios',
