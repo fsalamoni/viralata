@@ -91,8 +91,8 @@ describe('cleanupStaleCaches', () => {
     expect(caches.delete).not.toHaveBeenCalledWith('google-fonts');
   });
 
-  it('unregister SWs antigos (sw.js até sw-v74.js), preserva sw-v122.js', async () => {
-    // Atualizado para v75 (2026-07-27) — preserva apenas sw-v122 (atual).
+  it('unregister SWs antigos (sw.js até sw-v74.js), preserva sw-v123.js', async () => {
+    // Atualizado para v75 (2026-07-27) — preserva apenas sw-v123 (atual).
     const caches = makeCacheStorage([]);
     globalThis.caches = caches;
     const regs = [
@@ -101,7 +101,7 @@ describe('cleanupStaleCaches', () => {
       makeReg('https://viralata.web.app/sw-v65.js'),
       makeReg('https://viralata.web.app/sw-v66.js'),
       makeReg('https://viralata.web.app/sw-v72.js'),
-      makeReg('https://viralata.web.app/sw-v122.js'),
+      makeReg('https://viralata.web.app/sw-v123.js'),
     ];
     Object.defineProperty(globalThis.navigator, 'serviceWorker', {
       value: { getRegistrations: async () => regs },

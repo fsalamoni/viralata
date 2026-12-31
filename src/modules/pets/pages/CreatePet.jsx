@@ -47,9 +47,10 @@ const schema = z.object({
   dewormed: z.boolean().default(false),
   needs_yard: z.boolean().default(false),
   needs_screened_apt: z.boolean().default(false),
-  good_with_kids: z.boolean().default(true),
-  good_with_dogs: z.boolean().default(true),
-  good_with_cats: z.boolean().default(true),
+  // null = quem cadastra não sabe. Nunca afirmar por conta própria.
+  good_with_kids: z.boolean().nullable().default(null),
+  good_with_dogs: z.boolean().nullable().default(null),
+  good_with_cats: z.boolean().nullable().default(null),
   health_notes: z.string().optional(),
   adoption_requirements: z.string().optional(),
   adoption_form_url: z.string().trim().url('Informe um link válido (começando com http).').optional().or(z.literal('')),
@@ -73,7 +74,7 @@ const schema = z.object({
   rescue_lng: _optionalNumber,
   intake_type: z.string().optional(),
   asilomar_status: z.string().optional(),
-  microchip_id: z.string().max(20).optional(),
+  microchip: z.string().max(20).optional(),
   rescue_notes: z.string().max(2000).optional(),
   birth_date: z.string().optional(),
   current_location: z.string().optional(),
@@ -105,8 +106,11 @@ const VACCINATED_OPTIONS = [{ value: 'yes', label: 'Vacinado' }, { value: 'parti
 const CHECKS = [
   { field: 'neutered', label: 'Castrado' }, { field: 'dewormed', label: 'Vermifugado' },
   { field: 'needs_yard', label: 'Precisa de pátio' }, { field: 'needs_screened_apt', label: 'Precisa de tela de proteção' },
-  { field: 'good_with_kids', label: 'Bom com crianças' }, { field: 'good_with_dogs', label: 'Bom com cães' }, { field: 'good_with_cats', label: 'Bom com gatos' },
 ];
+const COMPANY = [
+  { field: 'good_with_kids', label: 'crianças' }, { field: 'good_with_dogs', label: 'outros cães' }, { field: 'good_with_cats', label: 'gatos' },
+];
+const COMPANY_ANSWERS = [{ value: true, label: 'Sim' }, { value: false, label: 'Não' }, { value: null, label: 'Não sei' }];
 
 const SPECIES_LABEL = Object.fromEntries(SPECIES_OPTIONS.map((o) => [o.value, o.label]));
 const SIZE_LABEL = Object.fromEntries(SIZE_OPTIONS.map((o) => [o.value, o.label]));
@@ -129,6 +133,7 @@ function OptionChip({ active, onClick, children }) {
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={(e) => { e.preventDefault(); onClick(e); }}
       className={cn(
         'rounded-full px-4 py-2 text-[13px] font-bold transition-colors',
@@ -164,8 +169,8 @@ export default function CreatePet() {
     resolver: zodResolver(schema),
     defaultValues: {
       neutered: false, dewormed: false, needs_yard: false,
-      needs_screened_apt: false, good_with_kids: true,
-      good_with_dogs: true, good_with_cats: true,
+      needs_screened_apt: false, good_with_kids: null,
+      good_with_dogs: null, good_with_cats: null,
       city: userProfile?.city || '', state: userProfile?.state || '',
     },
   });
@@ -190,9 +195,9 @@ export default function CreatePet() {
       dewormed: Boolean(existingPet.dewormed),
       needs_yard: Boolean(existingPet.needs_yard),
       needs_screened_apt: Boolean(existingPet.needs_screened_apt),
-      good_with_kids: existingPet.good_with_kids !== false,
-      good_with_dogs: existingPet.good_with_dogs !== false,
-      good_with_cats: existingPet.good_with_cats !== false,
+      good_with_kids: existingPet.good_with_kids ?? null,
+      good_with_dogs: existingPet.good_with_dogs ?? null,
+      good_with_cats: existingPet.good_with_cats ?? null,
       health_notes: existingPet.health_notes || '',
       adoption_requirements: existingPet.adoption_requirements || '',
       adoption_form_url: existingPet.adoption_form_url || '',
@@ -214,7 +219,7 @@ export default function CreatePet() {
       rescue_lng: existingPet.rescue_lng ?? '',
       intake_type: existingPet.intake_type || '',
       asilomar_status: existingPet.asilomar_status || '',
-      microchip_id: existingPet.microchip_id || '',
+      microchip: existingPet.microchip || existingPet.microchip_id || '',
       rescue_notes: existingPet.rescue_notes || '',
       birth_date: existingPet.birth_date || '',
       current_location: existingPet.current_location || '',
@@ -330,7 +335,10 @@ export default function CreatePet() {
 
   const isLastStep = current === 'review';
   const submitting = createPet.isPending || updatePet.isPending || uploading;
-  const activeChecks = CHECKS.filter((c) => form[c.field]);
+  const activeChecks = [
+    ...CHECKS.filter((c) => form[c.field]).map((c) => c.label),
+    ...COMPANY.filter((c) => typeof form[c.field] === 'boolean').map((c) => `${form[c.field] ? 'Convive' : 'Não convive'} bem com ${c.label}`),
+  ];
 
   // Item 5: se o pet está vinculado a uma organização (ou o responsável é admin
   // de alguma), o formulário de doação/adoção pode ser herdado do link padrão
@@ -535,6 +543,19 @@ export default function CreatePet() {
                     </label>
                   ))}
                 </div>
+                <fieldset className="space-y-2.5">
+                  <legend className="text-sm font-medium">Convive bem com...</legend>
+                  {COMPANY.map(({ field, label }) => (
+                    <div key={field} className="flex flex-wrap items-center justify-between gap-2" role="group" aria-label={`Convive bem com ${label}?`}>
+                      <span className="text-[13px] text-foreground/85">{label}</span>
+                      <div className="flex gap-1.5">
+                        {COMPANY_ANSWERS.map((a) => (
+                          <OptionChip key={a.label} active={form[field] === a.value} onClick={() => setValue(field, a.value)}>{a.label}</OptionChip>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </fieldset>
                 <div className="space-y-1.5">
                   <Label htmlFor="health_notes">Observações de saúde</Label>
                   <Textarea id="health_notes" {...register('health_notes')} placeholder="Condições especiais, medicamentos, histórico..." rows={3} />
@@ -605,8 +626,8 @@ export default function CreatePet() {
               </div>
               {activeChecks.length > 0 && (
                 <div className="mb-4 flex flex-wrap gap-1.5">
-                  {activeChecks.map((c) => (
-                    <span key={c.field} className="rounded-full bg-accent/[0.12] px-3 py-1 text-[11.5px] font-bold text-accent">{c.label}</span>
+                  {activeChecks.map((label) => (
+                    <span key={label} className="rounded-full bg-accent/[0.12] px-3 py-1 text-[11.5px] font-bold text-accent">{label}</span>
                   ))}
                 </div>
               )}

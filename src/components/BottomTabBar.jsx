@@ -17,12 +17,13 @@
  *
  * @see docs/REGENCY_FEED_V3.md § "Configurabilidade de UI"
  */
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { PawPrint, Building2, Users, Plus, MessageCircle, User } from 'lucide-react';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { usePlatformSettings } from '@/core/lib/FeatureFlagsContext';
 import { useUiPreferences, BOTTOM_TAB_MODES } from '@/core/hooks/useUiPreferences';
+import { useBottomBarHeightVar } from '@/core/hooks/useBottomBarHeightVar';
 import { cn } from '@/core/lib/utils';
 
 const BOTTOM_TAB_HEIGHT_VAR = '--bottom-tab-bar-height';
@@ -48,7 +49,7 @@ export function useBottomTabBarHeight(mode) {
         .getPropertyValue(BOTTOM_TAB_HEIGHT_VAR)
         .trim();
       const num = parseInt(v, 10);
-      if (Number.isFinite(num)) setHeight(num);
+      setHeight(Number.isFinite(num) ? num : 0);
     };
     read();
     // Observa mudanças
@@ -69,7 +70,7 @@ export default function BottomTabBar() {
   const { user, isAuthenticated } = useAuth();
   const { settings } = usePlatformSettings();
   const [uiPrefs] = useUiPreferences();
-  const navRef = useRef(null);
+  const navRef = useBottomBarHeightVar();
   const lastScrollY = useRef(0);
   const [visible, setVisible] = useState(true);
 
@@ -83,20 +84,6 @@ export default function BottomTabBar() {
     { label: 'Chat', icon: MessageCircle, to: '/chat' },
     { label: 'Perfil', icon: User, to: '/perfil' },
   ];
-
-  // Mede altura da nav e expõe via CSS var
-  useEffect(() => {
-    const el = navRef.current;
-    if (!el) return undefined;
-    const measure = () => {
-      const h = el.offsetHeight;
-      document.documentElement.style.setProperty(BOTTOM_TAB_HEIGHT_VAR, `${h}px`);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   // Autohide: aparece com scroll-up, some com scroll-down
   useEffect(() => {

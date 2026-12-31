@@ -10,15 +10,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 import { useToast } from '@/components/ui/use-toast';
-import { format } from 'date-fns';
+import { parseTimestamp } from '@/core/utils/timestamp';
 import { usePetHealthRecords, useDeleteHealthRecord } from '../hooks/usePetHealthRecords';
 import { HEALTH_RECORD_TYPE_LABELS } from '@/modules/pets/services/petHealthRecordsService';
 import { RecordStatusBadge } from './RecordStatusBadge';
 
-function fmt(d) {
-  if (!d) return '';
-  try { return format(new Date(String(d).slice(0, 10)), 'dd/MM/yyyy'); } catch { return ''; }
-}
+const fmt = (d) => parseTimestamp(d)?.toLocaleDateString('pt-BR') || '';
 
 export default function PetHealthRecords({ petId, canManage = false, onAdd, onEdit }) {
   const { data: records = [], isLoading } = usePetHealthRecords(petId);

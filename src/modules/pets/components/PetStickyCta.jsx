@@ -9,7 +9,6 @@
  *
  * @see docs/REGENCY_PET_DETAIL_V3.md §"Sticky CTA"
  */
-import { Heart, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/core/lib/utils';
 
@@ -23,7 +22,7 @@ export function PetStickyCta({
   return (
     <div
       className={cn(
-        'fixed inset-x-0 bottom-[var(--bottom-tab-bar-height,0px)] z-30 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-xl sm:hidden',
+        'fixed inset-x-0 bottom-[var(--bottom-tab-bar-height,0px)] z-30 border-t border-border bg-card/95 px-4 py-2 backdrop-blur-xl sm:hidden',
         className,
       )}
       role="region"
@@ -38,7 +37,7 @@ export function PetStickyCta({
             disabled={secondaryAction.disabled}
             aria-busy={secondaryAction.ariaBusy}
             aria-label={secondaryAction.ariaLabel || secondaryAction.label}
-            className="h-[52px] w-[52px] shrink-0 p-0"
+            className="h-11 w-11 shrink-0 p-0"
           >
             {secondaryAction.icon && <secondaryAction.icon className="h-5 w-5" />}
           </Button>
@@ -49,7 +48,7 @@ export function PetStickyCta({
             disabled={primaryAction.disabled}
             aria-busy={primaryAction.ariaBusy}
             aria-label={primaryAction.ariaLabel || primaryAction.label}
-            className="h-[52px] flex-1 gap-2 text-[15px]"
+            className="h-11 flex-1 gap-2 text-[15px]"
           >
             {primaryAction.icon && <primaryAction.icon className="h-[19px] w-[19px]" />}
             {primaryAction.label}
@@ -59,18 +58,3 @@ export function PetStickyCta({
     </div>
   );
 }
-
-PetStickyCta.defaultProps = {
-  // Atalhos para uso comum
-  interestAction: (props) => ({
-    label: 'Tenho Interesse',
-    icon: Heart,
-    ...props,
-  }),
-  chatAction: (props) => ({
-    label: 'Conversar',
-    icon: MessageCircle,
-    variant: 'outline',
-    ...props,
-  }),
-};

@@ -76,6 +76,16 @@ export function useMyPets(ownerId) {
   });
 }
 
+/** Pets recentes de quem cuida: poucos, para a página pública não ler o abrigo inteiro. */
+export function useOtherPets(ownerId) {
+  return useQuery({
+    queryKey: ['pets', 'owner', ownerId, 'recent'],
+    queryFn: () => getPetsByOwner(ownerId, 12),
+    enabled: Boolean(ownerId),
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
 export function useCreatePet() {
   const { user } = useAuth();
   const qc = useQueryClient();

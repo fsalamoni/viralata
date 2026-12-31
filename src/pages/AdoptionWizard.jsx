@@ -27,7 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/core/lib/utils';
 import { AdoptionFormFields } from '@/modules/pets/components/AdoptionFormFill';
 import { hasQuestions, validateAnswers } from '@/modules/pets/domain/adoptionForm';
-import { petDisplayName, petPhotoUrl, petSummaryLine } from '@/modules/pets/domain/petSummary';
+import { isAdoptable, petDisplayName, petPhotoUrl, petSummaryLine } from '@/modules/pets/domain/petSummary';
 import { useCreateInterest, usePet } from '@/modules/pets/hooks/usePets';
 import { ADOPTION_TERMS_TEXT, ADOPTION_TERMS_VERSION } from '@/modules/shelter/domain/legal/adoptionTerms';
 import {
@@ -317,12 +317,12 @@ export default function AdoptionWizardV3() {
     );
   }
 
-  if (!pet || ['adopted', 'deceased', 'archived'].includes(pet.status)) {
+  if (!pet || !isAdoptable(pet)) {
     return (
       <PageShell petId={pet ? petId : null}>
         <EmptyState
           icon={PawPrint}
-          title={pet ? `${petName} não está mais para adoção` : 'Pet não encontrado'}
+          title={pet ? `${petName} não está para adoção agora` : 'Pet não encontrado'}
           description="Há outros pets esperando por uma casa."
           action={<Button asChild><Link to="/feed">Ver pets para adoção</Link></Button>}
         />

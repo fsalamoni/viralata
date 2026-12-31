@@ -353,7 +353,7 @@ export default function ClubGeneralAdminTab({ club }) {
       </section>
 
       {/* Sticky save bar com dirty indicator + Cancelar + Salvar */}
-      <div className="sticky bottom-4 z-20 mt-2">
+      <div className="sticky bottom-[calc(var(--bottom-tab-bar-height,0px)+0.5rem)] z-20 mt-2 md:bottom-[calc(var(--legal-footer-height,0px)+0.5rem)]">
         <div
           className={cn(
             'flex flex-col items-stretch gap-2 rounded-2xl border bg-white/95 p-3 shadow-[0_18px_42px_-12px_rgba(64,34,18,0.28)] backdrop-blur-xl transition-colors sm:flex-row sm:items-center sm:justify-between',

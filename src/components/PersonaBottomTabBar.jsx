@@ -22,38 +22,8 @@ import { useUiPreferences, BOTTOM_TAB_MODES } from '@/core/hooks/useUiPreference
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { activeNavIndex, getPersonaCapabilities } from '@/core/domain/personaCapabilities';
 import { isPersonaGatewayPath } from '@/core/domain/personaGatewayRoutes';
+import { useBottomBarHeightVar } from '@/core/hooks/useBottomBarHeightVar';
 import { cn } from '@/core/lib/utils';
-
-const BOTTOM_TAB_HEIGHT_VAR = '--bottom-tab-bar-height';
-
-/**
- * Hook utilitário: retorna a altura atual da barra inferior em pixels.
- */
-export function useBottomTabBarHeight(mode) {
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    if (mode === BOTTOM_TAB_MODES.HIDDEN) {
-      setHeight(0);
-      return undefined;
-    }
-    const read = () => {
-      const v = getComputedStyle(document.documentElement)
-        .getPropertyValue(BOTTOM_TAB_HEIGHT_VAR)
-        .trim();
-      const num = parseInt(v, 10);
-      if (Number.isFinite(num)) setHeight(num);
-    };
-    read();
-    const observer = new MutationObserver(read);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-    window.addEventListener('resize', read);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', read);
-    };
-  }, [mode]);
-  return height;
-}
 
 export function PersonaBottomTabBar() {
   const enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
@@ -61,7 +31,7 @@ export function PersonaBottomTabBar() {
   const { active, isLoading } = useActivePersona();
   const [uiPrefs] = useUiPreferences();
   const location = useLocation();
-  const navRef = useRef(null);
+  const navRef = useBottomBarHeightVar();
   const lastScrollY = useRef(0);
   const [visible, setVisible] = useState(true);
 
@@ -75,20 +45,6 @@ export function PersonaBottomTabBar() {
     () => (isGateway ? [] : getPersonaCapabilities(active).bottomNav || []),
     [active, isGateway],
   );
-
-  // Mede altura
-  useEffect(() => {
-    const el = navRef.current;
-    if (!el) return undefined;
-    const measure = () => {
-      const h = el.offsetHeight;
-      document.documentElement.style.setProperty(BOTTOM_TAB_HEIGHT_VAR, `${h}px`);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [items]);
 
   // Autohide
   useEffect(() => {

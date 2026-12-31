@@ -1467,3 +1467,16 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 - **Revisão pulada**: "Continuar" e "Cadastrar Pet" eram o mesmo botão para o React, e o clique em um enviava o outro. Por isso têm `key`.
 - **Descrição do pet** entrou no formulário: a página pública já mostrava, mas não havia onde escrever.
 - **Teste**: `tests/mobile/create-pet.spec.js` cadastra como tutora e como abrigo e confere o pet na lista. Os testes no celular agora usam também o Storage de teste, com as regras reais.
+
+---
+
+## §40. Página pública do pet (2026-12-31)
+
+- `/pet/:petId` = `PetDetailView.jsx` (pública). `/pets/:petId` = `PetDetail.jsx` (gestão). A pública não tem nada de gestão e não mostra raça nem título, que são internos do abrigo.
+- **Botões cobertos no celular**: a altura da barra inferior era medida uma vez, antes de a barra existir, e `--bottom-tab-bar-height` ficava vazia. Para quem estava na conta, a barra cobria "Quero adotar" e "Conversar", e também o "Salvar" fixo dos dados do abrigo e da loja. Agora quem mede é `useBottomBarHeightVar`. Todo elemento fixo embaixo deve usar essa variável (e `--legal-footer-height` no computador).
+- **Vacinas nunca apareciam ao público**: o formulário grava `application_date` e `flea_tick`; a página lia `date` e `ectoparasite`. As duas telas usam agora `usePetHealthRecords`. Dose agendada não aparece ao público.
+- **Rótulos e textos** do pet (espécie, porte, idade, cuidados, casa certa) vêm de `petSummary.js`. "Não informado" é diferente de "não".
+- **Convivência**: o cadastro dizia que o pet se dava bem com crianças, cães e gatos sem ninguém ter respondido. O padrão agora é "Não sei", que não aparece na página.
+- **Microchip**: o cadastro gravava `microchip_id` e a ficha lia `microchip`. Vale `microchip`.
+- **Datas**: a ficha de saúde mostrava o dia anterior. Data sem hora passa por `parseTimestamp`.
+- **Teste**: `tests/mobile/pet-page.spec.js` confere que nada cobre "Quero adotar", favorita e manda mensagem até o abrigo receber.

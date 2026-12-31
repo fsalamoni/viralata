@@ -82,12 +82,13 @@ export async function countAvailablePets() {
   return snap.data().count;
 }
 
-/** Lista pets de um dono (usuário ou organização). */
-export async function getPetsByOwner(ownerId) {
+/** Lista pets de um dono (usuário ou organização), do mais novo ao mais antigo. */
+export async function getPetsByOwner(ownerId, max) {
   if (!db || !ownerId) return [];
-  const snap = await getDocs(
-    query(collection(db, PETS_COLLECTION), where('owner_id', '==', ownerId), orderBy('created_at', 'desc'))
-  );
+  const snap = await getDocs(query(
+    collection(db, PETS_COLLECTION), where('owner_id', '==', ownerId), orderBy('created_at', 'desc'),
+    ...(max ? [limit(max)] : []),
+  ));
   return snap.docs.map((d) => normalizePetRecord(d.id, d.data()));
 }
 

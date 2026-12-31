@@ -204,11 +204,11 @@ export function RescueStep({ form, setValue }) {
             </Select>
           </div>
           <div>
-            <Label htmlFor="microchip_id">Microchip (opcional)</Label>
+            <Label htmlFor="microchip">Microchip (opcional)</Label>
             <Input
-              id="microchip_id"
-              value={form.microchip_id || ''}
-              onChange={(e) => update('microchip_id', e.target.value)}
+              id="microchip"
+              value={form.microchip || ''}
+              onChange={(e) => update('microchip', e.target.value)}
               placeholder="Ex: 985112004523456"
               maxLength={20}
             />

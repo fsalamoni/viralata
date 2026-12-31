@@ -12,7 +12,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { cn } from '@/core/lib/utils';
 import { storeSettingsSchema } from '@/modules/shelter/domain/store/products';
 import { useStoreSettings, useStoreMutations } from '@/modules/shelter/hooks/useShelterStore';
 
@@ -141,7 +140,7 @@ export default function StoreSettingsPanel({ clubId, actor }) {
         </div>
       </section>
 
-      <div className={cn('sticky bottom-0 flex justify-end border-t border-border bg-background/90 py-3 backdrop-blur')}>
+      <div className="sticky bottom-[var(--bottom-tab-bar-height,0px)] flex justify-end border-t border-border bg-background/90 py-3 backdrop-blur md:bottom-[var(--legal-footer-height,0px)]">
         <Button onClick={save} disabled={saveSettings.isPending}>
           {saveSettings.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
           Salvar configurações

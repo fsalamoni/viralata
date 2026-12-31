@@ -8,6 +8,8 @@ export const PEOPLE = {
   dona: { email: 'dona@example.org', name: 'Dona Sol' },
   bia: { email: 'bia@example.org', name: 'Bia Costa' },
   caio: { email: 'caio@example.org', name: 'Caio Reis' },
+  leo: { email: 'leo@example.org', name: 'Leo Prado' },
+  rui: { email: 'rui@example.org', name: 'Rui Alves' },
 };
 
 /** Entra na conta sem o popup do Google: grava a sessão onde o Firebase Auth a procura. */
