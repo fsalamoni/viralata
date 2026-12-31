@@ -401,6 +401,7 @@ export const ORG_TEAM_LIMITS = Object.freeze({
 export const CLUB_COLLECTIONS = Object.freeze({
   clubs: 'clubs',
   members: 'club_members',
+  publicMembers: 'club_public_members',
   joinRequests: 'club_join_requests',
   memberInvites: 'club_member_invites',
   inviteCodes: 'club_invite_codes',     // id = código; fora de `clubs`, que é público

@@ -27,6 +27,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { getPublicProfile } from '@/core/services/publicProfileService';
 import { logger } from '@/core/lib/logger';
 import { deleteAttachment } from '@/core/services/storageService';
 import { notifyUsers, NOTIFICATION_TYPE } from '@/core/services/notificationService';
@@ -131,12 +132,11 @@ export async function getOrCreateDirectConversation(user, profile, other, petCon
 
 /** Abre a conversa com o tutor de um pet cadastrado por uma pessoa. */
 export async function openConversationAboutPet(user, profile, pet) {
-  const snap = await getDoc(doc(db, 'users', pet.owner_id));
-  const owner = snap.exists() ? snap.data() : {};
+  const owner = await getPublicProfile(pet.owner_id) || {};
   return getOrCreateDirectConversation(
     user,
     profile,
-    { uid: pet.owner_id, name: owner.platform_name || owner.full_name || 'Responsável pelo pet', photo_url: owner.photo_url || '' },
+    { uid: pet.owner_id, name: owner.platform_name || 'Responsável pelo pet', photo_url: owner.photo_url || '' },
     { pet_id: pet.id, pet_title: pet.name || pet.title || '' },
   );
 }
@@ -374,13 +374,4 @@ export async function listConversationsOnce(userId) {
     .map((d) => ({ id: d.id, ...d.data() }))
     .filter((c) => !(c.hidden_for || []).includes(userId))
     .sort((a, b) => (b.last_message_at_ms || 0) - (a.last_message_at_ms || 0));
-}
-
-/** Lista usuários da plataforma para iniciar uma nova conversa (exclui contas excluídas). */
-export async function listUsersForChat() {
-  if (!db) return [];
-  const snap = await getDocs(collection(db, 'users'));
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .filter((u) => !u.deleted && !u.banned);
 }

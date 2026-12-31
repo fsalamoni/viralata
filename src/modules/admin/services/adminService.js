@@ -1,6 +1,7 @@
 import { collection, getCountFromServer, getDocs, doc, limit, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { createAuditLog } from '@/core/services/auditService';
+import { deletePublicProfile } from '@/core/services/publicProfileService';
 import { normalizeClubDirectoryStatus } from '@/modules/communities/domain/directory';
 
 /** Números e últimas ações do painel do administrador. */
@@ -38,6 +39,7 @@ export async function banUser(uid, reason, actor, bannedUntil = null) {
     banned_until: bannedUntil || null,
     updated_at: serverTimestamp(),
   });
+  await deletePublicProfile(uid);
   // TASK-351: targetUserId = admin agindo sobre outro usuário
   await createAuditLog({
     action: 'user_banned',

@@ -8,6 +8,7 @@
 import { collection, collectionGroup, doc, getDoc, getDocs, orderBy, query, where } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { createAuditLog } from '@/core/services/auditService';
+import { getPublicProfile } from '@/core/services/publicProfileService';
 import { listMyApplications } from '@/modules/shelter/services/adoptionService';
 import { listMyFosterPlacements } from '@/modules/shelter/services/fosterService';
 import { listMyOrders } from '@/modules/shelter/services/shelterStoreOpsService';
@@ -52,6 +53,7 @@ export async function exportMyData(uid) {
 
   const parts = {
     profile: () => getDoc(doc(db, 'users', uid)).then((s) => s.data() || null),
+    public_profile: () => getPublicProfile(uid),
     pet_radar: () => getDoc(doc(db, 'pet_radars', uid)).then((s) => s.data() || null),
     ...Object.fromEntries(['adopter_profile', 'donor_profile', 'volunteer_profile', 'prefs', 'terms_acceptances']
       .map((sub) => [sub, () => getDocs(collection(db, 'users', uid, sub)).then(rows)])),
