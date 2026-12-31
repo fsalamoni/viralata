@@ -54,7 +54,7 @@ export function AdoptionFormFields({ form, answers, errors = {}, onAnswer }) {
                     className={cn(
                       'rounded-full border-2 px-4 py-1.5 text-[13px] font-bold transition-colors',
                       active
-                        ? 'border-primary bg-primary/[0.08] text-[hsl(14,55%,26%)]'
+                        ? 'border-primary bg-primary/[0.08] text-foreground'
                         : 'border-border bg-card text-foreground/75 hover:border-primary/40',
                     )}
                   >

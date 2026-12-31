@@ -123,7 +123,7 @@ export function FostersAdminTab({ shelterClubId, actor, canAbriho = false }) {
       <section className="arena-section-card">
         <div className="arena-section-card-header flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="arena-section-card-title">Quem pode acolher ({homes.length})</h3>
+            <h2 className="arena-section-card-title">Quem pode acolher ({homes.length})</h2>
             <p className="arena-section-card-description">
               Voluntários que recebem um pet em casa por um tempo.
             </p>
@@ -329,7 +329,7 @@ function AvailabilityEditorDialog({ home, pending, onClose, onSave }) {
             {windows.map((w, i) => (
               <div key={i} className="flex flex-wrap items-end gap-2">
                 <div className="flex-1 min-w-[120px]">
-                  <Label htmlFor={`start-${i}`} className="text-[11px] text-muted-foreground">Início</Label>
+                  <Label htmlFor={`start-${i}`} className="text-xs text-muted-foreground">Início</Label>
                   <Input
                     id={`start-${i}`}
                     type="date"
@@ -338,7 +338,7 @@ function AvailabilityEditorDialog({ home, pending, onClose, onSave }) {
                   />
                 </div>
                 <div className="flex-1 min-w-[120px]">
-                  <Label htmlFor={`end-${i}`} className="text-[11px] text-muted-foreground">Fim</Label>
+                  <Label htmlFor={`end-${i}`} className="text-xs text-muted-foreground">Fim</Label>
                   <Input
                     id={`end-${i}`}
                     type="date"

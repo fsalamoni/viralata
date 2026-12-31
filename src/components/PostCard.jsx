@@ -89,7 +89,7 @@ export default function PostCard({
         )}
       </header>
 
-      {post.title && <h3 className="break-words text-base font-bold leading-snug text-foreground">{post.title}</h3>}
+      {post.title && <h2 className="break-words text-base font-bold leading-snug text-foreground">{post.title}</h2>}
       {text && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground">{text}</p>}
       <PostFiles files={post.attachments} />
       {post.tags?.length > 0 && <p className="text-xs text-muted-foreground">{post.tags.map((t) => `#${t}`).join(' ')}</p>}

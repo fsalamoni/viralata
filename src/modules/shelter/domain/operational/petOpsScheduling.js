@@ -50,7 +50,7 @@ export const PET_OPS_STATUS_LABELS = Object.freeze({
 export const PET_OPS_STATUS_TONES = Object.freeze({
   done: 'bg-muted text-muted-foreground',
   ongoing: 'bg-primary/10 text-primary',
-  scheduled: 'bg-accent/15 text-accent dark:text-accent-foreground',
+  scheduled: 'bg-accent/15 text-accent',
   overdue: 'bg-destructive/10 text-destructive',
 });
 

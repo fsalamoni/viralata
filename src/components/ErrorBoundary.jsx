@@ -34,7 +34,7 @@ export default class ErrorBoundary extends React.Component {
 
       return (
         <div className="min-h-screen flex items-center justify-center bg-secondary/40 p-6">
-          <div className="max-w-3xl w-full bg-white rounded-lg shadow p-6 border">
+          <div className="max-w-3xl w-full rounded-lg bg-card shadow p-6 border">
             <h1 className="text-xl font-semibold text-foreground mb-2">Algo deu errado</h1>
             <p className="text-sm text-muted-foreground mb-4">
               Ocorreu um erro inesperado. Recarregue a página para tentar novamente.

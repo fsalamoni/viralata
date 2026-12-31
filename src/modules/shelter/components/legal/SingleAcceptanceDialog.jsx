@@ -162,7 +162,7 @@ export default function SingleAcceptanceDialog({
                 Texto integral, versão {documentVersion}
               </h4>
             </header>
-            <pre className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap break-words p-3 font-mono text-[11px] leading-[1.55] text-foreground/85 sm:text-xs">
+            <pre className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap break-words p-3 font-mono text-xs leading-[1.55] text-foreground/85 sm:text-xs">
 {documentText}
             </pre>
           </section>
@@ -233,7 +233,7 @@ export default function SingleAcceptanceDialog({
                 />
               </div>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Sua assinatura fica registrada com a data e o código de verificação deste texto.
             </p>
           </div>
@@ -246,7 +246,7 @@ export default function SingleAcceptanceDialog({
           )}
 
           {documentHash && (
-            <p className="break-all rounded-md bg-muted/40 p-2 text-[10px] text-muted-foreground">
+            <p className="break-all rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">
               Hash SHA-256: <code>{documentHash}</code>
             </p>
           )}

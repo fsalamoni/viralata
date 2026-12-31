@@ -1679,3 +1679,29 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 
 ### Não refazer
 - Os comprovantes antigos continuam em `uploads/`. Mover é mexer em dados de produção: está nas pendências do dono.
+
+---
+
+## §52. Tema escuro, leitura, avisos e abertura mais leve (2026-12-31)
+
+### O que não funcionava
+- **Tema escuro**: é o padrão de quem usa o celular no escuro, e várias telas ficavam ilegíveis. As caixas `arena-*` tinham fundo branco fixo, e as cores do abrigo (`clubs.theme`) punham fundo claro sob texto claro no painel e na página do abrigo.
+- **Cores do abrigo**: uma cor clara escolhida pelo abrigo apagava o texto dos botões, também no tema claro.
+- **Falha de internet** aparecia como lista vazia ("Você ainda não tem pets") em mais de dez telas. O `onError` global de consultas não existe no TanStack Query 5, então nada era registrado.
+- **Sino**: carregava todos os avisos da pessoa, cortava o texto e não funcionava pelo teclado.
+- **Radar**: sem as respostas sobre a casa, avisava de quase todo pet, e a ajuda dizia que ele filtrava por região.
+- Toda página esperava uma fonte de ícones que ninguém usava, e a lista de pets baixava 120 kB só para a animação do cartão.
+
+### Como ficou
+- **Superfície é sempre token** (`bg-card`, `bg-background`). `bg-white` só em QR Code e sobre foto. O que fica sobre foto é `bg-black/..` com `text-white`, nunca `foreground`.
+- No escuro, `accent` e `destructive` são tons claros, porque também são cor de texto. `primary` no claro desceu para 40% de luz: passa no contraste até sobre `bg-primary/10`.
+- **Cores do abrigo**: `buildClubThemeStyle` ajusta o tom até o texto ficar legível. Valem só no claro (`html:not(.dark) .club-theme`). A capa vale nos dois.
+- **Consulta que falha** mostra `ErrorState` com "Tentar novamente". O registro fica no `QueryCache` e no `MutationCache` (`App.jsx`).
+- **Sino**: chama-se **Avisos**, traz os 100 mais recentes (índice `notifications` que já existia) e abre com `@radix-ui/react-popover`.
+- **Radar**: pede as respostas antes de ligar. A lista de pets vazia oferece o radar.
+- **Lista de pets**: duas colunas no celular, sem o bloco recolhível.
+- Texto da interface tem no mínimo 12 px, fora o contador do sino, as iniciais e a barra de baixo.
+- As fontes são pedidas no `index.html`, não dentro do CSS.
+
+### Testes
+- `tests/mobile/axe.mjs` (`expectReadable`) verifica cada tela no claro **e** no escuro. `readable.spec.js` cobre as telas de quem tem conta.

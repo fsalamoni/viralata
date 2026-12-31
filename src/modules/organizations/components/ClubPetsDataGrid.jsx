@@ -13,6 +13,7 @@ import { uploadImage } from '@/core/services/storageService';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ErrorState } from '@/components/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Badge } from '@/components/ui/badge';
@@ -80,7 +81,7 @@ function PhotoCell({ pet, uid }) {
 
 export default function ClubPetsDataGrid({ clubId, canManage = true }) {
   const { user } = useAuth();
-  const { data: pets = [], isLoading } = useMyPets(clubId);
+  const { data: pets = [], isLoading, isError, refetch } = useMyPets(clubId);
   const updatePet = useUpdatePet();
   const createPet = useCreatePet();
   const deletePetMutation = useDeletePet();
@@ -216,6 +217,8 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
 
       {isLoading ? (
         <div className="space-y-2">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}</div>
+      ) : isError ? (
+        <ErrorState title="Não foi possível carregar os pets" onRetry={refetch} />
       ) : pets.length === 0 ? (
         <EmptyState
           title="Nenhum pet cadastrado"

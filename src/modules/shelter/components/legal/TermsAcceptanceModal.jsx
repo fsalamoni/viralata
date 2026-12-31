@@ -181,7 +181,7 @@ export default function TermsAcceptanceModal({
               className="font-serif italic"
               disabled={busy}
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Esta assinatura será vinculada ao hash SHA-256 de cada termo,
               com registro de data, IP e user agent. Aceite é imutável.
             </p>
@@ -234,7 +234,7 @@ function TermBlock({ type, checks, onChange, hash, customContent }) {
       <header className="flex items-center gap-2 border-b border-border bg-muted/30 px-3 py-2">
         <Icon className="h-4 w-4 text-primary" />
         <h4 className="text-sm font-semibold text-foreground">{meta?.label}</h4>
-        <span className="ml-auto text-[10px] text-muted-foreground">
+        <span className="ml-auto text-xs text-muted-foreground">
           Versão {getCurrentTermsVersion(type)}
         </span>
       </header>
@@ -261,7 +261,7 @@ function TermBlock({ type, checks, onChange, hash, customContent }) {
           />
         </div>
         {hash && (
-          <p className="break-all pt-1 text-[10px] text-muted-foreground">
+          <p className="break-all pt-1 text-xs text-muted-foreground">
             Hash: <code>{hash}</code>
           </p>
         )}

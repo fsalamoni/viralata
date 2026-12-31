@@ -267,9 +267,9 @@ export function ShelterFinanceTab({ clubId, clubName = '', canManage = false, is
       {filtered.length > 0 ? (
         <section className="arena-section-card rounded-2xl">
           <div className="arena-section-card-header">
-            <h3 className="arena-section-card-title">
+            <h2 className="arena-section-card-title">
               Lançamentos do período
-            </h3>
+            </h2>
             <p className="arena-section-card-description">
               {plural(filtered.length, 'lançamento')} · {label}
             </p>
@@ -615,7 +615,7 @@ function ShelterCategoriesDialog({ clubId, customCategories, onClose }) {
         <div className="mt-2 space-y-4">
           {([SHELTER_LEDGER_TYPE.REVENUE, SHELTER_LEDGER_TYPE.EXPENSE]).map((type) => (
             <div key={type}>
-              <h4 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <h4 className="mb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {type === SHELTER_LEDGER_TYPE.REVENUE ? 'Receitas' : 'Despesas'}
               </h4>
               {byType(type).length === 0 ? (

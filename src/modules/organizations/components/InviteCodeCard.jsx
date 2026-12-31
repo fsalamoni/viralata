@@ -31,7 +31,7 @@ export default function InviteCodeCard({ club }) {
   return (
     <section className="arena-section-card">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title">Chamar pelo link</h3>
+        <h2 className="arena-section-card-title">Chamar pelo link</h2>
         <p className="arena-section-card-description">Quem abre o link entra na equipe na hora. Depois você diz o que a pessoa pode fazer.</p>
       </div>
       <div className="arena-section-card-body space-y-3">

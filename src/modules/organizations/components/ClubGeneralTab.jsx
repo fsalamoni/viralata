@@ -178,7 +178,7 @@ function DetailRow({ icon: Icon, label, value, href, external }) {
     <>
       <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
         <p className="mt-0.5 break-words text-sm text-foreground">{value}</p>
       </div>
       {external && href && (

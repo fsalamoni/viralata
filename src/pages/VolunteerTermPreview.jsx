@@ -107,10 +107,10 @@ export default function VolunteerTermPreview() {
         <aside aria-label="Sumário do termo" className="lg:sticky lg:top-20 lg:self-start">
           <section className="arena-section-card">
             <div className="arena-section-card-header">
-              <h3 className="arena-section-card-title flex items-center gap-2 text-sm">
+              <h2 className="arena-section-card-title flex items-center gap-2 text-sm">
                 <List className="h-4 w-4 text-primary" aria-hidden="true" />
                 Sumário
-              </h3>
+              </h2>
             </div>
             <div className="arena-section-card-body p-0">
               <nav>
@@ -137,7 +137,7 @@ export default function VolunteerTermPreview() {
         {/* Texto integral */}
         <article
           aria-label="Texto integral do termo de voluntariado"
-          className="min-w-0 rounded-md border border-primary/10 bg-white/65 p-4 sm:p-6"
+          className="min-w-0 rounded-md border border-primary/10 bg-card/65 p-4 sm:p-6"
         >
           <pre className="whitespace-pre-wrap font-mono text-[12.5px] leading-6 text-foreground/85 sm:text-sm">
             {lines.map((line) => {

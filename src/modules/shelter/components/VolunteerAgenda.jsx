@@ -1,5 +1,6 @@
 import { CalendarCheck, FileDown } from 'lucide-react';
 import { toast } from 'sonner';
+import { ErrorState } from '@/components/ErrorState';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,11 +18,12 @@ const MAX_VISIBLE = 5;
 
 /** Participações da pessoa: o que falta marcar primeiro, depois o histórico. */
 export function VolunteerAgenda({ actor, shelterNames }) {
-  const { data: participations = [], isLoading } = useMyParticipations(actor.uid);
+  const { data: participations = [], isLoading, isError, refetch } = useMyParticipations(actor.uid);
   const check = useMyCheckInOut();
   const hoursPdf = useFeatureFlag(SHELTER_FEATURE_FLAG.VOLUNTEER_HOURS_PDF_V1);
 
   if (isLoading) return <Skeleton className="h-24 w-full rounded-2xl" />;
+  if (isError) return <ErrorState title="Não foi possível carregar sua agenda" onRetry={refetch} />;
   if (participations.length === 0) {
     return (
       <EmptyState

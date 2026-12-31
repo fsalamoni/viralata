@@ -28,7 +28,7 @@ export function EmptyState({ icon: Icon = PawPrint, title, description, action, 
       <div className="arena-empty-state-icon">
         <Icon className="w-7 h-7" aria-hidden="true" />
       </div>
-      {title && <h3 className="arena-empty-state-title">{title}</h3>}
+      {title && <h2 className="arena-empty-state-title">{title}</h2>}
       {description && <p className="arena-empty-state-description">{description}</p>}
       {buttons && buttons.length > 0 && (
         <div className="mt-1 flex flex-wrap items-center justify-center gap-2">

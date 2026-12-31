@@ -76,7 +76,7 @@ function CropPreview({ url, focus, ratio, label }) {
           draggable={false}
         />
       </div>
-      <p className="text-center text-[10.5px] text-muted-foreground">{label}</p>
+      <p className="text-center text-xs text-muted-foreground">{label}</p>
     </div>
   );
 }
@@ -176,7 +176,7 @@ export default function PhotoFocusEditor({ open, onOpenChange, pet }) {
               <div className="space-y-2">
                 <FocusPicker url={url} focus={focus} onChange={setFocus} />
                 <div className="flex items-center justify-between">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Ponto focal: {focus.x}% / {focus.y}%
                   </p>
                   <Button type="button" variant="ghost" size="sm" onClick={resetFocus} className="h-7">
@@ -187,7 +187,7 @@ export default function PhotoFocusEditor({ open, onOpenChange, pet }) {
 
               {/* Prévias em proporções usadas no app */}
               <div className="space-y-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Como aparece
                 </p>
                 <CropPreview url={url} focus={focus} ratio="aspect-[4/5]" label="Perfil do pet" />

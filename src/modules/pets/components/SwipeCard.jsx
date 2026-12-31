@@ -94,7 +94,7 @@ export function SwipeCard({ pet, isTop, onSwipeRight, onSwipeLeft, onTap, onInfo
 
       {/* Overlay CURTIR (verde success) */}
       <div
-        className="absolute right-4 top-4 rounded-[10px] border-[3px] border-success px-3 py-1 font-extrabold text-primary-foreground transition-opacity"
+        className="absolute right-4 top-4 rounded-[10px] border-[3px] border-success px-3 py-1 font-extrabold text-white transition-opacity"
         style={{ opacity: likeOpacity, transform: 'rotate(-14deg)' }}
         aria-hidden="true"
       >
@@ -103,7 +103,7 @@ export function SwipeCard({ pet, isTop, onSwipeRight, onSwipeLeft, onTap, onInfo
 
       {/* Overlay PASSAR (vermelho destructive) */}
       <div
-        className="absolute left-4 top-4 rounded-[10px] border-[3px] border-destructive px-3 py-1 font-extrabold text-primary-foreground transition-opacity"
+        className="absolute left-4 top-4 rounded-[10px] border-[3px] border-destructive px-3 py-1 font-extrabold text-white transition-opacity"
         style={{ opacity: passOpacity, transform: 'rotate(14deg)' }}
         aria-hidden="true"
       >
@@ -114,7 +114,7 @@ export function SwipeCard({ pet, isTop, onSwipeRight, onSwipeLeft, onTap, onInfo
       <button
         type="button"
         onClick={handleInfo}
-        className="absolute right-3.5 top-3.5 flex h-[30px] w-[30px] items-center justify-center rounded-full bg-foreground/30 text-primary-foreground backdrop-blur-md transition-colors hover:bg-foreground/50"
+        className="absolute right-3.5 top-3.5 flex h-[30px] w-[30px] items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-black/60"
         aria-label={`Ver perfil de ${pet?.name || 'pet'}`}
         data-testid={`swipe-card-info-${pet?.id}`}
       >
@@ -122,7 +122,7 @@ export function SwipeCard({ pet, isTop, onSwipeRight, onSwipeLeft, onTap, onInfo
       </button>
 
       {/* Footer com info */}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/85 via-foreground/40 to-transparent p-5 text-primary-foreground">
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent p-5 text-white">
         <div className="mb-1.5 flex items-baseline gap-2">
           <span className="text-[21px] font-extrabold">{pet?.name || pet?.title}</span>
           {pet?.age_group && (
@@ -131,7 +131,7 @@ export function SwipeCard({ pet, isTop, onSwipeRight, onSwipeLeft, onTap, onInfo
         </div>
         <div className="mb-2 flex flex-wrap gap-1.5">
           {temperament.slice(0, 2).map((tag) => (
-            <span key={tag} className="rounded-full bg-primary-foreground/20 px-2.5 py-0.5 text-[11px] font-bold">
+            <span key={tag} className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold">
               {TEMPERAMENT_LABEL[tag] || tag}
             </span>
           ))}

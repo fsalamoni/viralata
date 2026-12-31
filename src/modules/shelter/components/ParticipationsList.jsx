@@ -99,11 +99,11 @@ export function ParticipationsList({ shelterClubId, exhibitionId, actor, canMana
   return (
     <section className="arena-section-card">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex flex-wrap items-center gap-2">
+        <h2 className="arena-section-card-title flex flex-wrap items-center gap-2">
           {exhibitionId ? 'Voluntários confirmados' : 'Participações'} ({participations.length})
           {totalHours > 0 && <Badge variant="secondary">{formatHours(totalHours)} no total</Badge>}
           {inProgress > 0 && <Badge variant="secondary">{inProgress} em ação agora</Badge>}
-        </h3>
+        </h2>
       </div>
       <div className="arena-section-card-body">
         <ul className="space-y-3">

@@ -79,7 +79,7 @@ export default function RescuePhotosField({ value = [], onChange, uid, canManage
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-[11px] text-muted-foreground">
+        <div className="text-xs text-muted-foreground">
           {photos.length > 0
             ? `${plural(photos.length, 'foto')} · ${plural(publicCount, 'pública')}, ${plural(photos.length - publicCount, 'interna')}`
             : 'Sem fotos do resgate ainda.'}
@@ -108,10 +108,10 @@ export default function RescuePhotosField({ value = [], onChange, uid, canManage
               {/* Etiqueta de visibilidade */}
               <span
                 className={cn(
-                  'pointer-events-none absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide',
+                  'pointer-events-none absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide',
                   p.visibility === 'public'
                     ? 'bg-accent text-accent-foreground'
-                    : 'bg-foreground/70 text-background',
+                    : 'bg-black/70 text-white',
                 )}
               >
                 {p.visibility === 'public' ? 'público' : 'interno'}
@@ -121,7 +121,7 @@ export default function RescuePhotosField({ value = [], onChange, uid, canManage
                   <button
                     type="button"
                     onClick={() => toggleVisibility(idx)}
-                    className="flex h-8 items-center gap-1 rounded-md bg-card/90 px-2 text-[10px] font-semibold text-foreground shadow-sm hover:bg-card"
+                    className="flex h-8 items-center gap-1 rounded-md bg-card/90 px-2 text-xs font-semibold text-foreground shadow-sm hover:bg-card"
                     title={p.visibility === 'public' ? 'Tornar interno' : 'Tornar público'}
                   >
                     {p.visibility === 'public' ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
@@ -147,7 +147,7 @@ export default function RescuePhotosField({ value = [], onChange, uid, canManage
         <DialogContent className="max-w-3xl overflow-hidden p-0">
           {lightbox && (
             <div className="relative">
-              <img src={lightbox.url} alt="" className="max-h-[80vh] w-full bg-foreground object-contain" />
+              <img src={lightbox.url} alt="" className="max-h-[80vh] w-full bg-black object-contain" />
               <div className="flex items-center justify-between gap-2 p-3 text-xs text-muted-foreground">
                 <span>
                   {lightbox.visibility === 'public' ? 'Pública' : 'Interna'}

@@ -21,6 +21,7 @@ import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { useApplications } from '@/modules/shelter/hooks/useAdoptionApplications';
 import InterestPanel from '../components/InterestPanel';
 import PetDetailSkeleton from '../components/PetDetailSkeleton';
+import { ErrorState, isOffline } from '@/components/ErrorState';
 import PetNotFound from '../components/PetNotFound';
 import PetOverview from '../components/PetOverview';
 import PetRecords from '../components/PetRecords';
@@ -47,9 +48,10 @@ const OLD_TABS = { notes: 'about', care: 'health', log: 'history', timeline: 'hi
 
 export default function PetDetail() {
   const { petId } = useParams();
-  const { data: pet, isLoading } = usePet(petId);
+  const { data: pet, isLoading, error, refetch } = usePet(petId);
   const wrapperClass = useArenaPageClasses('arena-page mx-auto max-w-4xl space-y-5 px-4 py-4 pb-12 sm:px-6');
   if (isLoading) return <PetDetailSkeleton />;
+  if (isOffline(error)) return <div className={wrapperClass}><ErrorState title="Não foi possível abrir o pet" description="Confira a internet e tente de novo." onRetry={refetch} /></div>;
   if (!pet) return <PetNotFound />;
   return <div className={wrapperClass} data-testid="pet-admin"><PetAdmin pet={pet} /></div>;
 }

@@ -31,7 +31,7 @@ function Media({ product }) {
   return (
     <div role="group" aria-label="Fotos do produto" tabIndex={items.length > 1 ? 0 : undefined} className="flex min-h-fit snap-x snap-mandatory gap-2 overflow-x-auto rounded-2xl">
       {items.map((m, i) => (m.type === 'video'
-        ? <video key={m.url} src={m.url} controls className={`${size} aspect-square shrink-0 snap-center rounded-2xl bg-foreground object-contain`} />
+        ? <video key={m.url} src={m.url} controls className={`${size} aspect-square shrink-0 snap-center rounded-2xl bg-black object-contain`} />
         : <img key={m.url} src={m.url} alt={`${product.name}, foto ${i + 1}`} className={`${size} aspect-square shrink-0 snap-center rounded-2xl bg-muted object-contain`} loading={i ? 'lazy' : 'eager'} />
       ))}
     </div>

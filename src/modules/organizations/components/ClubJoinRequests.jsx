@@ -23,7 +23,7 @@ export function ClubJoinRequests({ club }) {
   return (
     <section className="arena-section-card border-primary/40">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title">Pediram para entrar ({requests.length})</h3>
+        <h2 className="arena-section-card-title">Pediram para entrar ({requests.length})</h2>
       </div>
       <ul className="arena-section-card-body divide-y divide-border">
         {requests.map((r) => (

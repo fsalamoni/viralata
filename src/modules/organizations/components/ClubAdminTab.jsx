@@ -32,7 +32,7 @@ export default function ClubAdminTab({ club }) {
       <section className="arena-section-card border-destructive/30">
         <div className="arena-section-card-header">
           <div>
-            <h3 className="arena-section-card-title text-destructive">Zona de risco</h3>
+            <h2 className="arena-section-card-title text-destructive">Zona de risco</h2>
             <p className="arena-section-card-description">Excluir o abrigo remove membros, eventos e mural. Não dá para desfazer.</p>
           </div>
         </div>

@@ -1,64 +1,67 @@
-import React from 'react';
+/** Radar de pets (`/radar`): avisa quando entra um pet que combina com a casa e a rotina da pessoa. */
 import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { useAuth } from '@/core/lib/FirebaseAuthContext';
-import { useMyRadar, useSetRadarActive } from '../hooks/usePets';
-import { Switch } from '@/components/ui/switch';
-import { Skeleton } from '@/components/ui/skeleton';
+import { ArrowRight } from 'lucide-react';
+import { toast } from 'sonner';
+import { ErrorState } from '@/components/ErrorState';
 import PageHero from '@/components/PageHero';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
+import { useMyRadar, useSetRadarActive } from '../hooks/usePets';
 
 export default function RadarSettings() {
-  const { user } = useAuth();
-  const { data: radar, isLoading } = useMyRadar(user?.uid);
+  const { user, userProfile } = useAuth();
+  const { data: radar, isLoading, isError, refetch } = useMyRadar(user?.uid);
   const setActive = useSetRadarActive();
+  const wrapperClass = useArenaPageClasses('arena-page mx-auto max-w-2xl space-y-6 px-4 py-6');
 
   const active = radar?.active === true;
+  // Sem as respostas sobre a casa o radar não tem o que comparar e avisaria de todos os pets.
+  const knowsHome = Boolean(userProfile?.profile_completed);
+
+  const change = (value) => setActive.mutate(value, {
+    onSuccess: () => toast.success(value ? 'Radar ligado.' : 'Radar desligado.'),
+    onError: () => toast.error('Não foi possível salvar. Tente de novo.'),
+  });
 
   return (
-    <div className={useArenaPageClasses('arena-page mx-auto max-w-2xl space-y-6 px-4 py-6')}>
-      <PageHero
-        eyebrow="Pets"
-        title="Radar de Pets"
-        description="Seja avisado assim que um pet compatível com você for cadastrado."
-        actions={
-          <Link to="/perfil" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="w-4 h-4" /> Voltar ao perfil
-          </Link>
-        }
-      />
+    <div className={wrapperClass}>
+      <PageHero title="Radar de pets" description="Um aviso no sino quando entrar um pet que combina com você." />
 
-      <section className="arena-section-card">
-        <div className="arena-section-card-header">
-          <h3 className="arena-section-card-title">Como funciona</h3>
-          <p className="arena-section-card-description">
-            O Radar compara cada pet novo com a sua casa, rotina, família e orçamento, como na lista de pets.
-            Mudou algo? <Link to="/onboarding?edit=1" className="text-primary underline">Atualize seu perfil</Link>.
-          </p>
-        </div>
-        <div className="arena-section-card-body">
-          {isLoading ? (
-            <Skeleton className="h-14 w-full rounded-lg" />
-          ) : (
-            <div className="flex items-center justify-between rounded-lg border border-border p-4">
-              <div>
-                <p className="text-sm font-medium">Avisar quando surgir um pet compatível</p>
-                <p className="text-xs text-muted-foreground">
-                  {active
-                    ? 'Ligado. O aviso chega no sino do app.'
-                    : 'Desligado.'}
-                </p>
-              </div>
-              <Switch
-                aria-label="Avisar quando surgir um pet compatível"
-                checked={active}
-                disabled={setActive.isPending}
-                onCheckedChange={(v) => setActive.mutate(v)}
-              />
-            </div>
+      {isLoading && <Skeleton className="h-24 w-full rounded-2xl" />}
+      {isError && <ErrorState title="Não foi possível carregar o radar" onRetry={refetch} />}
+
+      {!isLoading && !isError && !knowsHome && (
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+          <div>
+            <h2 className="text-lg font-bold text-foreground">Primeiro, conte sobre a sua casa</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              O radar compara cada pet novo com a sua moradia, rotina e família. São poucas perguntas de tocar.
+            </p>
+          </div>
+          <Button asChild><Link to="/onboarding?edit=1">Responder <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></Button>
+        </section>
+      )}
+
+      {!isLoading && !isError && (knowsHome || active) && (
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+          <label className="flex min-h-12 cursor-pointer items-center justify-between gap-4">
+            <span>
+              <span className="block font-bold text-foreground">Avisar quando surgir um pet compatível</span>
+              <span className="block text-sm text-muted-foreground">{active ? 'Ligado' : 'Desligado'}</span>
+            </span>
+            <Switch aria-label="Avisar quando surgir um pet compatível" checked={active} disabled={setActive.isPending} onCheckedChange={change} />
+          </label>
+          {knowsHome && (
+            <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+              O radar usa o que você contou sobre moradia, rotina e família.{' '}
+              <Link to="/onboarding?edit=1" className="font-semibold text-primary underline">Mudar respostas</Link>
+            </p>
           )}
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

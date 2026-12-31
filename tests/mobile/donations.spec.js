@@ -38,6 +38,6 @@ test('campanha, comprovante e confirmação', async ({ browser }) => {
 
   await doadora.reload();
   await expect(doadora.getByText(/O abrigo confirmou sua doação de R\$\s50,00/)).toBeVisible();
-  await doadora.getByRole('button', { name: /^Notificações/ }).click();
+  await doadora.getByRole('button', { name: /^Avisos/ }).click();
   await expect(doadora.getByText('Doação confirmada')).toBeVisible();
 });

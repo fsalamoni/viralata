@@ -60,8 +60,8 @@ export const HELP_SECTIONS = [
       },
       {
         q: 'Não achei o animal que procuro. E agora?',
-        a: 'Crie um radar com o tipo de animal e a sua região. Quando aparecer um parecido, você é avisado.',
-        to: '/radar', cta: 'Criar radar',
+        a: 'Ligue o radar. Ele compara cada animal novo com a sua casa, rotina e família e avisa quando combina.',
+        to: '/radar', cta: 'Ligar o radar',
       },
       {
         q: 'Adotei e não deu certo. O que eu faço?',
@@ -97,8 +97,8 @@ export const HELP_SECTIONS = [
     items: [
       {
         q: 'O que é lar temporário?',
-        a: 'Você cuida de um animal na sua casa até ele ser adotado, com o apoio do abrigo. Escolha um abrigo que procura lares e envie o pedido.',
-        to: '/lares-temporarios', cta: 'Abrigos que procuram lares',
+        a: 'Você cuida de um animal na sua casa até ele ser adotado, com o apoio do abrigo. Inscreva-se, escolha o abrigo e ele propõe um animal e as datas.',
+        to: '/lares-temporarios', cta: 'Como funciona',
       },
       {
         q: 'Já sou lar temporário. Onde registro como o animal está?',
@@ -115,6 +115,16 @@ export const HELP_SECTIONS = [
         a: 'Primeiro o abrigo confirma o pedido e você recebe um aviso. A chave Pix e o contato dele aparecem em "Minhas compras", e o dinheiro vai direto para ele.',
         to: '/meus-pedidos', cta: 'Minhas compras',
       },
+      {
+        q: 'Doei para um abrigo. Como ele fica sabendo?',
+        a: 'Na página do abrigo, em "Doações", toque em "Já doei, enviar comprovante". Você recebe um aviso quando o abrigo confirmar que chegou.',
+        to: '/organizacoes', cta: 'Ver abrigos',
+      },
+      {
+        q: 'Entrei na equipe de um abrigo. Como saio?',
+        a: 'Na página do abrigo, em "Equipe", toque em "Sair da equipe". Quem é a única pessoa na administração precisa passar a função a alguém antes.',
+        to: '/organizacoes', cta: 'Meus abrigos',
+      },
     ],
   },
   {
@@ -125,6 +135,16 @@ export const HELP_SECTIONS = [
         q: 'Quem vê meu telefone e meu e-mail?',
         a: 'Só quem precisa: o abrigo que recebeu o seu pedido e a administração da Viralata. Para as outras pessoas aparecem nome, foto e cidade.',
         to: '/perfil', cta: 'Ver meu perfil',
+      },
+      {
+        q: 'Como falo com um abrigo ou com quem cuida do animal?',
+        a: 'Na página do abrigo ou do animal, toque em "Conversar". Todas as conversas ficam juntas em "Conversas", no menu.',
+        to: '/chat', cta: 'Minhas conversas',
+      },
+      {
+        q: 'Como escolho os avisos que recebo?',
+        a: 'O sino mostra tudo. Em "Preferências e conta" você escolhe o que também chega por e-mail e no celular.',
+        to: '/preferencias#avisos', cta: 'Escolher avisos',
       },
       {
         q: 'Como baixo meus dados ou excluo a conta?',

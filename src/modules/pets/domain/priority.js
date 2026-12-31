@@ -29,6 +29,6 @@ export function calculatePriorityScore(pet) {
  * @returns {string}
  */
 export function getPriorityLabel(score) {
-  const labels = { 0: '', 1: 'Esperando há 3 meses', 2: 'Esperando há 6 meses', 3: 'Esperando há 1 ano' };
+  const labels = { 0: '', 1: 'Espera há 3 meses', 2: 'Espera há 6 meses', 3: 'Espera há 1 ano' };
   return labels[score] ?? '';
 }

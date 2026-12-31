@@ -34,7 +34,7 @@ function Card({ club }) {
             <BadgeCheck className="h-4 w-4" aria-hidden />
           </span>
           <div>
-            <h3 className="arena-section-card-title">{verified ? 'Abrigo verificado' : 'Selo de abrigo verificado'}</h3>
+            <h2 className="arena-section-card-title">{verified ? 'Abrigo verificado' : 'Selo de abrigo verificado'}</h2>
             {!isLoading && !isError && <p className="arena-section-card-description">{text}</p>}
           </div>
         </div>

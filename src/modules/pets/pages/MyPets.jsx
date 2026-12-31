@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight, PawPrint, PlusCircle } from 'lucide-react';
 import PageHero from '@/components/PageHero';
+import { ErrorState } from '@/components/ErrorState';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -47,13 +48,13 @@ function PetRow({ pet }) {
 
 export default function MyPets() {
   const { user } = useAuth();
-  const { data: pets = [], isLoading } = useMyPets(user?.uid);
+  const { data: pets = [], isLoading, isError, refetch } = useMyPets(user?.uid);
 
   return (
     <div className={useArenaPageClasses('arena-page mx-auto max-w-3xl space-y-6 px-5 pb-16 pt-5.5')}>
       <PageHero
         eyebrow="Pets"
-        title="Meus Pets"
+        title="Meus pets"
         description={
           <>
             Pets que você cadastrou.{' '}
@@ -68,6 +69,8 @@ export default function MyPets() {
       />
       {isLoading ? (
         <div className="space-y-3.5">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[92px] rounded-[20px]" />)}</div>
+      ) : isError ? (
+        <ErrorState title="Não foi possível carregar seus pets" description="Eles continuam salvos. Confira a internet e tente de novo." onRetry={refetch} />
       ) : pets.length === 0 ? (
         <EmptyState
           icon={PawPrint}

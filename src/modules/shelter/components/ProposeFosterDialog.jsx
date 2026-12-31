@@ -48,7 +48,7 @@ export default function ProposeFosterDialog({
   shelterClubId, shelterName, people, initialUid = '', placements, actor, onClose,
 }) {
   const { toast } = useToast();
-  const { data: pets = [], isLoading: loadingPets } = useMyPets(shelterClubId);
+  const { data: pets = [], isLoading: loadingPets, isError: petsFailed } = useMyPets(shelterClubId);
   const propose = useProposeFoster();
   const [petId, setPetId] = useState('');
   const [uid, setUid] = useState(initialUid);
@@ -123,7 +123,7 @@ export default function ProposeFosterDialog({
               <Label htmlFor="foster-pet">Pet</Label>
               <select id="foster-pet" className={SELECT} value={petId} onChange={(e) => setPetId(e.target.value)} required>
                 <option value="">
-                  {loadingPets ? 'Carregando…' : freePets.length ? 'Escolha o pet' : 'Nenhum pet livre no abrigo'}
+                  {loadingPets ? 'Carregando…' : petsFailed ? 'Não carregou. Feche e abra de novo' : freePets.length ? 'Escolha o pet' : 'Nenhum pet livre no abrigo'}
                 </option>
                 {freePets.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
               </select>

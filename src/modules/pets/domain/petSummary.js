@@ -12,7 +12,7 @@ export const TEMPERAMENT_LABEL = {
 };
 export const STATUS_LABEL = { available: 'Disponível', in_process: 'Em processo', adopted: 'Adotado', unavailable: 'Indisponível' };
 export const STATUS_TONE = {
-  available: 'bg-accent/15 text-accent dark:text-accent-foreground',
+  available: 'bg-accent/15 text-accent',
   in_process: 'bg-highlight/25 text-highlight-foreground dark:text-highlight',
   adopted: 'bg-primary/10 text-primary',
   unavailable: 'bg-muted text-muted-foreground',

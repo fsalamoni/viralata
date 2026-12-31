@@ -82,11 +82,11 @@ export default function MessageBubble({ message, isOurs, isMine, author, onEdit,
           </>
         )}
         {message.deleted ? (
-          <p className="mt-0.5 text-right text-[11px] opacity-80">{timeOf(message.created_at_ms)}</p>
+          <p className="mt-0.5 text-right text-xs opacity-80">{timeOf(message.created_at_ms)}</p>
         ) : (
           <DropdownMenu>
             <DropdownMenuTrigger
-              className="-mb-1 -mr-1 ml-auto flex min-h-6 items-center gap-0.5 rounded px-1 text-[11px] opacity-90 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-mb-1 -mr-1 ml-auto flex min-h-6 items-center gap-0.5 rounded px-1 text-xs opacity-90 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               disabled={busy}
             >
               <span className="sr-only">Opções da mensagem das </span>

@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ErrorState } from '@/components/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
@@ -90,10 +91,10 @@ function SoonMessage() {
   return (
     <section className="arena-section-card">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex items-center gap-2">
+        <h2 className="arena-section-card-title flex items-center gap-2">
           <AlertCircle className="h-5 w-5 text-primary" aria-hidden="true" />
           A inscrição ainda não abriu
-        </h3>
+        </h2>
         <p className="arena-section-card-description">
           Enquanto isso, fale direto com o abrigo que você quer ajudar.
         </p>
@@ -115,10 +116,10 @@ function NotAuthed() {
   return (
     <section className="arena-section-card">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex items-center gap-2">
+        <h2 className="arena-section-card-title flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
           Entre para se inscrever
-        </h3>
+        </h2>
         <p className="arena-section-card-description">
           Use sua conta Google. Depois de entrar, você volta para esta página.
         </p>
@@ -134,7 +135,7 @@ function NotAuthed() {
   );
 }
 
-function ShelterPicker({ clubs, homeCity, isLoading, value, onChange }) {
+function ShelterPicker({ clubs, homeCity, isLoading, onRetry, value, onChange }) {
   const [query, setQuery] = useState('');
   const filtered = sortForVisitor(
     filterByText(clubs, query, (c) => `${c.name} ${c.city} ${c.state}`),
@@ -150,6 +151,8 @@ function ShelterPicker({ clubs, homeCity, isLoading, value, onChange }) {
       </div>
     );
   }
+
+  if (onRetry) return <ErrorState title="Não foi possível carregar os abrigos" onRetry={onRetry} />;
 
   if (!clubs || clubs.length === 0) {
     return (
@@ -259,7 +262,7 @@ export default function VolunteerSignup() {
   const { data: profile, isLoading: isProfileLoading } = useVolunteerProfile(
     flagEnabled && user?.uid ? user.uid : null,
   );
-  const { data: clubs = [], isLoading: isClubsLoading } = useClubs();
+  const { data: clubs = [], isLoading: isClubsLoading, isError: clubsFailed, refetch: reloadClubs } = useClubs();
 
   const acceptTermsMutation = useAcceptVolunteerTerms(user?.uid);
   const joinMutation = useJoinShelterAsVolunteer();
@@ -388,7 +391,7 @@ export default function VolunteerSignup() {
   return (
     <div className={wrapperClass}>
       <header className="space-y-2">
-        <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-muted-foreground">
+        <div className="text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">
           {wantsFoster ? 'Lar temporário' : 'Inscrição de voluntário'}
         </div>
         <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground sm:text-3xl">
@@ -408,7 +411,7 @@ export default function VolunteerSignup() {
       {step === 'terms' && (
         <section className="arena-section-card">
           <div className="arena-section-card-header">
-            <h3 className="arena-section-card-title">1. Leia e aceite o termo de voluntariado</h3>
+            <h2 className="arena-section-card-title">1. Leia e aceite o termo de voluntariado</h2>
             <p className="arena-section-card-description">
               Role até o fim para liberar o aceite.
             </p>
@@ -419,7 +422,7 @@ export default function VolunteerSignup() {
               tabIndex={0}
               role="document"
               aria-label="Texto integral do termo de voluntariado"
-              className="max-h-[50vh] overflow-y-auto rounded-md border border-primary/10 bg-white/65 p-3 text-xs leading-6 text-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="max-h-[50vh] overflow-y-auto rounded-md border border-primary/10 bg-card/65 p-3 text-xs leading-6 text-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <pre className="whitespace-pre-wrap font-mono">{VOLUNTEER_TERMS_TEXT_V2}</pre>
             </div>
@@ -481,7 +484,7 @@ export default function VolunteerSignup() {
       {step === 'profile' && (
         <section className="arena-section-card">
           <div className="arena-section-card-header">
-            <h3 className="arena-section-card-title">2. Seu perfil de voluntário</h3>
+            <h2 className="arena-section-card-title">2. Seu perfil de voluntário</h2>
             <p className="arena-section-card-description">
               O abrigo usa isso para chamar você para as atividades certas.
             </p>
@@ -512,7 +515,7 @@ export default function VolunteerSignup() {
       {step === 'shelter' && (
         <section className="arena-section-card">
           <div className="arena-section-card-header">
-            <h3 className="arena-section-card-title">3. Escolha um abrigo</h3>
+            <h2 className="arena-section-card-title">3. Escolha um abrigo</h2>
             <p className="arena-section-card-description">
               Você pode ajudar mais de um: basta repetir a inscrição.
             </p>
@@ -522,6 +525,7 @@ export default function VolunteerSignup() {
               clubs={clubs}
               homeCity={userProfile?.city}
               isLoading={isClubsLoading}
+              onRetry={clubsFailed ? reloadClubs : undefined}
               value={selectedShelter}
               onChange={setSelectedShelter}
             />
@@ -545,13 +549,13 @@ export default function VolunteerSignup() {
       {step === 'confirm' && (
         <section className="arena-section-card">
           <div className="arena-section-card-header">
-            <h3 className="arena-section-card-title">4. Confirme sua inscrição</h3>
+            <h2 className="arena-section-card-title">4. Confirme sua inscrição</h2>
             <p className="arena-section-card-description">
               Confira os dados. O abrigo recebe seu nome, seus contatos e sua disponibilidade.
             </p>
           </div>
           <div className="arena-section-card-body space-y-4">
-            <dl className="grid grid-cols-1 gap-2 rounded-md border border-border bg-white/65 p-3 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-2 rounded-md border border-border bg-card/65 p-3 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs font-medium text-muted-foreground">Nome</dt>
                 <dd className="text-sm">{userProfile?.full_name || user.displayName || user.email}</dd>

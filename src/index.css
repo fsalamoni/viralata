@@ -1,9 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&display=swap');
-/* DS_V2_TOKENS — Material Symbols Outlined (variável, FILL 0-1, wght 500, opsz 20-48, GRAD -25..0).
-   Usado para ícone de marca (pata), ícones afetivos com FILL 1 e componentes novos nascidos sob a spec v1.0.
-   Convive com lucide-react (decisão DS_V2_TOKENS — ver docs/DESIGN_SYSTEM.md §4.1). */
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-25..0&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -17,9 +11,8 @@
     --card-foreground: 20 25% 13%;
     --popover: 30 45% 99%;
     --popover-foreground: 20 25% 13%;
-    /* TASK-249: L 45%→43% — contraste WCAG AA (4.81:1 vs primary-foreground,
-       4.70:1 vs background; antes 4.49, reprovava por 0.01). */
-    --primary: 17 72% 43%;
+    /* Contraste: 5,3 sobre o fundo e 4,6 sobre `bg-primary/10`. Mais claro que isso reprova. */
+    --primary: 17 72% 40%;
     --primary-foreground: 40 45% 98%;
     --secondary: 38 42% 91%;
     --secondary-foreground: 20 30% 20%;
@@ -37,7 +30,7 @@
     --destructive-foreground: 0 0% 100%;
     --border: 30 20% 88%;
     --input: 30 20% 89%;
-    --ring: 17 72% 45%;
+    --ring: 17 72% 40%;
     /* Cores personalizáveis do card da ONG (gradient + nome). Mantidas
        no :root para que a versão "sem personalização" também tenha um
        valor coerente; `ClubThemedScope` sobrescreve por escopo quando
@@ -70,14 +63,15 @@
     --secondary-foreground: 40 30% 96%;
     --muted: 20 16% 19%;
     --muted-foreground: 30 14% 72%;
-    --accent: 84 24% 24%;
-    --accent-foreground: 84 30% 92%;
+    /* Claros, como `success`: também são cor de texto e de ícone sobre fundo escuro. */
+    --accent: 84 30% 62%;
+    --accent-foreground: 84 40% 10%;
     --highlight: 42 88% 55%;
     --highlight-foreground: 30 40% 16%;
     --success: 150 38% 60%;
     --success-foreground: 150 40% 10%;
-    --destructive: 4 63% 42%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 6 78% 68%;
+    --destructive-foreground: 6 60% 10%;
     --border: 20 16% 24%;
     --input: 20 16% 24%;
     --ring: 16 68% 54%;
@@ -143,84 +137,6 @@
     letter-spacing: -0.04em;
   }
 
-  /* DS_V2_TOKENS — Material Symbols Outlined
-     Variável: opsz 20-48, wght 300-600, FILL 0-1, GRAD -25..0.
-     Padrão: wght 500, FILL 0, GRAD 0, opsz 24 (Material Symbols default).
-     Aplicar em <span class="material-symbols-outlined">pets</span>. */
-  .material-symbols-outlined {
-    font-family: 'Material Symbols Outlined', sans-serif;
-    font-weight: normal;
-    font-style: normal;
-    line-height: 1;
-    letter-spacing: normal;
-    text-transform: none;
-    display: inline-block;
-    white-space: nowrap;
-    word-wrap: normal;
-    direction: ltr;
-    -webkit-font-feature-settings: 'liga';
-    -webkit-font-smoothing: antialiased;
-    font-variation-settings:
-      'FILL' 0,
-      'wght' 500,
-      'GRAD' 0,
-      'opsz' 24;
-    user-select: none;
-  }
-
-  /* DS_V2_TOKENS — Variação preenchida (FILL 1) para estados ativos/afetivos.
-     Usar em: logo, curtir (favorite), check_circle quando ativo, etc. */
-  .material-symbols-filled {
-    font-family: 'Material Symbols Outlined', sans-serif;
-    font-weight: normal;
-    font-style: normal;
-    line-height: 1;
-    letter-spacing: normal;
-    text-transform: none;
-    display: inline-block;
-    white-space: nowrap;
-    word-wrap: normal;
-    direction: ltr;
-    -webkit-font-feature-settings: 'liga';
-    -webkit-font-smoothing: antialiased;
-    font-variation-settings:
-      'FILL' 1,
-      'wght' 500,
-      'GRAD' 0,
-      'opsz' 24;
-    user-select: none;
-  }
-
-  /* DS_V2_TOKENS — Tamanhos utilitários (escala da spec v1.0: 20-24px padrão) */
-  .material-symbols-outlined.icon-sm,
-  .material-symbols-filled.icon-sm {
-    font-size: 16px;
-  }
-  .material-symbols-outlined.icon-md,
-  .material-symbols-filled.icon-md {
-    font-size: 20px;
-  }
-  .material-symbols-outlined.icon-lg,
-  .material-symbols-filled.icon-lg {
-    font-size: 24px;
-  }
-  .material-symbols-outlined.icon-xl,
-  .material-symbols-filled.icon-xl {
-    font-size: 32px;
-  }
-  .material-symbols-outlined.icon-2xl,
-  .material-symbols-filled.icon-2xl {
-    font-size: 44px;
-  }
-
-  /* DS_V2_TOKENS — Hover/Active cursor pointer (ícones interativos) */
-  button.material-symbols-outlined,
-  button.material-symbols-filled,
-  a.material-symbols-outlined,
-  a.material-symbols-filled {
-    cursor: pointer;
-  }
-
   ::selection {
     background: hsl(16 68% 46% / 0.18);
     color: hsl(20 18% 15%);
@@ -243,19 +159,22 @@
   }
 }
 
+/* Cores escolhidas pelo abrigo (`buildClubThemeStyle`): só no tema claro. No escuro valem as
+   da plataforma, senão o texto claro cai sobre o fundo claro que o abrigo escolheu. */
+html:not(.dark) .club-theme {
+  --primary: var(--club-primary);
+  --highlight: var(--club-highlight);
+  --accent: var(--club-accent);
+  --background: var(--club-background);
+  --card: var(--club-card);
+}
+
 @layer components {
   /* Telas internas: fundo creme chapado, sem textura — só a Home e o
      onboarding têm o brilho radial decorativo (.arena-hero-glow). */
   .arena-page {
     background: hsl(var(--background));
     position: relative;
-  }
-
-  .dark .arena-page {
-    background:
-      radial-gradient(circle at top left, hsl(16 45% 26% / 0.45), transparent 18%),
-      radial-gradient(circle at top right, hsl(42 55% 24% / 0.35), transparent 22%),
-      linear-gradient(180deg, hsl(20 22% 9%), hsl(20 18% 7%));
   }
 
   .arena-page::before {
@@ -283,15 +202,6 @@
     box-shadow: 0 30px 80px -28px rgba(43, 20, 8, 0.62);
   }
 
-  .arena-heading {
-    @apply bg-gradient-to-r from-[hsl(16,68%,26%)] via-[hsl(16,60%,42%)] to-[hsl(42,88%,52%)] bg-clip-text text-transparent;
-  }
-
-  .arena-chip {
-    @apply inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card/75 px-3 text-xs font-semibold text-foreground backdrop-blur-md;
-    box-shadow: 0 18px 30px -24px rgba(64, 34, 18, 0.35);
-  }
-
   .arena-table-wrap {
     @apply overflow-x-auto rounded-[1.25rem] border border-border bg-card/75 shadow-[0_20px_50px_-32px_rgba(64,34,18,0.45)] backdrop-blur-xl;
   }
@@ -303,10 +213,6 @@
 
   .arena-tab-pill {
     @apply min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold sm:px-3.5 sm:py-2 sm:text-sm;
-  }
-
-  .match-surface {
-    @apply rounded-[1.25rem] border border-border bg-card/80 shadow-[0_18px_42px_-28px_rgba(64,34,18,0.32)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40;
   }
 
   /* Respeita os recortes da tela (notch / barra de gestos) no app instalado:
@@ -329,70 +235,6 @@
    */
 
 @layer components {
-  /* Header de painel admin — avatar + título + badges + ações */
-  .arena-admin-header {
-    @apply relative overflow-hidden rounded-[1.75rem] border border-white/10 text-white;
-    background:
-      radial-gradient(circle at 88% 0%, hsl(42 88% 60% / 0.28), transparent 30%),
-      radial-gradient(circle at 0% 100%, hsl(350 80% 55% / 0.18), transparent 32%),
-      linear-gradient(135deg, hsl(20 28% 16%) 0%, hsl(20 32% 12%) 50%, hsl(14 36% 10%) 100%);
-    box-shadow: 0 30px 70px -30px rgba(64, 34, 18, 0.45);
-  }
-
-  .arena-admin-header-content {
-    @apply flex flex-col gap-5 p-6 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6 sm:p-8 lg:p-10;
-  }
-
-  .arena-admin-header-avatar {
-    @apply flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-[20px] font-extrabold text-white shadow-lg sm:h-20 sm:w-20;
-    backdrop-filter: blur(8px);
-  }
-
-  .arena-admin-header-info {
-    @apply min-w-0 flex-1 space-y-2;
-  }
-
-  .arena-admin-header-title-row {
-    @apply flex flex-wrap items-center gap-2;
-  }
-
-  .arena-admin-header-title {
-    @apply text-[22px] font-extrabold leading-tight tracking-tight text-white sm:text-[28px];
-  }
-
-  .arena-admin-header-badge {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11.5px] font-semibold text-white backdrop-blur-md;
-  }
-
-  .arena-admin-header-subtitle {
-    @apply text-[13px] leading-relaxed text-white/80;
-  }
-
-  .arena-admin-header-actions {
-    @apply flex flex-wrap items-center gap-2 sm:ml-auto;
-  }
-
-  /* Stats grid — 2/3/4 colunas responsivas com cards consistentes */
-  .arena-stats-grid {
-    @apply grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4;
-  }
-
-  .arena-stat-card {
-    @apply relative overflow-hidden rounded-2xl border border-white/80 bg-white/80 p-5 shadow-[0_20px_50px_-32px_rgba(64,34,18,0.35)] backdrop-blur-xl;
-  }
-
-  .arena-stat-card-label {
-    @apply text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground;
-  }
-
-  .arena-stat-card-value {
-    @apply mt-1.5 text-[26px] font-extrabold leading-none tracking-tight text-foreground;
-  }
-
-  .arena-stat-card-delta {
-    @apply mt-2 text-[11.5px] font-medium text-muted-foreground;
-  }
-
   /* Tabs admin — variação mais limpa do arena-tab-bar
      - 1 fileira apenas (no-wrap) com scroll horizontal elegante
      - sem sobreposição de conteúdo
@@ -415,34 +257,6 @@
     display: none;
   }
 
-  .arena-admin-tab-trigger {
-    @apply inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-muted-foreground transition-all duration-200 hover:text-foreground sm:px-3.5 sm:py-2 sm:text-[13px] data-[state=active]:bg-foreground data-[state=active]:text-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
-  }
-
-  /* ==== Sub-tab-bar (2ª linha de navegação) ====
-     Versão MENOR e mais discreta do arena-admin-tabs. Mantém a MESMA
-     forma (rounded-[1.1rem], border, p-1.5, backdrop-blur-xl) e o MESMO
-     shadow da linha de cima. Apenas o font-size é 1px menor e o icon
-     um pouco menor. Usado dentro de TabsContent de cada grupo do painel
-     admin para listar sub-abas (ex: Pets/Prontuário/Medicação/Timeline
-     dentro do grupo Operacional). A ideia: 2ª linha com a mesma
-     identidade visual, só mais discreta. ==== */
-  .arena-subtab-bar {
-    @apply sticky top-[68px] z-[9] mb-6 flex h-auto w-full flex-nowrap items-center justify-start gap-1 overflow-x-auto rounded-[1.1rem] border border-border/70 bg-card/80 p-1.5 backdrop-blur-xl;
-    box-shadow: 0 12px 30px -24px rgba(64, 34, 18, 0.28);
-  }
-  .arena-subtab-bar::-webkit-scrollbar {
-    display: none;
-  }
-  .arena-subtab-bar {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  .arena-subtab-trigger {
-    @apply inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold text-muted-foreground transition-all duration-200 hover:text-foreground sm:px-3 sm:py-1.5 sm:text-[12.5px] data-[active=true]:bg-foreground data-[active=true]:text-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
-  }
-
   /* Section spacing dentro de TabsContent admin */
   .arena-admin-section {
     @apply space-y-6;
@@ -450,7 +264,7 @@
 
   /* Card section (sub-cabeçalho + corpo) — para sub-áreas dentro de uma tab */
   .arena-section-card {
-    @apply overflow-hidden rounded-2xl border border-white/80 bg-white/80 shadow-[0_24px_60px_-32px_rgba(64,34,18,0.30)] backdrop-blur-xl;
+    @apply overflow-hidden rounded-2xl border border-border/60 bg-card/80 shadow-[0_24px_60px_-32px_rgba(64,34,18,0.30)] backdrop-blur-xl;
   }
 
   .arena-section-card-header {
@@ -471,7 +285,7 @@
 
   /* Empty state com mais personalidade */
   .arena-empty-state {
-    @apply flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border/70 bg-white/50 p-8 text-center sm:p-10;
+    @apply flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card/50 p-8 text-center sm:p-10;
   }
 
   .arena-empty-state-icon {
@@ -485,67 +299,6 @@
   .arena-empty-state-description {
     @apply max-w-md text-[13px] text-muted-foreground;
   }
-
-  /* Skeleton loading states — TASK-610 */
-  .arena-skeleton-text {
-    @apply h-4 rounded bg-muted animate-pulse;
-  }
-
-  .arena-skeleton-header {
-    @apply h-7 rounded bg-muted animate-pulse;
-  }
-
-  .arena-skeleton-avatar {
-    @apply h-10 w-10 rounded-full bg-muted animate-pulse;
-  }
-
-  .arena-skeleton-avatar-sm {
-    @apply h-8 w-8 rounded-full bg-muted animate-pulse;
-  }
-
-  .arena-skeleton-list {
-    @apply space-y-2;
-  }
-
-  .arena-skeleton-list-item {
-    @apply flex items-center gap-3 rounded-lg p-3;
-  }
-
-  .arena-skeleton-card {
-    @apply rounded-2xl border border-border/40 bg-white p-5 sm:p-6;
-  }
-
-  .arena-skeleton-line {
-    @apply h-4 w-full rounded bg-muted/70 animate-pulse;
-  }
-
-  .arena-skeleton-line-sm {
-    @apply h-3 w-2/3 rounded bg-muted/70 animate-pulse;
-  }
-
-  .arena-skeleton-line-xs {
-    @apply h-3 w-1/3 rounded bg-muted/70 animate-pulse;
-  }
-
-  /* Cores semânticas — TASK-614 */
-  .bg-canvas { background-color: hsl(var(--background)); }
-  .bg-surface { background-color: hsl(var(--card)); }
-  .bg-elevated { background-color: hsl(var(--popover)); }
-  .text-primary-semantic { color: hsl(var(--foreground)); }
-  .text-secondary-semantic { color: hsl(var(--secondary-foreground)); }
-  .text-tertiary-semantic { color: hsl(var(--muted-foreground)); }
-  .border-subtle { border-color: hsl(var(--border) / 0.5); }
-  .border-default-semantic { border-color: hsl(var(--border)); }
-  .border-strong-semantic { border-color: hsl(var(--border) / 1.5); }
-
-  /* Lucide icon sizes — TASK-615 */
-  /* xs=12px, sm=14px, md=16px, lg=20px, xl=24px. stroke-2 default. */
-  .icon { @apply inline-flex items-center justify-center shrink-0; }
-  .icon-xs { @apply icon h-3 w-3; }        /* 12px */
-  .icon-sm { @apply icon h-3.5 w-3.5; }    /* 14px */
-  .icon-md { @apply icon h-4 w-4; }         /* 16px */
-  .icon-lg { @apply icon h-5 w-5; }        /* 20px */
-  .icon-xl { @apply icon h-6 w-6; }        /* 24px */
 }
 
 /* Impressão: em páginas com #print-area sai só o documento, preto no branco. */

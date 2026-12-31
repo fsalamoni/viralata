@@ -50,7 +50,7 @@ export function Section({ title, description, action, children }) {
     <section className="arena-section-card rounded-2xl">
       <div className="arena-section-card-header">
         <div>
-          <h3 className="arena-section-card-title">{title}</h3>
+          <h2 className="arena-section-card-title">{title}</h2>
           {description && <p className="arena-section-card-description">{description}</p>}
         </div>
         {action}

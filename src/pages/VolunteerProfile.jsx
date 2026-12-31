@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHero from '@/components/PageHero';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
@@ -109,7 +110,7 @@ export default function VolunteerProfile() {
   const { hash } = useLocation();
   const enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEER_PROFILE_V1);
   const { data: profile, isLoading: profileLoading } = useVolunteerProfile(user?.uid);
-  const { data: allRosters = [], isLoading: rostersLoading } = useUserVolunteerRosters(user?.uid);
+  const { data: allRosters = [], isLoading: rostersLoading, isError, refetch } = useUserVolunteerRosters(user?.uid);
   const { data: clubs = [] } = useClubs();
 
   const shelterNames = useMemo(() => new Map(clubs.map((c) => [c.id, c.name])), [clubs]);
@@ -128,6 +129,15 @@ export default function VolunteerProfile() {
         <Skeleton className="h-28 w-full rounded-2xl" />
         <Skeleton className="h-32 w-full rounded-2xl" />
         <Skeleton className="h-32 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  // Sem isto, quem já é voluntário leria "Você ainda não se inscreveu".
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+        <ErrorState title="Não foi possível carregar seu voluntariado" onRetry={refetch} />
       </div>
     );
   }

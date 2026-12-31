@@ -1,11 +1,10 @@
-/**
- * @fileoverview ErrorState — placeholder para estados de erro (V3).
- *
- * @see docs/REGENCY_FEED_V3.md §6 (estados)
- */
+/** Falha ao carregar, com "Tentar novamente". Lista que não carregou não é lista vazia. */
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { cn } from '@/core/lib/utils';
 import { Button } from '@/components/ui/button';
+
+/** Falha de conexão. Sem permissão é outra coisa: para quem olha, o item não existe. */
+export const isOffline = (error) => Boolean(error) && error.code !== 'permission-denied';
 
 export function ErrorState({
   title = 'Algo deu errado',
@@ -26,7 +25,7 @@ export function ErrorState({
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
         <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
       </div>
-      {title && <h3 className="text-base font-bold text-foreground">{title}</h3>}
+      {title && <h2 className="text-base font-bold text-foreground">{title}</h2>}
       {description && <p className="max-w-md text-sm text-muted-foreground">{description}</p>}
       {onRetry && (
         <Button

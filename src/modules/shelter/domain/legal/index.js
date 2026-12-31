@@ -37,7 +37,6 @@ import { ANIMAL_LEGISLATION_VERSION } from '@/modules/shelter/domain/legal/texts
 export {
   VOLUNTEER_TERMS_VERSION,
   VOLUNTEER_TERMS_PRIOR_VERSIONS,
-  VOLUNTEER_TERMS_TEXT,
   VOLUNTEER_TERMS_SHORT_LABEL,
   getVolunteerTermsLabel,
   isCurrentVolunteerTermsVersion,
