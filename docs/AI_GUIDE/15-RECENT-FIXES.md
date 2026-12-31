@@ -1302,7 +1302,15 @@ Portado do cofre de certidões das federações do pickleball, atrás de
 
 ---
 
-## §25. Prévia, busca e teste no celular (2026-12-31)
+## §25. Dados de contato das pessoas (2026-12-31)
+
+- **Histórico do animal**: `pets/{id}/adopters_history` e `pets/{id}/devolutions` têm contato de pessoas. A leitura é de quem cuida do animal (`canManagePet`), da administração e da própria pessoa citada. Saúde, consultas, tratamentos e cuidados continuam públicos.
+- Na interface, só `PetDetailV3` (rota protegida por `PetAdminRoute`) usa essas coleções.
+- Coleção nova com contato de pessoas entra na lista de `src/core/config/firestoreRules.test.js`.
+
+---
+
+## §26. Prévia, busca e teste no celular (2026-12-31)
 
 - **Link de pet ou abrigo sem foto no WhatsApp**: `/pet/*`, `/organizacoes/*` e `/sitemap-pets.xml` passam pela função `pageMeta`, que devolve o mesmo `index.html` com título, descrição e foto. A função precisa estar publicada antes do rewrite.
 - **Google apontado para outro endereço**: `robots.txt` e o sitemap citavam `viralata.app`, que não é nosso. Agora `https://viralata.web.app`.
