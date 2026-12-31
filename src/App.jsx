@@ -457,9 +457,9 @@ export default function App() {
                 {/* Pública: é o link que o abrigo compartilha. As ações pedem login. */}
                 <Route path="/organizacoes/:orgId" element={withLayout('OrganizationDetail', OrganizationDetail)} />
                 {/* Marketplace da plataforma (PLATFORM_MARKETPLACE_V1). A página
-                    self-gate (retorna null com a flag OFF). Nav só em personas
-                    não-abrigo. */}
-                <Route path="/mercado" element={<ProtectedRoute>{withLayout('Marketplace', MarketplacePage)}</ProtectedRoute>} />
+                    self-gate (retorna null com a flag OFF). Aberta a visitantes:
+                    o login é pedido só ao comprar. */}
+                <Route path="/mercado" element={withLayout('Marketplace', MarketplacePage)} />
                 {/* Fase 7 (SHELTER_STORE_V2): acompanhamento de pedidos do comprador.
                     Página self-gate (retorna null com a flag OFF). */}
                 <Route path="/meus-pedidos" element={<ProtectedRoute>{withLayout('MyOrders', MyOrdersPage)}</ProtectedRoute>} />

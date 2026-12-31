@@ -5,6 +5,7 @@
  * do store local (localStorage). Montado só quando a flag está ligada.
  */
 import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ShoppingCart, Plus, Minus, Trash2, PackageOpen, ArrowRight,
 } from 'lucide-react';
@@ -51,6 +52,8 @@ export function CartModal({ open, onOpenChange, actor }) {
     groups, count, subtotalCents, isEmpty, setQty, remove,
   } = useCart();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   return (
     <>
@@ -85,7 +88,7 @@ export function CartModal({ open, onOpenChange, actor }) {
                           <p className="text-xs text-muted-foreground">{formatBRL(it.price_cents)} un.</p>
                         </div>
                         <QtyStepper item={it} onChange={(q) => setQty(it.key, q)} />
-                        <button type="button" onClick={() => remove(it.key)} className="p-1 text-muted-foreground hover:text-rose-600" aria-label="Remover">
+                        <button type="button" onClick={() => remove(it.key)} className="p-1 text-muted-foreground hover:text-destructive" aria-label="Remover">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </li>
@@ -108,7 +111,11 @@ export function CartModal({ open, onOpenChange, actor }) {
             <Button
               className="w-full"
               disabled={isEmpty}
-              onClick={() => { onOpenChange?.(false); setCheckoutOpen(true); }}
+              onClick={() => {
+                onOpenChange?.(false);
+                if (actor?.uid) setCheckoutOpen(true);
+                else navigate('/login', { state: { from: location } });
+              }}
             >
               Finalizar compra <ArrowRight className="ml-1.5 h-4 w-4" />
             </Button>

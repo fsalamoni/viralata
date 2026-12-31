@@ -107,7 +107,7 @@ export default function MarketplacePage() {
         </div>
         {storeV2 && (
           <div className="flex items-center gap-2">
-            <Link to="/meus-pedidos" className="hidden text-sm font-medium text-primary hover:underline sm:inline">Meus pedidos</Link>
+            {user && <Link to="/meus-pedidos" className="whitespace-nowrap text-sm font-medium text-primary hover:underline">Meus pedidos</Link>}
             <CartButton />
           </div>
         )}

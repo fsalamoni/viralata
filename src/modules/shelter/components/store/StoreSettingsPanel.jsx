@@ -67,7 +67,7 @@ export default function StoreSettingsPanel({ clubId, actor }) {
         </Row>
         <Row
           title="Visível ao público"
-          desc="Quando ligada, a vitrine aparece na página pública do abrigo e no marketplace da plataforma."
+          desc="Os produtos aparecem na página do abrigo e no Mercado."
         >
           <div className="flex items-center gap-2">
             {f.public_visible ? <Eye className="h-4 w-4 text-emerald-600" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
@@ -89,10 +89,9 @@ export default function StoreSettingsPanel({ clubId, actor }) {
       <section className="space-y-3">
         <h3 className="text-sm font-bold text-foreground">Pagamento</h3>
         <p className="text-xs text-muted-foreground">
-          A plataforma não processa pagamentos — o combinado é direto entre comprador e abrigo.
-          Configure abaixo as formas que o abrigo aceita.
+          O dinheiro vai direto de quem compra para o abrigo. Escolha as formas que vocês aceitam.
         </p>
-        <Row title="Aceita PIX" desc="A chave/QR é exibida ao comprador ao finalizar o pedido.">
+        <Row title="Aceita PIX" desc="Quem compra vê a chave Pix ao finalizar o pedido.">
           <Switch checked={f.accepts_pix} onCheckedChange={(v) => setF((p) => ({ ...p, accepts_pix: v }))} />
         </Row>
         {f.accepts_pix && (

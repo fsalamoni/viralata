@@ -61,8 +61,8 @@ function StoreDashboard({ products, settings }) {
       )}>
         {isPublic ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
         {isPublic
-          ? 'Sua loja está pública — aparece na página do abrigo e no marketplace da plataforma.'
-          : 'Sua loja não está pública. Ative a visibilidade pública em Configurações para vender.'}
+          ? 'Sua loja está pública: aparece na página do abrigo e no Mercado.'
+          : 'Sua loja ainda não aparece para o público. Ligue "Visível ao público" em Configurações para vender.'}
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi icon={Package} label="Produtos" value={s.total} hint={`${s.active} à venda`} accent="primary" />
@@ -94,7 +94,7 @@ function StoreDashboard({ products, settings }) {
 }
 
 export default function StoreAdmin({ clubId, actor }) {
-  const [sub, setSub] = useState('dashboard');
+  const [sub, setSub] = useState(() => new URLSearchParams(window.location.search).get('loja') || 'dashboard');
   const storeV2 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_STORE_V2);
   const { data: settings } = useStoreSettings(clubId);
   const { data: products = [] } = useStoreProducts(clubId);
@@ -104,7 +104,7 @@ export default function StoreAdmin({ clubId, actor }) {
   const subtabs = useMemo(() => {
     if (!storeV2) return SUBTABS;
     const list = [...SUBTABS];
-    list.splice(1, 0, { key: 'analytics', label: 'Analytics', icon: BarChart3 });
+    list.splice(1, 0, { key: 'analytics', label: 'Vendas', icon: BarChart3 });
     return list;
   }, [storeV2]);
 
