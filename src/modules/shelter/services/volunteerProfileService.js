@@ -511,7 +511,6 @@ export async function listUserVolunteerRosters(uid, options = {}) {
   const { status, maxResults = 200 } = options;
 
   const constraints = [where('volunteer_uid', '==', uid)];
-  if (status) constraints.push(where('status', '==', status));
   constraints.push(orderBy('volunteer_name', 'asc'));
   constraints.push(limit(maxResults));
 
@@ -530,7 +529,7 @@ export async function listUserVolunteerRosters(uid, options = {}) {
       ...data,
       shelter_club_id: data.shelter_club_id || (segs.length >= 2 ? segs[1] : null),
     };
-  });
+  }).filter((r) => !status || r.status === status);
 }
 
 /**
@@ -582,7 +581,8 @@ export async function withdrawVolunteerConsent(uid, input, actor) {
   // 2. Rosters per-shelter (sai de todos) — scopes 'roster' ou 'all'
   if (scope === 'roster' || scope === 'all') {
     const rostersSnap = await getDocs(
-      query(collectionGroup(db, 'volunteers'), where('volunteer_uid', '==', uid)),
+      // orderBy usa o índice de grupo que já existe; sem ele a consulta é recusada.
+      query(collectionGroup(db, 'volunteers'), where('volunteer_uid', '==', uid), orderBy('volunteer_name')),
     );
     if (!rostersSnap.empty) {
       const batch = writeBatch(db);

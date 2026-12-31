@@ -1,7 +1,20 @@
-import { collection, getDocs, doc, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { collection, getCountFromServer, getDocs, doc, limit, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { createAuditLog } from '@/core/services/auditService';
 import { normalizeClubDirectoryStatus } from '@/modules/communities/domain/directory';
+
+/** Números e últimas ações do painel do administrador. */
+export async function getAdminOverview() {
+  const count = async (q) => (await getCountFromServer(q)).data().count;
+  const [users, pets, clubs, reports, logs] = await Promise.all([
+    count(collection(db, 'users')),
+    count(collection(db, 'pets')),
+    count(collection(db, 'clubs')),
+    count(query(collection(db, 'abuse_reports'), where('status', '==', 'pending'))),
+    getDocs(query(collection(db, 'audit_logs'), orderBy('created_at_ms', 'desc'), limit(5))),
+  ]);
+  return { users, pets, clubs, reports, recent: logs.docs.map((d) => ({ id: d.id, ...d.data() })) };
+}
 
 /** Lista todos os usuários da plataforma (visão do Super Admin). */
 export async function listAllUsers() {

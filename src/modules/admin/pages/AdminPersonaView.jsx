@@ -17,7 +17,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { Users, Heart, AlertCircle, Search, Loader2 } from 'lucide-react';
+import { Users, AlertCircle, Search, Loader2 } from 'lucide-react';
 import { db } from '@/core/config/firebase';
 import PageHero from '@/components/PageHero';
 import { Button } from '@/components/ui/button';
@@ -33,13 +33,12 @@ export function AdminPersonaView() {
   const { userProfile } = useAuth();
   const [users, setUsers] = useState([]);
   const [orphanPets, setOrphanPets] = useState([]);
-  const [volunteerPoolCount, setVolunteerPoolCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
 
   useEffect(() => {
     if (!v4Enabled) return;
-    if (!userProfile?.role === 'platform_admin') return;
+    if (userProfile?.role !== 'platform_admin') return;
     let cancelled = false;
     (async () => {
       setIsLoading(true);
@@ -61,13 +60,6 @@ export function AdminPersonaView() {
           .filter((p) => !userIds.has(p.owner_id));
         setOrphanPets(orphans);
 
-        // 3. Voluntários no pool (não vinculados a abrigo)
-        const poolSnap = await getDocs(
-          collection(db, 'volunteer_pool'),
-        ).catch(() => null);
-        if (poolSnap) {
-          setVolunteerPoolCount(poolSnap.size);
-        }
       } catch (err) {
         logger.error('[AdminPersonaView] load failed:', err);
       } finally {
@@ -130,10 +122,9 @@ export function AdminPersonaView() {
       ) : (
         <>
           {/* Stats cards */}
-          <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Estatísticas de personas">
+          <section className="mt-6 grid gap-3 sm:grid-cols-3" aria-label="Estatísticas de personas">
             <StatCard label="Usuários" value={totalUsers} icon={Users} color="bg-card" />
             <StatCard label="Multi-persona" value={multiPersona} icon={Users} color="bg-violet-50" />
-            <StatCard label="Pool de voluntários" value={volunteerPoolCount} icon={Heart} color="bg-rose-50" />
             <StatCard label="Pets órfãos" value={orphanPets.length} icon={AlertCircle} color="bg-amber-50" />
           </section>
 

@@ -220,7 +220,7 @@ export default function PublicExhibitionDetail() {
                 <div>
                   <p className="font-medium">Organizado por</p>
                   <Link
-                    to={`/abrigos/${exhibition.shelter_club_id}`}
+                    to={`/organizacoes/${exhibition.shelter_club_id}`}
                     className="text-primary hover:underline inline-flex items-center gap-1"
                   >
                     {shelterName}{shelterCity ? ` — ${shelterCity}` : ''}
@@ -316,7 +316,7 @@ export default function PublicExhibitionDetail() {
           {exhibition.shelter_club_id && (
             <div className="flex flex-wrap gap-2">
               <Button asChild>
-                <Link to={`/abrigos/${exhibition.shelter_club_id}`}>
+                <Link to={`/organizacoes/${exhibition.shelter_club_id}`}>
                   <Building2 className="h-4 w-4 mr-2" />
                   Ver abrigo
                 </Link>

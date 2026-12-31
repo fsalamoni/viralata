@@ -5,15 +5,13 @@
  *
  * Funcionalidades:
  *  - Hero impactante com gradient (slate-900 → indigo-950 → violet-950)
- *  - 4 stat cards (Usuários, Pets, ONGs, Denúncias)
+ *  - 4 números reais (usuários, pets, abrigos, denúncias a analisar)
  *  - 6 categorias agrupadas (Conteúdo, Moderação, Plataforma, Métricas, Configurações, Segurança)
  *  - Busca/filtro para localizar seção
  *  - 15+ seções agrupadas por categoria
  *  - Ações recentes (auditoria)
- *  - Health status banner
  *  - Auth gate (isPlatformAdmin)
  *  - Empty state para se busca não retornar
- *  - Loading skeleton
  *  - SEO + JSON-LD
  *  - Dark mode com tokens DS-V2
  *  - Mobile-first
@@ -23,23 +21,23 @@
  *
  * @see docs/REGENCY_ADMIN_V3.md
  */
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  Shield, PawPrint, Building2, AlertTriangle, Users, UserCog,
-  BarChart3, ScrollText, Bell, SlidersHorizontal, Flag,
-  Activity, Siren, Database, Search, X, AlertCircle, RefreshCw,
-  ChevronRight, ArrowUpRight, Sparkles, Clock, CheckCircle2,
-  Server, Users2, Heart, MessageSquare, Megaphone,
+  Shield, PawPrint, Building2, AlertTriangle, Users, UserCog, BarChart3,
+  ScrollText, Bell, SlidersHorizontal, Flag, Activity, Siren, Database,
+  Search, X, ChevronRight, ArrowUpRight, Sparkles, Clock, Server,
+  Users2, Heart, Megaphone,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import Seo from '@/components/Seo';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { cn } from '@/core/lib/utils';
+import { AUDIT_ACTION_LABELS, formatAuditDate } from '@/core/services/auditService';
+import { useAdminOverview } from '../hooks/useAdminOverview';
 
 const ANIM = {
   hidden: { opacity: 0, y: 12 },
@@ -53,10 +51,10 @@ const stagger = { show: { transition: { staggerChildren: 0.08 } } };
 // ============================================================================
 
 const STAT_CARDS = [
-  { id: 'users', icon: Users, label: 'Usuários', value: '1.2K+', color: 'primary' },
-  { id: 'pets', icon: PawPrint, label: 'Pets', value: '5.4K+', color: 'amber' },
-  { id: 'clubs', icon: Building2, label: 'ONGs', value: '26', color: 'sky' },
-  { id: 'reports', icon: AlertTriangle, label: 'Denúncias', value: '8', color: 'rose' },
+  { id: 'users', icon: Users, label: 'Usuários', link: '/admin/usuarios', color: 'primary' },
+  { id: 'pets', icon: PawPrint, label: 'Pets', link: '/admin/pets', color: 'amber' },
+  { id: 'clubs', icon: Building2, label: 'Abrigos', link: '/admin/organizacoes', color: 'sky' },
+  { id: 'reports', icon: AlertTriangle, label: 'Denúncias a analisar', link: '/admin/denuncias', color: 'rose' },
 ];
 
 const CATEGORIES = [
@@ -93,18 +91,11 @@ const SECTIONS = [
   { id: 'sec-alerts', category: 'seguranca', icon: Siren, title: 'Alertas de segurança', desc: 'Logins suspeitos, alterações de regras, rate limit, billing', link: '/admin/security-alerts', tone: 'bg-destructive/10 text-destructive' },
 ];
 
-const RECENT_ACTIONS = [
-  { id: 1, type: 'ban', user: 'user_abc123', action: 'Banimento aplicado', target: 'Por denúncia de spam', time: '2 min atrás' },
-  { id: 2, type: 'approve', user: 'pet_xyz789', action: 'Pet aprovado', target: 'Luna (gata)', time: '15 min atrás' },
-  { id: 3, type: 'flag', user: 'feature_v3', action: 'Feature flag alterada', target: 'V3_PAGE_EVENTS = ON', time: '1h atrás' },
-  { id: 4, type: 'admin', user: 'admin_def', action: 'Admin delegado', target: 'joao@viralata.app', time: '3h atrás' },
-];
-
 // ============================================================================
 // SUB-COMPONENTS
 // ============================================================================
 
-function StatCard({ icon: Icon, value, label, color, reduce }) {
+function StatCard({ icon: Icon, value, label, link, color }) {
   const colorMap = {
     primary: { text: 'text-primary', bg: 'bg-primary/10' },
     amber: { text: 'text-amber-600', bg: 'bg-amber-100 dark:bg-amber-900/30' },
@@ -114,9 +105,9 @@ function StatCard({ icon: Icon, value, label, color, reduce }) {
   };
   const c = colorMap[color] || colorMap.primary;
   return (
-    <motion.div
-      variants={ANIM}
-      className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm"
+    <Link
+      to={link}
+      className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm transition-colors hover:bg-white/20"
     >
       <div className="flex items-center gap-3">
         <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', c.bg)}>
@@ -127,7 +118,7 @@ function StatCard({ icon: Icon, value, label, color, reduce }) {
           <p className="text-xl font-extrabold text-white sm:text-2xl">{value}</p>
         </div>
       </div>
-    </motion.div>
+    </Link>
   );
 }
 
@@ -185,48 +176,20 @@ function CategoryHeader({ category, count, reduce }) {
   );
 }
 
-function RecentActionItem({ action }) {
-  const colorMap = {
-    ban: { icon: Shield, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-100 dark:bg-rose-900/30' },
-    approve: { icon: CheckCircle2, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-100 dark:bg-emerald-900/30' },
-    flag: { icon: Flag, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-100 dark:bg-sky-900/30' },
-    admin: { icon: UserCog, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-100 dark:bg-amber-900/30' },
-  };
-  const c = colorMap[action.type] || colorMap.flag;
-  const Icon = c.icon;
+function RecentActionItem({ log }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-border bg-card/50 p-3">
-      <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', c.bg)}>
-        <Icon className={cn('h-4 w-4', c.color)} aria-hidden="true" />
-      </div>
+    <li className="flex items-start gap-3 rounded-xl border border-border bg-card/50 p-3">
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-foreground">{action.action}</p>
-        <p className="text-xs text-muted-foreground">{action.target}</p>
+        <p className="text-sm font-semibold text-foreground">
+          {log.action_label || AUDIT_ACTION_LABELS[log.action] || log.action}
+        </p>
+        <p className="truncate text-xs text-muted-foreground">{log.actor_name || log.actor_email || 'Sistema'}</p>
       </div>
       <p className="shrink-0 text-[10.5px] text-muted-foreground">
         <Clock className="mr-0.5 inline h-3 w-3" aria-hidden="true" />
-        {action.time}
+        {formatAuditDate(log)}
       </p>
-    </div>
-  );
-}
-
-function AdminDashboardSkeleton() {
-  return (
-    <div className="space-y-6">
-      <Skeleton className="h-64 w-full rounded-3xl" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-20 rounded-2xl" />
-        ))}
-      </div>
-      <Skeleton className="h-12 w-full rounded-xl" />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} className="h-24 rounded-2xl" />
-        ))}
-      </div>
-    </div>
+    </li>
   );
 }
 
@@ -239,14 +202,7 @@ export default function AdminDashboardV3() {
   const { isPlatformAdmin } = useAuth();
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  // Simula load inicial
-  useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 600);
-    return () => clearTimeout(t);
-  }, []);
+  const { data: overview, isLoading, isError } = useAdminOverview(isPlatformAdmin);
 
   // Filter
   const filteredSections = useMemo(() => {
@@ -306,15 +262,6 @@ export default function AdminDashboardV3() {
     );
   }
 
-  // LOADING
-  if (loading) {
-    return (
-      <div className="arena-page mx-auto max-w-6xl space-y-6 px-4 py-6 pb-24 sm:px-6" data-testid="admin-page">
-        <AdminDashboardSkeleton />
-      </div>
-    );
-  }
-
   return (
     <div className="arena-page mx-auto max-w-6xl space-y-6 px-4 py-6 pb-24 sm:px-6" data-testid="admin-page">
       <Seo
@@ -341,10 +288,6 @@ export default function AdminDashboardV3() {
               <Shield className="mr-1 h-3 w-3" aria-hidden="true" />
               Acesso restrito
             </Badge>
-            <Badge variant="secondary" className="border-0 bg-emerald-500/20 text-emerald-100 backdrop-blur">
-              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Plataforma operacional
-            </Badge>
           </div>
 
           <motion.h1
@@ -370,10 +313,10 @@ export default function AdminDashboardV3() {
               <StatCard
                 key={s.id}
                 icon={s.icon}
-                value={s.value}
+                value={overview ? overview[s.id].toLocaleString('pt-BR') : isLoading ? '…' : '–'}
                 label={s.label}
+                link={s.link}
                 color={s.color}
-                reduce={reduce}
               />
             ))}
           </motion.div>
@@ -502,25 +445,23 @@ export default function AdminDashboardV3() {
         </motion.section>
       )}
 
-      {/* AÇÕES RECENTES + HEALTH */}
+      {/* AÇÕES RECENTES */}
       <motion.section
         initial={reduce ? false : { opacity: 0, y: 8 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-50px' }}
         transition={{ duration: 0.4 }}
-        className="grid grid-cols-1 gap-4 lg:grid-cols-2"
       >
-        {/* Ações recentes */}
         <div className="rounded-2xl border border-border bg-card p-5">
           <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground">
             <ScrollText className="h-4 w-4 text-primary" aria-hidden="true" />
             Ações recentes
           </h2>
-          <div className="space-y-2">
-            {RECENT_ACTIONS.map((a) => (
-              <RecentActionItem key={a.id} action={a} />
-            ))}
-          </div>
+          {isError && <p className="text-sm text-destructive">Não foi possível carregar os números e as ações. Recarregue a página.</p>}
+          {overview?.recent.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma ação registrada ainda.</p>}
+          <ul className="space-y-2">
+            {overview?.recent.map((log) => <RecentActionItem key={log.id} log={log} />)}
+          </ul>
           <Button asChild variant="ghost" className="mt-3 w-full">
             <Link to="/admin/auditoria">
               Ver auditoria completa
@@ -529,49 +470,6 @@ export default function AdminDashboardV3() {
           </Button>
         </div>
 
-        {/* Health status */}
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground">
-            <Activity className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-            Saúde da plataforma
-          </h2>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between rounded-xl border border-border bg-card/50 p-3">
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="text-sm font-medium text-foreground">API Latency</span>
-              </div>
-              <span className="text-sm font-bold text-emerald-600">142ms</span>
-            </div>
-            <div className="flex items-center justify-between rounded-xl border border-border bg-card/50 p-3">
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="text-sm font-medium text-foreground">Error Rate</span>
-              </div>
-              <span className="text-sm font-bold text-emerald-600">0.02%</span>
-            </div>
-            <div className="flex items-center justify-between rounded-xl border border-border bg-card/50 p-3">
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="text-sm font-medium text-foreground">Uptime (30d)</span>
-              </div>
-              <span className="text-sm font-bold text-emerald-600">99.98%</span>
-            </div>
-            <div className="flex items-center justify-between rounded-xl border border-border bg-card/50 p-3">
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-amber-500" />
-                <span className="text-sm font-medium text-foreground">Deploy ativo</span>
-              </div>
-              <span className="text-sm font-bold text-amber-600">sw-v56</span>
-            </div>
-          </div>
-          <Button asChild variant="ghost" className="mt-3 w-full">
-            <Link to="/admin/saude">
-              Ver detalhes
-              <ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
       </motion.section>
     </div>
   );

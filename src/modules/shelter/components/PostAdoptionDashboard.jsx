@@ -104,7 +104,7 @@ export function PostAdoptionDashboard() {
         <section key={clubId}>
           <div className="arena-section-card-header">
             <h3 className="arena-section-card-title text-base">
-              <Link to={`/abrigos/${clubId}`} className="hover:underline">
+              <Link to={`/organizacoes/${clubId}`} className="hover:underline">
                 {name}
               </Link>
             </h3>

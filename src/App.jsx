@@ -40,7 +40,6 @@ const FosterDashboard = lazy(() => import('@/pages/FosterDashboard'));
 const AdopterDashboard = lazy(() =>
   import('@/modules/adopter/pages/AdopterDashboard').then((m) => ({ default: m.AdopterDashboard })),
 );
-const ShelterAdminDashboard = lazy(() => import('@/modules/shelter/components/ShelterAdminDashboard'));
 const PublicExhibitionDetail = lazy(() => import('@/pages/PublicExhibitionDetail'));
 const PublicFosterPrograms = lazy(() => import('@/pages/PublicFosterPrograms'));
 const PublicFosterHistory = lazy(() => import('@/pages/PublicFosterHistory'));
@@ -66,7 +65,6 @@ const AdminDebugPage = lazy(() => import('@/pages/AdminDebugPage'));
 const ShelterContractsList = lazy(() => import('@/modules/contracts/pages/ShelterContractsList'));
 const MyContracts = lazy(() => import('@/modules/contracts/pages/MyContracts'));
 const PostAdoptionDashboard = lazy(() => import('@/modules/shelter/components/PostAdoptionDashboard'));
-const ShelterOnboardingWizard = lazy(() => import('@/modules/shelter/pages/ShelterOnboardingWizard'));
 const ShelterInterviewsList = lazy(() => import('@/modules/interview/pages/ShelterInterviewsList'));
 const OnboardingQuestionnaire = lazy(() => import('@/modules/onboarding/pages/OnboardingQuestionnaire'));
 const LegalGate = lazy(() => import('@/components/legal/LegalGate'));
@@ -237,6 +235,11 @@ function AdminRoute({ children }) {
 }
 
 /** Links antigos do abrigo (/abrigos/:id) abrem a página atual. */
+function ShelterPanelRedirect() {
+  const { clubId } = useParams();
+  return <Navigate to={`/organizacoes/${clubId}/admin`} replace />;
+}
+
 function ShelterRedirect() {
   const { shelterId } = useParams();
   const { search, hash } = useLocation();
@@ -404,16 +407,15 @@ export default function App() {
                   path="/meu-painel"
                   element={<ProtectedRoute>{withLayout('AdopterDashboard', AdopterDashboard)}</ProtectedRoute>}
                 />
-                {/* BUG CRÍTICO-4 (2026-07-20): rota abrigo onboarding agora exige auth */}
                 <Route
                   path="/abrigo/:clubId/onboarding"
-                  element={<ProtectedRoute>{withLayout('ShelterOnboarding', ShelterOnboardingWizard)}</ProtectedRoute>}
+                  element={<ShelterPanelRedirect />}
                 />
                 <Route path="/lares-temporarios/:uid/historico" element={withLayout('PublicFosterHistory', PublicFosterHistory)} />
                 {/* BUG CRÍTICO-2 (2026-07-20): rota shelter admin dashboard agora exige auth */}
                 <Route
                   path="/abrigos/:clubId/admin/dashboard"
-                  element={<ProtectedRoute>{withLayout('ShelterAdminDashboard', ShelterAdminDashboard)}</ProtectedRoute>}
+                  element={<ShelterPanelRedirect />}
                 />
                 <Route path="/vitrines/:id" element={withLayout('PublicExhibitionDetail', PublicExhibitionDetail)} />
                 <Route path="/lares-temporarios" element={withLayout('PublicFosterPrograms', PublicFosterPrograms)} />

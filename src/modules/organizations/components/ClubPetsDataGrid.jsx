@@ -342,7 +342,7 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {pets.map((pet) => (
             <div key={pet.id} className="relative group">
-              <PetCard pet={pet} />
+              <PetCard pet={pet} showFavorite={false} />
               {canManage && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-2xl bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
                   <button

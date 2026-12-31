@@ -5,7 +5,7 @@
  */
 import {
   doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit, serverTimestamp, increment,
+  query, orderBy, limit, serverTimestamp, increment,
 } from 'firebase/firestore';
 
 import { db } from '@/core/config/firebase';
@@ -24,33 +24,9 @@ const COLLECTION = 'partners';
  * @returns {Promise<Array>}
  */
 export async function listPartners(filters = {}) {
-  const constraints = [];
-  if (filters.status) {
-    constraints.push(where('status', '==', filters.status));
-  }
-  if (filters.category) {
-    constraints.push(where('category', '==', filters.category));
-  }
-  constraints.push(orderBy('updatedAt', 'desc'));
-  constraints.push(limit(500));
-
-  const q = query(collection(db, COLLECTION), ...constraints);
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-}
-
-/**
- * Get active partners (for public listing — limited use).
- */
-export async function listActivePartners(limitCount = 100) {
-  const q = query(
-    collection(db, COLLECTION),
-    where('status', '==', PARTNER_STATUS.ACTIVE),
-    orderBy('name', 'asc'),
-    limit(limitCount),
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const snap = await getDocs(query(collection(db, COLLECTION), orderBy('updatedAt', 'desc'), limit(500)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .filter((p) => (!filters.status || p.status === filters.status) && (!filters.category || p.category === filters.category));
 }
 
 /**

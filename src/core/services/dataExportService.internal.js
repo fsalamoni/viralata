@@ -31,21 +31,19 @@ export async function queryAuditLogs(uid) {
       query(
         collection(db, 'audit_logs'),
         where('actor_id', '==', uid),
-        where('created_at_ms', '>=', sixMonthsAgo),
       ),
     ).catch(() => ({ docs: [] })),
     getDocs(
       query(
         collection(db, 'audit_logs'),
         where('user_id', '==', uid),
-        where('created_at_ms', '>=', sixMonthsAgo),
       ),
     ).catch(() => ({ docs: [] })),
   ]);
   const seen = new Set();
   const all = [];
   for (const d of [...asActor.docs, ...asSubject.docs]) {
-    if (!seen.has(d.id)) {
+    if (!seen.has(d.id) && d.data().created_at_ms >= sixMonthsAgo) {
       seen.add(d.id);
       all.push({ id: d.id, ...d.data() });
     }

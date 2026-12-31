@@ -162,6 +162,8 @@ const TAB_TO_GROUP = {
   })),
 };
 
+const RENAMED_TABS = { medical_records: 'ops_vet_visits', medications: 'ops_medications' };
+
 const TAB_GROUPS = [
   { key: 'overview', label: 'Visão Geral', icon: LayoutGrid, shortLabel: 'Início' },
   { key: 'operational', label: 'Operacional', icon: Compass, shortLabel: 'Operacional' },
@@ -574,7 +576,9 @@ export default function OrganizationAdminPanelV3() {
   }, [subsByGroup, shelterFoundation, shelterStore]);
 
   // Active tab from URL
-  const requestedTab = searchParams.get('tab') || 'overview:overview';
+  const rawTab = searchParams.get('tab') || 'overview:overview';
+  // Prontuário e Medicação viraram tabelas próprias: links antigos caem na tabela certa.
+  const requestedTab = (shelterPetOpsTables && RENAMED_TABS[rawTab.split(':').pop()]) || rawTab;
   // `?tab=team` (só a aba) também vale: avisos e atalhos antigos usam essa forma.
   const [reqGroup, reqSub] = TAB_TO_GROUP[requestedTab] && !visibleGroups.some((g) => g.key === requestedTab)
     ? [TAB_TO_GROUP[requestedTab].group, requestedTab]
@@ -599,7 +603,7 @@ export default function OrganizationAdminPanelV3() {
     if (isLoading || !isAuthenticated) return;
     if (!club || !membership || !canAccess) {
       toast.error('Você não tem permissão para administrar esta organização.');
-      navigate(`/comunidade/${orgId}`, { replace: true });
+      navigate(`/organizacoes/${orgId}`, { replace: true });
     }
   }, [isLoading, isAuthenticated, club, membership, canAccess, navigate, orgId, toast]);
 

@@ -1,6 +1,20 @@
 {
   "indexes": [
     {
+      "collectionGroup": "kanban_cards",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "assignees",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "due_at",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "pets",
       "queryScope": "COLLECTION",
       "fields": [

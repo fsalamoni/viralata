@@ -20,6 +20,7 @@ import {
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { parseTimestamp } from '@/core/utils/timestamp';
+import { MEDICATION_STATUS } from '@/modules/shelter/domain/clinical/medication';
 import {
     reportsQuerySchema,
   periodRange,
@@ -305,6 +306,7 @@ export async function getReportsSummary(clubId, options = {}) {
       const medsGroup = fsQuery(
         collectionGroup(db, MEDICATIONS_COLLECTION),
         where('shelter_club_id', '==', clubId),
+        where('status', 'in', [...MEDICATION_STATUS]), // usa o índice de grupo existente
         limit(1000),
       );
       const medsSnap = await getDocs(medsGroup).catch(() => ({ docs: [] }));

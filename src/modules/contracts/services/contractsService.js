@@ -21,6 +21,7 @@ import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage
 
 import { db, storage } from '@/core/config/firebase';
 import { createAuditLog } from '@/core/services/auditService';
+import { listMyApplications } from '@/modules/shelter/services/adoptionService';
 import {
   createContractSchema, parseContractOrThrow, CONTRACT_STATUS,
 } from '../schemas/contractSchema';
@@ -165,17 +166,14 @@ export async function listContractsByClub(clubId, { limit = 50 } = {}) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() })).slice(0, limit);
 }
 
-/**
- * Lista contratos de um adotante (collectionGroup query).
- */
-export async function listContractsByAdopter(adopterUid) {
-  // Sem índice composto — query por adopter_uid
-  const q = query(
-    collection(db, 'clubs'), where('__name__', '>=', ''),
-  );
-  // TODO: collectionGroup real requer índice + helper. Por ora, query manual
-  // via shelter_club_id (denormalizado) — o caller já sabe o clubId.
-  return [];
+/** Contratos do adotante: só existem em abrigos onde ele fez um pedido de adoção. */
+export async function listMyContracts(adopterUid) {
+  if (!db || !adopterUid) return [];
+  const clubIds = new Set((await listMyApplications(adopterUid)).map((a) => a.shelter_club_id));
+  const snaps = await Promise.all([...clubIds].map((clubId) => getDocs(
+    query(collection(db, 'clubs', clubId, 'contracts'), where('adopter_uid', '==', adopterUid)),
+  )));
+  return snaps.flatMap((snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() })));
 }
 
 export { CONTRACT_STATUS };

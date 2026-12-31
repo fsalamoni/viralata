@@ -5,8 +5,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { ContractCard } from '../components/ContractCard';
-import { collectionGroup, query, where, getDocs } from 'firebase/firestore';
-import { db } from '@/core/config/firebase';
+import { listMyContracts } from '../services/contractsService';
 
 export function MyContracts() {
   const { user } = useAuth();
@@ -17,9 +16,7 @@ export function MyContracts() {
     if (!user) return;
     (async () => {
       try {
-        const q = query(collectionGroup(db, 'contracts'), where('adopter_uid', '==', user.uid));
-        const snap = await getDocs(q);
-        setContracts(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setContracts(await listMyContracts(user.uid));
       } finally {
         setIsLoading(false);
       }

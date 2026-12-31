@@ -1,21 +1,10 @@
 /**
  * useKanban — React Query hooks para boards, colunas e cards do Kanban
- * Feature-gated por SHELTER_KANBAN
+ * A flag SHELTER_KANBAN é conferida por quem monta a tela (painel do abrigo e perfil).
  */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import * as kanbanService from '../services/kanbanService';
-
-const SHELTER_KANBAN_KEY = 'shelter_kanban';
-
-function kanbanEnabled() {
-  try {
-    const { isFeatureEnabled } = require('@/core/featureFlags');
-    return isFeatureEnabled(SHELTER_KANBAN_KEY);
-  } catch {
-    return false;
-  }
-}
 
 // ─── Query Keys ──────────────────────────────────────────────────────────────
 
@@ -36,7 +25,7 @@ export function useBoards(clubId) {
   return useQuery({
     queryKey: kanbanKeys.boards(clubId),
     queryFn: () => kanbanService.listBoards(clubId),
-    enabled: kanbanEnabled() && Boolean(clubId),
+    enabled: Boolean(clubId),
   });
 }
 
@@ -45,7 +34,7 @@ export function useBoard(clubId, boardId) {
   return useQuery({
     queryKey: kanbanKeys.board(clubId, boardId),
     queryFn: () => kanbanService.getBoard(clubId, boardId),
-    enabled: kanbanEnabled() && Boolean(clubId) && Boolean(boardId),
+    enabled: Boolean(clubId) && Boolean(boardId),
   });
 }
 
@@ -54,7 +43,7 @@ export function useColumns(clubId, boardId) {
   return useQuery({
     queryKey: kanbanKeys.columns(clubId, boardId),
     queryFn: () => kanbanService.listColumns(clubId, boardId),
-    enabled: kanbanEnabled() && Boolean(clubId) && Boolean(boardId),
+    enabled: Boolean(clubId) && Boolean(boardId),
   });
 }
 
@@ -63,7 +52,7 @@ export function useCards(clubId, boardId, filters = {}) {
   return useQuery({
     queryKey: [...kanbanKeys.cards(clubId, boardId), filters],
     queryFn: () => kanbanService.listCards(clubId, { boardId, ...filters }),
-    enabled: kanbanEnabled() && Boolean(clubId),
+    enabled: Boolean(clubId),
   });
 }
 
@@ -72,7 +61,7 @@ export function useMyCards(clubId, uid) {
   return useQuery({
     queryKey: kanbanKeys.myCards(clubId, uid),
     queryFn: () => kanbanService.getCardsByAssignee(clubId, uid),
-    enabled: kanbanEnabled() && Boolean(clubId) && Boolean(uid),
+    enabled: Boolean(clubId) && Boolean(uid),
   });
 }
 
@@ -85,7 +74,7 @@ export function useMyCardsAll(uid) {
   return useQuery({
     queryKey: [...kanbanKeys.all('*'), 'myCardsAll', uid],
     queryFn: () => kanbanService.getMyCardsAll(uid),
-    enabled: kanbanEnabled() && Boolean(uid),
+    enabled: Boolean(uid),
   });
 }
 

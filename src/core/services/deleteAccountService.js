@@ -29,7 +29,7 @@
  */
 import {
   doc, setDoc, deleteDoc, serverTimestamp,
-  collection, collectionGroup, getDocs, query, where, writeBatch,
+  collection, collectionGroup, getDocs, query, where, orderBy, writeBatch,
 } from 'firebase/firestore';
 import { deleteUser } from 'firebase/auth';
 import { db, auth } from '@/core/config/firebase';
@@ -284,10 +284,13 @@ async function cascadeAnonymizeVolunteerData(uid, actor) {
   }
 
   // (2) clubs/*/volunteers/{uid} — collectionGroup per-club
+  let clubIds = [];
   try {
     const rosterSnap = await getDocs(
-      query(collectionGroup(db, 'volunteers'), where('volunteer_uid', '==', uid)),
+      // orderBy usa o índice de grupo que já existe; sem ele a consulta é recusada.
+      query(collectionGroup(db, 'volunteers'), where('volunteer_uid', '==', uid), orderBy('volunteer_name')),
     );
+    clubIds = rosterSnap.docs.map((d) => d.ref.path.split('/')[1]);
     const batch = writeBatch(db);
     // TASK-272: adicionar deleted_at + anonymized_at + pseudonym_uid
     rosterSnap.forEach((d) => {
@@ -316,23 +319,21 @@ async function cascadeAnonymizeVolunteerData(uid, actor) {
 
   // (3) clubs/*/volunteer_participations/* — NÃO deleta; só anonimiza nome
   try {
-    const partSnap = await getDocs(
-      query(
-        collectionGroup(db, 'volunteer_participations'),
-        where('volunteer_uid', '==', uid),
-      ),
-    );
+    // Só participa de um abrigo quem está (ou esteve) na equipe dele.
+    const parts = (await Promise.all(clubIds.map((clubId) => getDocs(
+      query(collection(db, 'clubs', clubId, 'volunteer_participations'), where('volunteer_uid', '==', uid)),
+    )))).flatMap((snap) => snap.docs);
     const batch = writeBatch(db);
-    partSnap.forEach((d) => {
+    parts.forEach((d) => {
       batch.update(d.ref, {
         volunteer_name: ANONYMIZED_NAME,
         updated_at: serverTimestamp(),
       });
     });
-    if (partSnap.size > 0) {
+    if (parts.length > 0) {
       await batch.commit();
     }
-    counts.participations = partSnap.size;
+    counts.participations = parts.length;
   } catch (err) {
     logger.warn('deleteAccountService.cascade.participations', { uid, err: String(err) });
   }
