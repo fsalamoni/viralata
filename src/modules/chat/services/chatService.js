@@ -20,6 +20,8 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  arrayUnion,
+  arrayRemove,
   query,
   where,
   onSnapshot,
@@ -227,6 +229,16 @@ export async function hideConversation(conversation, user) {
   await updateDoc(doc(db, COL.conversations, conversation.id), {
     hidden_for: hidden,
     updated_at: serverTimestamp(),
+  });
+}
+
+/**
+ * Bloqueia ou desbloqueia a outra pessoa. Cada par tem uma só conversa direta,
+ * então fechar a conversa é bloquear a pessoa. As regras recusam mensagem nova.
+ */
+export async function setConversationBlocked(conversation, user, blocked) {
+  await updateDoc(doc(db, COL.conversations, conversation.id), {
+    blocked_by: blocked ? arrayUnion(user.uid) : arrayRemove(user.uid),
   });
 }
 

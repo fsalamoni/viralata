@@ -5,7 +5,7 @@
  *   npx firebase emulators:exec --only firestore --project demo-viralata \
  *     "node tests/security/chat.emulator.mjs"
  */
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { as, finish, no, ok } from './emulator.mjs';
 
 const root = as('root');
@@ -33,11 +33,33 @@ await no('apagar a mensagem de outra pessoa', () => deleteDoc(message(bia, 'm1')
 await ok('apagar a própria mensagem', () => deleteDoc(message(ana, 'm1')));
 await no('tirar outra pessoa do grupo', () => updateDoc(group(ana), { member_ids: ['ana'], members: [person('ana')] }));
 await no('colocar alguém no grupo', () => updateDoc(group(ana), { member_ids: ['ana', 'bia', 'caio'], members: [] }));
+await no('bloquear dentro do grupo', () => updateDoc(group(bia), { blocked_by: arrayUnion('bia') }));
+await no('virar conversa de duas pessoas', () => updateDoc(group(bia), { type: 'direct' }));
 await no('sair mudando o nome do grupo', () => updateDoc(group(bia), { member_ids: ['ana'], members: [person('ana')], title: 'x' }));
 await no('apagar o grupo com gente dentro', () => deleteDoc(group(bia)));
 await ok('sair do grupo', () => updateDoc(group(bia), { member_ids: ['ana'], members: [person('ana')], updated_at: serverTimestamp() }));
 await no('quem saiu continua lendo', () => getDoc(group(bia)));
 await ok('a última pessoa apaga o grupo', () => deleteDoc(group(ana)));
+
+console.log('== bloqueio na conversa de duas pessoas');
+const direct = (db) => doc(db, 'conversations/dm_ana__bia');
+const inDirect = (db, id) => message(db, id, 'conversations/dm_ana__bia');
+const directData = { type: 'direct', member_ids: ['ana', 'bia'], members: [person('ana'), person('bia')], created_by: 'ana', hidden_for: [] };
+await no('criar já bloqueando', () => setDoc(direct(ana), { ...directData, blocked_by: ['bia'] }));
+await ok('criar', () => setDoc(direct(ana), directData));
+await ok('escrever', () => setDoc(inDirect(ana, 'm1'), text('ana')));
+await no('bloquear em nome da outra pessoa', () => updateDoc(direct(ana), { blocked_by: arrayUnion('bia') }));
+await no('quem não participa bloqueia', () => updateDoc(direct(caio), { blocked_by: arrayUnion('caio') }));
+await ok('bloquear', () => updateDoc(direct(bia), { blocked_by: arrayUnion('bia') }));
+await no('quem foi bloqueado escreve', () => setDoc(inDirect(ana, 'm2'), text('ana')));
+await no('quem foi bloqueado escreve editando', () => updateDoc(inDirect(ana, 'm1'), { text: 'x', edited: true }));
+await no('quem foi bloqueado se desbloqueia', () => updateDoc(direct(ana), { blocked_by: arrayRemove('bia') }));
+await no('quem bloqueou escreve sem desbloquear', () => setDoc(inDirect(bia, 'm2'), text('bia')));
+await ok('as duas continuam lendo', async () => { await getDoc(inDirect(ana, 'm1')); await getDoc(inDirect(bia, 'm1')); });
+await ok('marcar como lida e tirar da lista', () => updateDoc(direct(ana), { 'read_at_ms.ana': 2, hidden_for: ['ana'] }));
+await ok('excluir a conta tira nome e foto', () => updateDoc(inDirect(ana, 'm1'), { sender_name: 'Conta excluída', sender_photo: '' }));
+await ok('desbloquear', () => updateDoc(direct(bia), { blocked_by: arrayRemove('bia') }));
+await ok('escrever de novo', () => setDoc(inDirect(ana, 'm3'), text('ana')));
 
 console.log('== conversa com o abrigo');
 const thread = (db) => doc(db, 'club_chat_threads/s1_ana');

@@ -97,7 +97,7 @@ export default function MessageBubble({ message, isOurs, isMine, author, onEdit,
             <DropdownMenuContent align="end">
               {isMine ? (
                 <>
-                  {text && <DropdownMenuItem onClick={() => setDraft(message.text)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>}
+                  {text && onEdit && <DropdownMenuItem onClick={() => setDraft(message.text)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>}
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={remove}><Trash2 className="mr-2 h-4 w-4" /> Apagar</DropdownMenuItem>
                 </>
               ) : (

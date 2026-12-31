@@ -101,6 +101,7 @@ export const FEATURE_FLAG = Object.freeze({
   EVENT_ACTIONS_V1: 'event_actions_v1',   // "Como chegar" + "Adicionar à agenda"
   PIX_QR_V1: 'pix_qr_v1',                 // QR e copia-e-cola a partir da chave PIX
   OFFLINE_BANNER_V1: 'offline_banner_v1', // faixa "sem conexão"
+  CHAT_BLOCK_V1: 'chat_block_v1',         // bloquear uma pessoa nas conversas
 
   // ─── V4 · PERSONAS (separa plataforma em 6 acessos dedicados) ─────────
   // D-PERSONA-FLAG-GRADUAL (2026-08-03): cada flag = 1 sub-fase.
@@ -184,6 +185,10 @@ export const FEATURE_FLAG_META = Object.freeze({
     label: 'Eventos da equipe do abrigo',
     description: 'Reuniões, mutirões e confraternizações, com resposta de presença, conversa e certificado em PDF. Aparece na Agenda.',
   },
+  [FEATURE_FLAG.CHAT_BLOCK_V1]: {
+    label: 'Conversas: bloquear uma pessoa',
+    description: 'Quem bloqueia para de receber mensagens daquela pessoa e pode desbloquear quando quiser. Grupos e conversas com abrigos não mudam.',
+  },
   [FEATURE_FLAG.EVENT_ACTIONS_V1]: {
     label: 'Eventos: como chegar e agenda',
     description: 'Rota no mapa e botão de adicionar à agenda nos eventos e nas feiras de adoção.',
@@ -262,6 +267,7 @@ export const DEFAULT_FEATURE_FLAGS = Object.freeze({
   [FEATURE_FLAG.EVENT_ACTIONS_V1]: false,
   [FEATURE_FLAG.PIX_QR_V1]: false,
   [FEATURE_FLAG.OFFLINE_BANNER_V1]: false,
+  [FEATURE_FLAG.CHAT_BLOCK_V1]: false,
 
   // ─── V4 PERSONAS — TODAS default OFF (D-PERSONA-FLAG-GRADUAL) ────────
   [FEATURE_FLAG.V4_PERSONA_ENABLED]: false,
