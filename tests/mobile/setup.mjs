@@ -67,12 +67,21 @@ export default async function setup() {
   await put(`club_members/abrigo-sol_${iva}`, {
     club_id: 'abrigo-sol', user_id: iva, user_name: PEOPLE.iva.name, role: 'member', permissions: { finance: true }, joined_at: now,
   });
-  for (const [who, permissions] of [['duda', { feed: true }], ['noa', {}], ['bel', {}], ['mia', { animals: true }], ['pia', { animals: true }], ['hugo', { team: true }], ['otto', {}], ['ugo', { donations: true, finance: true }]]) {
+  for (const [who, permissions] of [['duda', { feed: true }], ['noa', {}], ['bel', {}], ['mia', { animals: true }], ['pia', { animals: true }], ['hugo', { team: true }], ['otto', {}]]) {
     const uid = PEOPLE[who].session.localId;
     await put(`club_members/abrigo-sol_${uid}`, {
       club_id: 'abrigo-sol', user_id: uid, user_name: PEOPLE[who].name, role: 'member', permissions, joined_at: now,
     });
   }
+  // As doações somam na prestação de contas: um abrigo só para elas, para não mudar o total do Abrigo Sol.
+  const ugo = PEOPLE.ugo.session.localId;
+  await put('clubs/casa-lua', {
+    id: 'casa-lua', name: 'Casa Lua', description: 'Lar de gatos resgatados.', city: 'Porto Alegre', state: 'RS',
+    created_by: dona, directory_status: 'active', member_count: 1, created_at: now,
+  });
+  await put(`club_members/casa-lua_${ugo}`, {
+    club_id: 'casa-lua', user_id: ugo, user_name: PEOPLE.ugo.name, role: 'member', permissions: { donations: true, finance: true }, joined_at: now,
+  });
   await put('communities/turma-sol', {
     id: 'turma-sol', name: 'Turma do Sol', description: 'Quem passeia com os cães do abrigo.', city: 'Porto Alegre', state: 'RS',
     kind: 'community', visibility: 'public', owner_id: PEOPLE.gil.session.localId, member_count: 0, created_at: now, updated_at: now,

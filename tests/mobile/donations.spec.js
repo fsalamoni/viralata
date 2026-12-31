@@ -8,18 +8,18 @@ import { acceptTerms, signIn } from './people.mjs';
 test('campanha, comprovante e confirmação', async ({ browser }) => {
   const equipe = await browser.newPage();
   await signIn(equipe, 'ugo');
-  await equipe.goto('/organizacoes/abrigo-sol/admin?tab=donations');
+  await equipe.goto('/organizacoes/casa-lua/admin?tab=donations');
   await acceptTerms(equipe);
   await equipe.getByRole('button', { name: 'Nova campanha' }).click();
   await equipe.getByLabel('Nome da campanha').fill('Ração de janeiro');
   await equipe.getByLabel('Meta (R$)').fill('200');
-  await equipe.getByLabel('Chave PIX').fill('doe@abrigosol.org');
+  await equipe.getByLabel('Chave PIX').fill('doe@casalua.org');
   await equipe.getByRole('button', { name: 'Abrir campanha' }).click();
   await expect(equipe.getByRole('heading', { name: 'Ração de janeiro' })).toBeVisible();
 
   const doadora = await browser.newPage();
   await signIn(doadora, 'fabi');
-  await doadora.goto('/organizacoes/abrigo-sol?tab=donations');
+  await doadora.goto('/organizacoes/casa-lua?tab=donations');
   await acceptTerms(doadora);
   await doadora.getByRole('button', { name: 'Já doei, enviar comprovante' }).click();
   await doadora.getByLabel('Quanto você doou (R$)').fill('50,00');
@@ -33,7 +33,7 @@ test('campanha, comprovante e confirmação', async ({ browser }) => {
   await expect(equipe.getByLabel('Quanto chegou (R$)')).toHaveValue('50,00');
   await equipe.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(equipe.getByText('(25%)')).toBeVisible();
-  await equipe.goto('/organizacoes/abrigo-sol/admin?tab=finance');
+  await equipe.goto('/organizacoes/casa-lua/admin?tab=finance');
   await expect(equipe.getByText('Campanha: Ração de janeiro')).toBeVisible();
 
   await doadora.reload();
