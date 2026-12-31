@@ -7,6 +7,7 @@ import {
   listMyClubs,
   updateClub,
   deleteClub,
+  getClubInviteCode,
   regenerateInviteCode,
   listClubMembers,
   getMembership,
@@ -123,12 +124,20 @@ export function useUpdateClub(id) {
   });
 }
 
+export function useClubInviteCode(id) {
+  return useQuery({
+    queryKey: ['club-invite-code', id],
+    queryFn: () => getClubInviteCode(id),
+    enabled: !!id,
+  });
+}
+
 export function useRegenerateInviteCode(id) {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => regenerateInviteCode(id, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club', id] }),
+    onSuccess: (code) => qc.setQueryData(['club-invite-code', id], code),
   });
 }
 
@@ -206,7 +215,10 @@ export function useRemoveMember(clubId) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (member) => removeMember(clubId, member, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-members', clubId] }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['club-members', clubId] });
+      qc.invalidateQueries({ queryKey: ['club-invite-code', clubId] });
+    },
   });
 }
 

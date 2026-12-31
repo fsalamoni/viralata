@@ -1,0 +1,132 @@
+/**
+ * Entrada em abrigos (`club_members`) contra o firestore.rules de verdade.
+ * Os payloads espelham `clubService.js`. Precisa do emulador do Firestore:
+ *
+ *   npx firebase emulators:exec --only firestore --project demo-viralata \
+ *     "node tests/security/club-members.emulator.mjs"
+ */
+import { initializeApp } from 'firebase/app';
+import {
+  initializeFirestore, connectFirestoreEmulator, setLogLevel, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+  collection, query, where, writeBatch, increment, serverTimestamp,
+} from 'firebase/firestore';
+
+setLogLevel('silent');
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
+const as = (uid) => {
+  const db = initializeFirestore(initializeApp({ projectId: 'demo-viralata', apiKey: 'x' }, uid), {}, 'viralata');
+  connectFirestoreEmulator(db, host, Number(port), { mockUserToken: uid === 'root' ? 'owner' : { sub: uid, user_id: uid } });
+  return db;
+};
+let bad = 0;
+const ok = async (name, fn) => {
+  try { await fn(); console.log('ok   ', name); } catch (e) { bad += 1; console.log('FALHA', name, e.code || e.message); }
+};
+const no = async (name, fn) => {
+  try { await fn(); } catch (e) {
+    if (e.code === 'permission-denied') { console.log('nega ', name); return; }
+    bad += 1; console.log('FALHA', name, e.code || e.message); return;
+  }
+  bad += 1; console.log('FALHA (deixou)', name);
+};
+
+const root = as('root');
+const dona = as('dona');
+const users = Object.fromEntries(['ana', 'bia', 'caio', 'davi', 'intruso'].map((u) => [u, as(u)]));
+const { ana, bia, caio, davi, intruso } = users;
+for (const u of ['dona', ...Object.keys(users)]) await setDoc(doc(root, `users/${u}`), { role: 'user' });
+
+const member = (club, uid, extra = {}) => ({ club_id: club, user_id: uid, user_name: uid, user_email: '', photo_url: '', role: 'member', joined_at: serverTimestamp(), ...extra });
+const request = (club, uid, extra = {}) => ({ id: `${club}_${uid}`, club_id: club, user_id: uid, status: 'pending', updated_at: serverTimestamp(), ...extra });
+const invite = (club, uid, by, extra = {}) => ({ id: `${club}_${uid}`, club_id: club, user_id: uid, status: 'pending', invited_by: by, updated_at: serverTimestamp(), ...extra });
+const M = (db, club, uid) => doc(db, 'club_members', `${club}_${uid}`);
+const R = (db, club, uid) => doc(db, 'club_join_requests', `${club}_${uid}`);
+const I = (db, club, uid) => doc(db, 'club_member_invites', `${club}_${uid}`);
+const C = (db, code) => doc(db, 'club_invite_codes', code);
+const createClub = (db, club, uid) => {
+  const b = writeBatch(db);
+  b.set(doc(db, 'clubs', club), { id: club, created_by: uid, member_count: 1 });
+  b.set(M(db, club, uid), member(club, uid, { role: 'admin' }));
+  return b.commit();
+};
+const joinByCode = (db, club, uid, code) => {
+  const b = writeBatch(db);
+  b.set(R(db, club, uid), request(club, uid, { status: 'approved', invite_code: code }));
+  b.set(M(db, club, uid), member(club, uid));
+  b.update(doc(db, 'clubs', club), { member_count: increment(1), updated_at: serverTimestamp() });
+  return b.commit();
+};
+
+console.log('== o que precisa continuar funcionando');
+await ok('criar abrigo', () => createClub(dona, 'c1', 'dona'));
+await ok('admin cria código', () => setDoc(C(dona, 'ABCD2345'), { club_id: 'c1', created_by: 'dona' }));
+await ok('admin consulta o código do abrigo', () => getDocs(query(collection(dona, 'club_invite_codes'), where('club_id', '==', 'c1'))));
+await ok('quem tem o código encontra o abrigo', () => getDoc(C(ana, 'ABCD2345')));
+await ok('entrar com o código', () => joinByCode(ana, 'c1', 'ana', 'ABCD2345'));
+await ok('admin convida', () => setDoc(I(dona, 'c1', 'bia'), invite('c1', 'bia', 'dona')));
+await ok('convidado aceita: vira membro', () => setDoc(M(bia, 'c1', 'bia'), member('c1', 'bia')));
+await ok('convidado aceita: convite aceito', () => updateDoc(I(bia, 'c1', 'bia'), { status: 'accepted', updated_at: serverTimestamp() }));
+await ok('convidado aceita: contador', () => updateDoc(doc(bia, 'clubs', 'c1'), { member_count: increment(1), updated_at: serverTimestamp() }));
+await ok('pedir para entrar', () => setDoc(R(caio, 'c1', 'caio'), request('c1', 'caio')));
+await ok('admin aprova: cria o membro', () => setDoc(M(dona, 'c1', 'caio'), member('c1', 'caio')));
+await ok('admin aprova: pedido aprovado', () => updateDoc(R(dona, 'c1', 'caio'), { status: 'approved', responded_by: 'dona' }));
+await ok('admin convida quem vai recusar', () => setDoc(I(dona, 'c1', 'davi'), invite('c1', 'davi', 'dona')));
+await ok('convidado recusa', () => updateDoc(I(davi, 'c1', 'davi'), { status: 'declined', updated_at: serverTimestamp() }));
+await no('quem recusou não entra pelo convite recusado', () => setDoc(M(davi, 'c1', 'davi'), member('c1', 'davi')));
+await ok('admin convida de novo', () => setDoc(I(dona, 'c1', 'davi'), invite('c1', 'davi', 'dona')));
+await ok('admin cancela o convite', () => deleteDoc(I(dona, 'c1', 'davi')));
+await ok('membro edita a própria bio', () => updateDoc(M(bia, 'c1', 'bia'), { bio: 'oi', updated_at: serverTimestamp() }));
+await ok('admin dá permissão', () => updateDoc(M(dona, 'c1', 'bia'), { permissions: { animals: true } }));
+await ok('admin promove', () => updateDoc(M(dona, 'c1', 'bia'), { role: 'admin' }));
+await ok('membro sai', () => deleteDoc(M(caio, 'c1', 'caio')));
+await ok('quem saiu pede para voltar', () => setDoc(R(caio, 'c1', 'caio'), request('c1', 'caio')));
+
+console.log('== o que não pode passar');
+await no('entrar sem convite nem código', () => setDoc(M(intruso, 'c1', 'intruso'), member('c1', 'intruso')));
+await no('entrar com código inventado', () => joinByCode(intruso, 'c1', 'intruso', 'ZZZZ9999'));
+await no('entrar só com pedido pendente', async () => {
+  await setDoc(R(intruso, 'c1', 'intruso'), request('c1', 'intruso'));
+  await setDoc(M(intruso, 'c1', 'intruso'), member('c1', 'intruso'));
+});
+await no('aprovar o próprio pedido', () => updateDoc(R(intruso, 'c1', 'intruso'), { status: 'approved' }));
+await no('listar os códigos', () => getDocs(collection(intruso, 'club_invite_codes')));
+await no('membro comum lista o código do abrigo', () => getDocs(query(collection(ana, 'club_invite_codes'), where('club_id', '==', 'c1'))));
+await no('criar código para abrigo alheio', () => setDoc(C(intruso, 'INTR2345'), { club_id: 'c1', created_by: 'intruso' }));
+await no('convidar a si mesmo', () => setDoc(I(intruso, 'c1', 'intruso'), invite('c1', 'intruso', 'intruso')));
+
+await createClub(intruso, 'c2', 'intruso');
+await setDoc(C(intruso, 'MEUC2345'), { club_id: 'c2', created_by: 'intruso' });
+await no('usar o código do próprio abrigo em outro', () => joinByCode(intruso, 'c1', 'intruso', 'MEUC2345'));
+await no('redirecionar o próprio código', () => updateDoc(C(intruso, 'MEUC2345'), { club_id: 'c1' }));
+await no('id de um abrigo com conteúdo de outro (admin)', () => setDoc(M(intruso, 'c1', 'intruso'), member('c2', 'intruso', { role: 'admin' })));
+await no('id de um abrigo com conteúdo de outro (permissões)', () => setDoc(M(intruso, 'c1', 'intruso'), member('c2', 'intruso', { permissions: { finance: true } })));
+await no('convite com id de outro abrigo', () => setDoc(I(intruso, 'c1', 'intruso'), invite('c2', 'intruso', 'intruso')));
+await no('pedido com id de outro abrigo', () => setDoc(R(intruso, 'c1', 'x'), request('c2', 'intruso')));
+
+await setDoc(I(root, 'c2', 'ana'), invite('c2', 'ana', 'intruso'));
+await no('convidado troca o abrigo do convite', () => updateDoc(I(ana, 'c2', 'ana'), { club_id: 'c1' }));
+await setDoc(M(root, 'c2', 'davi'), member('c2', 'davi'));
+await no('admin troca o abrigo de um vínculo', () => updateDoc(M(intruso, 'c2', 'davi'), { club_id: 'c1' }));
+await no('membro comum se promove', () => updateDoc(M(ana, 'c1', 'ana'), { role: 'admin' }));
+await no('reabrir convite já aceito', () => updateDoc(I(bia, 'c1', 'bia'), { status: 'pending' }));
+
+await ok('admin gera outro código', () => deleteDoc(C(dona, 'ABCD2345')));
+await no('código antigo deixa de valer', () => joinByCode(davi, 'c1', 'davi', 'ABCD2345'));
+
+await setDoc(doc(root, 'clubs/org_sp'), { created_by: 'dona' });
+await createClub(intruso, 'org', 'intruso');
+await no('ID ambíguo com `_`', () => setDoc(doc(intruso, 'club_members/org_sp_intruso'), member('org', 'sp_intruso', { role: 'admin' })));
+
+console.log('== comunidades (mesma ideia, entrada aberta)');
+const CM = (db, com, uid) => doc(db, 'community_members', `${com}_${uid}`);
+const comMember = (com, uid, role = 'member') => ({ community_id: com, user_id: uid, role, joined_at: serverTimestamp() });
+await setDoc(doc(root, 'communities/k1'), { id: 'k1', owner_id: 'dona', member_count: 1 });
+await setDoc(doc(root, 'communities/k2'), { id: 'k2', owner_id: 'intruso', member_count: 1 });
+await ok('dono grava o próprio vínculo de admin', () => setDoc(CM(dona, 'k1', 'dona'), comMember('k1', 'dona', 'admin')));
+await ok('qualquer pessoa entra como membro', () => setDoc(CM(ana, 'k1', 'ana'), comMember('k1', 'ana')));
+await ok('admin promove membro', () => updateDoc(CM(dona, 'k1', 'ana'), { role: 'admin' }));
+await no('entrar já como admin', () => setDoc(CM(intruso, 'k1', 'intruso'), comMember('k1', 'intruso', 'admin')));
+await no('id de uma comunidade com conteúdo de outra', () => setDoc(CM(intruso, 'k1', 'intruso'), comMember('k2', 'intruso', 'admin')));
+
+console.log(bad ? `${bad} FALHAS` : 'TUDO CERTO');
+process.exit(bad ? 1 : 0);
