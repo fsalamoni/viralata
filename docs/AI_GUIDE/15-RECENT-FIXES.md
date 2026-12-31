@@ -1414,3 +1414,13 @@ Atrás de `SHELTER_VERIFIED_V1` (OFF). O abrigo pede em Configurações, "Dados 
 
 - O selo fica fora de `clubs/{id}` porque o abrigo edita aquele documento.
 - Vale para o nome e o CNPJ conferidos (`isVerified`): se um deles mudar, o selo some até nova conferência.
+
+---
+
+## §35. Parceiros e patrocínios (2026-12-31)
+
+Portado dos contratos e patrocinadores das federações do pickleball, atrás de `SHELTER_SPONSORS_V1` (OFF). Financeiro, "Parceiros"; vitrine "Quem apoia este abrigo" na aba Sobre.
+
+- `clubs/{id}/sponsors/{id}`: acordo, contato e prazo, só para o financeiro.
+- `clubs/{id}/public_sponsors/{id}`: nome, logo, site e término de quem aceitou aparecer. Os dois mudam no mesmo lote.
+- Aviso na Visão Geral 30 dias antes do término; renovar soma um ano. Dinheiro recebido continua sendo lançado em Prestação.

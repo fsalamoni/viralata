@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import ShelterSponsorsStrip from '@/modules/shelter/components/ShelterSponsorsStrip';
 import ClubPublicChatDialog from './ClubPublicChatDialog';
 import { safeHttpUrl } from '@/core/lib/externalUrl';
 
@@ -177,6 +178,8 @@ export default function ClubGeneralTab({ club }) {
           )}
         </div>
       </section>
+
+      <ShelterSponsorsStrip clubId={club.id} />
 
       <ClubPublicChatDialog club={club} open={chatOpen} onOpenChange={setChatOpen} />
     </div>

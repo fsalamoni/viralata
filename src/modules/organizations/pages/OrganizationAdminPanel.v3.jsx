@@ -28,7 +28,7 @@ import {
   LayoutDashboard, Eye, Heart, Stethoscope, Pill, Clock, Home,
   Compass, Users2, Megaphone, Receipt, Settings as SettingsIcon,
   AlertCircle, RefreshCw, Sparkles, ListTodo, ClipboardCheck, FileCheck, Store, Activity, Server, Database, ServerCog,
-  FileText, HeartHandshake, MessageSquareWarning,
+  FileText, HeartHandshake, MessageSquareWarning, Handshake,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -101,6 +101,8 @@ const ShelterAnnouncementsTab = lazy(() => import('@/modules/shelter/components/
 const ShelterGodparentsTab = lazy(() => import('@/modules/shelter/components/ShelterGodparentsTab'));
 const ShelterFinanceTab = lazy(() => import('@/modules/shelter/components/ShelterFinanceTab'));
 const ClubVerificationCard = lazy(() => import('../components/ClubVerificationCard'));
+const ShelterSponsorsTab = lazy(() => import('@/modules/shelter/components/ShelterSponsorsTab'));
+const SponsorsNotice = lazy(() => import('@/modules/shelter/components/ShelterSponsorsTab').then((m) => ({ default: m.SponsorsNotice })));
 const ShelterCertificatesTab = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab'));
 const CertificatesNotice = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab').then((m) => ({ default: m.CertificatesNotice })));
 const ShelterDocumentsCentral = lazy(() => import('@/modules/shelter/components/ShelterDocumentsCentral'));
@@ -160,6 +162,7 @@ const TAB_TO_GROUP = {
   donations: { group: 'finance', label: 'Doações', icon: HandCoins },
   shelter_donations: { group: 'finance', label: 'Campanhas', icon: HandCoins },
   godparents: { group: 'finance', label: 'Padrinhos', icon: HeartHandshake },
+  sponsors: { group: 'finance', label: 'Parceiros', icon: Handshake },
   shelter_finance: { group: 'finance', label: 'Prestação', icon: Wallet },
   finance: { group: 'finance', label: 'Prestação', icon: Wallet },
   reports: { group: 'finance', label: 'Relatórios', icon: BarChart2 },
@@ -447,6 +450,7 @@ export default function OrganizationAdminPanelV3() {
   const shelterMuralV2 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_MURAL_V2);
   const shelterExhibitionOpsV1 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_EXHIBITION_OPS_V1);
   const shelterDocumentsV1 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1);
+  const shelterSponsors = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_SPONSORS_V1);
   const shelterCertificates = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_CERTIFICATES_V1);
 
   // Item 7: no acesso de abrigo (persona shelter_staff), esconde os "escapes"
@@ -513,6 +517,7 @@ export default function OrganizationAdminPanelV3() {
     if (shelterFoundation && shelterAnnouncements && isAdmin) tabs.push({ key: 'announcements', label: 'Comunicados', icon: TAB_ICONS.announcements });
     if (shelterFoundation && shelterOmbud && isAdmin) tabs.push({ key: 'ombud', label: 'Ouvidoria', icon: TAB_ICONS.ombud });
     if (shelterFoundation && shelterGodparents && canManageFinance) tabs.push({ key: 'godparents', label: 'Padrinhos', icon: TAB_ICONS.godparents });
+    if (shelterFoundation && shelterSponsors && canManageFinance) tabs.push({ key: 'sponsors', label: 'Parceiros', icon: Handshake });
     if (shelterFoundation && shelterFinance) tabs.push({ key: 'shelter_finance', label: 'Prestação', icon: TAB_ICONS.finance });
     if (shelterFoundation && shelterReports) tabs.push({ key: 'reports', label: 'Relatórios', icon: TAB_ICONS.reports });
     if (shelterFoundation && shelterIndicators) tabs.push({ key: 'indicators', label: 'Indicadores', icon: TAB_ICONS.indicators });
@@ -524,7 +529,7 @@ export default function OrganizationAdminPanelV3() {
     shelterVolunteers, shelterVolunteerProfileV1, canViewVolunteers,
     shelterHealthRecords, shelterMedication, shelterPetTimeline, shelterPetOpsTables, shelterFoster,
     shelterDonations, shelterFinance, shelterReports, shelterIndicators, shelterDocumentsV1, shelterCertificates,
-    canManageFinance, shelterGodparents, shelterAnnouncements, isAdmin, shelterOmbud,
+    canManageFinance, shelterGodparents, shelterAnnouncements, isAdmin, shelterOmbud, shelterSponsors,
   ]);
 
   // All visible tabs
@@ -791,6 +796,11 @@ export default function OrganizationAdminPanelV3() {
                 <CertificatesNotice clubId={orgId} onOpen={() => setActiveTab('settings', 'certificates')} />
               </Suspense>
             )}
+            {shelterFoundation && shelterSponsors && canManageFinance && (
+              <Suspense fallback={null}>
+                <SponsorsNotice clubId={orgId} onOpen={() => setActiveTab('finance', 'sponsors')} />
+              </Suspense>
+            )}
             <OverviewTab club={club} pets={pets} loadingPets={loadingPets} navigate={navigate} />
           </>
         )}
@@ -953,6 +963,9 @@ export default function OrganizationAdminPanelV3() {
           <SafeTab label="settings">
             <ClubAdminTab club={club} />
           </SafeTab>
+        )}
+        {activeGroupKey === 'finance' && activeSubKey === 'sponsors' && (
+          <SafeTab label="sponsors"><ShelterSponsorsTab clubId={orgId} /></SafeTab>
         )}
         {activeGroupKey === 'settings' && activeSubKey === 'certificates' && (
           <SafeTab label="certificates"><ShelterCertificatesTab clubId={orgId} isAdmin={isAdmin} /></SafeTab>
