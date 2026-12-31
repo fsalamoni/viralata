@@ -1299,3 +1299,11 @@ Portado do cofre de certidões das federações do pickleball, atrás de
 - **Termos**: todo documento citado ou aceito abre em `/legal/:slug`. `TERMS_TYPE_META[*].section_path` tem endereços que nunca existiram, mas entra no hash dos aceites já gravados: não alterar. Para link, usar `TERMS_PAGE_PATH`.
 - **Links de eventos e convites do abrigo**: apontavam para `/comunidade/{id do abrigo}`. Agora vão para `/organizacoes/...`.
 - Apagados por falta de uso: `ShareReportButton` e `reportShareService` (a página `/relatorio/:token` nunca existiu).
+
+---
+
+## §25. Dados de contato das pessoas (2026-12-31)
+
+- **Histórico do animal**: `pets/{id}/adopters_history` e `pets/{id}/devolutions` têm contato de pessoas. A leitura é de quem cuida do animal (`canManagePet`), da administração e da própria pessoa citada. Saúde, consultas, tratamentos e cuidados continuam públicos.
+- Na interface, só `PetDetailV3` (rota protegida por `PetAdminRoute`) usa essas coleções.
+- Coleção nova com contato de pessoas entra na lista de `src/core/config/firestoreRules.test.js`.
