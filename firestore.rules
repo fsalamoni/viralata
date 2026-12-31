@@ -892,17 +892,22 @@ service cloud.firestore {
       // Permite update para membros, mas NÃO para alterar member_ids
       // (caso contrário, um membro poderia remover outros). Apenas
       // platform_admin pode mudar a composição de membros.
+      // Sair do grupo: a pessoa tira só a si mesma, sem mudar mais nada.
       allow update: if isAuth() && request.auth.uid in resource.data.member_ids && (
         request.resource.data.member_ids == resource.data.member_ids ||
+        (request.resource.data.member_ids == resource.data.member_ids.removeAll([request.auth.uid])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_ids', 'members', 'updated_at'])) ||
         isPlatformAdmin()
       );
-      allow delete: if isPlatformAdmin();
+      allow delete: if isAuth() && (resource.data.member_ids == [request.auth.uid] || isPlatformAdmin());
 
       match /messages/{messageId} {
         allow read: if isAuth() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.member_ids;
-        allow create: if isAuth() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.member_ids;
-        allow update: if isAuth() && resource.data.sender_id == request.auth.uid;
-        allow delete: if isPlatformAdmin();
+        allow create: if isAuth() && request.resource.data.sender_id == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.member_ids;
+        allow update: if isAuth() && resource.data.sender_id == request.auth.uid
+          && request.resource.data.sender_id == request.auth.uid;
+        allow delete: if isAuth() && (resource.data.sender_id == request.auth.uid || isPlatformAdmin());
       }
     }
 
@@ -2322,7 +2327,7 @@ service cloud.firestore {
         (resource.data.user_id == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'status', 'updated_at', 'last_message', 'last_message_at', 'last_message_at_ms', 'last_message_sender_id',
-            'user_name', 'user_email', 'user_photo'
+            'user_name', 'user_email', 'user_photo', 'read_at_ms'
           ]))
         || isClubOwnerOrAdmin(resource.data.club_id)
         || hasClubPermission(resource.data.club_id, 'feed')
@@ -2348,7 +2353,7 @@ service cloud.firestore {
           || isPlatformAdmin()
         );
         allow update: if isAuth() && request.auth.uid == resource.data.sender_id
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited', 'deleted', 'updated_at', 'sender_name', 'sender_photo']);
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'attachments', 'edited', 'deleted', 'updated_at', 'sender_name', 'sender_photo']);
         allow delete: if isAuth() && (
           request.auth.uid == resource.data.sender_id
           || isClubOwnerOrAdmin(get(/databases/$(database)/documents/club_chat_threads/$(threadId)).data.club_id)

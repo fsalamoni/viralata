@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import {
@@ -12,10 +12,13 @@ import {
   leaveConversation,
   hideConversation,
   sendMessage,
-  editMessage,
-  deleteMessage,
 } from '../services/chatService';
 import { listPublicProfiles } from '@/core/services/publicProfileService';
+import { useLive } from '@/core/hooks/useLive';
+import { logger } from '@/core/lib/logger';
+import { useReadNotices } from '@/modules/notifications/hooks/useNotifications';
+import { subscribeMyClubThreads } from '@/modules/organizations/services/clubChatService';
+import { isUnread, mergeConversations } from '../domain/conversations';
 
 /** Lista de usuários da plataforma, para iniciar uma nova conversa. */
 export function useChatUserDirectory({ enabled = true } = {}) {
@@ -27,49 +30,41 @@ export function useChatUserDirectory({ enabled = true } = {}) {
   });
 }
 
-/** Assina, em tempo real, as conversas do usuário autenticado. */
+/** Conversas da pessoa, em tempo real: outras pessoas, grupos e abrigos numa lista só. */
 export function useConversations() {
   const { user } = useAuth();
-  const [conversations, setConversations] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (!user?.uid) {
-      setConversations([]);
-      setIsLoading(false);
-      return undefined;
-    }
-    setIsLoading(true);
-    const unsubscribe = subscribeToConversations(user.uid, (list) => {
-      setConversations(list);
-      setIsLoading(false);
-    });
-    return () => unsubscribe();
-  }, [user?.uid]);
-
-  return { conversations, isLoading };
+  const people = useLive(subscribeToConversations, user?.uid);
+  const shelters = useLive(subscribeMyClubThreads, user?.uid);
+  const conversations = useMemo(
+    () => mergeConversations(people.data, shelters.data),
+    [people.data, shelters.data],
+  );
+  return {
+    conversations,
+    isLoading: people.isLoading || shelters.isLoading,
+    isError: people.isError || shelters.isError,
+    refetch: () => { people.refetch(); shelters.refetch(); },
+  };
 }
 
-/** Assina, em tempo real, as mensagens de uma conversa. */
-export function useMessages(conversationId) {
-  const [messages, setMessages] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+/** Mensagens de uma conversa, em tempo real. */
+export const useMessages = (conversationId) => useLive(subscribeToMessages, conversationId);
+
+/**
+ * Marca como lida a conversa aberta e os avisos que apontam para ela. Repete
+ * quando chega mensagem nova com a conversa na tela.
+ */
+export function useMarkRead(conversation, link, mark) {
+  const { user } = useAuth();
+  useReadNotices(link);
+  const unread = isUnread(conversation, user?.uid);
+  const lastAt = conversation?.last_message?.at_ms;
 
   useEffect(() => {
-    if (!conversationId) {
-      setMessages([]);
-      setIsLoading(false);
-      return undefined;
-    }
-    setIsLoading(true);
-    const unsubscribe = subscribeToMessages(conversationId, (list) => {
-      setMessages(list);
-      setIsLoading(false);
-    });
-    return () => unsubscribe();
-  }, [conversationId]);
-
-  return { messages, isLoading };
+    if (unread) mark(conversation, user.uid).catch((err) => logger.warn('Marcar conversa como lida', err?.code));
+    // O gatilho é a última mensagem; `conversation` muda a cada atualização da lista.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversation?.id, lastAt, unread]);
 }
 
 /**
@@ -84,13 +79,11 @@ export function useChatActions() {
       startAboutPet: (pet) => openConversationAboutPet(user, userProfile, pet),
       startDirect: (other) => getOrCreateDirectConversation(user, userProfile, other),
       createGroup: (people, title) => createGroupConversation(user, userProfile, people, title),
-      startGroupFrom: (conversation, newPeople) => startGroupFromConversation(conversation, newPeople, user, userProfile),
+      startGroupFrom: (conversation, newPeople, title) => startGroupFromConversation(conversation, newPeople, title, user, userProfile),
       rename: (conversationId, title) => renameConversation(conversationId, title),
       leave: (conversation) => leaveConversation(conversation, user),
       hide: (conversation) => hideConversation(conversation, user),
       send: (conversation, payload) => sendMessage(conversation, payload, user, userProfile),
-      edit: (message, text) => editMessage(message.conversation_id, message.id, text, user),
-      remove: (message) => deleteMessage(message, user),
     }),
     [user, userProfile],
   );

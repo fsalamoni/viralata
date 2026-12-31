@@ -81,7 +81,7 @@ export default function BottomTabBar() {
     { label: 'Abrigos', icon: Building2, to: '/organizacoes' },
     { label: 'Comunidade', icon: Users, to: '/comunidade' },
     { label: settings.ui_labels.mobile_create_pet_cta, icon: Plus, to: '/pets/new', center: true },
-    { label: 'Chat', icon: MessageCircle, to: '/chat' },
+    { label: 'Conversas', icon: MessageCircle, to: '/chat' },
     { label: 'Perfil', icon: User, to: '/perfil' },
   ];
 

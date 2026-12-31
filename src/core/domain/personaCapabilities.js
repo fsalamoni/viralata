@@ -33,7 +33,7 @@ const CAPABILITIES = {
       { label: 'Abrigos', to: '/organizacoes', icon: Building2 },
       { label: 'Comunidades', to: '/comunidade', icon: Users },
       { label: 'Eventos', to: '/eventos', icon: Calendar },
-      { label: 'Chat', to: '/chat', icon: MessageCircle },
+      { label: 'Conversas', to: '/chat', icon: MessageCircle },
       { label: 'Minhas adoções', to: '/meu-painel', icon: Heart },
     ],
     headerCTAs: [],
@@ -42,7 +42,7 @@ const CAPABILITIES = {
       { label: 'Abrigos', icon: Building2, to: '/organizacoes' },
       { label: 'Comunidade', icon: Users, to: '/comunidade' },
       { label: 'Buscar', icon: Search, to: '/busca', center: true },
-      { label: 'Chat', icon: MessageCircle, to: '/chat' },
+      { label: 'Conversas', icon: MessageCircle, to: '/chat' },
       { label: 'Perfil', icon: User, to: '/perfil' },
     ],
   },
@@ -51,13 +51,13 @@ const CAPABILITIES = {
   [PERSONA_TYPE.DONOR]: {
     topbarNav: [
       { label: 'Meus pets', to: '/meus-pets', icon: PawPrint },
-      { label: 'Chat', to: '/chat', icon: MessageCircle },
+      { label: 'Conversas', to: '/chat', icon: MessageCircle },
     ],
     headerCTAs: [{ label: 'Cadastrar pet', to: '/pets/new', icon: Plus }],
     bottomNav: [
       { label: 'Meus pets', icon: PawPrint, to: '/meus-pets' },
       { label: 'Cadastrar', icon: Plus, to: '/pets/new', center: true },
-      { label: 'Chat', icon: MessageCircle, to: '/chat' },
+      { label: 'Conversas', icon: MessageCircle, to: '/chat' },
       { label: 'Perfil', icon: User, to: '/perfil' },
     ],
   },

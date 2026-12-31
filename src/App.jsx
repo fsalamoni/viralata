@@ -462,11 +462,11 @@ export default function App() {
                 {/* ── Chat ─────────────────────────────────────────────── */}
                 <Route
                   path="/chat"
-                  element={<ProtectedRoute>{withLayout('Chat', ChatPage)}</ProtectedRoute>}
+                  element={<ProtectedRoute>{withLayout('Conversas', ChatPage)}</ProtectedRoute>}
                 />
                 <Route
                   path="/chat/:conversationId"
-                  element={<ProtectedRoute>{withLayout('Chat', ChatPage)}</ProtectedRoute>}
+                  element={<ProtectedRoute>{withLayout('Conversas', ChatPage)}</ProtectedRoute>}
                 />
 
                 {/* ── Denúncias ─────────────────────────────────────────── */}

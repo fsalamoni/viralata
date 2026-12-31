@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { toast } from 'sonner';
-import { Check, Search, Users, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Building2, Check, Users, X } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -14,184 +14,124 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserAvatar } from '@/components/ui/user-avatar';
+import { ErrorState } from '@/components/ErrorState';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useChatUserDirectory } from '@/modules/chat/hooks/useChat';
+import { CHAT_LIMITS } from '@/modules/chat/domain/constants';
 import { toMember } from '@/modules/chat/domain/conversations';
+import { filterByText } from '@/modules/shelter/domain/search';
+import { cn } from '@/core/lib/utils';
 
-function personName(person) {
-  return person.platform_name || person.full_name || 'Usuário';
-}
+const SHOWN = 30;
 
 /**
- * Diálogo para iniciar uma nova conversa (direta ou em grupo) ou para chamar
- * mais pessoas para um novo grupo a partir de uma conversa existente.
+ * Escolher com quem conversar. Um toque na pessoa já abre a conversa; "Criar
+ * um grupo" deixa marcar várias.
  *
- * Props:
- *  - open, onOpenChange
- *  - onConfirm(people, title): Promise — recebe as pessoas escolhidas
- *  - excludeIds: uids a ocultar da lista (ex.: membros já presentes)
- *  - mode: 'new' | 'add'
- *  - busy: desabilita ações enquanto a operação ocorre
+ * @param {object} props
+ * @param {(people, title) => Promise} props.onConfirm
+ * @param {string[]} [props.excludeIds] quem já está na conversa
+ * @param {boolean} [props.groupOnly] chamar mais gente a partir de uma conversa
  */
-export default function NewChatDialog({ open, onOpenChange, onConfirm, excludeIds = [], mode = 'new', busy = false }) {
+export default function NewChatDialog({ onClose, onConfirm, excludeIds = [], groupOnly = false, busy = false }) {
   const { user } = useAuth();
-  const { data: people = [], isLoading } = useChatUserDirectory();
+  const { data: people = [], isLoading, isError, refetch } = useChatUserDirectory();
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState({});
+  const [grouping, setGrouping] = useState(groupOnly);
+  const [selected, setSelected] = useState([]);
   const [title, setTitle] = useState('');
 
-  const exclude = useMemo(() => new Set([user?.uid, ...excludeIds].filter(Boolean)), [user?.uid, excludeIds]);
+  const found = useMemo(() => {
+    const others = people
+      .filter((p) => p.id && p.id !== user?.uid && !excludeIds.includes(p.id))
+      .map((p) => ({ ...toMember(p), place: [p.city, p.state].filter(Boolean).join(', ') }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    return filterByText(others, search, (p) => `${p.name} ${p.place}`);
+  }, [people, search, excludeIds, user?.uid]);
 
-  const candidates = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return people
-      .filter((p) => p.id && !exclude.has(p.id))
-      .filter((p) => {
-        if (!q) return true;
-        const haystack = [personName(p), p.city, p.state].filter(Boolean).join(' ').toLowerCase();
-        return haystack.includes(q);
-      })
-      .sort((a, b) => personName(a).localeCompare(personName(b), 'pt-BR'));
-  }, [people, search, exclude]);
-
-  const selectedList = useMemo(() => Object.values(selected), [selected]);
-  const isGroup = selectedList.length > 1 || (mode === 'add' && selectedList.length >= 1);
-
-  const toggle = (person) => {
-    setSelected((prev) => {
-      const next = { ...prev };
-      if (next[person.id]) delete next[person.id];
-      else next[person.id] = toMember(person);
-      return next;
-    });
-  };
-
-  const reset = () => {
-    setSearch('');
-    setSelected({});
-    setTitle('');
-  };
-
-  const handleConfirm = async () => {
-    if (selectedList.length === 0) {
-      toast.error('Selecione pelo menos uma pessoa.');
-      return;
-    }
-    try {
-      await onConfirm(selectedList, title);
-      reset();
-    } catch (err) {
-      toast.error(err.message || 'Não foi possível iniciar a conversa.');
-    }
-  };
-
-  const handleOpenChange = (value) => {
-    if (!value) reset();
-    onOpenChange?.(value);
-  };
+  const isSelected = (uid) => selected.some((p) => p.uid === uid);
+  const toggle = ({ uid, name, photo_url }) => setSelected((prev) => (
+    prev.some((p) => p.uid === uid) ? prev.filter((p) => p.uid !== uid) : [...prev, { uid, name, photo_url }]
+  ));
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" />
-            {mode === 'add' ? 'Chamar pessoas para um novo grupo' : 'Nova conversa'}
-          </DialogTitle>
+          <DialogTitle>{grouping ? 'Novo grupo' : 'Nova conversa'}</DialogTitle>
           <DialogDescription>
-            {mode === 'add'
-              ? 'Os participantes atuais e as pessoas selecionadas formarão um novo grupo.'
-              : 'Selecione uma pessoa para conversa direta ou várias para criar um grupo.'}
+            {groupOnly
+              ? 'Quem já está nesta conversa entra no grupo novo. Escolha quem mais chamar.'
+              : grouping ? 'Marque as pessoas do grupo.' : 'Com quem você quer falar?'}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/80" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por nome ou cidade"
-              className="pl-9"
-            />
-          </div>
+        <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nome ou cidade" aria-label="Buscar pessoa" />
 
-          {selectedList.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {selectedList.map((m) => (
+        {selected.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5">
+            {selected.map((p) => (
+              <li key={p.uid}>
+                <button type="button" onClick={() => toggle(p)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary/10 px-3 text-sm font-medium text-primary hover:bg-primary/20" aria-label={`Tirar ${p.name}`}>
+                  {p.name} <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="h-64 overflow-y-auto rounded-xl border border-border p-1">
+          {isError ? (
+            <ErrorState title="Não foi possível carregar as pessoas" onRetry={refetch} />
+          ) : isLoading ? (
+            <div className="space-y-2 p-2">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+          ) : found.length === 0 ? (
+            <p className="px-3 py-8 text-center text-sm text-muted-foreground">Ninguém encontrado.</p>
+          ) : (
+            <>
+              {found.slice(0, SHOWN).map((person) => (
                 <button
-                  key={m.uid}
+                  key={person.uid}
                   type="button"
-                  onClick={() => setSelected((prev) => {
-                    const next = { ...prev };
-                    delete next[m.uid];
-                    return next;
-                  })}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 py-1 pl-1 pr-2 text-xs font-medium text-primary hover:bg-primary/20"
+                  disabled={busy}
+                  aria-pressed={grouping ? isSelected(person.uid) : undefined}
+                  onClick={() => (grouping ? toggle(person) : onConfirm([person]))}
+                  className={cn('flex min-h-12 w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-secondary/60', isSelected(person.uid) && 'bg-primary/10')}
                 >
-                  <UserAvatar name={m.name} photoUrl={m.photo_url} size="xs" />
-                  {m.name}
-                  <X className="h-3 w-3" />
+                  <UserAvatar name={person.name} photoUrl={person.photo_url} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-foreground">{person.name}</span>
+                    {person.place && <span className="block truncate text-xs text-muted-foreground">{person.place}</span>}
+                  </span>
+                  {isSelected(person.uid) && <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
                 </button>
               ))}
-            </div>
-          )}
-
-          <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-primary/10 p-1">
-            {isLoading ? (
-              <div className="space-y-2 p-2">
-                {[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
-              </div>
-            ) : candidates.length === 0 ? (
-              <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-                {people.length <= 1 ? 'Ainda não há outras pessoas na plataforma.' : 'Nenhuma pessoa encontrada para a busca.'}
-              </p>
-            ) : (
-              candidates.map((person) => {
-                const isChecked = !!selected[person.id];
-                return (
-                  <button
-                    key={person.id}
-                    type="button"
-                    onClick={() => toggle(person)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors ${isChecked ? 'bg-primary/10' : 'hover:bg-secondary/60'}`}
-                  >
-                    <UserAvatar name={personName(person)} photoUrl={person.photo_url} size="sm" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-foreground">{personName(person)}</span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {[person.city, person.state].filter(Boolean).join(' · ') || 'Usuário'}
-                      </span>
-                    </span>
-                    <span className={`flex h-5 w-5 items-center justify-center rounded-full border ${isChecked ? 'border-primary bg-primary text-primary-foreground' : 'border-border'}`}>
-                      {isChecked && <Check className="h-3.5 w-3.5" />}
-                    </span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-
-          {isGroup && (
-            <div className="space-y-1.5">
-              <Label htmlFor="group-title">Nome do grupo (opcional)</Label>
-              <Input
-                id="group-title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={80}
-                placeholder="Ex.: Voluntários do mutirão, Equipe de adoção…"
-              />
-            </div>
+              {found.length > SHOWN && <p className="p-3 text-center text-xs text-muted-foreground">Digite o nome para achar mais gente.</p>}
+            </>
           )}
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={busy}>Cancelar</Button>
-          <Button onClick={handleConfirm} disabled={busy || selectedList.length === 0}>
-            {busy ? 'Abrindo…' : mode === 'add' ? 'Criar grupo' : selectedList.length > 1 ? 'Criar grupo' : 'Conversar'}
-          </Button>
-        </DialogFooter>
+        {grouping ? (
+          <>
+            <div className="space-y-1.5">
+              <Label htmlFor="group-title">Nome do grupo (opcional)</Label>
+              <Input id="group-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={CHAT_LIMITS.GROUP_TITLE_MAX} placeholder="Voluntários do mutirão" />
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={groupOnly ? onClose : () => { setGrouping(false); setSelected([]); }} disabled={busy}>
+                {groupOnly ? 'Cancelar' : 'Voltar'}
+              </Button>
+              <Button onClick={() => onConfirm(selected, title)} disabled={busy || selected.length === 0}>
+                {busy ? 'Criando…' : 'Criar grupo'}
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setGrouping(true)}><Users className="h-4 w-4" /> Criar um grupo</Button>
+            <Button asChild variant="outline" size="sm"><Link to="/organizacoes"><Building2 className="h-4 w-4" /> Falar com um abrigo</Link></Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

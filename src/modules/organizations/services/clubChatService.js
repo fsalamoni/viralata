@@ -13,31 +13,35 @@
  *  - create da thread: auth + thread.user_id == uid.
  *  - read da thread: o próprio user OU membro da ONG.
  *  - create de mensagem: sender_id == uid.
- *  - update da mensagem: só o próprio sender (e só o campo `text`).
+ *  - update da mensagem: só quem escreveu (texto, anexos e a marca de apagada).
  */
 
 import {
   collection,
   doc,
   getDoc,
-  getDocs,
   setDoc,
   updateDoc,
   query,
   where,
   serverTimestamp,
-  orderBy,
+  onSnapshot,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { personName } from '@/core/utils/person';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
 import { notifyUsers, NOTIFICATION_TYPE } from '@/core/services/notificationService';
+import { deleteAttachment } from '@/core/services/storageService';
+import { sanitizeAttachments } from '@/modules/chat/services/chatService';
 import { CLUB_COLLECTIONS, CLUB_PERMISSION, CHAT_THREAD_STATUS, ORG_CHAT_LIMITS } from '../domain/constants.js';
 import { normalizeChatMessageInput } from '../domain/validators.js';
 import { listClubStaffIds } from './clubStaffService.js';
 
 const COL = CLUB_COLLECTIONS;
+
+/** Endereço da conversa no painel do abrigo. */
+export const clubThreadLink = (clubId, threadId) => `/organizacoes/${clubId}/admin?tab=chat&conversa=${threadId}`;
 
 function threadDocId(clubId, userId) {
   return `${clubId}_${userId}`;
@@ -91,27 +95,6 @@ export async function openOrCreateChatThread(club, user, profile) {
   return { id, ...payload };
 }
 
-/** Lista as mensagens de uma thread em ordem cronológica. */
-export async function listClubChatMessages(threadId) {
-  if (!db || !threadId) return [];
-  try {
-    const snap = await getDocs(
-      query(
-        collection(db, COL.chatThreads, threadId, COL.chatMessages),
-        orderBy('created_at_ms', 'asc'),
-      ),
-    );
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch (err) {
-    // Fallback sem orderBy (índice pode não estar pronto em ambiente de dev).
-    logger.info('listClubChatMessages: fallback sem orderBy', { threadId, err: err?.code });
-    const snap = await getDocs(collection(db, COL.chatThreads, threadId, COL.chatMessages));
-    return snap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => (a.created_at_ms || 0) - (b.created_at_ms || 0));
-  }
-}
-
 /** Envia uma mensagem numa thread. Atualiza `last_message` na thread. */
 export async function sendClubChatMessage(threadId, input, user, profile) {
   if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
@@ -125,16 +108,18 @@ export async function sendClubChatMessage(threadId, input, user, profile) {
     sender_name: personName(user, profile, 'Usuário'),
     sender_photo: profile?.photo_url || user.photoURL || '',
     sender_role: profile?.__role || 'user', // 'user' ou 'ong_member' — setado pelo caller
-    text: text.slice(0, ORG_CHAT_LIMITS.MESSAGE_MAX),
+    text,
+    attachments: sanitizeAttachments(input.attachments),
     edited: false,
     created_at_ms: Date.now(),
     created_at: serverTimestamp(),
   };
   await setDoc(ref, payload);
   await updateDoc(doc(db, COL.chatThreads, threadId), {
-    last_message: payload.text,
+    last_message: payload.text || 'Anexo',
     last_message_at_ms: payload.created_at_ms,
     last_message_sender_id: user.uid,
+    [`read_at_ms.${user.uid}`]: payload.created_at_ms,
     status: CHAT_THREAD_STATUS.OPEN,
     updated_at: serverTimestamp(),
   }).catch((err) => logger.warn('sendClubChatMessage: resumo da conversa', { threadId, err: err?.code }));
@@ -154,11 +139,11 @@ async function notifyThread(threadId, message) {
       : await listClubStaffIds(thread.club_id, CLUB_PERMISSION.TEAM);
     await notifyUsers(recipients, {
       title: fromStaff ? thread.club_name || 'Abrigo' : `${message.sender_name} falou com o abrigo`,
-      message: message.text.slice(0, 140),
+      message: message.text.slice(0, 140) || 'Anexo',
       type: NOTIFICATION_TYPE.CHAT_MESSAGE,
       link: fromStaff
         ? `/chat?abrigo=${thread.club_id}`
-        : `/organizacoes/${thread.club_id}/admin?tab=chat`,
+        : clubThreadLink(thread.club_id, threadId),
       actor: { uid: message.sender_id, displayName: message.sender_name },
     });
   } catch (err) {
@@ -166,27 +151,38 @@ async function notifyThread(threadId, message) {
   }
 }
 
-/** Edita uma mensagem (somente o próprio autor). */
-export async function updateClubChatMessage(threadId, messageId, text) {
-  const next = trimmed(text);
+/** Se a mensagem mudada era a última, a lista de conversas precisa mostrar a nova. */
+async function refreshSummary(threadId, message, text) {
+  const ref = doc(db, COL.chatThreads, threadId);
+  const thread = (await getDoc(ref)).data();
+  if (thread?.last_message_at_ms === message.created_at_ms) await updateDoc(ref, { last_message: text });
+}
+
+/** Edita uma mensagem (somente quem escreveu). */
+export async function updateClubChatMessage(threadId, message, text) {
+  const next = trimmed(text).slice(0, ORG_CHAT_LIMITS.MESSAGE_MAX);
   if (!next) throw new Error('Mensagem vazia.');
-  await updateDoc(doc(db, COL.chatThreads, threadId, COL.chatMessages, messageId), {
-    text: next.slice(0, ORG_CHAT_LIMITS.MESSAGE_MAX),
+  await updateDoc(doc(db, COL.chatThreads, threadId, COL.chatMessages, message.id), {
+    text: next,
     edited: true,
     updated_at: serverTimestamp(),
   });
+  await refreshSummary(threadId, message, next);
 }
 
-/** Exclui uma mensagem (autor ou admin da ONG). */
-export async function deleteClubChatMessage(threadId, messageId) {
-  await updateDoc(doc(db, COL.chatThreads, threadId, COL.chatMessages, messageId), {
+/** Apaga o conteúdo de uma mensagem (somente quem escreveu). Fica o aviso de que ela foi apagada. */
+export async function deleteClubChatMessage(threadId, message) {
+  await updateDoc(doc(db, COL.chatThreads, threadId, COL.chatMessages, message.id), {
     text: '',
+    attachments: [],
     deleted: true,
     updated_at: serverTimestamp(),
   });
+  await refreshSummary(threadId, message, 'Mensagem apagada');
+  (message.attachments || []).forEach((a) => a.path && deleteAttachment(a.path));
 }
 
-/** Fecha / arquiva uma thread. */
+/** Encerra ou reabre uma conversa. */
 export async function setClubChatThreadStatus(threadId, status) {
   await updateDoc(doc(db, COL.chatThreads, threadId), {
     status,
@@ -194,20 +190,38 @@ export async function setClubChatThreadStatus(threadId, status) {
   });
 }
 
-/** Lista as threads de uma ONG (uso da equipe). */
-export async function listClubChatThreads(clubId) {
-  if (!db || !clubId) return [];
-  const snap = await getDocs(query(collection(db, COL.chatThreads), where('club_id', '==', clubId)));
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => (b.last_message_at_ms || 0) - (a.last_message_at_ms || 0));
+/** Registra até onde a pessoa leu (`read_at_ms.<uid>`). */
+export async function markClubChatRead(thread, userId) {
+  await updateDoc(doc(db, COL.chatThreads, thread.id), {
+    [`read_at_ms.${userId}`]: Math.max(Date.now(), thread.last_message_at_ms || 0),
+  });
 }
 
-/** Lista as threads de um usuário (uso do próprio usuário). */
-export async function listMyClubChatThreads(userId) {
-  if (!db || !userId) return [];
-  const snap = await getDocs(query(collection(db, COL.chatThreads), where('user_id', '==', userId)));
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => (b.last_message_at_ms || 0) - (a.last_message_at_ms || 0));
+function subscribeList(ref, sort, onData, onError) {
+  return onSnapshot(
+    ref,
+    (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(sort)),
+    (err) => { logger.error('Falha ao acompanhar as conversas do abrigo:', err); onError(err); },
+  );
 }
+const newestFirst = (a, b) => (b.last_message_at_ms || 0) - (a.last_message_at_ms || 0);
+
+/** Conversas de um abrigo (uso da equipe), em tempo real. */
+export const subscribeClubThreads = (clubId, onData, onError) => (
+  subscribeList(query(collection(db, COL.chatThreads), where('club_id', '==', clubId)), newestFirst, onData, onError)
+);
+
+/** Conversas da pessoa com os abrigos, em tempo real. */
+export const subscribeMyClubThreads = (userId, onData, onError) => (
+  subscribeList(query(collection(db, COL.chatThreads), where('user_id', '==', userId)), newestFirst, onData, onError)
+);
+
+/** Mensagens de uma conversa, em tempo real e na ordem em que foram escritas. */
+export const subscribeClubMessages = (threadId, onData, onError) => (
+  subscribeList(
+    collection(db, COL.chatThreads, threadId, COL.chatMessages),
+    (a, b) => (a.created_at_ms || 0) - (b.created_at_ms || 0),
+    onData,
+    onError,
+  )
+);

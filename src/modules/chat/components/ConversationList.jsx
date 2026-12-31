@@ -1,83 +1,71 @@
 import React from 'react';
-import { Users } from 'lucide-react';
+import { Building2, Users } from 'lucide-react';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { Skeleton } from '@/components/ui/skeleton';
-import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/core/lib/utils';
+import { formatRelativeTime } from '@/core/utils/time';
+import { parseTimestamp } from '@/core/utils/timestamp';
 import { CONVERSATION_TYPE } from '@/modules/chat/domain/constants';
-import { conversationTitle, directCounterpart, lastMessagePreview } from '@/modules/chat/domain/conversations';
+import { conversationTitle, directCounterpart, isUnread, lastMessagePreview } from '@/modules/chat/domain/conversations';
 
-function timeLabel(ms) {
-  if (!ms) return '';
-  const diff = Date.now() - ms;
-  const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return 'agora';
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
-  return new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+export function ConversationAvatar({ conversation, currentUserId }) {
+  if (conversation.type === CONVERSATION_TYPE.DIRECT) {
+    const other = directCounterpart(conversation, currentUserId);
+    return <UserAvatar name={other?.name} photoUrl={other?.photo_url} size="md" />;
+  }
+  const Icon = conversation.type === CONVERSATION_TYPE.SHELTER ? Building2 : Users;
+  return (
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+      <Icon className="h-5 w-5" aria-hidden="true" />
+    </span>
+  );
 }
 
-export default function ConversationList({ conversations, isLoading, selectedId, currentUserId, onSelect }) {
-  if (isLoading) {
-    return (
-      <div className="space-y-1 p-2">
-        {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
-      </div>
-    );
-  }
-
-  if (conversations.length === 0) {
-    return (
-      <EmptyState
-        icon={Users}
-        title="Nenhuma conversa"
-        description="Inicie uma conversa com adotantes e responsáveis da comunidade."
-        className="py-10"
-      />
-    );
-  }
-
+/** Uma linha da lista: de quem é, última mensagem e se tem algo novo. */
+export function ConversationRow({ avatar, title, preview, at, unread, badge, selected, onClick }) {
   return (
-    <div className="space-y-0.5 p-1.5">
-      {conversations.map((conversation) => {
-        const isGroup = conversation.type === CONVERSATION_TYPE.GROUP;
-        const counterpart = directCounterpart(conversation, currentUserId);
-        const title = conversationTitle(conversation, currentUserId);
-        const isSelected = conversation.id === selectedId;
-        const last = conversation.last_message;
-        return (
-          <button
-            key={conversation.id}
-            type="button"
-            onClick={() => onSelect?.(conversation.id)}
-            className={cn(
-              'flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors',
-              isSelected ? 'bg-primary/10' : 'hover:bg-secondary/60',
-            )}
-          >
-            {isGroup ? (
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Users className="h-5 w-5" />
-              </span>
-            ) : (
-              <UserAvatar name={counterpart?.name || title} photoUrl={counterpart?.photo_url} size="lg" className="h-11 w-11" />
-            )}
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm font-semibold text-foreground">{title}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground/80">{timeLabel(conversation.last_message_at_ms)}</span>
-              </span>
-              <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                {last?.sender_id === currentUserId && <span className="text-muted-foreground/80">Você:</span>}
-                <span className="truncate">{lastMessagePreview(conversation)}</span>
-              </span>
-            </span>
-          </button>
-        );
-      })}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={selected ? 'true' : undefined}
+      className={cn(
+        'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        selected ? 'bg-primary/10' : 'hover:bg-secondary/60',
+      )}
+    >
+      {avatar}
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2">
+          <span className={cn('min-w-0 flex-1 truncate text-sm text-foreground', unread ? 'font-bold' : 'font-semibold')}>{title}</span>
+          {at && <span className="shrink-0 text-xs text-muted-foreground">{formatRelativeTime(parseTimestamp(at))}</span>}
+        </span>
+        <span className="mt-0.5 flex items-center gap-2">
+          <span className={cn('min-w-0 flex-1 truncate text-sm', unread ? 'font-medium text-foreground' : 'text-muted-foreground')}>{preview}</span>
+          {badge}
+          {unread && !badge && (
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary"><span className="sr-only">Mensagem nova</span></span>
+          )}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+export default function ConversationList({ conversations, selectedId, currentUserId, onSelect }) {
+  return (
+    <ul className="space-y-0.5">
+      {conversations.map((c) => (
+        <li key={c.id}>
+          <ConversationRow
+            avatar={<ConversationAvatar conversation={c} currentUserId={currentUserId} />}
+            title={conversationTitle(c, currentUserId)}
+            preview={lastMessagePreview(c, currentUserId)}
+            at={c.last_message_at_ms}
+            unread={isUnread(c, currentUserId)}
+            selected={c.id === selectedId}
+            onClick={() => onSelect(c)}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }

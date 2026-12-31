@@ -52,3 +52,14 @@ export function useNotifications() {
 
   return { notifications, unreadCount, isLoading, markAsRead };
 }
+
+/** Quem abriu a página do aviso já viu: marca como lidos os avisos que levam a `link`. */
+export function useReadNotices(link) {
+  const { notifications, markAsRead } = useNotifications();
+  const pending = notifications.filter((n) => !n.read && n.link === link).map((n) => n.id).join();
+  useEffect(() => {
+    if (pending) pending.split(',').forEach((id) => markAsRead(id).catch(() => {}));
+    // `markAsRead` muda a cada render; o gatilho são os avisos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending]);
+}

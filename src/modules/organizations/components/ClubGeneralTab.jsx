@@ -1,21 +1,15 @@
-import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   Mail, MessageCircle, MapPin, Instagram, Globe,
   Heart, Phone, Clock, ArrowUpRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import ShelterSponsorsStrip from '@/modules/shelter/components/ShelterSponsorsStrip';
-import ClubPublicChatDialog from './ClubPublicChatDialog';
 import { safeHttpUrl } from '@/core/lib/externalUrl';
 
 /** Aba "Sobre" da página pública: doação, história e contatos do abrigo. */
 export default function ClubGeneralTab({ club }) {
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [chatOpen, setChatOpen] = useState(false);
 
   if (!club) return null;
 
@@ -120,19 +114,10 @@ export default function ClubGeneralTab({ club }) {
               </Button>
             )}
             {club.chat_enabled !== false && (
-              <Button
-                type="button"
-                size="lg"
-                className="bg-foreground text-background hover:bg-foreground/90"
-                onClick={() => {
-                  if (!isAuthenticated) {
-                    navigate('/login', { state: { from: location } });
-                    return;
-                  }
-                  setChatOpen(true);
-                }}
-              >
-                <MessageCircle className="mr-2 h-4 w-4" /> Iniciar chat
+              <Button asChild size="lg" className="bg-foreground text-background hover:bg-foreground/90">
+                <Link to={`/chat?abrigo=${club.id}`}>
+                  <MessageCircle className="h-4 w-4" /> Conversar por aqui
+                </Link>
               </Button>
             )}
           </div>
@@ -180,8 +165,6 @@ export default function ClubGeneralTab({ club }) {
       </section>
 
       <ShelterSponsorsStrip clubId={club.id} />
-
-      <ClubPublicChatDialog club={club} open={chatOpen} onOpenChange={setChatOpen} />
     </div>
   );
 }
