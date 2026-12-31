@@ -1,7 +1,7 @@
 /**
  * @fileoverview Domínio: Tarefas do abrigo (painel Kanban operacional).
  *
- * Fases (fixas): Pendentes → Em desenvolvimento → Aguardando Terceiros →
+ * Fases (fixas): Pendentes → Em andamento → Aguardando terceiros →
  * Concluídas → Arquivadas.
  *
  * Cada tarefa é um documento em `clubs/{clubId}/tasks/{taskId}` com todos os
@@ -34,8 +34,8 @@ export const TASK_PHASE_ORDER = [
 
 export const TASK_PHASE_LABEL = Object.freeze({
   [TASK_PHASE.PENDING]: 'Pendentes',
-  [TASK_PHASE.IN_DEVELOPMENT]: 'Em desenvolvimento',
-  [TASK_PHASE.AWAITING_THIRD_PARTY]: 'Aguardando Terceiros',
+  [TASK_PHASE.IN_DEVELOPMENT]: 'Em andamento',
+  [TASK_PHASE.AWAITING_THIRD_PARTY]: 'Aguardando terceiros',
   [TASK_PHASE.DONE]: 'Concluídas',
   [TASK_PHASE.ARCHIVED]: 'Arquivadas',
 });
@@ -88,7 +88,7 @@ export const editTaskSchema = z.object({
   due_at: z.string().optional().nullable(),
 });
 
-/** Transição → Em desenvolvimento: exige responsável (uid ou nome). */
+/** Transição → Em andamento: exige responsável (uid ou nome). */
 export const toInDevelopmentSchema = z.object({
   responsible_uid: z.string().optional().nullable(),
   responsible_name: z.string().trim().min(1, 'Informe o responsável').max(160),
@@ -141,8 +141,16 @@ function toMillis(value) {
   if (!value) return null;
   if (typeof value === 'number') return value;
   if (typeof value?.seconds === 'number') return value.seconds * 1000;
-  const t = new Date(value).getTime();
+  // Só a data (campo de prazo): vale até o fim do dia, no fuso de quem usa.
+  // `new Date('2026-08-07')` seria meia-noite em UTC, ou seja, dia 6 no Brasil.
+  const t = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T23:59:59` : value).getTime();
   return Number.isNaN(t) ? null : t;
+}
+
+/** Data em pt-BR, ou null. */
+export function formatTaskDate(value) {
+  const ms = toMillis(value);
+  return ms == null ? null : new Date(ms).toLocaleDateString('pt-BR');
 }
 
 /** Um terceiro está com prazo vencido se seu expected_return_at já passou. */

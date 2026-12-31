@@ -1,79 +1,18 @@
 /**
- * @fileoverview UpcomingEventsSection — bloco "Próximos eventos" no /perfil
- * (TASK-164 / Regra A Eixo 1: perfil do usuário final).
- *
- * Lista eventos de comunidades onde o usuário confirmou presença, com
- * link para o detalhe. Filtra eventos com event_date >= hoje.
+ * Bloco "Próximos eventos" do /perfil: eventos de comunidade a que a pessoa
+ * respondeu "vou" ou "talvez".
  */
-
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { Calendar, MapPin, ChevronRight } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { db } from '@/core/config/firebase';
-import { parseTimestamp } from '@/core/utils/timestamp';
+import { useMyUpcomingCommunityEvents } from '../hooks/useCommunities';
 
-/** Busca próximos eventos das comunidades onde o usuário confirmou presença. */
-async function fetchUpcomingEvents(userUid) {
-  if (!db || !userUid) return [];
-  try {
-    // 1) Buscar RSVPs (confirmed) do user
-    const rsvpsQ = query(
-      collection(db, 'event_rsvps'),
-      where('user_uid', '==', userUid),
-      where('status', '==', 'confirmed'),
-      limit(50),
-    );
-    const rsvpsSnap = await getDocs(rsvpsQ);
-    const rsvps = rsvpsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (rsvps.length === 0) return [];
-
-    // 2) Para cada RSVP, buscar o evento
-    const events = [];
-    const now = new Date();
-    for (const rsvp of rsvps) {
-      const eventRef = await getDocs(
-        query(collection(db, 'community_events'), where('__name__', '==', rsvp.event_id), limit(1))
-      );
-      if (eventRef.empty) continue;
-      const ev = { id: eventRef.docs[0].id, ...eventRef.docs[0].data() };
-      // Filtrar eventos passados
-      const eventDate = ev.event_date?.toDate
-        ? ev.event_date.toDate()
-        : (ev.event_date ? new Date(ev.event_date) : null);
-      if (eventDate && eventDate < now) continue;
-      events.push({ ...ev, community_id: rsvp.community_id });
-    }
-    // Ordenar por data
-    events.sort((a, b) => {
-      const da = a.event_date?.toMillis ? a.event_date.toMillis() : new Date(a.event_date).getTime();
-      const db_ = b.event_date?.toMillis ? b.event_date.toMillis() : new Date(b.event_date).getTime();
-      return da - db_;
-    });
-    return events.slice(0, 6);
-  } catch (err) {
-    return [];
-  }
-}
-
-function formatDate(value) {
-  if (!value) return '';
-  const d = value?.toDate ? parseTimestamp(value) : new Date(value);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
-}
+const formatDate = (at) => new Date(at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export function UpcomingEventsSection({ userUid }) {
-  const { data: events = [], isLoading, isError } = useQuery({
-    queryKey: ['upcoming-events', userUid],
-    queryFn: () => fetchUpcomingEvents(userUid),
-    enabled: Boolean(userUid),
-    staleTime: 60_000,
-  });
+  const { data: events = [], isLoading, isError } = useMyUpcomingCommunityEvents(userUid);
 
   return (
     <section id="proximos-eventos" className="rounded-[24px] p-6 lg:p-7">
@@ -119,7 +58,7 @@ export function UpcomingEventsSection({ userUid }) {
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-1">
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
-                        {formatDate(ev.event_date)}
+                        {formatDate(ev.at)}
                       </span>
                       {ev.location && (
                         <span className="flex items-center gap-1">
@@ -136,17 +75,12 @@ export function UpcomingEventsSection({ userUid }) {
                     className="shrink-0"
                     aria-label={`Ver detalhes de ${ev.title || 'evento'}`}
                   >
-                    <Link to={ev.community_id ? `/comunidades/${ev.community_id}#evento-${ev.id}` : '#'}>
+                    <Link to={`/comunidade/${ev.community_id}/eventos/${ev.id}`}>
                       Ver
                       <ChevronRight className="ml-1 h-3 w-3" />
                     </Link>
                   </Button>
                 </div>
-                {ev.type && (
-                  <Badge variant="secondary" className="mt-2 text-[10px]">
-                    {ev.type}
-                  </Badge>
-                )}
               </li>
             ))}
           </ul>

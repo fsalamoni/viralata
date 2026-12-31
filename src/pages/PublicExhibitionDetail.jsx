@@ -28,7 +28,6 @@ import {
   EXHIBITION_STATUS_LABELS,
 } from '@/modules/shelter/domain/operational/exhibition';
 import { listPublicExhibitions } from '@/modules/shelter/services/exhibitionPublicService';
-import { ExhibitionVolunteers } from '@/modules/shelter/components/ExhibitionVolunteers';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
@@ -221,7 +220,7 @@ export default function PublicExhibitionDetail() {
                 <div>
                   <p className="font-medium">Organizado por</p>
                   <Link
-                    to={`/abrigos/${exhibition.shelter_club_id}`}
+                    to={`/organizacoes/${exhibition.shelter_club_id}`}
                     className="text-primary hover:underline inline-flex items-center gap-1"
                   >
                     {shelterName}{shelterCity ? ` — ${shelterCity}` : ''}
@@ -290,14 +289,6 @@ export default function PublicExhibitionDetail() {
         </section>
       )}
 
-      {/* TASK-208: voluntários escalados */}
-      {exhibition.shelter_club_id && exhibition.id && (
-        <ExhibitionVolunteers
-          shelterClubId={exhibition.shelter_club_id}
-          exhibitionId={exhibition.id}
-        />
-      )}
-
       {/* Ações */}
       <section className="arena-section-card">
         <div className="arena-section-card-body p-6 space-y-3">
@@ -325,7 +316,7 @@ export default function PublicExhibitionDetail() {
           {exhibition.shelter_club_id && (
             <div className="flex flex-wrap gap-2">
               <Button asChild>
-                <Link to={`/abrigos/${exhibition.shelter_club_id}`}>
+                <Link to={`/organizacoes/${exhibition.shelter_club_id}`}>
                   <Building2 className="h-4 w-4 mr-2" />
                   Ver abrigo
                 </Link>

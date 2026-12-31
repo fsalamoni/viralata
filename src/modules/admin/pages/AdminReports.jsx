@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getAllReports, updateReportStatus } from '@/modules/reports/services/reportService';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Shield, CheckCircle, Archive, AlertCircle, FileText } from 'lucide-react';
+import { Shield, CheckCircle, Archive, AlertCircle, FileText, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import PageHero from '@/components/PageHero';
@@ -65,11 +66,20 @@ function ReportCard({ report, onAction, actionLoading }) {
         </Badge>
       </div>
 
+      {report.type === 'pet' && (
+        <p className="text-sm font-semibold">
+          Anúncio:{' '}
+          <Link to={`/pet/${report.target_id}`} className="text-primary underline">
+            {report.target_name || 'ver pet'}
+          </Link>
+        </p>
+      )}
+
       <p className="text-sm text-foreground/80 whitespace-pre-wrap">{report.description}</p>
 
       {report.address && (
         <p className="text-xs text-muted-foreground flex items-center gap-1">
-          <span>📍</span>{report.address}
+          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />{report.address}
         </p>
       )}
 
@@ -154,6 +164,7 @@ export default function AdminReports() {
       );
     } catch (err) {
       console.error('[AdminReports] updateReportStatus failed:', err);
+      setError('Não foi possível mudar a situação da denúncia. Tente novamente.');
     } finally {
       setActionLoading(null);
     }
@@ -183,8 +194,8 @@ export default function AdminReports() {
     <div className={wrapperClass}>
       <PageHero
         eyebrow="Admin · Denúncias"
-        title="Denúncias de Maus-Tratos"
-        description="Denúncias enviadas pelo público. Apenas o admin master tem acesso. Cada denúncia pode gerar um PDF formatado para entrega à autoridade competente."
+        title="Denúncias"
+        description="Maus-tratos e anúncios de pet denunciados pelo público. Só o administrador da plataforma vê esta página."
       />
 
       {/* Status filter tabs */}

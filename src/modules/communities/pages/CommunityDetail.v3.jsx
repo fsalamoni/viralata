@@ -24,7 +24,7 @@
  * @see docs/REGENCY_COMMUNITY_DETAIL_V3.md
  */
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   Users, Calendar, MessageSquare, MessageCircle, Info, Settings,
@@ -39,12 +39,13 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import Seo from '@/components/Seo';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { cn } from '@/core/lib/utils';
 import { parseTimestamp } from '@/core/utils/timestamp';
-import { getCommunity, joinCommunity } from '../services/communityService';
+import { getCommunity } from '../services/communityService';
 import { listCommunityEvents, getCommunityPosts } from '../services/communityService';
 import { deriveCommunityMembershipState } from '../domain/permissions';
-import { useMyCommunityMembership } from '../hooks/useCommunities';
+import { useMyCommunityMembership, useJoinCommunity, useRemoveCommunityMember } from '../hooks/useCommunities';
 import MuralTab from '../components/MuralTab';
 import ForumTab from '../components/ForumTab';
 import EventsTab from '../components/EventsTab';
@@ -187,6 +188,9 @@ export default function CommunityDetailV3() {
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { confirm } = useConfirm();
 
   // Data
   const [community, setCommunity] = useState(null);
@@ -194,7 +198,6 @@ export default function CommunityDetailV3() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [joining, setJoining] = useState(false);
 
   // Tab (2-layer)
   const urlTab = searchParams.get('tab');
@@ -218,6 +221,9 @@ export default function CommunityDetailV3() {
 
   // Membership
   const { data: membership } = useMyCommunityMembership(communityId);
+  const joinMutation = useJoinCommunity(communityId);
+  const leaveMutation = useRemoveCommunityMember(communityId);
+  const joining = joinMutation.isPending;
 
   // Load
   const load = useCallback(async () => {
@@ -253,7 +259,7 @@ export default function CommunityDetailV3() {
   // Stats
   const stats = useMemo(() => {
     if (!community) return { members: 0, posts: 0, events: 0 };
-    const upcomingEvents = (events || []).filter((e) => isFuture(e.event_date));
+    const upcomingEvents = (events || []).filter((e) => isFuture(e.starts_at));
     return {
       members: community.member_count || 1,
       posts: (posts || []).length,
@@ -279,33 +285,34 @@ export default function CommunityDetailV3() {
   // Gradient
   const gradient = useMemo(() => pickGradient(community?.id), [community?.id]);
 
-  // Join
   const handleJoin = async () => {
     if (!isAuthenticated) {
-      toast({
-        title: 'Faça login para participar',
-        description: 'Você precisa estar logado para entrar em uma comunidade.',
-        variant: 'destructive',
-      });
+      navigate('/login', { state: { from: `${location.pathname}${location.search}` } });
       return;
     }
-    setJoining(true);
     try {
-      await joinCommunity(communityId, user.uid);
-      toast({
-        title: 'Você entrou na comunidade! 🎉',
-        description: 'Agora você pode postar no mural, comentar e participar dos eventos.',
-      });
-      // Reload membership
+      await joinMutation.mutateAsync();
+      toast({ title: 'Você entrou na comunidade', description: 'Agora você pode postar no mural, comentar e participar dos eventos.' });
       load();
-    } catch (err) {
-      toast({
-        title: 'Erro ao entrar',
-        description: 'Tente novamente mais tarde.',
-        variant: 'destructive',
-      });
-    } finally {
-      setJoining(false);
+    } catch {
+      toast({ title: 'Não foi possível entrar', description: 'Confira sua conexão e tente de novo.', variant: 'destructive' });
+    }
+  };
+
+  const handleLeave = async () => {
+    const ok = await confirm({
+      title: `Sair de ${community.name}?`,
+      description: 'Você deixa de postar e comentar aqui. Pode voltar quando quiser.',
+      confirmLabel: 'Sair da comunidade',
+      cancelLabel: 'Ficar',
+    });
+    if (!ok) return;
+    try {
+      await leaveMutation.mutateAsync(user.uid);
+      toast({ title: 'Você saiu da comunidade' });
+      load();
+    } catch {
+      toast({ title: 'Não foi possível sair', description: 'Confira sua conexão e tente de novo.', variant: 'destructive' });
     }
   };
 
@@ -503,6 +510,17 @@ export default function CommunityDetailV3() {
                   <MessageCircle className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   Fórum
                 </Button>
+                {isMember && !canAdmin && (
+                  <Button
+                    onClick={handleLeave}
+                    disabled={leaveMutation.isPending}
+                    size="lg"
+                    variant="ghost"
+                    className="text-white hover:bg-white/15"
+                  >
+                    Sair da comunidade
+                  </Button>
+                )}
               </motion.div>
             </div>
 

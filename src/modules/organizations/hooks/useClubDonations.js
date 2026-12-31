@@ -7,7 +7,6 @@ import {
   updateClubDonation,
   addDonationFunds,
   deleteClubDonation,
-  listDonationReceipts,
   listAllDonationReceipts,
   createDonationReceipt,
   updateReceiptStatus,
@@ -63,14 +62,6 @@ export function useDeleteClubDonation(clubId) {
   return useMutation({
     mutationFn: (donationId) => deleteClubDonation(donationId, user),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['club-donations', clubId] }),
-  });
-}
-
-export function useDonationReceipts(donationId) {
-  return useQuery({
-    queryKey: ['club-donation-receipts', donationId],
-    queryFn: () => listDonationReceipts(donationId),
-    enabled: !!donationId,
   });
 }
 

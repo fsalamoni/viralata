@@ -59,12 +59,7 @@ export function PetManageGate({ children }) {
   return <PersonaGate require={[PERSONA_TYPE.DONOR, PERSONA_TYPE.SHELTER_STAFF]}>{children}</PersonaGate>;
 }
 
-/** Ferramentas exclusivas do Voluntário. */
-export function VolunteerGate({ children }) {
-  return <PersonaGate require={[PERSONA_TYPE.VOLUNTEER]}>{children}</PersonaGate>;
-}
-
 export default {
   ShelterAdminGate, CommunityAdminGate,
-  AdopterGate, DonorGate, PetManageGate, VolunteerGate,
+  AdopterGate, DonorGate, PetManageGate,
 };

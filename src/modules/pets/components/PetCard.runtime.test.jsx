@@ -24,6 +24,11 @@ vi.mock('@/modules/pets/hooks/usePetPermissions', () => ({
   })),
 }));
 
+vi.mock('../services/petService', () => ({
+  getFavoriteIds: vi.fn(async () => []), setFavorite: vi.fn(), getPetById: vi.fn(),
+}));
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PetCard from './PetCard';
 
 const mockPet = {
@@ -40,7 +45,9 @@ const mockPet = {
   status: 'available',
 };
 
-const wrapper = ({ children }) => <MemoryRouter>{children}</MemoryRouter>;
+const wrapper = ({ children }) => (
+  <QueryClientProvider client={new QueryClient()}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>
+);
 
 describe('PetCard — runtime safety', () => {
   beforeEach(() => {

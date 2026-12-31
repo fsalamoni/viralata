@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Seo from '@/components/Seo';
 import { Link } from 'react-router-dom';
-import { Search, Hash, Plus, Users, Sparkles, MapPin, ArrowRight, X } from 'lucide-react';
+import { Search, Plus, Users, Sparkles, MapPin, ArrowRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { listCommunities as getCommunities } from '../services/communityService';
-import { toast } from 'sonner';
 import PageHero from '@/components/PageHero';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { hasKnownCoords, lookupCityCoordsByName, filterPetsByRadius } from '@/modules/pets/domain/geoDistance';
@@ -36,14 +35,8 @@ function RadiusChip({ active, onClick, children }) {
 export default function CommunitiesDirectory() {
   const pageHeroEnabled = useFeatureFlag(FEATURE_FLAG.PAGE_HERO_ENABLED);
   const { userProfile } = useAuth();
-  // Item 5: o card "ingressar com código" pertence SOMENTE ao acesso de
-  // comunidade (persona community_staff, via /entrar/comunidade). Aqui é a
-  // visão PÚBLICA — com a V4 ligada, o usuário apenas VÊ e filtra comunidades.
-  const v4Enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
-  const showJoinCode = !v4Enabled;
   const [communities, setCommunities] = useState([]);
   const [search, setSearch] = useState('');
-  const [code, setCode] = useState('');
   // Item 6: filtro por cidade + distância (paridade com o diretório de abrigos).
   const [city, setCity] = useState(() => userProfile?.city || '');
   const [radius, setRadius] = useState(() => (userProfile?.city ? 25 : 5));
@@ -63,11 +56,6 @@ export default function CommunitiesDirectory() {
       setRadius((prev) => (prev === 5 ? 25 : prev));
     }
   }, [userProfile?.city]);
-
-  const handleJoin = (e) => {
-    e.preventDefault();
-    toast.info('Funcionalidade de convite privado em breve.');
-  };
 
   const trimmedCity = city.trim();
   const radiusActive = Boolean(radius && hasKnownCoords(trimmedCity));
@@ -112,36 +100,9 @@ export default function CommunitiesDirectory() {
               </Button>
             }
           />
-
-          {showJoinCode && (
-            <section className="arena-section-card rounded-[2rem] border-white/80 bg-white/82">
-              <div className="arena-section-card-body p-6 sm:p-7">
-                <span className="arena-chip">Ingressar com código</span>
-                <h3 className="mt-4 text-2xl font-semibold text-foreground">Tem um convite?</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Digite o código compartilhado por um administrador para entrar em uma comunidade privada.
-                </p>
-                <form onSubmit={handleJoin} className="mt-5 flex flex-col gap-3 sm:flex-row">
-                  <div className="relative flex-1">
-                    <Hash className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/70" />
-                    <Input
-                      value={code}
-                      onChange={(e) => setCode(e.target.value.toUpperCase())}
-                      placeholder="CÓDIGO"
-                      maxLength={12}
-                      className="pl-9 uppercase tracking-[0.2em]"
-                    />
-                  </div>
-                  <Button type="submit" disabled={!code.trim()}>
-                    Ingressar
-                  </Button>
-                </form>
-              </div>
-            </section>
-          )}
         </>
       ) : (
-        <section className={cn('grid grid-cols-1 gap-6', showJoinCode && 'xl:grid-cols-[1.08fr,0.92fr]')}>
+        <section className="grid grid-cols-1 gap-6">
           <section className="arena-section-card arena-panel-strong overflow-hidden rounded-[1.25rem] border-0 sm:rounded-[2rem]">
             <div className="arena-section-card-body relative p-5 sm:p-8 lg:p-10">
               <div className="relative max-w-2xl">
@@ -162,33 +123,6 @@ export default function CommunitiesDirectory() {
               </div>
             </div>
           </section>
-
-          {showJoinCode && (
-            <section className="arena-section-card rounded-[2rem] border-white/80 bg-white/82">
-              <div className="arena-section-card-body p-6 sm:p-7">
-                <span className="arena-chip">Ingressar com código</span>
-                <h3 className="mt-4 text-2xl font-semibold text-foreground">Tem um convite?</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Digite o código compartilhado por um administrador para entrar em uma comunidade privada.
-                </p>
-                <form onSubmit={handleJoin} className="mt-5 flex flex-col gap-3 sm:flex-row">
-                  <div className="relative flex-1">
-                    <Hash className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/70" />
-                    <Input
-                      value={code}
-                      onChange={(e) => setCode(e.target.value.toUpperCase())}
-                      placeholder="CÓDIGO"
-                      maxLength={12}
-                      className="pl-9 uppercase tracking-[0.2em]"
-                    />
-                  </div>
-                  <Button type="submit" disabled={!code.trim()}>
-                    Ingressar
-                  </Button>
-                </form>
-              </div>
-            </section>
-          )}
         </section>
       )}
 

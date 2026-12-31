@@ -16,7 +16,7 @@ export async function createAbuseReport({ description, latitude, longitude, addr
   let photo_urls = [];
   if (photoFiles?.length) {
     photo_urls = await Promise.all(
-      photoFiles.map((f) => uploadImage(f, { uid: actor.uid, folder: 'reports' }))
+      photoFiles.map(async (f) => (await uploadImage(f, { uid: actor.uid, folder: 'reports' })).url)
     );
   }
   const ref = await addDoc(collection(db, COLLECTION), {
@@ -31,6 +31,25 @@ export async function createAbuseReport({ description, latitude, longitude, addr
     created_at: serverTimestamp(),
   });
   await createAuditLog({ action: 'abuse_report_created', actor, details: { report_id: ref.id } });
+  return ref.id;
+}
+
+/** Denúncia de um anúncio de pet. Cai na mesma fila de /admin/denuncias. */
+export async function createPetReport({ petId, petName, reason, details }, actor) {
+  if (!db) throw new Error('Firebase não disponível');
+  if (!actor?.uid) throw new Error('Entre na sua conta para denunciar.');
+  const ref = await addDoc(collection(db, COLLECTION), {
+    type: 'pet',
+    target_id: petId,
+    target_name: petName || '',
+    reporter_uid: actor.uid,
+    reporter_name: actor.displayName || '',
+    description: [reason, details?.trim()].filter(Boolean).join('\n'),
+    photo_urls: [],
+    status: 'pending',
+    created_at: serverTimestamp(),
+  });
+  await createAuditLog({ action: 'pet_report_created', actor, details: { report_id: ref.id, pet_id: petId } });
   return ref.id;
 }
 

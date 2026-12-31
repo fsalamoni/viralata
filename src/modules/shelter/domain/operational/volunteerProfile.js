@@ -104,6 +104,7 @@ export const VOLUNTEER_PARTICIPATION_ROLES = Object.freeze([
   'transporte_ida',       // Levar animal ao evento
   'transporte_volta',     // Trazer animal de volta
   'cuidador',             // Cuidar dos animais no evento
+  'recepcao',             // Receber o público
   'outro',                // Outros
 ]);
 
@@ -112,6 +113,7 @@ export const VOLUNTEER_PARTICIPATION_ROLE_LABELS = Object.freeze({
   transporte_ida: 'Transporte (ida)',
   transporte_volta: 'Transporte (volta)',
   cuidador: 'Cuidador',
+  recepcao: 'Recepção',
   outro: 'Outro',
 });
 
@@ -299,6 +301,7 @@ export const volunteerParticipationSchema = z.object({
   event_type: z.enum(VOLUNTEER_PARTICIPATION_EVENT_TYPES),
   event_id: z.string().max(128).optional(),         // string livre
   exhibition_id: z.string().max(128).optional(),    // FK Fase 11
+  shift_id: z.string().max(128).optional(),         // escala da vitrine, quando a inscrição foi por ela
   event_label: z.string().min(2).max(200),          // ex: "Vitrine da Praça XV"
   event_date: z.string().datetime(),
   // Role

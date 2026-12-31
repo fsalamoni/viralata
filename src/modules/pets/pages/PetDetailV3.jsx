@@ -370,7 +370,7 @@ export default function PetDetailV3() {
       <div className="flex items-center justify-between gap-3">
         <PetBreadcrumb petTitle={petName} />
         <div className="flex shrink-0 items-center gap-2">
-          <PetFavoriteButton petId={petId} size="sm" />
+          <PetFavoriteButton petId={petId} />
           <PetReportButton petId={petId} petName={petName} />
         </div>
       </div>

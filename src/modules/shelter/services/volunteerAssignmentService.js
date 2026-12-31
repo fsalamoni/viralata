@@ -71,12 +71,13 @@ export async function listAssignments(shelterClubId, options = {}) {
   if (volunteerUid) constraints.push(where('volunteer_uid', '==', volunteerUid));
   if (capability) constraints.push(where('capability', '==', capability));
   if (scope) constraints.push(where('scope', '==', scope));
-  constraints.push(orderBy('assigned_at', 'desc'));
   constraints.push(limit(maxResults));
 
   const q = query(assignmentsCollection(shelterClubId), ...constraints);
   const snap = await getDocs(q);
-  const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  // Ordena aqui: com orderBy, cada combinação de filtros exigiria um índice próprio.
+  const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.assigned_at?.toMillis?.() ?? 0) - (a.assigned_at?.toMillis?.() ?? 0));
 
   return includeExpired ? all : all.filter((a) => isAssignmentActive(a));
 }

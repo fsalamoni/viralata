@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner';
 import {
   ArrowLeft, Building2, LayoutGrid, PawPrint, MessageSquare, HandCoins, Wallet, Users, ShieldCheck, Info, MessageCircle, BarChart2, TrendingUp,
-  LayoutDashboard, Kanban, Eye, Heart, Stethoscope, Pill, Clock, Home,
+  LayoutDashboard, Eye, Heart, Stethoscope, Pill, Clock, Home,
   Compass, Users2, Megaphone, Receipt, Settings as SettingsIcon, ChevronRight,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -40,7 +40,6 @@ import { useIsStaffPersonaActive } from '@/core/hooks/useStaffPersonaView';
 import ReportsTab from '@/modules/shelter/components/ReportsTab';
 import IndicatorsTab from '@/modules/shelter/components/IndicatorsTab';
 import { DashboardPage } from '@/modules/shelter/components/DashboardPage';
-import { KanbanPage } from '@/modules/shelter/components/KanbanPage';
 import { ExhibitionsList } from '@/modules/shelter/components/ExhibitionsList';
 import { VolunteersAdminTab } from '@/modules/shelter/components/VolunteersAdminTab';
 import { MedicalRecordsList } from '@/modules/shelter/components/MedicalRecordsList';
@@ -66,7 +65,6 @@ const TAB_ICONS = {
   settings: ShieldCheck,
   // Shelter tabs
   dashboard: LayoutDashboard,
-  kanban: Kanban,
   exhibitions: Eye,
   volunteers: Heart,
   medical_records: Stethoscope,
@@ -96,7 +94,7 @@ function safeTabs(...sources) {
 }
 
 // ErrorBoundary local para isolar falhas de uma aba sem derrubar o painel
-// inteiro. TASK-069 — se ReportsTab ou KanbanPage lançar (ex: query falha),
+// inteiro. TASK-069 — se ReportsTab lançar (ex: query falha),
 // as outras abas continuam funcionando.
 class TabErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { err: null }; }
@@ -159,7 +157,6 @@ export default function OrganizationAdminPanel() {
   // porque o mock retornava `[bool, fn]`. Agora pega o bool direto.
   const shelterFoundation = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION);
   const shelterDashboard = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD);
-  const shelterKanban = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_KANBAN);
   const shelterReports = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_REPORTS);
   const shelterIndicators = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_INDICATORS);
   const shelterExhibitions = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_EXHIBITIONS);
@@ -214,9 +211,6 @@ export default function OrganizationAdminPanel() {
     if (shelterFoundation && shelterDashboard) {
       tabs.push({ key: 'dashboard', label: 'Dashboard', icon: TAB_ICONS.dashboard, permission: 'animals' });
     }
-    if (shelterFoundation && shelterKanban) {
-      tabs.push({ key: 'kanban', label: 'Pendências', icon: TAB_ICONS.kanban, permission: 'animals' });
-    }
     if (shelterFoundation && shelterExhibitions) {
       tabs.push({ key: 'exhibitions', label: 'Vitrines', icon: TAB_ICONS.exhibitions, permission: 'animals' });
     }
@@ -242,7 +236,7 @@ export default function OrganizationAdminPanel() {
       tabs.push({ key: 'shelter_finance', label: 'Prestação', icon: TAB_ICONS.finance, permission: 'finance' });
     }
     return tabs;
-  }, [shelterFoundation, shelterDashboard, shelterKanban, shelterExhibitions, shelterVolunteers, shelterVolunteerProfileV1, shelterHealthRecords, shelterMedication, shelterPetTimeline, shelterFoster, canViewVolunteers, shelterDonations, shelterFinance]);
+  }, [shelterFoundation, shelterDashboard, shelterExhibitions, shelterVolunteers, shelterVolunteerProfileV1, shelterHealthRecords, shelterMedication, shelterPetTimeline, shelterFoster, canViewVolunteers, shelterDonations, shelterFinance]);
 
   // === REORGANIZAÇÃO DS_V2: 19 abas → 6 grupos semânticos ===
   // Cada grupo = 1 aba no header. Sub-abas viram pills horizontais
@@ -261,7 +255,6 @@ export default function OrganizationAdminPanel() {
     foster: { group: 'people', label: 'Lares Temp.', icon: Home },
     feed: { group: 'engagement', label: 'Mural', icon: MessageSquare },
     chat: { group: 'engagement', label: 'Conversas', icon: MessageCircle },
-    kanban: { group: 'engagement', label: 'Pendências', icon: Kanban },
     exhibitions: { group: 'engagement', label: 'Vitrines', icon: Eye },
     dashboard: { group: 'overview', label: 'Dashboard', icon: LayoutDashboard },
     donations: { group: 'finance', label: 'Doações', icon: HandCoins },
@@ -283,7 +276,7 @@ export default function OrganizationAdminPanel() {
     { key: 'settings', label: 'Configurações', icon: SettingsIcon, shortLabel: 'Ajustes' },
   ];
 
-  // Mapear cada tab_key (ex: 'animals', 'kanban') para seu grupo
+  // Mapear cada tab_key (ex: 'animals') para seu grupo
   // Combina visibleTabs (community) + shelterTabs (com flag gate)
   const allVisibleTabs = useMemo(() => safeTabs(visibleTabs, shelterTabs), [visibleTabs, shelterTabs]);
 
@@ -537,9 +530,6 @@ export default function OrganizationAdminPanel() {
           </div>
           {activeSubKey === 'feed' && <ClubFeedTab clubId={orgId} club={club} membership={membership} canManageFeed={canManageFeed} />}
           {activeSubKey === 'chat' && <ClubChatAdminTab club={club} />}
-          {activeSubKey === 'kanban' && shelterFoundation && shelterKanban && (
-            <SafeTab label="kanban"><KanbanPage clubId={orgId} /></SafeTab>
-          )}
           {activeSubKey === 'exhibitions' && shelterFoundation && shelterExhibitions && (
             <SafeTab label="exhibitions"><ExhibitionsList shelterClubId={orgId} /></SafeTab>
           )}
@@ -681,12 +671,6 @@ function OverviewTab({ club }) {
             icon={MessageSquare}
             title="Nova publicação"
             description="Publique um aviso no mural da ONG."
-          />
-          <ShortcutCard
-            href={`/organizacoes/${club.id}/admin?tab=engagement:kanban`}
-            icon={Kanban}
-            title="Abrir Kanban"
-            description="Organize pendências do abrigo."
           />
           <ShortcutCard
             href={`/organizacoes/${club.id}/admin?tab=people:volunteers`}

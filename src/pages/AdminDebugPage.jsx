@@ -23,7 +23,6 @@ import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 
 const TARGET_TABS = [
   { key: 'dashboard', flag: SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD, label: 'Dashboard' },
-  { key: 'kanban', flag: SHELTER_FEATURE_FLAG.SHELTER_KANBAN, label: 'Kanban' },
   { key: 'exhibitions', flag: SHELTER_FEATURE_FLAG.SHELTER_EXHIBITIONS, label: 'Vitrines' },
   { key: 'volunteers', flag: SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS, label: 'Voluntários' },
   { key: 'reports', flag: SHELTER_FEATURE_FLAG.SHELTER_REPORTS, label: 'Relatórios' },
@@ -33,7 +32,6 @@ const TARGET_TABS = [
 
 // Componentes lazy com ErrorBoundary isolado por aba
 import { DashboardPage } from '@/modules/shelter/components/DashboardPage';
-import { KanbanPage } from '@/modules/shelter/components/KanbanPage';
 import { ExhibitionsList } from '@/modules/shelter/components/ExhibitionsList';
 import { VolunteersRoster } from '@/modules/shelter/components/VolunteersRoster';
 import { FostersList } from '@/modules/shelter/components/FostersList';
@@ -112,8 +110,6 @@ function DebugRender({ kind, clubId }) {
   switch (kind) {
     case 'dashboard':
       return <DashboardPage clubId={clubId} />;
-    case 'kanban':
-      return <KanbanPage clubId={clubId} />;
     case 'exhibitions':
       return <ExhibitionsList shelterClubId={clubId} />;
     case 'volunteers':

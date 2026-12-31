@@ -182,10 +182,7 @@ export function ExhibitionsList({ shelterClubId, actor, onSelect, onCreate }) {
                       </div>
                       <div className="text-xs text-muted-foreground mt-0.5">
                         {totalExhibitionAnimals(ex)} animal(is) ·
-                        organizador: {ex.organizer_name || ex.organizer_uid}
-                        {ex.co_organizers_uids?.length > 0 && (
-                          <> · {ex.co_organizers_uids.length} co-org.</>
-                        )}
+                        organização: {ex.organizer_name || 'equipe do abrigo'}
                       </div>
                     </div>
 

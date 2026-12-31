@@ -86,10 +86,16 @@ describe('firestore.rules — TASK-212 (multi-tenant volunteer)', () => {
     expect(block).toContain('request.auth.uid');
   });
 
-  it('regra App Check gate em volunteer_participations (TASK-226)', () => {
+  // O Firebase não põe App Check em request.auth.token: a exigência que existia
+  // aqui (TASK-226) recusava toda participação, inclusive a do próprio abrigo.
+  // App Check se liga no console; a regra confere equipe ou inscrição própria.
+  it('participação exige voluntário ativo e equipe do abrigo ou inscrição própria (TASK-984)', () => {
     const idx = RULES.indexOf('match /volunteer_participations/{participationId}');
-    const block = RULES.substring(idx, idx + 4000);
-    expect(block).toContain('isAppCheckVerified');
+    const create = RULES.substring(RULES.indexOf('allow create', idx), RULES.indexOf('allow update', idx));
+    expect(create).toContain('isVolunteerInRoster(clubId');
+    expect(create).toContain("hasClubPermission(clubId, 'volunteers')");
+    expect(create).toContain('isOwnShiftSignup(clubId, participationId)');
+    expect(RULES).not.toContain('token.app_check');
   });
 
   // ─── V4 PERSONAS (D-PERSONA-MULTI) ──────────────────────────────────────

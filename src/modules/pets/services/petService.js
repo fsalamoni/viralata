@@ -4,7 +4,7 @@
 import { buildSearchKeywords } from '@/modules/shelter/domain/search';
 import {
   collection, doc, getDoc, getDocs, addDoc, updateDoc,
-  deleteDoc, query, where, orderBy, limit, serverTimestamp, writeBatch, runTransaction,
+  deleteDoc, query, where, orderBy, limit, serverTimestamp, writeBatch, runTransaction, arrayUnion, arrayRemove,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
@@ -37,6 +37,17 @@ export async function getPetById(petId) {
   if (!db || !petId) return null;
   const snap = await getDoc(doc(db, PETS_COLLECTION, petId));
   return snap.exists() ? normalizePetRecord(snap.id, snap.data()) : null;
+}
+
+/** Ids dos pets favoritos (campo `favorites` do próprio usuário). */
+export async function getFavoriteIds(uid) {
+  if (!db || !uid) return [];
+  const favorites = (await getDoc(doc(db, 'users', uid))).data()?.favorites;
+  return Array.isArray(favorites) ? favorites : [];
+}
+
+export async function setFavorite(uid, petId, favorite) {
+  await updateDoc(doc(db, 'users', uid), { favorites: favorite ? arrayUnion(petId) : arrayRemove(petId) });
 }
 
 /** Lista todos os pets disponíveis (para o feed). */

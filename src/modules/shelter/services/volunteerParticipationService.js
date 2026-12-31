@@ -13,8 +13,8 @@
  */
 
 import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit, serverTimestamp,
+  collection, doc, getDoc, getDocs, addDoc, updateDoc, runTransaction,
+  query, where, orderBy, limit, increment, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
@@ -152,7 +152,7 @@ export async function updateParticipation(shelterClubId, participationId, input,
 
   const ref = participationRef(shelterClubId, participationId);
   const current = await getDoc(ref);
-  if (!current.exists()) throw new Error('Participation não encontrada.');
+  if (!current.exists()) throw new Error('Participação não encontrada.');
   const prev = current.data();
   if (prev.shelter_club_id !== shelterClubId) {
     throw new Error('Cross-tenant access blocked.');
@@ -206,7 +206,7 @@ export async function checkInOut(shelterClubId, participationId, input, actor) {
 
   const ref = participationRef(shelterClubId, participationId);
   const current = await getDoc(ref);
-  if (!current.exists()) throw new Error('Participation não encontrada.');
+  if (!current.exists()) throw new Error('Participação não encontrada.');
   const prev = current.data();
   if (prev.shelter_club_id !== shelterClubId) {
     throw new Error('Cross-tenant access blocked.');
@@ -219,10 +219,10 @@ export async function checkInOut(shelterClubId, participationId, input, actor) {
 
   if (parsed.action === 'check_in') {
     if (prev.check_in) {
-      throw new Error('Check-in já foi feito.');
+      throw new Error('A chegada já foi registrada.');
     }
     if (prev.check_out) {
-      throw new Error('Participation já finalizada (check-out).');
+      throw new Error('Participação já finalizada.');
     }
     await updateDoc(ref, {
       check_in: at,
@@ -231,10 +231,10 @@ export async function checkInOut(shelterClubId, participationId, input, actor) {
   } else {
     // check_out
     if (!prev.check_in) {
-      throw new Error('Não é possível fazer check-out sem check-in.');
+      throw new Error('Registre a chegada antes da saída.');
     }
     if (prev.check_out) {
-      throw new Error('Check-out já foi feito.');
+      throw new Error('A saída já foi registrada.');
     }
     const hours = calculateParticipationHours(prev.check_in, at);
     await updateDoc(ref, {
@@ -268,21 +268,30 @@ export async function checkInOut(shelterClubId, participationId, input, actor) {
 // ════════════════════════════════════════════════════════════════════
 
 /**
- * Hard delete. Apenas platform_admin via firestore.rules.
+ * Remove a participação. A equipe do abrigo remove qualquer uma; o voluntário,
+ * só a própria e antes de marcar a chegada (firestore.rules). Se veio de uma
+ * escala, a vaga volta a ficar aberta.
  */
 export async function deleteParticipation(shelterClubId, participationId, actor) {
   if (!db) throw new Error('Firebase não disponível');
   if (!actor?.uid) throw new Error('actor.uid é obrigatório');
 
   const ref = participationRef(shelterClubId, participationId);
-  const current = await getDoc(ref);
-  if (!current.exists()) return { id: participationId, deleted: false };
-  const prev = current.data();
-  if (prev.shelter_club_id !== shelterClubId) {
-    throw new Error('Cross-tenant access blocked.');
-  }
-
-  await deleteDoc(ref);
+  const prev = await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    const shiftRef = data.shift_id
+      ? doc(db, CLUBS_COLLECTION, shelterClubId, 'exhibitions', data.exhibition_id, 'shifts', data.shift_id)
+      : null;
+    const shift = shiftRef ? await tx.get(shiftRef) : null;
+    tx.delete(ref);
+    if (shift?.exists() && shift.data().slots_filled > 0) {
+      tx.update(shiftRef, { slots_filled: increment(-1), updated_at: serverTimestamp() });
+    }
+    return data;
+  });
+  if (!prev) return { id: participationId, deleted: false };
 
   await safeCreateAuditLog({
     action: 'volunteer_participation_deleted',

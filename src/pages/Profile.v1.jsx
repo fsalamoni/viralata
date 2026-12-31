@@ -36,7 +36,6 @@ import { MyFostersSection } from '@/modules/shelter/components/MyFostersSection'
 import { CrossRosterSection } from '@/modules/shelter/components/CrossRosterSection';
 import { AppearanceSettings } from '@/components/AppearanceSettings';
 import { VolunteerProfileForm } from '@/modules/shelter/components/VolunteerProfileForm';
-import { VolunteerMetricsCard } from '@/modules/shelter/components/VolunteerMetricsCard';
 import {
   useVolunteerProfile,
   useUserVolunteerRosters,
@@ -196,7 +195,6 @@ export default function Profile() {
   );
 
   // TASK-150: dashboard pessoal de cards Kanban (cross-shelter).
-  const shelterKanban = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_KANBAN);
   const withdrawConsent = useWithdrawVolunteerConsent(user?.uid);
   const [exitState, setExitState] = useState({
     roster: null,           // { shelterClubId, volunteerName }
@@ -633,7 +631,7 @@ export default function Profile() {
       {/* TASK-150: Minhas tarefas — cards Kanban onde o user é assignee,
           cross-shelter (todos os abrigos onde ele participa). Gated pela
           flag `shelter_kanban`. Click abre o detalhe do card. */}
-      {shelterKanban && <MyTasksSection userUid={user?.uid} />}
+      <MyTasksSection userUid={user?.uid} />
 
       {/* TASK-242: Minhas voluntariadas (offboarding · LGPD Art. 18 IX).
           Renderiza apenas se a flag `shelter_volunteer_profile_v1` estiver ON.

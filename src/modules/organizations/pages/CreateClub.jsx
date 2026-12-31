@@ -17,8 +17,6 @@ import {
   SHELTER_ONBOARDING_TERMS_VERSION,
   buildShelterOnboardingAcceptance,
 } from '@/modules/shelter/domain/legal/shelterOnboardingTerms';
-import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 
 const INITIAL = {
   name: '',
@@ -38,7 +36,6 @@ export default function CreateClub() {
   const navigate = useNavigate();
   const { isAuthenticated, user, userProfile } = useAuth();
   const createClub = useCreateClub();
-  const onboardingWizardEnabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_ONBOARDING_WIZARD);
   const [form, setForm] = useState(INITIAL);
   const [errors, setErrors] = useState({});
   const [dpaOpen, setDpaOpen] = useState(false);
@@ -102,12 +99,8 @@ export default function CreateClub() {
       // Audit é best-effort — não bloqueia a criação do clube
       console.warn('audit log falhou (não bloqueante):', err);
     });
-    toast.success('Abrigo criado! Termo de Adesão e DPA registrados.');
-    if (onboardingWizardEnabled) {
-      navigate(`/abrigo/${id}/onboarding`);
-    } else {
-      navigate(`/organizacoes/${id}/admin`);
-    }
+    toast.success('Abrigo criado. Agora cadastre o primeiro pet.');
+    navigate(`/organizacoes/${id}/admin?tab=animals`);
   };
 
   return (
@@ -212,11 +205,8 @@ export default function CreateClub() {
             <div className="flex items-start gap-2 rounded-md border border-primary/20 bg-primary/[0.04] p-3 text-xs text-foreground/80">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
-                Antes de criar a organização, você precisará ler e assinar eletronicamente
-                o <strong>Termo de Adesão e Data Processing Agreement (DPA)</strong>,
-                conforme exigido pelo Guia de Implementação Legal v2 (10/07/2026) §3.
-                O aceite fica registrado no audit_log com hash do documento, IP, data
-                e assinatura do responsável legal.
+                No próximo passo você lê e assina o <strong>Termo de Adesão</strong>, que inclui as regras de
+                proteção de dados. O aceite fica registrado com a data, a assinatura e o CPF do responsável legal.
               </span>
             </div>
 
@@ -233,7 +223,7 @@ export default function CreateClub() {
         open={dpaOpen}
         onOpenChange={setDpaOpen}
         title="Termo de Adesão e Data Processing Agreement (DPA)"
-        description="Você está prestes a criar uma organização na Viralata. Este termo é obrigatório e estabelece a relação contratual (Operadora × Controlador) e o tratamento de dados pessoais (LGPD). O aceite do responsável legal será registrado em audit_log com hash, IP, data e CPF."
+        description="Leia o termo e assine como responsável legal. O aceite fica registrado com data, assinatura e CPF."
         documentText={SHELTER_ONBOARDING_TERMS_TEXT}
         documentVersion={SHELTER_ONBOARDING_TERMS_VERSION}
         prefillSignature={userProfile?.name || user?.displayName || ''}

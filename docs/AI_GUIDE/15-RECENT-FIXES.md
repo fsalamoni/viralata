@@ -1150,7 +1150,36 @@ exigia convite nem conferia o ID. Agora:
 
 ---
 
-## §17. Rotina, manutenção e estoque (2026-12-31)
+## §17. Botões e listas que não gravavam nem carregavam (2026-12-31)
+
+Varredura com as rules reais no emulador, chamando cada serviço como a pessoa que
+usa a tela. Muitas ações davam aviso de sucesso ou lista vazia, mas eram negadas.
+
+| Causa raiz | Correção |
+|---|---|
+| `isAppCheckVerified()` lia `request.auth.token.app_check`, que o Firebase nunca preenche: toda participação em escala era negada | Regra removida; participação exige voluntário ativo e equipe do abrigo ou inscrição própria (`isOwnShiftSignup`) |
+| Consulta `collectionGroup` com filtro sem índice de grupo: falha só em produção e a tela mostra "nada aqui" | Consulta refeita quando dava; 2 índices novos (abaixo); `core/config/firestoreIndexes.test.js` cobra os próximos |
+| `require()` no navegador (`useKanban`, `PetFeedV3`) lançava erro e a flag virava sempre `false` | `import` normal |
+| `useKanban` chamava o serviço sem o `uid`: o quadro "Pendências" nunca criou nada | Quadro removido; "Tarefas" é o único, e "Minhas tarefas" no perfil lê dele |
+| Perfil contava documentos em `adoptions`, `fosters` e `volunteerTasks`, que não existem | Contadores usam os mesmos hooks das seções |
+| `new Date('2026-08-07')` é meia-noite em UTC, dia 6 no Brasil | `parseTimestamp` e `formatTaskDate` tratam data sem hora como dia local |
+| `--accent-foreground` escuro sobre `--accent` escuro: item em foco nos menus ilegível | Token claro |
+
+**Favoritos**: `users/{uid}.favorites` (`useFavorites.js`), com lista em `/meu-painel#favoritos`.
+
+**Índices novos (só acréscimo)**, ambos `COLLECTION_GROUP`:
+- `store_orders (buyer_uid, created_at desc)`: "Meus pedidos" cruza todos os abrigos.
+- `tasks (responsible_uid, created_at desc)`: "Minhas tarefas" cruza todos os abrigos.
+
+**Saiu**: `ShelterAdminDashboard` (as rotas antigas levam ao painel do abrigo) e o
+quadro `Kanban*`. As coleções `kanban_*` e suas rules ficaram: nada foi apagado no banco.
+
+**Regra prática**: o emulador não cobra índice e não recarrega as rules do banco
+nomeado; reinicie-o depois de mudar `firestore.rules`.
+
+---
+
+## §18. Rotina, manutenção e estoque (2026-12-31)
 
 Portado das arenas do pickleball, atrás de `SHELTER_OPERATIONS_V1` (OFF). Aba
 "Rotina e estoque" no grupo Operacional (`ShelterOperationsTab`).

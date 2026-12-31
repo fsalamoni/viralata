@@ -82,11 +82,13 @@ export async function listPublicShelterPhotos(shelterClubId, { maxResults = 24 }
     where('shelter_club_id', '==', shelterClubId),
     where('deleted_at', '==', null),
     where('category', 'in', [...PUBLIC_PHOTO_CATEGORIES]),
-    orderBy('created_at', 'desc'),
-    limit(maxResults),
+    // ponytail: ordena as 200 primeiras aqui; índice composto se um abrigo passar disso.
+    limit(200),
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.created_at?.toMillis?.() ?? 0) - (a.created_at?.toMillis?.() ?? 0))
+    .slice(0, maxResults);
 }
 
 export async function listDeletedPhotos(petId, shelterClubId) {

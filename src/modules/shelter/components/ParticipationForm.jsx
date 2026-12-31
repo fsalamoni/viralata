@@ -1,7 +1,7 @@
 /**
  * @fileoverview Componente: ParticipationForm (Fase 13).
  *
- * Formulário para o abrigo registrar uma participation de voluntário
+ * Formulário para o abrigo registrar uma participação de voluntário
  * em um evento/feira/transporte. Valida event_date, role, volunteer.
  *
  * Feature flag: `shelter_volunteer_profile_v1` (default OFF, ENFORCED at runtime).
@@ -36,8 +36,6 @@ function defaultForm(volunteerUid, volunteerName) {
     volunteer_uid: volunteerUid || '',
     volunteer_name: volunteerName || '',
     event_type: 'exhibition',
-    event_id: '',
-    exhibition_id: '',
     event_label: '',
     event_date: '',
     role: 'cuidador',
@@ -74,7 +72,7 @@ export function ParticipationForm({ shelterClubId, actor, defaultVolunteer, onSa
     e.preventDefault();
     const newErrors = {};
     if (!form.volunteer_uid || !form.volunteer_name) {
-      newErrors.volunteer_uid = 'Selecione um voluntário da rostagem.';
+      newErrors.volunteer_uid = 'Escolha um voluntário.';
     }
     if (!form.event_label) {
       newErrors.event_label = 'Nome do evento é obrigatório.';
@@ -92,15 +90,13 @@ export function ParticipationForm({ shelterClubId, actor, defaultVolunteer, onSa
         volunteer_uid: form.volunteer_uid,
         volunteer_name: form.volunteer_name,
         event_type: form.event_type,
-        event_id: form.event_id.trim() || undefined,
-        exhibition_id: form.exhibition_id.trim() || undefined,
         event_label: form.event_label.trim(),
         event_date: new Date(form.event_date).toISOString(),
         role: form.role,
         notes: form.notes.trim() || undefined,
       };
       await createMutation.mutateAsync({ input, actor });
-      toast({ title: '✓ Participation registrada.' });
+      toast({ title: 'Participação registrada.' });
       setForm(defaultForm(defaultVolunteer?.uid, defaultVolunteer?.name));
       setErrors({});
       if (onSaved) onSaved();
@@ -116,14 +112,13 @@ export function ParticipationForm({ shelterClubId, actor, defaultVolunteer, onSa
 
   return (
     <section className="arena-section-card">
-      <div className="arena-section-card-header"><h3 className="arena-section-card-title">Nova participation</h3></div>
       <div className="arena-section-card-body">
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label htmlFor="volunteer_uid">Voluntário</Label>
               {rosterError ? (
-                <p className="text-sm text-destructive">Erro ao carregar rostagem.</p>
+                <p className="text-sm text-destructive">Não foi possível carregar os voluntários.</p>
               ) : (
                 <>
                   <Select
@@ -137,7 +132,7 @@ export function ParticipationForm({ shelterClubId, actor, defaultVolunteer, onSa
                     <SelectContent>
                       {roster.length === 0 && !isLoadingRoster && (
                         <SelectItem value="__empty__" disabled>
-                          Nenhum voluntário ativo na rostagem
+                          Nenhum voluntário ativo ainda
                         </SelectItem>
                       )}
                       {roster.map((v) => {
@@ -211,31 +206,6 @@ export function ParticipationForm({ shelterClubId, actor, defaultVolunteer, onSa
             </div>
           </div>
 
-          {form.event_type === 'exhibition' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="exhibition_id">ID da Vitrine (Fase 11)</Label>
-                <Input
-                  id="exhibition_id"
-                  value={form.exhibition_id}
-                  onChange={(e) => update('exhibition_id', e.target.value)}
-                  placeholder="opcional"
-                  maxLength={128}
-                />
-              </div>
-              <div>
-                <Label htmlFor="event_id">ID genérico (outro)</Label>
-                <Input
-                  id="event_id"
-                  value={form.event_id}
-                  onChange={(e) => update('event_id', e.target.value)}
-                  placeholder="opcional"
-                  maxLength={128}
-                />
-              </div>
-            </div>
-          )}
-
           <div>
             <label htmlFor="role" className="block text-sm font-medium text-foreground mb-1">Papel</label>
             <select
@@ -263,7 +233,7 @@ export function ParticipationForm({ shelterClubId, actor, defaultVolunteer, onSa
           </div>
 
           <Button type="submit" disabled={createMutation.isPending}>
-            {createMutation.isPending ? 'Salvando…' : 'Registrar participation'}
+            {createMutation.isPending ? 'Salvando…' : 'Registrar participação'}
           </Button>
         </form>
       </div>
