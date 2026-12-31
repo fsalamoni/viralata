@@ -52,6 +52,8 @@ for (const [who, pet] of [
   test(`${pet.shelter ? 'o abrigo' : 'a tutora'} cadastra um pet e ele aparece para quem procura`, async ({ page, browser }) => {
     await signIn(page, who);
     await createPet(page, pet);
+    // Quem tem pets vê mais botões no topo: o menu não pode sair da tela.
+    await expect(page.getByRole('button', { name: 'Abrir menu de navegação' })).toBeInViewport({ ratio: 1 });
     const visitor = await browser.newPage();
     await visitor.goto('/feed');
     await visitor.getByRole('link', { name: new RegExp(pet.name) }).first().click();

@@ -48,12 +48,12 @@ export default async function setup() {
   const dona = PEOPLE.dona.session.localId;
   await put('clubs/abrigo-sol', {
     id: 'abrigo-sol', name: 'Abrigo Sol', description: 'Cuidamos de cães e gatos em Porto Alegre.', city: 'Porto Alegre', state: 'RS',
-    created_by: dona, directory_status: 'active', member_count: 3, created_at: now,
+    created_by: dona, directory_status: 'active', member_count: 4, created_at: now,
   });
   await put(`club_members/abrigo-sol_${dona}`, {
     club_id: 'abrigo-sol', user_id: dona, user_name: PEOPLE.dona.name, role: 'admin', joined_at: now,
   });
-  for (const who of ['caio', 'rui']) {
+  for (const who of ['caio', 'rui', 'gabi']) {
     const uid = PEOPLE[who].session.localId;
     await put(`club_members/abrigo-sol_${uid}`, {
       club_id: 'abrigo-sol', user_id: uid, user_name: PEOPLE[who].name, role: 'admin', joined_at: now,

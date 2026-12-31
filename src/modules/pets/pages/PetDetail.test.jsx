@@ -57,7 +57,7 @@ describe('PetDetail (gestão do pet)', () => {
   });
 
   it('tutor escolhe entre os interessados; abrigo decide pelos pedidos', () => {
-    state.interests = [{ id: 'i1', status: 'pending' }, { id: 'i2', status: 'rejected' }];
+    state.interests = [{ id: 'i1', user_id: 'andre', status: 'pending' }, { id: 'i2', user_id: 'bia', status: 'rejected' }];
     const { unmount } = setup('/pets/p1?tab=interests');
     expect(screen.getByRole('tab', { name: /Interessados.*1.*esperando resposta/ })).toBeInTheDocument();
     expect(screen.getByText('Interessados, escolher: true')).toBeInTheDocument();

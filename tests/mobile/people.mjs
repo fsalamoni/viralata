@@ -3,6 +3,7 @@ import { expect } from '@playwright/test';
 export const PROJECT = 'demo-viralata';
 export const API_KEY = 'demo';
 
+/** Cada teste usa a sua conta: aceitar os termos só acontece uma vez por pessoa. */
 export const PEOPLE = {
   ana: { email: 'ana@example.org', name: 'Ana Lima' },
   dona: { email: 'dona@example.org', name: 'Dona Sol' },
@@ -10,6 +11,7 @@ export const PEOPLE = {
   caio: { email: 'caio@example.org', name: 'Caio Reis' },
   leo: { email: 'leo@example.org', name: 'Leo Prado' },
   rui: { email: 'rui@example.org', name: 'Rui Alves' },
+  gabi: { email: 'gabi@example.org', name: 'Gabi Melo' },
 };
 
 /** Entra na conta sem o popup do Google: grava a sessão onde o Firebase Auth a procura. */
