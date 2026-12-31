@@ -216,7 +216,6 @@ autorização do Flavio. A troca vale na hora.
 | `reminder_events` | evento das próximas 24 horas, para quem confirmou | nada |
 | `reminder_shifts` | turno do voluntário no dia | nada |
 | `community_notices_v1` | publicação, comentário, curtida e evento de comunidade | nada |
-| `volunteer_snapshot_v1` | copia nome e foto novos para as fichas do voluntário nos abrigos | nada |
 
 Os lembretes saem às 8h de Brasília (`dailyReminders.js`), dentro do agendamento
 horário que já existe. O lembrete de acompanhamento depois da adoção

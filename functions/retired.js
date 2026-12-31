@@ -26,3 +26,10 @@ exports.aggregateVolunteerHours = onSchedule(
   { schedule: '0 2 * * *', timeZone: 'UTC', region, maxInstances: 1 },
   () => null,
 );
+
+// O app já leva habilidades e horários aos abrigos ao salvar o perfil. O nome e
+// o contato vivem em `users/{uid}`, não neste documento: copiar daqui os apagava.
+exports.onVolunteerProfileUpdated = onDocumentUpdated(
+  { document: 'users/{userId}/volunteer_profile/main', database: 'viralata', region },
+  () => null,
+);

@@ -1,31 +1,26 @@
 /**
  * @fileoverview Cloud Function triggers: módulo de voluntários (Fase 13).
  *
- * Cinco triggers reativos + helpers de idempotência/DLQ, mais um cron
- * opcional de agregação de horas. Padrão de design: o handler de
+ * Quatro triggers reativos + helpers de idempotência/DLQ. Padrão de design: o handler de
  * lógica (testável sem `firebase-functions`) fica aqui; a amarração
  * com os triggers (v2) é feita em `functions/index.js` (mesmo padrão
  * das demais).
  *
  * Triggers:
- *   1. propagateVolunteerProfileSnapshot
- *      → onUpdate users/{uid}/volunteer_profile/main
- *      → Propaga campos de exibição do perfil para todos os docs de
- *        roster em que o voluntário aparece (collectionGroup).
- *
- *   2. notifyAdminOnNewVolunteer
+ *   1. notifyAdminOnNewVolunteer
  *      → onCreate clubs/{clubId}/volunteers/{volunteerUid}
  *      → Notifica todos os admins/owners do abrigo.
  *
- *   3. notifyVolunteerOnStatusChange
+ *   2. notifyVolunteerOnStatusChange
  *      → onUpdate clubs/{clubId}/volunteers/{volunteerUid}
- *      → Dispara APENAS quando `status` muda.
+ *      → Só quando o abrigo muda o `status`. Se foi a própria pessoa
+ *        (`status_changed_by`), o app já avisa a equipe.
  *
- *   4. notifyAdminOnNewParticipation
+ *   3. notifyAdminOnNewParticipation
  *      → onCreate clubs/{clubId}/volunteer_participations/{participationId}
  *      → Notifica admins do abrigo.
  *
- *   5. notifyOnCheckInOut
+ *   4. notifyOnCheckInOut
  *      → onUpdate clubs/{clubId}/volunteer_participations/{participationId}
  *      → Dispara APENAS quando `check_in` ou `check_out` mudam.
  *
@@ -46,9 +41,9 @@
  */
 
 const { initializeApp } = require('firebase-admin/app');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getFirestore } = require('firebase-admin/firestore');
 const crypto = require('crypto');
-const { getServerFlags } = require('./serverFlags');
+const { dueDay } = require('./dailyReminders');
 
 if (!global.__viralataInitialized) {
   initializeApp();
@@ -194,75 +189,7 @@ async function getShelterAdminUids(clubId) {
 }
 
 // ════════════════════════════════════════════════════════════════════
-// TRIGGER 1: onUpdate users/{uid}/volunteer_profile/main
-// ════════════════════════════════════════════════════════════════════
-
-const PROPAGATE_WATCHED_FIELDS = [
-  'display_name',
-  'full_name',
-  'phone',
-  'email',
-  'photo_url',
-  'skills',
-  'availability',
-];
-
-function _fieldsChanged(before, after) {
-  return PROPAGATE_WATCHED_FIELDS.some((f) => {
-    return JSON.stringify(before?.[f]) !== JSON.stringify(after?.[f]);
-  });
-}
-
-/**
- * Propaga campos de exibição do perfil global para os docs de roster
- * em todos os abrigos. Se o voluntário atualizou seu nome, todos os
- * abrigos em que está na rostagem enxergam o nome novo (sem precisar
- * que cada abrigo busque o `users/{uid}/volunteer_profile/main`
- * individualmente em runtime).
- */
-async function runPropagateVolunteerProfileSnapshot(event) {
-  if ((await getServerFlags(db)).volunteer_snapshot_v1 !== true) return { propagated: 0, reason: 'flag_off' };
-  const before = event.data?.before?.data();
-  const after = event.data?.after?.data();
-  if (!after) return { propagated: 0 };
-
-  const { userId } = event.params;
-  if (!_fieldsChanged(before, after)) {
-    return { propagated: 0, reason: 'no_relevant_change' };
-  }
-
-  const rosters = await db
-    .collectionGroup('volunteers')
-    .where('volunteer_uid', '==', userId)
-    .orderBy('volunteer_name') // usa o índice que já existe
-    .get();
-
-  if (rosters.empty) {
-    return { propagated: 0 };
-  }
-
-  const batch = db.batch();
-  rosters.docs.forEach((doc) => {
-    batch.update(doc.ref, {
-      volunteer_name: after.display_name || after.full_name || null,
-      volunteer_email: after.email || null,
-      volunteer_phone: after.phone || null,
-      volunteer_photo_url: after.photo_url || null,
-      snapshot_updated_at: new Date().toISOString(),
-    });
-  });
-  await batch.commit();
-
-  _logger.info('volunteerTriggers: snapshot propagated', {
-    user_id: userId,
-    rosters_updated: rosters.size,
-  });
-
-  return { propagated: rosters.size };
-}
-
-// ════════════════════════════════════════════════════════════════════
-// TRIGGER 2: onCreate clubs/{clubId}/volunteers/{volunteerUid}
+// TRIGGER 1: onCreate clubs/{clubId}/volunteers/{volunteerUid}
 // ════════════════════════════════════════════════════════════════════
 
 async function runNotifyAdminOnNewVolunteer(event) {
@@ -292,7 +219,7 @@ async function runNotifyAdminOnNewVolunteer(event) {
       club_id: clubId,
       title: 'Novo voluntário no abrigo',
       body: `${data.volunteer_name || 'Um voluntário'} entrou na equipe de voluntários.`,
-      link: `/organizacoes/${clubId}/admin?tab=people:volunteers`,
+      link: `/organizacoes/${clubId}/admin?tab=roster`,
       actor_id: volunteerUid,
       actor_name: data.volunteer_name || null,
     },
@@ -307,9 +234,25 @@ async function runNotifyAdminOnNewVolunteer(event) {
 }
 
 // ════════════════════════════════════════════════════════════════════
-// TRIGGER 3: onUpdate clubs/{clubId}/volunteers/{volunteerUid}
+// TRIGGER 2: onUpdate clubs/{clubId}/volunteers/{volunteerUid}
 // (status change only)
 // ════════════════════════════════════════════════════════════════════
+
+const STATUS_TEXT = {
+  active: 'reativou sua participação como voluntário.',
+  paused: 'pausou sua participação como voluntário.',
+  blocked: 'suspendeu sua participação como voluntário.',
+  left: 'encerrou sua participação como voluntário.',
+};
+
+/** Texto do aviso, ou null quando não há o que avisar à pessoa. */
+function statusChangeText(before, after, volunteerUid, clubName) {
+  if (!before || !after || before.status === after.status) return null;
+  // Quem mudou foi a própria pessoa, ou os dados dela foram apagados (LGPD).
+  if (after.status_changed_by === volunteerUid || after.deleted_at) return null;
+  const text = STATUS_TEXT[after.status];
+  return text ? `${clubName || 'O abrigo'} ${text}` : null;
+}
 
 async function runNotifyVolunteerOnStatusChange(event) {
   const before = event.data?.before?.data();
@@ -317,7 +260,8 @@ async function runNotifyVolunteerOnStatusChange(event) {
   if (!after) return;
 
   const { clubId, volunteerUid } = event.params;
-  if (!before || before.status === after.status) return;
+  if (!statusChangeText(before, after, volunteerUid)) return;
+  const club = await db.collection('clubs').doc(clubId).get();
 
   const key = dedupId(
     'volunteer-status',
@@ -332,8 +276,8 @@ async function runNotifyVolunteerOnStatusChange(event) {
     {
       type: 'volunteer_status_change',
       club_id: clubId,
-      title: 'Seu status no abrigo foi atualizado',
-      body: `Status: ${before.status} → ${after.status}.`,
+      title: 'Seu voluntariado foi atualizado',
+      body: statusChangeText(before, after, volunteerUid, club.exists && club.data().name),
       link: '/perfil/voluntario',
       actor_id: null,
     },
@@ -349,7 +293,7 @@ async function runNotifyVolunteerOnStatusChange(event) {
 }
 
 // ════════════════════════════════════════════════════════════════════
-// TRIGGER 4: onCreate clubs/{clubId}/volunteer_participations/{pid}
+// TRIGGER 3: onCreate clubs/{clubId}/volunteer_participations/{pid}
 // ════════════════════════════════════════════════════════════════════
 
 async function runNotifyAdminOnNewParticipation(event) {
@@ -367,10 +311,8 @@ async function runNotifyAdminOnNewParticipation(event) {
     data.created_at?.toMillis?.()?.toString() || '',
   );
 
-  const eventLabel =
-    data.event_label ||
-    (data.event_type ? `${data.event_type}${data.role ? ` (${data.role})` : ''}` : 'evento');
-  const eventDate = data.event_date || 'data a definir';
+  const day = dueDay(data.event_date);
+  const when = day ? ` em ${day.slice(8, 10)}/${day.slice(5, 7)}` : '';
 
   await createNotificationForRecipients(
     key,
@@ -378,8 +320,8 @@ async function runNotifyAdminOnNewParticipation(event) {
       type: 'volunteer_new_participation',
       club_id: clubId,
       title: 'Nova participação registrada',
-      body: `${data.volunteer_name || 'Voluntário'} registrado para "${eventLabel}" em ${eventDate}.`,
-      link: `/organizacoes/${clubId}/admin?tab=people:volunteers`,
+      body: `${data.volunteer_name || 'Voluntário'}: ${data.event_label || 'atividade'}${when}.`,
+      link: `/organizacoes/${clubId}/admin?tab=roster`,
       actor_id: data.created_by || data.volunteer_uid || null,
       actor_name: data.volunteer_name || null,
     },
@@ -394,7 +336,7 @@ async function runNotifyAdminOnNewParticipation(event) {
 }
 
 // ════════════════════════════════════════════════════════════════════
-// TRIGGER 5: onUpdate check_in / check_out
+// TRIGGER 4: onUpdate check_in / check_out
 // ════════════════════════════════════════════════════════════════════
 
 async function runNotifyOnCheckInOut(event) {
@@ -475,14 +417,6 @@ async function safeRun(triggerName, payload, fn) {
   }
 }
 
-async function runPropagateVolunteerProfileSnapshotSafe(event) {
-  return safeRun(
-    'propagateVolunteerProfileSnapshot',
-    { userId: event.params?.userId },
-    () => runPropagateVolunteerProfileSnapshot(event),
-  );
-}
-
 async function runNotifyAdminOnNewVolunteerSafe(event) {
   const { clubId, volunteerUid } = event.params || {};
   return safeRun(
@@ -537,8 +471,7 @@ async function runNotifyOnCheckInOutSafe(event) {
 module.exports = {
   // Core (testável)
   dedupId,
-  _fieldsChanged,
-  runPropagateVolunteerProfileSnapshot,
+  statusChangeText,
   runNotifyAdminOnNewVolunteer,
   runNotifyVolunteerOnStatusChange,
   runNotifyAdminOnNewParticipation,
@@ -548,7 +481,6 @@ module.exports = {
   sendToDLQ,
   setLogger,
   // Wrappers com DLQ (chamados pelos triggers em index.js)
-  runPropagateVolunteerProfileSnapshotSafe,
   runNotifyAdminOnNewVolunteerSafe,
   runNotifyVolunteerOnStatusChangeSafe,
   runNotifyAdminOnNewParticipationSafe,
@@ -557,5 +489,4 @@ module.exports = {
   DEDUP_COLLECTION,
   DLQ_COLLECTION,
   NOTIFICATIONS_COLLECTION,
-  PROPAGATE_WATCHED_FIELDS,
 };

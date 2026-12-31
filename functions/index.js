@@ -26,7 +26,6 @@ const {
   onVolunteerWrite,
 } = require('./searchSync');
 const {
-  runPropagateVolunteerProfileSnapshotSafe,
   runNotifyAdminOnNewVolunteerSafe,
   runNotifyVolunteerOnStatusChangeSafe,
   runNotifyAdminOnNewParticipationSafe,
@@ -123,15 +122,6 @@ exports.healthCheck = require('./healthCheck').healthCheck;
 
 // ─── Volunteer triggers (TASK-220) ────────────────────────────────────────
 const { onDocumentCreated: _onDocCreated, onDocumentUpdated: _onDocUpdated } = require('firebase-functions/v2/firestore');
-
-// onUpdate users/{uid}/volunteer_profile/main → atualiza nome e contato nos
-// abrigos. Altera dados reais: só age com `volunteer_snapshot_v1` (serverFlags.js).
-exports.onVolunteerProfileUpdated = _onDocUpdated(
-  { document: 'users/{userId}/volunteer_profile/main', database: DATABASE_ID, region: REGION },
-  async (event) => {
-    try { await runPropagateVolunteerProfileSnapshotSafe(event); } catch (e) { logger.error(e); }
-  },
-);
 
 // onCreate clubs/{clubId}/volunteers/{uid} → notify admin
 exports.onVolunteerCreatedNotifyAdmin = _onDocCreated(

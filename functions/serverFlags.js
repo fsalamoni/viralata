@@ -5,7 +5,7 @@
  * envia mensagem ou altera dados nasce desligado aqui.
  *
  * Chaves em uso: shelter_fcm_v1 (aviso no celular), email_v1,
- * community_notices_v1, volunteer_snapshot_v1 e reminder_* (dailyReminders.js).
+ * community_notices_v1 e reminder_* (dailyReminders.js).
  */
 'use strict';
 
