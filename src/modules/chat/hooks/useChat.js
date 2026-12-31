@@ -18,8 +18,9 @@ import {
 import { listPublicProfiles } from '@/core/services/publicProfileService';
 
 /** Lista de usuários da plataforma, para iniciar uma nova conversa. */
-export function useChatUserDirectory() {
+export function useChatUserDirectory({ enabled = true } = {}) {
   return useQuery({
+    enabled,
     queryKey: ['public-profiles'],
     queryFn: listPublicProfiles,
     staleTime: 1000 * 60 * 2,

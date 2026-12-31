@@ -17,6 +17,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   query,
   where,
   serverTimestamp,
@@ -326,6 +327,13 @@ export async function joinClubByCode(code, user, profile) {
   batch.update(clubRef, { member_count: increment(1), updated_at: serverTimestamp() });
   await batch.commit();
   await publishQuietly(club.id, user.uid);
+  notifyUsers(await listClubStaffIds(club.id), {
+    title: `${member.user_name} entrou na equipe de "${trimmed(club.name).slice(0, 50)}" com o código`,
+    message: 'Toque para dizer o que essa pessoa pode fazer no painel.',
+    type: NOTIFICATION_TYPE.CLUB_INVITE_ACCEPTED,
+    link: `/organizacoes/${club.id}/admin?tab=team`,
+    actor: { uid: user.uid, displayName: member.user_name },
+  });
   await createAuditLog({ action: 'club_member_joined', actor: user, details: { club_id: club.id } });
   return club;
 }
@@ -365,10 +373,8 @@ export async function setMemberRole(clubId, member, role, actor) {
     if (admins.length <= 1) throw new Error('A organização precisa ter pelo menos um administrador.');
   }
   const updates = { role, updated_at: serverTimestamp() };
-  // Rebaixar de admin para membro precisa limpar as permissões granulares:
-  // hasClubPermission() concede acesso pela permissions map independente do
-  // role, então sem isso o membro rebaixado continuaria com acesso de admin.
-  if (role !== CLUB_ROLE.ADMIN) updates.permissions = {};
+  // Administrador sem `permissions` pode tudo; quem deixa de ser recomeça sem acesso.
+  updates.permissions = role === CLUB_ROLE.ADMIN ? deleteField() : {};
   await updateDoc(doc(db, COL.members, memberDocId(clubId, member.user_id)), updates);
   await publishQuietly(clubId, member.user_id);
   // TASK-351: targetUserId = admin agindo sobre outro membro
@@ -381,9 +387,8 @@ export async function setMemberRole(clubId, member, role, actor) {
 }
 
 /**
- * Permissões granulares do painel de administração de um membro:
- * `animals`, `finance`, `donations`, `feed`, `team`. O proprietário tem
- * todas implicitamente e não pode ser editado (ver `domain/permissions.js`).
+ * O que um membro pode fazer no painel (`CLUB_PERMISSION`). O proprietário tem
+ * todas e não pode ser editado (ver `domain/permissions.js`).
  */
 export async function setMemberPermissions(clubId, member, permissions, actor) {
   if (!member?.user_id) throw new Error('Membro inválido.');
@@ -660,7 +665,7 @@ export async function acceptClubInvite(invite, user, profile) {
   if (invite.invited_by) {
     notifyUsers([invite.invited_by], {
       title: `${me} aceitou o convite e entrou em "${trimmed(invite.club_name).slice(0, 50)}"`,
-      message: 'O usuário agora faz parte da organização.',
+      message: 'Toque para dizer o que essa pessoa pode fazer no painel.',
       type: NOTIFICATION_TYPE.CLUB_INVITE_ACCEPTED,
       link: `/organizacoes/${invite.club_id}/admin?tab=team`,
       actor: { uid: user.uid, displayName: me },
@@ -676,20 +681,6 @@ export async function declineClubInvite(invite, user) {
     updated_at: serverTimestamp(),
   });
   await createAuditLog({ action: 'club_invite_declined', actor: user, details: { club_id: invite.club_id } });
-}
-
-/**
- * Convida vários usuários de uma vez. Cada convite é independente: falhas
- * individuais (ex.: já é membro) não abortam os demais. Retorna um resumo.
- */
-export async function inviteMembersToClub(club, targets, inviter, profile) {
-  const list = (Array.isArray(targets) ? targets : [targets]).filter((t) => t?.user_id);
-  if (list.length === 0) throw new Error('Selecione ao menos um usuário.');
-  const results = await Promise.allSettled(
-    list.map((t) => inviteMemberToClub(club, t, inviter, profile)),
-  );
-  const invited = results.filter((r) => r.status === 'fulfilled').length;
-  return { invited, failed: results.length - invited };
 }
 
 /** Admin cancela um convite pendente. */

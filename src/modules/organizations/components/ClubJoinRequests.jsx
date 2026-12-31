@@ -1,66 +1,45 @@
-import React from 'react';
+/** Quem pediu para entrar na equipe. Só aparece quando há pedido. */
 import { toast } from 'sonner';
-import { Check, X, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { EmptyState } from '@/components/ui/empty-state';
-import { useJoinRequests, useApproveJoinRequest, useRejectJoinRequest } from '@/modules/organizations/hooks/useClubs';
+import { useApproveJoinRequest, useJoinRequests, useRejectJoinRequest } from '@/modules/organizations/hooks/useClubs';
 
-/** Pedidos de ingresso pendentes — o admin aprova ou recusa. */
 export function ClubJoinRequests({ club }) {
-  const { data: requests = [], isLoading } = useJoinRequests(club.id);
+  const { data: requests = [] } = useJoinRequests(club.id);
   const approve = useApproveJoinRequest(club.id);
   const reject = useRejectJoinRequest(club.id);
+  const busy = approve.isPending || reject.isPending;
+  if (requests.length === 0) return null;
 
-  const handle = async (mutation, request, okMsg) => {
+  const answer = async (mutation, request, success) => {
     try {
       await mutation.mutateAsync(request);
-      toast.success(okMsg);
+      toast.success(success);
     } catch (err) {
-      toast.error(err.message || 'Não foi possível concluir a ação.');
+      toast.error(err?.message || 'Não foi possível concluir. Tente de novo.');
     }
   };
 
   return (
-    <section className="arena-section-card rounded-xl">
+    <section className="arena-section-card border-primary/40">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex items-center gap-2 text-base">
-          Pedidos de ingresso
-          {requests.length > 0 && <Badge variant="warning" className="rounded-full">{requests.length}</Badge>}
-        </h3>
-        <p className="arena-section-card-description">Pessoas que pediram para entrar no abrigo.</p>
+        <h3 className="arena-section-card-title">Pediram para entrar ({requests.length})</h3>
       </div>
-      <div className="arena-section-card-body space-y-2 p-6 pt-0 sm:p-7 sm:pt-0">
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">Carregando…</p>
-        ) : requests.length === 0 ? (
-          <EmptyState
-            icon={UserPlus}
-            title="Nenhum pedido pendente"
-            description="Pessoas que solicitarem ingresso aparecerão aqui."
-            className="py-4"
-          />
-        ) : (
-          requests.map((r) => (
-            <div key={r.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
-              <UserAvatar name={r.user_name} photoUrl={r.photo_url} size="sm" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium text-foreground">{r.user_name}</div>
-                {r.user_email && <div className="truncate text-xs text-muted-foreground">{r.user_email}</div>}
-              </div>
-              <div className="flex shrink-0 gap-1.5">
-                <Button size="sm" onClick={() => handle(approve, r, 'Pedido aprovado.')} disabled={approve.isPending}>
-                  <Check className="mr-1 h-3.5 w-3.5" /> Aprovar
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => handle(reject, r, 'Pedido recusado.')} disabled={reject.isPending}>
-                  <X className="mr-1 h-3.5 w-3.5" /> Recusar
-                </Button>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+      <ul className="arena-section-card-body divide-y divide-border">
+        {requests.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
+            <UserAvatar name={r.user_name} photoUrl={r.photo_url} />
+            <span className="min-w-0 flex-1 basis-40">
+              <span className="block truncate text-sm font-medium text-foreground">{r.user_name}</span>
+              {r.user_email && <span className="block truncate text-xs text-muted-foreground">{r.user_email}</span>}
+            </span>
+            <span className="flex gap-2">
+              <Button size="sm" disabled={busy} onClick={() => answer(approve, r, 'Pessoa na equipe. Agora diga o que ela pode fazer.')}>Aceitar</Button>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => answer(reject, r, 'Pedido recusado.')}>Recusar</Button>
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

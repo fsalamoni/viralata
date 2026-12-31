@@ -24,7 +24,6 @@ import {
   approveJoinRequest,
   rejectJoinRequest,
   inviteMemberToClub,
-  inviteMembersToClub,
   cancelClubInvite,
   listClubInvites,
   listMyClubInvites,
@@ -294,16 +293,6 @@ export function useInviteMemberToClub(club) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (target) => inviteMemberToClub(club, target, user, userProfile),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-invites', club?.id] }),
-  });
-}
-
-/** Convite em lote (vários usuários selecionados de uma vez). */
-export function useInviteMembersToClub(club) {
-  const { user, userProfile } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (targets) => inviteMembersToClub(club, targets, user, userProfile),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['club-invites', club?.id] }),
   });
 }

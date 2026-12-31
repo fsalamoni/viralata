@@ -16,20 +16,8 @@
  * LEGADAS cujo criador não foi inserido em `organization_members`.
  * (Espelha o comportamento do módulo de comunidades.)
  *
- * Permissões disponíveis (CLUB_PERMISSION):
- *  - ANIMALS                 → gerenciar pets (planilha)
- *  - FINANCE                 → prestação de contas (lançamentos, categorias)
- *  - DONATIONS               → chamados de doação (criar, editar, excluir, ver comprovantes)
- *  - FEED                    → publicar/editar/excluir posts do mural
- *  - TEAM                    → gerenciar equipe (admitir, atribuir permissões, remover)
- *  - VOLUNTEERS (raiz)       → acesso ao painel de voluntários (default ON para owner/admin)
- *  - VOLUNTEERS:read         → apenas ver a aba de voluntários
- *  - VOLUNTEERS:manage_status→ pausar / retomar / bloquear voluntário
- *  - VOLUNTEERS:bg_check     → aprovar / rejeitar background check
- *  - VOLUNTEERS:bulk         → CSV import / export
- *  - VOLUNTEERS:delete       → remover voluntário definitivamente (além de platform_admin)
- *
- * Cada permissão é consultável independentemente em qualquer camada da UI.
+ * Cuidar da equipe (aprovar pedidos, convidar, dizer o que cada um pode fazer)
+ * é só do proprietário e dos administradores: é o que as rules aceitam.
  */
 
 import { CLUB_PERMISSION_KEYS, CLUB_ROLE } from './constants.js';
@@ -58,17 +46,6 @@ export function hasClubPermission(club, membership, key, currentUserUid) {
 
   if (!perms) return false;
   if (key === 'animals' && perms.edit_pets === true) return true;
-  // TASK-267: suporte a permissão granular nested (ex: 'volunteers:bg_check')
-  if (typeof key === 'string' && key.includes(':')) {
-    const [outer, inner] = key.split(':', 2);
-    if (outer && inner) {
-      const sub = perms[outer];
-      if (sub && typeof sub === 'object' && sub[inner] === true) return true;
-      // Nested existe mas o sub-acesso é false/missing
-      // NÃO herda da chave legacy 'volunteers' (mais restritivo)
-      return false;
-    }
-  }
   return perms[key] === true;
 }
 
@@ -80,7 +57,7 @@ export function hasAnyClubPermission(club, membership, currentUserUid) {
   return CLUB_PERMISSION_KEYS.some((key) => hasClubPermission(club, membership, key, currentUserUid));
 }
 
-/** Mapa { animals, finance, donations, feed, team } com o valor efetivo de cada uma. */
+/** Mapa com o valor efetivo de cada permissão. */
 export function effectiveClubPermissions(club, membership, currentUserUid) {
   const result = {};
   CLUB_PERMISSION_KEYS.forEach((key) => {
@@ -137,53 +114,17 @@ export function canManageClubFinance(club, membership, currentUserUid) {
 }
 
 
+/** Só proprietário e administradores mexem na equipe (as rules recusam os demais). */
 export function canManageClubTeam(club, membership, currentUserUid) {
-  return hasClubPermission(club, membership, 'team', currentUserUid);
-}
-
-/**
- * TASK-231: helpers granulares para voluntários. A aba de voluntários
- * usa `canViewVolunteersRoster` como gate padrão (lê apenas). As ações
- * de mutação (pausar, aprovar BG, bulk, delete) consultam suas sub-
- * permissions correspondentes. Owner sempre passa (herdado via
- * hasClubPermission/isClubOwner).
- */
-export function canViewVolunteersRoster(club, membership, currentUserUid) {
-  return hasClubPermission(club, membership, 'volunteers', currentUserUid)
-    || hasClubPermission(club, membership, 'volunteers:read', currentUserUid);
+  if (isClubOwner(club, membership, currentUserUid)) return true;
+  return membership?.role === CLUB_ROLE.ADMIN && hasClubPermission(club, membership, 'team', currentUserUid);
 }
 
 export function canManageVolunteers(club, membership, currentUserUid) {
   return hasClubPermission(club, membership, 'volunteers', currentUserUid);
 }
 
-export function canManageVolunteerStatus(club, membership, currentUserUid) {
-  return hasClubPermission(club, membership, 'volunteers:manage_status', currentUserUid)
-    || canManageClubTeam(club, membership, currentUserUid);
-}
-
-export function canManageVolunteerBG(club, membership, currentUserUid) {
-  return hasClubPermission(club, membership, 'volunteers:bg_check', currentUserUid)
-    || isClubOwner(club, membership, currentUserUid)
-    || isClubAdminFromPerms(membership);
-}
-
-export function canBulkManageVolunteers(club, membership, currentUserUid) {
-  return hasClubPermission(club, membership, 'volunteers:bulk', currentUserUid)
-    || isClubOwner(club, membership, currentUserUid)
-    || isClubAdminFromPerms(membership);
-}
-
-export function canDeleteVolunteer(club, membership, currentUserUid) {
-  return hasClubPermission(club, membership, 'volunteers:delete', currentUserUid);
-}
-
-function isClubAdminFromPerms(membership) {
-  return membership?.role === 'admin' && !membership?.permissions;
-}
-
-/** O owner pode promover/rebaixar/excluir, e qualquer admin com permissão team
- *  também. Mas: ninguém pode alterar o owner. */
+/** Quem cuida da equipe muda qualquer pessoa, menos o proprietário. */
 export function canEditMember(club, member, membership, currentUserUid) {
   if (isClubOwner(club, member)) return false; // owner é imutável
   if (isClubOwner(club, membership, currentUserUid)) return true;

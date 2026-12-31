@@ -20,8 +20,11 @@ import { useActivePersona } from '@/core/hooks/useActivePersona';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { useUiPreferences, BOTTOM_TAB_MODES } from '@/core/hooks/useUiPreferences';
 import { FEATURE_FLAG } from '@/core/featureFlags';
+import { PERSONA_TYPE } from '@/core/domain/personas';
 import { activeNavIndex, getPersonaCapabilities } from '@/core/domain/personaCapabilities';
 import { isPersonaGatewayPath } from '@/core/domain/personaGatewayRoutes';
+import { hasClubPermission } from '@/modules/organizations/domain/permissions';
+import { useMyMembership } from '@/modules/organizations/hooks/useClubs';
 import { useBottomBarHeightVar } from '@/core/hooks/useBottomBarHeightVar';
 import { cn } from '@/core/lib/utils';
 
@@ -41,9 +44,12 @@ export function PersonaBottomTabBar() {
   // (ex.: /entrar/abrigo) o usuário ainda não entrou em um escopo: sem
   // navegação escopada na barra inferior (mantém a paridade com a topbar).
   const isGateway = isPersonaGatewayPath(location.pathname);
+  // Na equipe de um abrigo, só o que a pessoa pode abrir (tudo enquanto carrega).
+  const { data: membership } = useMyMembership(active?.type === PERSONA_TYPE.SHELTER_STAFF ? active.scopeId : null);
   const items = React.useMemo(
-    () => (isGateway ? [] : getPersonaCapabilities(active).bottomNav || []),
-    [active, isGateway],
+    () => (isGateway ? [] : getPersonaCapabilities(active).bottomNav || [])
+      .filter((item) => !item.needs || !membership || hasClubPermission(null, membership, item.needs)),
+    [active, isGateway, membership],
   );
 
   // Autohide

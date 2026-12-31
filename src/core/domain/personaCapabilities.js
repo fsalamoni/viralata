@@ -68,13 +68,14 @@ const CAPABILITIES = {
     // Topbar SEM navegação escopada: dentro do abrigo o usuário navega pelas
     // abas do próprio painel — Painel/Pets/Mural na topbar são redundantes.
     // A navegação primária no mobile fica na barra inferior (bottomNav).
+    // `needs`: permissão do abrigo sem a qual o item some da barra.
     topbarNav: [],
     headerCTAs: [],
     bottomNav: [
       { label: 'Painel', icon: Home, to: `/organizacoes/${scopeId}/admin` },
       { label: 'Mural', icon: MessageCircle, to: `/organizacoes/${scopeId}?tab=feed` },
-      { label: 'Pets', icon: PawPrint, to: `/organizacoes/${scopeId}/admin?tab=animals` },
-      { label: 'Candidatos', icon: ClipboardList, to: `/organizacoes/${scopeId}/admin?tab=applications` },
+      { label: 'Pets', icon: PawPrint, to: `/organizacoes/${scopeId}/admin?tab=animals`, needs: 'animals' },
+      { label: 'Candidatos', icon: ClipboardList, to: `/organizacoes/${scopeId}/admin?tab=applications`, needs: 'animals' },
       { label: 'Perfil', icon: User, to: '/perfil' },
     ],
   }),

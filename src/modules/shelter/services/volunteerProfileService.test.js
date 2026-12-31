@@ -22,6 +22,7 @@ const mockDb = { _isDb: true };
 
 vi.mock('firebase/firestore', () => ({
   collection: (...args) => mockCollection(...args),
+  collectionGroup: (...args) => mockCollection(...args),
   doc: (...args) => mockDoc(...args),
   getDoc: (...args) => mockGetDoc(...args),
   getDocs: (...args) => mockGetDocs(...args),
@@ -44,6 +45,10 @@ vi.mock('@/core/services/auditService', () => ({
   safeCreateAuditLog: (...args) => mockSafeCreateAuditLog(...args),
 }));
 
+const mockNotifyUsers = vi.fn().mockResolvedValue(1);
+vi.mock('@/core/services/notificationService', () => ({ notifyUsers: (...args) => mockNotifyUsers(...args) }));
+vi.mock('@/modules/organizations/services/clubStaffService', () => ({ listClubStaffIds: async () => ['staff-1'] }));
+
 const mockRecordAcceptance = vi.fn().mockResolvedValue({ id: 'acc-1' });
 vi.mock('@/modules/shelter/services/termsAcceptanceService', () => ({
   recordAcceptance: (...args) => mockRecordAcceptance(...args),
@@ -60,8 +65,6 @@ const {
   listShelterVolunteers,
   getShelterVolunteer,
   updateShelterVolunteer,
-  leaveShelter,
-  deleteShelterVolunteer,
 } = await import('./volunteerProfileService');
 
 const {
@@ -88,6 +91,7 @@ const { VOLUNTEER_TERMS_VERSION } = await import('@/modules/shelter/domain/legal
 beforeEach(() => {
   mockGetDoc.mockReset();
   mockGetDocs.mockReset();
+  mockNotifyUsers.mockClear();
   mockSetDoc.mockReset();
   mockUpdateDoc.mockReset();
   mockDeleteDoc.mockReset();
@@ -364,6 +368,14 @@ describe('upsertVolunteerProfile', () => {
     await upsertVolunteerProfile('u-1', { skills: ['transport'] }, { uid: 'u-1' });
     expect(mockSetDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ skills: ['transport'] }), { merge: true });
   });
+  it('leva a ajuda e os dias para os abrigos em que a pessoa está na ativa ou em pausa', async () => {
+    const roster = (club, status) => ({ id: 'u-1', ref: { path: `clubs/${club}/volunteers/u-1` }, data: () => ({ shelter_club_id: club, status }) });
+    mockGetDoc.mockResolvedValueOnce(snap({}));
+    mockGetDocs.mockResolvedValueOnce({ docs: [roster('c1', 'active'), roster('c2', 'paused'), roster('c3', 'blocked'), roster('c4', 'left')] });
+    await upsertVolunteerProfile('u-1', { skills: ['transport'], availability: [] }, { uid: 'u-1' });
+    expect(mockUpdateDoc).toHaveBeenCalledTimes(2);
+    expect(mockUpdateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ skills: ['transport'], availability: [] }));
+  });
   it('rejeita se actor.uid != uid', async () => {
     await expect(
       upsertVolunteerProfile('u-1', {}, { uid: 'u-2' }),
@@ -539,6 +551,23 @@ describe('updateShelterVolunteer', () => {
     expect(mockUpdateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ background_check_status: 'approved' }));
   });
 
+  it('avisa o abrigo quando é a própria pessoa que sai, e só nesse caso', async () => {
+    const active = snap({ shelter_club_id: 'c1', volunteer_name: 'Ana', status: 'active' }, 'u-1');
+    mockGetDoc.mockResolvedValueOnce(active);
+    await updateShelterVolunteer('c1', 'u-1', { status: 'left' }, { uid: 'shelter-admin' });
+    expect(mockNotifyUsers).not.toHaveBeenCalled();
+    mockGetDoc.mockResolvedValueOnce(active);
+    await updateShelterVolunteer('c1', 'u-1', { status: 'left' }, { uid: 'u-1' });
+    expect(mockNotifyUsers).toHaveBeenCalledWith(['staff-1'], expect.objectContaining({ title: 'Ana saiu do voluntariado' }));
+  });
+
+  it('não deixa sair quem está bloqueado: a reinscrição desfaria o bloqueio', async () => {
+    mockGetDoc.mockResolvedValueOnce(snap({ shelter_club_id: 'c1', status: 'blocked' }, 'u-1'));
+    await expect(
+      updateShelterVolunteer('c1', 'u-1', { status: 'left' }, { uid: 'shelter-admin' }),
+    ).rejects.toThrow(/Transição inválida/);
+  });
+
   it('rejeita transição de status inválida', async () => {
     mockGetDoc.mockResolvedValueOnce(snap({
       shelter_club_id: 'c1', status: 'left',
@@ -554,44 +583,6 @@ describe('updateShelterVolunteer', () => {
     }, 'u-1'));
     await expect(
       updateShelterVolunteer('c1', 'u-1', { status: 'paused' }, { uid: 'shelter-admin' }),
-    ).rejects.toThrow(/Cross-tenant/);
-  });
-});
-
-// ════════════════════════════════════════════════════════════════════
-// SERVICE: leaveShelter
-// ════════════════════════════════════════════════════════════════════
-
-describe('leaveShelter', () => {
-  it('marca status como left', async () => {
-    mockGetDoc.mockResolvedValueOnce(snap({
-      shelter_club_id: 'c1', status: 'active',
-    }, 'u-1'));
-    await leaveShelter('c1', 'u-1', { uid: 'u-1' });
-    expect(mockUpdateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: 'left' }));
-  });
-});
-
-// ════════════════════════════════════════════════════════════════════
-// SERVICE: deleteShelterVolunteer
-// ════════════════════════════════════════════════════════════════════
-
-describe('deleteShelterVolunteer', () => {
-  it('deleta doc se existe', async () => {
-    mockGetDoc.mockResolvedValueOnce(snap({ shelter_club_id: 'c1' }, 'u-1'));
-    const result = await deleteShelterVolunteer('c1', 'u-1', { uid: 'admin' });
-    expect(mockDeleteDoc).toHaveBeenCalled();
-    expect(result.deleted).toBe(true);
-  });
-  it('retorna deleted=false se não existe', async () => {
-    mockGetDoc.mockResolvedValueOnce(missingSnap());
-    const result = await deleteShelterVolunteer('c1', 'u-1', { uid: 'admin' });
-    expect(result.deleted).toBe(false);
-  });
-  it('rejeita cross-tenant', async () => {
-    mockGetDoc.mockResolvedValueOnce(snap({ shelter_club_id: 'c-OTHER' }, 'u-1'));
-    await expect(
-      deleteShelterVolunteer('c1', 'u-1', { uid: 'admin' }),
     ).rejects.toThrow(/Cross-tenant/);
   });
 });

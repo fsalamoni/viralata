@@ -51,6 +51,7 @@ describe('resolveTab', () => {
     expect(open('operational:applications')[1]).toBe('applications');
     expect(open('operational:ops_care_log')).toEqual(['pets', 'health', 'ops_care_log']);
     expect(open('people:foster')[1]).toBe('foster');
+    expect(open('people:volunteers')).toEqual(['staff', 'volunteers', 'roster']);
     expect(open('engagement:chat')[1]).toBe('chat');
     expect(open('finance:shelter_finance')[1]).toBe('finance');
     expect(open('settings:general')[1]).toBe('general');

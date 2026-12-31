@@ -68,6 +68,7 @@ export const ADMIN_MENU = [
         icon: Heart,
         needs: 'volunteers',
         flags: [F.SHELTER_VOLUNTEERS, F.SHELTER_VOLUNTEER_PROFILE_V1],
+        views: [{ key: 'roster', label: 'Quem ajuda' }, { key: 'participations', label: 'Participações' }],
       },
       { key: 'foster', label: 'Lares temporários', icon: Home, needs: 'animals', flags: [F.SHELTER_FOSTER] },
       { key: 'operations', label: 'Rotina e estoque', icon: ClipboardCheck, needs: 'animals', flags: [F.SHELTER_OPERATIONS_V1] },
