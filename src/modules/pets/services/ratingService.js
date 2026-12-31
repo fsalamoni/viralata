@@ -3,7 +3,7 @@
  * ID determinístico: `{petId}_{raterUid}` (1 avaliação por pessoa, por pet).
  */
 import {
-  doc, getDoc, setDoc, getDocs, collection, query, where, orderBy, serverTimestamp,
+  doc, getDoc, setDoc, getDocs, collection, query, where, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { createAuditLog } from '@/core/services/auditService';
@@ -56,9 +56,10 @@ export async function getMyRatingForPet(petId, raterUid) {
 export async function getRatingsForUser(uid) {
   if (!db || !uid) return [];
   const snap = await getDocs(
-    query(collection(db, COLLECTION), where('rated_uid', '==', uid), orderBy('created_at', 'desc')),
+    query(collection(db, COLLECTION), where('rated_uid', '==', uid)),
   );
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.created_at?.toMillis?.() ?? 0) - (a.created_at?.toMillis?.() ?? 0));
 }
 
 /** Média e contagem de estrelas recebidas por um usuário. */

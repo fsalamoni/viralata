@@ -43,7 +43,7 @@ export function VolunteersAdminTab({ shelterClubId, club, membership, currentUse
       <Tabs defaultValue="roster" className="w-full">
         <TabsList className="arena-tab-bar">
           <TabsTrigger value="roster" className="arena-tab-pill gap-1.5">
-            <Users className="h-4 w-4" /> Roster
+            <Users className="h-4 w-4" /> Voluntários
           </TabsTrigger>
           <TabsTrigger value="participations" className="arena-tab-pill gap-1.5">
             <CalendarCheck className="h-4 w-4" /> Participações
@@ -66,19 +66,20 @@ export function VolunteersAdminTab({ shelterClubId, club, membership, currentUse
           {canManage && (
             <div className="flex justify-end">
               <Button onClick={() => setFormOpen(true)}>
-                <Plus className="mr-1.5 h-4 w-4" /> Nova participation
+                <Plus className="mr-1.5 h-4 w-4" /> Registrar participação
               </Button>
             </div>
           )}
           <ParticipationsList
             shelterClubId={shelterClubId}
-            canAbriho={canManage}
+            actor={{ uid: currentUserUid }}
+            canManage={canManage}
           />
 
           <Dialog open={formOpen} onOpenChange={setFormOpen}>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Nova participation</DialogTitle>
+                <DialogTitle>Registrar participação</DialogTitle>
                 <DialogDescription>
                   Registre a participação de um voluntário em um evento, feira ou transporte.
                 </DialogDescription>

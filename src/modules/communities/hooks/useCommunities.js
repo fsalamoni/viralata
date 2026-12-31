@@ -85,6 +85,8 @@ import {
   setCommunityMemberRole,
   setCommunityMemberPermissions,
   removeCommunityMember,
+  joinCommunity,
+  listMyUpcomingCommunityEvents,
   getCommunityEvent,
   getCommunityEventRsvps,
   setCommunityEventRsvp,
@@ -105,6 +107,18 @@ export function useCommunityMembers(communityId) {
     queryKey: ['communityMembers', communityId],
     queryFn: () => listCommunityMembers(communityId),
     enabled: !!communityId,
+  });
+}
+
+export function useJoinCommunity(communityId) {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: () => joinCommunity(communityId, user.uid),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['communityMembers', communityId] });
+      queryClient.invalidateQueries({ queryKey: ['communityMembership', communityId] });
+    },
   });
 }
 
@@ -137,6 +151,7 @@ export function useRemoveCommunityMember(communityId) {
     mutationFn: (targetUserId) => removeCommunityMember(communityId, targetUserId, user),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['communityMembers', communityId] });
+      queryClient.invalidateQueries({ queryKey: ['communityMembership', communityId] });
     },
   });
 }
@@ -151,11 +166,20 @@ export function useCommunityEvent(communityId, eventId) {
   });
 }
 
+export function useMyUpcomingCommunityEvents(userId) {
+  return useQuery({
+    queryKey: ['myUpcomingCommunityEvents', userId],
+    queryFn: () => listMyUpcomingCommunityEvents(userId),
+    enabled: Boolean(userId),
+  });
+}
+
 export function useCommunityEventRsvps(eventId) {
+  const { user } = useAuth();
   return useQuery({
     queryKey: ['communityEventRsvps', eventId],
     queryFn: () => getCommunityEventRsvps(eventId),
-    enabled: !!eventId,
+    enabled: !!eventId && !!user?.uid, // a lista de nomes só aparece para quem entrou
   });
 }
 
@@ -167,7 +191,7 @@ export function useSetCommunityEventRsvp(eventId) {
       setCommunityEventRsvp(
         eventId,
         user.uid,
-        user.displayName || user.email || 'Membro',
+        user.displayName || 'Membro',
         user.photoURL || '',
         status,
       ),

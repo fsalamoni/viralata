@@ -30,7 +30,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import {
   VOLUNTEER_SKILLS,
@@ -152,12 +151,12 @@ export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, o
   return (
     <form onSubmit={handleSave} className="space-y-6">
       {!readOnly && !hasAcceptedTerms && (
-        <section className="arena-section-card border-amber-300 bg-amber-50">
+        <section className="arena-section-card">
           <div className="arena-section-card-header">
             <h3 className="arena-section-card-title">{getVolunteerTermsLabel()}</h3>
           </div>
           <div className="arena-section-card-body space-y-3">
-            <p className="text-sm text-amber-900 whitespace-pre-line">{VOLUNTEER_TERMS_TEXT}</p>
+            <p className="text-sm text-foreground whitespace-pre-line">{VOLUNTEER_TERMS_TEXT}</p>
             <div className="space-y-1">
               <Label htmlFor="signature">Assinatura (digite seu nome completo)</Label>
               <Input
@@ -175,9 +174,6 @@ export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, o
             >
               {acceptTermsMutation.isPending ? 'Aceitando…' : 'Aceitar termo'}
             </Button>
-            <p className="text-xs text-amber-800">
-              ⚠ O aceite é gravado como snapshot (LGPD) e referenciado nas rostagens dos abrigos.
-            </p>
           </div>
         </section>
       )}
@@ -292,11 +288,6 @@ export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, o
           <Button type="submit" disabled={upsertMutation.isPending || !hasAcceptedTerms}>
             {upsertMutation.isPending ? 'Salvando…' : 'Salvar perfil'}
           </Button>
-        )}
-        {hasAcceptedTerms && (
-          <Badge className="bg-green-100 text-green-900">
-            ✓ Termo aceito (v{VOLUNTEER_TERMS_VERSION})
-          </Badge>
         )}
       </div>
     </form>

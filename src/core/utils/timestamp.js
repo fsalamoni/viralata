@@ -27,6 +27,7 @@ export function parseTimestamp(value) {
   if (typeof value.toDate === 'function') {
     try { return value.toDate(); } catch { return null; }
   }
+  if (typeof value.seconds === 'number') return new Date(value.seconds * 1000);
   // Já é Date
   if (value instanceof Date) {
     return isNaN(value.getTime()) ? null : value;
@@ -39,7 +40,9 @@ export function parseTimestamp(value) {
   }
   // string ISO 8601 ou outra string parseável
   if (typeof value === 'string') {
-    const d = new Date(value);
+    // Só a data (campo type="date"): meia-noite local. `new Date('2026-08-07')`
+    // é meia-noite em UTC, que no Brasil ainda é dia 6.
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
     return isNaN(d.getTime()) ? null : d;
   }
   return null;

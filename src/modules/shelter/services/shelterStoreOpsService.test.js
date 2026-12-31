@@ -1,6 +1,6 @@
 /**
  * @fileoverview Testes do serviço da Loja v2 (SHELTER_STORE_V2). Verifica:
- *  - listMyOrders (collectionGroup por buyer_uid, ordenação client-side, club_id
+ *  - listMyOrders (collectionGroup por buyer_uid + created_at, club_id
  *    derivado do path);
  *  - createOrdersFromCart (reusa createOrder da v1, 1 por abrigo, best-effort);
  *  - setOrderFulfillment (grava fulfillment aditivo + activity + status);
@@ -27,6 +27,7 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: (...a) => mockUpdateDoc(...a),
   query: (...a) => ({ _query: a }),
   where: (...a) => ({ _where: a }),
+  orderBy: (...a) => ({ _orderBy: a }),
   serverTimestamp: () => mockServerTimestamp(),
 }));
 vi.mock('@/core/config/firebase', () => ({ db: mockDb }));
@@ -47,18 +48,18 @@ beforeEach(() => {
 });
 
 describe('listMyOrders', () => {
-  it('consulta por buyer_uid, ordena desc e deriva club_id do path', async () => {
+  it('consulta por buyer_uid, do mais novo para o mais antigo, e deriva club_id do path', async () => {
     mockGetDocs.mockResolvedValue({
       docs: [
-        { id: 'o1', data: () => ({ shelter_club_id: 'A', created_at: { seconds: 100 } }), ref: { parent: { parent: { id: 'A' } } } },
-        { id: 'o2', data: () => ({ created_at: { seconds: 500 } }), ref: { parent: { parent: { id: 'B' } } } },
+        { id: 'o2', data: () => ({}), ref: { parent: { parent: { id: 'B' } } } },
+        { id: 'o1', data: () => ({ shelter_club_id: 'A' }), ref: { parent: { parent: { id: 'A' } } } },
       ],
     });
     const rows = await svc.listMyOrders('buyer1');
     expect(mockGetDocs).toHaveBeenCalledTimes(1);
-    expect(rows).toHaveLength(2);
-    // o2 (seconds 500) vem antes de o1 (100)
-    expect(rows[0].id).toBe('o2');
+    const [, filter, order] = mockGetDocs.mock.calls[0][0]._query;
+    expect(filter._where).toEqual(['buyer_uid', '==', 'buyer1']);
+    expect(order._orderBy).toEqual(['created_at', 'desc']); // exige o índice de firestore.indexes.json
     expect(rows[0].club_id).toBe('B'); // derivado do path
     expect(rows[1].club_id).toBe('A'); // do campo shelter_club_id
   });

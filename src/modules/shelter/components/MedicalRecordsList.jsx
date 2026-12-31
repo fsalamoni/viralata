@@ -26,6 +26,7 @@ import {
 } from '@/modules/shelter/hooks/useMedicalRecords';
 import { MedicalRecordForm } from './MedicalRecordForm';
 import { confirmDialog } from '@/components/ui/confirm-provider';
+import { parseTimestamp } from '@/core/utils/timestamp';
 
 export function MedicalRecordsList({ petId, shelterClubId, canEdit = false, actor }) {
   const [typeFilter, setTypeFilter] = useState(null);
@@ -129,7 +130,7 @@ export function MedicalRecordsList({ petId, shelterClubId, canEdit = false, acto
                       </time>
                       {needsFollowUp(r) && (
                         <Badge variant="outline" className="text-blue-700">
-                          ↪ Retorno: {new Date(r.next_visit_date).toLocaleDateString('pt-BR')}
+                          ↪ Retorno: {parseTimestamp(r.next_visit_date)?.toLocaleDateString('pt-BR')}
                         </Badge>
                       )}
                       {r.cost_cents != null && (

@@ -42,7 +42,7 @@ async function fetchPublicThreads(communityId) {
     const q = query(
       collection(db, 'community_forum_threads'),
       where('community_id', '==', communityId),
-      orderBy('created_at', 'desc'),
+      orderBy('updated_at', 'desc'),
       limit(30),
     );
     const snap = await getDocs(q);

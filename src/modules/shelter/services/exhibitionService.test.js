@@ -30,6 +30,7 @@ vi.mock('firebase/firestore', () => ({
   orderBy: mockOrderBy,
   limit: mockLimit,
   serverTimestamp: () => mockServerTimestamp(),
+  writeBatch: () => mockBatch,
 }));
 
 vi.mock('@/core/config/firebase', () => ({ db: mockDb }));
@@ -42,6 +43,16 @@ vi.mock('@/core/services/auditService', () => ({
 
 vi.mock('@/modules/shelter/services/timelineService', () => ({
   addTimelineEvent: vi.fn().mockResolvedValue({ id: 'tl-1' }),
+}));
+
+const mockBatch = { update: vi.fn(), delete: vi.fn(), commit: vi.fn().mockResolvedValue() };
+const mockListParticipations = vi.fn();
+const mockNotifyUsers = vi.fn();
+vi.mock('@/modules/shelter/services/volunteerParticipationService', () => ({
+  listParticipations: (...args) => mockListParticipations(...args),
+}));
+vi.mock('@/core/services/notificationService', () => ({
+  notifyUsers: (...args) => mockNotifyUsers(...args),
 }));
 
 const {
@@ -532,13 +543,20 @@ describe('updateShift', () => {
 });
 
 describe('deleteShift', () => {
-  it('soft delete (zera slots_total e marca deleted_at)', async () => {
+  it('cancela a escala, tira quem ainda não chegou e avisa essas pessoas', async () => {
     mockGetDoc
       .mockResolvedValueOnce(snap({ shelter_club_id: 'c-1' }))
-      .mockResolvedValueOnce(snap({ shelter_club_id: 'c-1', slots_total: 3 }));
+      .mockResolvedValueOnce(snap({ shelter_club_id: 'c-1', slots_total: 3, slots_filled: 1 }));
+    mockListParticipations.mockResolvedValueOnce([
+      { id: 'p1', shift_id: 's-1', volunteer_uid: 'v1' },
+      { id: 'p2', shift_id: 's-1', volunteer_uid: 'v2', check_in: '2026-01-01T10:00:00.000Z' },
+      { id: 'p3', shift_id: 'outra', volunteer_uid: 'v3' },
+    ]);
     const r = await deleteShift('c-1', 'e-1', 's-1', actor);
-    expect(r.deleted).toBe(true);
-    expect(mockUpdateDoc).toHaveBeenCalled();
+    expect(r).toMatchObject({ deleted: true, exhibition_id: 'e-1' });
+    expect(mockBatch.update.mock.calls[0][1]).toMatchObject({ slots_filled: 0, deleted_at: expect.any(String) });
+    expect(mockBatch.delete).toHaveBeenCalledTimes(1);
+    expect(mockNotifyUsers.mock.calls[0][0]).toEqual(['v1']);
   });
   it('rejeita cross-tenant', async () => {
     mockGetDoc

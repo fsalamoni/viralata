@@ -1,33 +1,24 @@
 import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Mail, MessageCircle, MapPin, Instagram, Globe,
-  Heart, Phone, Clock, ArrowUpRight, PawPrint, Users, Calendar,
+  Heart, Phone, Clock, ArrowUpRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import ClubPublicChatDialog from './ClubPublicChatDialog';
-import { parseTimestamp } from '@/core/utils/timestamp';
 import { safeHttpUrl } from '@/core/lib/externalUrl';
 
-/**
- * Aba pública "Geral" da ONG — segue o padrão visual da imagem de
- * referência: stats cards com gradiente + seções editoriais com
- * tipografia limpa.
- *
- * Estrutura:
- *  1. Stats cards (3 colunas) — Animais cadastrados, Seguidores, Fundação
- *  2. Sobre a organização — descrição/missão
- *  3. Nossa história — texto longo
- *  4. Falar com a ONG — botões grandes (E-mail / WhatsApp / Chat)
- *  5. Contatos detalhados — grid 2-col limpo
- */
-export default function ClubGeneralTab({ club, stats }) {
+/** Aba "Sobre" da página pública: doação, história e contatos do abrigo. */
+export default function ClubGeneralTab({ club }) {
   const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [chatOpen, setChatOpen] = useState(false);
 
   if (!club) return null;
 
-  const location = [club.city, club.state].filter(Boolean).join(' / ');
+  const place = [club.city, club.state].filter(Boolean).join(' / ');
   const whatsappClean = String(club.whatsapp_number || '').replace(/\D/g, '');
   const phoneClean = String(club.contact_phone || '').replace(/\D/g, '');
   const donationUrl = safeHttpUrl(club.donation_link);
@@ -37,31 +28,9 @@ export default function ClubGeneralTab({ club, stats }) {
   const hasContactPhone = !!club.contact_phone;
   const hasWhatsapp = !!whatsappClean;
   const hasInstagram = !!club.instagram;
-  const founded = stats?.founded || (parseTimestamp(club.created_at)?.getFullYear() ?? null);
-  const followers = stats?.followers ?? club.member_count ?? 0;
-  const animals = stats?.animals ?? 0;
 
   return (
     <div className="space-y-10 sm:space-y-14">
-      {/* STATS CARDS — 3 colunas com gradiente personalizado */}
-      <section className="arena-stats-grid sm:!grid-cols-3">
-        <StatCard
-          icon={PawPrint}
-          value={animals}
-          label={animals === 1 ? 'Animal cadastrado' : 'Animais cadastrados'}
-        />
-        <StatCard
-          icon={Users}
-          value={followers}
-          label="Seguidores"
-        />
-        <StatCard
-          icon={Calendar}
-          value={founded || '—'}
-          label="Fundação"
-        />
-      </section>
-
       {/* SOBRE A ORGANIZAÇÃO — adiciona mais padding-top no card genérico
           para que o texto respire do card vizinho acima. */}
       {hasDescription && (
@@ -94,7 +63,7 @@ export default function ClubGeneralTab({ club, stats }) {
           <div className="flex-1">
             <h3 className="text-base font-semibold text-foreground">Ajude esta causa</h3>
             <p className="text-sm text-muted-foreground">
-              Sua contribuição ajuda a ONG a manter e ampliar o cuidado com os animais.
+              Sua contribuição ajuda o abrigo a manter e ampliar o cuidado com os animais.
             </p>
           </div>
           {donationUrl ? (
@@ -126,7 +95,7 @@ export default function ClubGeneralTab({ club, stats }) {
       {(hasContactEmail || hasWhatsapp || club.chat_enabled !== false) && (
         <section className="pt-2 sm:pt-3">
           <h2 className="mb-5 text-lg font-bold text-foreground sm:text-xl">
-            Falar com a ONG
+            Falar com o abrigo
           </h2>
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {hasContactEmail && (
@@ -156,7 +125,7 @@ export default function ClubGeneralTab({ club, stats }) {
                 className="bg-foreground text-background hover:bg-foreground/90"
                 onClick={() => {
                   if (!isAuthenticated) {
-                    window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname);
+                    navigate('/login', { state: { from: location } });
                     return;
                   }
                   setChatOpen(true);
@@ -203,30 +172,13 @@ export default function ClubGeneralTab({ club, stats }) {
           {club.cnpj && (
             <DetailRow icon={Globe} label="CNPJ" value={club.cnpj} />
           )}
-          {location && (
-            <DetailRow icon={MapPin} label="Localização" value={location} />
+          {place && (
+            <DetailRow icon={MapPin} label="Localização" value={place} />
           )}
         </div>
       </section>
 
       <ClubPublicChatDialog club={club} open={chatOpen} onOpenChange={setChatOpen} />
-    </div>
-  );
-}
-
-/** Card de estatística com gradiente personalizado (cover). */
-function StatCard({ icon: Icon, value, label }) {
-  return (
-    <div className="arena-stat-card">
-      <div className="flex items-start justify-between gap-2">
-        <p className="arena-stat-card-label">{label}</p>
-        {Icon && (
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Icon className="h-4 w-4" />
-          </span>
-        )}
-      </div>
-      <div className="arena-stat-card-value">{value}</div>
     </div>
   );
 }

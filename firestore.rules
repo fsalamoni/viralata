@@ -19,6 +19,9 @@ service cloud.firestore {
     function isCommunityMember(communityId) {
       return isAuth() && exists(/databases/$(database)/documents/community_members/$(communityId + '_' + request.auth.uid));
     }
+    function isCommunityMemberAfter(communityId) {
+      return isAuth() && existsAfter(/databases/$(database)/documents/community_members/$(communityId + '_' + request.auth.uid));
+    }
     function isCommunityAdmin(communityId) {
       return isCommunityMember(communityId)
         && get(/databases/$(database)/documents/community_members/$(communityId + '_' + request.auth.uid)).data.role == 'admin';
@@ -158,19 +161,26 @@ service cloud.firestore {
         && (get(/databases/$(database)/documents/clubs/$(clubId)/volunteers/$(volunteerUid)).data.background_check_status == 'not_required'
           || get(/databases/$(database)/documents/clubs/$(clubId)/volunteers/$(volunteerUid)).data.background_check_status == 'approved');
     }
-    // TASK-226: gate App Check. Quando o Firebase App Check está enforcement-
-    // on (produção), o claim `app_check` é injetado em request.auth.token.
-    // Em dev/emulador, o claim não existe — daí o fallback que libera
-    // platform_admin (sempre protegido por outro caminho) e tokens
-    // custom-issued pelo emulador Auth. A regra é conservadora:
-    // libere APENAS onde existe um caminho alternativo de confiança
-    // (platform admin, emulador), nunca "permitir tudo se sem claim".
-    function isAppCheckVerified() {
-      return isAuth() && (
-        request.auth.token.app_check == true
-        || request.auth.token.firebase_sign_in_provider == 'custom'
-        || isPlatformAdmin()
-      );
+    function isInVolunteerRoster(clubId) {
+      return exists(/databases/$(database)/documents/clubs/$(clubId)/volunteers/$(request.auth.uid));
+    }
+    function shiftParticipationPath(clubId, shiftId) {
+      return /databases/$(database)/documents/clubs/$(clubId)/volunteer_participations/$(shiftId + '_' + request.auth.uid);
+    }
+    // Voluntário entrando numa escala: participação em branco, em nome próprio,
+    // com o mesmo papel e horário da escala, que ganha uma vaga no mesmo batch.
+    function isOwnShiftSignup(clubId, participationId) {
+      let d = request.resource.data;
+      let shift = /databases/$(database)/documents/clubs/$(clubId)/exhibitions/$(d.exhibition_id)/shifts/$(d.shift_id);
+      return d.volunteer_uid == request.auth.uid
+        && participationId == d.shift_id + '_' + request.auth.uid
+        && d.event_type == 'exhibition'
+        && d.hours_logged == 0
+        && d.get('check_in', null) == null
+        && d.get('check_out', null) == null
+        && d.role == get(shift).data.role
+        && d.event_date == get(shift).data.start_at
+        && getAfter(shift).data.slots_filled == get(shift).data.slots_filled + 1;
     }
     // Quem pode gerenciar um pet (dono pessoa física, ou clube dono via admin/permissão).
     function canManagePet(petData) {
@@ -335,7 +345,7 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
           (!('terms_accepted_at' in request.resource.data) ||
             (request.resource.data.terms_accepted_at is string &&
-             request.resource.data.terms_accepted_at.matches('^\\d{4}-\\d{2}-\\d{2}T'))) &&
+             request.resource.data.terms_accepted_at.matches('^\\d{4}-\\d{2}-\\d{2}T.*'))) &&
           (!('signature_text' in request.resource.data) ||
             request.resource.data.signature_text.size() >= 2);
         allow update: if isOwner(userId);
@@ -1288,7 +1298,9 @@ service cloud.firestore {
           hasClubPermission(clubId, 'animals') ||
           // Organizador e co-organizadores podem ler
           resource.data.organizer_uid == request.auth.uid ||
-          request.auth.uid in resource.data.get('co_organizers_uids', [])
+          request.auth.uid in resource.data.get('co_organizers_uids', []) ||
+          // Voluntário do abrigo: precisa da feira para ver as escalas
+          isInVolunteerRoster(clubId)
         );
         allow create: if isAuth() && (
           isPlatformAdmin() ||
@@ -1316,7 +1328,8 @@ service cloud.firestore {
             isPlatformAdmin() ||
             isClubOwnerOrAdmin(clubId) ||
             canEditClubPets(clubId) ||
-            hasClubPermission(clubId, 'animals')
+            hasClubPermission(clubId, 'animals') ||
+            isInVolunteerRoster(clubId)
           );
           allow create: if isAuth() && (
             isPlatformAdmin() ||
@@ -1336,6 +1349,21 @@ service cloud.firestore {
           ) && request.resource.data.shelter_club_id == resource.data.shelter_club_id
             && request.resource.data.exhibition_id == resource.data.exhibition_id
             && request.resource.data.slots_filled <= request.resource.data.slots_total;
+          // Voluntário entra ou sai: só mexe na contagem, de um em um, e só
+          // junto com a própria participação (mesmo batch/transação).
+          allow update: if isAuth()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['slots_filled', 'updated_at'])
+            && (
+              (request.resource.data.slots_filled == resource.data.slots_filled + 1
+                && request.resource.data.slots_filled <= resource.data.slots_total
+                && resource.data.get('deleted_at', null) == null
+                && !exists(shiftParticipationPath(clubId, shiftId))
+                && existsAfter(shiftParticipationPath(clubId, shiftId)))
+              || (request.resource.data.slots_filled == resource.data.slots_filled - 1
+                && request.resource.data.slots_filled >= 0
+                && exists(shiftParticipationPath(clubId, shiftId))
+                && !existsAfter(shiftParticipationPath(clubId, shiftId)))
+            );
           allow delete: if isAuth() && isPlatformAdmin();
         }
 
@@ -1406,7 +1434,7 @@ service cloud.firestore {
           request.resource.data.volunteer_name is string &&
           request.resource.data.volunteer_name.size() >= 2 &&
           request.resource.data.terms_accepted_at is string &&
-          request.resource.data.terms_accepted_at.matches('^\\d{4}-\\d{2}-\\d{2}T') &&
+          request.resource.data.terms_accepted_at.matches('^\\d{4}-\\d{2}-\\d{2}T.*') &&
           (isPlatformAdmin() ||
            isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
@@ -1421,8 +1449,12 @@ service cloud.firestore {
            isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
            hasClubPermission(clubId, 'volunteers') ||
-           // O próprio voluntário pode pausar/retomar/sair
-           volunteerUid == request.auth.uid)
+           // O próprio voluntário pode pausar/retomar/sair, mas não desfaz
+           // um bloqueio nem altera a checagem de antecedentes.
+           (volunteerUid == request.auth.uid &&
+            resource.data.status != 'blocked' &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+              ['background_check_status', 'background_check_at', 'background_check_notes'])))
         );
         allow delete: if isAuth() && isPlatformAdmin();
       }
@@ -1433,10 +1465,11 @@ service cloud.firestore {
       // aqui, sem dependência.
       //
       // - read: abrigo (admin/owner/animals) + o próprio voluntário
-      // - create: abrigo (admin/owner/animals)
+      // - create: abrigo (admin/owner/animals) OU o próprio voluntário, ao
+      //   entrar numa escala com vaga (isOwnShiftSignup)
       // - update: abrigo (notas, event_date) OU o próprio voluntário
       //   (check-in / check-out self-service)
-      // - delete: só platform_admin
+      // - delete: abrigo OU o próprio voluntário antes do check-in
       match /volunteer_participations/{participationId} {
         allow read: if isAuth() && (
           isPlatformAdmin() ||
@@ -1458,13 +1491,11 @@ service cloud.firestore {
           // TASK-230: o voluntário precisa estar ativo na rostagem do abrigo
           // com background check ok antes de qualquer participação contar.
           isVolunteerInRoster(clubId, request.resource.data.volunteer_uid) &&
-          // TASK-226: App Check gate. Inserções de participação por
-          // membros do abrigo precisam de token App Check válido.
-          isAppCheckVerified() &&
           (isPlatformAdmin() ||
            isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
-           hasClubPermission(clubId, 'volunteers'))
+           hasClubPermission(clubId, 'volunteers') ||
+           isOwnShiftSignup(clubId, participationId))
         );
         allow update: if isAuth() && (
           // shelter_club_id, volunteer_uid, event_type IMUTÁVEIS
@@ -1485,9 +1516,17 @@ service cloud.firestore {
            // check_in / check_out / updated_at. hasOnly garante que ele
            // não toque em event_date, role, notes, etc.
            (resource.data.volunteer_uid == request.auth.uid &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['check_in', 'check_out', 'updated_at'])))
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['check_in', 'check_out', 'hours_logged', 'updated_at'])))
         );
-        allow delete: if isAuth() && isPlatformAdmin();
+        // A equipe corrige registros; o voluntário desiste antes de chegar.
+        allow delete: if isAuth() && (
+          isPlatformAdmin() ||
+          isClubOwnerOrAdmin(clubId) ||
+          canEditClubPets(clubId) ||
+          hasClubPermission(clubId, 'volunteers') ||
+          (resource.data.volunteer_uid == request.auth.uid &&
+           resource.data.get('check_in', null) == null)
+        );
       }
 
       // ─── Fase 14: Coleção `dashboard_widgets` (customizável por abrigo) ───
@@ -1768,6 +1807,14 @@ service cloud.firestore {
         || (resource.data.owner_id == null
           && request.resource.data.owner_id == request.auth.uid)
         || isPlatformAdmin()
+        // Contador de membros: +1 só junto com a própria entrada; -1 só junto
+        // com a própria saída ou quando um admin da comunidade remove alguém.
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_count', 'updated_at']) && (
+          (request.resource.data.member_count == resource.data.get('member_count', 0) + 1
+            && !isCommunityMember(communityId) && isCommunityMemberAfter(communityId))
+          || (request.resource.data.member_count == resource.data.get('member_count', 0) - 1
+            && ((isCommunityMember(communityId) && !isCommunityMemberAfter(communityId)) || isCommunityAdmin(communityId)))
+        ))
       );
       allow delete: if isPlatformAdmin();
     }
@@ -1777,8 +1824,9 @@ service cloud.firestore {
       // Defeito de segurança: 'create, update, delete: if isAuth()' permitia
       // que QUALQUER usuário autenticado modificasse memberships (incluindo
       // se promover a admin ou remover o criador). Agora:
-      //  - create: o user_id do doc DEVE ser o próprio usuário OU um admin
-      //    da comunidade criando outro membro (convite).
+      //  - create: o próprio usuário entra só como 'member' (senão bastaria
+      //    criar o doc com role 'admin' para assumir a comunidade) OU um
+      //    admin da comunidade cria o membro.
       //  - update: só admin da comunidade OU o próprio user_id do doc
       //    (para auto-atualizações como 'last_seen'). O campo 'role' só
       //    pode ser alterado por admin.
@@ -1882,6 +1930,19 @@ service cloud.firestore {
         isPlatformAdmin()
         || request.auth.uid == resource.data.created_by
         || canManageCommunity(get(/databases/$(database)/documents/communities/$(resource.data.community_id)).data)
+      );
+    }
+
+    // Presença em evento: uma resposta por pessoa ({eventId}_{uid}).
+    match /community_event_rsvps/{rsvpId} {
+      allow read: if isAuth();
+      allow create, update: if isAuth()
+        && request.resource.data.user_id == request.auth.uid
+        && rsvpId == request.resource.data.event_id + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/community_events/$(request.resource.data.event_id))
+        && request.resource.data.status in ['going', 'maybe', 'not_going'];
+      allow delete: if isAuth() && (
+        resource.data.user_id == request.auth.uid || isPlatformAdmin()
       );
     }
 
@@ -2307,10 +2368,23 @@ service cloud.firestore {
       );
     }
 
+    // tasks — "Minhas tarefas": a pessoa lê as que estão sob sua responsabilidade.
+    match /{path=**}/tasks/{taskId} {
+      allow read: if isAuth() && resource.data.responsible_uid == request.auth.uid;
+    }
+
     // banners — vitrine pública de parceiros (leitura liberada, igual à
     // regra aninhada partners/{id}/banners).
     match /{path=**}/banners/{bannerId} {
       allow read: if true;
+    }
+
+    // Mercado (/mercado) e "Meus pedidos": consultas que cruzam os abrigos.
+    match /{path=**}/store_products/{productId} {
+      allow read: if resource.data.status == 'active';
+    }
+    match /{path=**}/store_orders/{orderId} {
+      allow read: if isAuth() && resource.data.buyer_uid == request.auth.uid;
     }
 
     // volunteer_profile — broadcast do admin master (leitura agregada).

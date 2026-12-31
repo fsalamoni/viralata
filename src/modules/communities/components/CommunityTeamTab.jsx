@@ -97,7 +97,7 @@ function MemberItem({ member, community, myMembership }) {
     <>
       <div className="flex items-center justify-between rounded-xl border border-border/50 bg-secondary/20 p-3 sm:p-4">
         <div className="flex items-center gap-3">
-          <UserAvatar uid={member.user_id} className="h-10 w-10 border border-border" />
+          <UserAvatar name={member.user_name || member.user_email} photoUrl={member.user_photo || member.photo_url} size="md" />
           <div>
             <div className="flex items-center gap-2">
               <span className="font-semibold text-foreground">

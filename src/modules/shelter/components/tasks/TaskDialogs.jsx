@@ -76,12 +76,23 @@ export function TaskCreateDialog({ open, onOpenChange, onCreate, uid, saving }) 
  * Diálogo genérico de transição de fase. Renderiza os campos exigidos por
  * `toPhase` e devolve os dados via onConfirm(data).
  */
-export function TaskTransitionDialog({ open, onOpenChange, toPhase, taskTitle, onConfirm, saving, uid }) {
+export function TaskTransitionDialog({ open, onOpenChange, toPhase, taskTitle, onConfirm, saving, uid, actorName = '', people = [] }) {
   const [data, setData] = useState({});
   const [err, setErr] = useState('');
 
-  useEffect(() => { if (open) { setData({}); setErr(''); } }, [open, toPhase]);
+  // Quem move costuma ser quem vai fazer: já vem preenchido.
+  useEffect(() => {
+    if (!open) return;
+    setData(toPhase === TASK_PHASE.IN_DEVELOPMENT ? { responsible_uid: uid || null, responsible_name: actorName } : {});
+    setErr('');
+  }, [open, toPhase, uid, actorName]);
   const set = (k, v) => setData((d) => ({ ...d, [k]: v }));
+
+  // Nome da equipe liga a tarefa à conta da pessoa ("Minhas tarefas"); outro nome fica só escrito.
+  function setResponsible(name) {
+    const person = people.find((p) => p.name === name.trim());
+    setData((d) => ({ ...d, responsible_name: name, responsible_uid: person?.uid || null }));
+  }
 
   function validate() {
     if (toPhase === TASK_PHASE.IN_DEVELOPMENT) {
@@ -121,8 +132,13 @@ export function TaskTransitionDialog({ open, onOpenChange, toPhase, taskTitle, o
           {toPhase === TASK_PHASE.IN_DEVELOPMENT && (
             <div className="space-y-1.5">
               <Label htmlFor="tr-resp">Responsável *</Label>
-              <Input id="tr-resp" value={data.responsible_name || ''} onChange={(e) => set('responsible_name', e.target.value)} placeholder="Nome do responsável" autoFocus />
-              <p className="text-[10.5px] text-muted-foreground">Será registrado junto com a data de início do desenvolvimento.</p>
+              <Input id="tr-resp" list="tr-resp-people" autoComplete="off" value={data.responsible_name || ''} onChange={(e) => setResponsible(e.target.value)} placeholder="Quem vai fazer" autoFocus />
+              <datalist id="tr-resp-people">
+                {people.map((p) => <option key={p.uid} value={p.name} />)}
+              </datalist>
+              <p className="text-xs text-muted-foreground">
+                {data.responsible_uid ? 'A tarefa aparece em "Minhas tarefas" dessa pessoa.' : 'Escolha alguém da equipe para a tarefa aparecer no perfil da pessoa.'}
+              </p>
             </div>
           )}
 

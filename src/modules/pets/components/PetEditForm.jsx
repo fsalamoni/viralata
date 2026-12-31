@@ -38,6 +38,7 @@ import {
 import { assignRescueNumber } from '@/modules/shelter/services/shelterAnimalService';
 import { logger } from '@/core/lib/logger';
 import RescuePhotosField from './RescuePhotosField';
+import { parseTimestamp } from '@/core/utils/timestamp';
 
 const SPECIES = [
   { value: 'dog', label: 'Cachorro' },
@@ -130,13 +131,7 @@ function Vis({ pub }) {
 }
 
 function formatDate(value) {
-  if (!value) return null;
-  try {
-    const d = value?.seconds ? new Date(value.seconds * 1000) : new Date(value);
-    return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('pt-BR');
-  } catch {
-    return null;
-  }
+  return parseTimestamp(value)?.toLocaleDateString('pt-BR') ?? null;
 }
 
 /** Seção do formulário: cabeçalho com ícone + título + subtítulo, num card. */

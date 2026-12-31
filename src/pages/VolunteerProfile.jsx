@@ -1,279 +1,155 @@
 /**
- * @fileoverview VolunteerProfile — página dedicada /perfil/voluntario
- * (TASK-266). Mostra perfil + abrigo + auditoria + escalas em tela cheia.
- *
- * É uma extensão de VolunteerSection, mas com layout de página (não de
- * Card) para foco total do voluntário.
- *
- * Gated por SHELTER_VOLUNTEER_PROFILE_V1.
- * Redireciona para /login se anônimo.
+ * Página do voluntário (/perfil/voluntario): o que ele tem marcado, as escalas
+ * abertas, as tarefas, os abrigos em que atua e o próprio perfil.
+ * A rota já exige login (ProtectedRoute).
  */
-
-import { useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ChevronLeft, Heart, BookOpen, Calendar, MapPin, ExternalLink } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Building2, ChevronRight, Heart, HeartHandshake } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
 import PageHero from '@/components/PageHero';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
+import { useClubs } from '@/modules/organizations/hooks/useClubs';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
-import {
-  useVolunteerProfile,
-  useUserVolunteerRosters,
-} from '@/modules/shelter/hooks/useVolunteerProfile';
-import { VolunteerProfileForm } from '@/modules/shelter/components/VolunteerProfileForm';
-import { VolunteerMetricsCard } from '@/modules/shelter/components/VolunteerMetricsCard';
+import { useUserVolunteerRosters, useVolunteerProfile } from '@/modules/shelter/hooks/useVolunteerProfile';
 import { MyTasksSection } from '@/modules/shelter/components/MyTasksSection';
+import { VolunteerAgenda } from '@/modules/shelter/components/VolunteerAgenda';
+import { VolunteerProfileForm } from '@/modules/shelter/components/VolunteerProfileForm';
 import { VolunteerShiftsBrowse } from '@/modules/shelter/components/VolunteerShiftsBrowse';
-import { VolunteerAuditTrail } from '@/modules/shelter/components/VolunteerAuditTrail';
-import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
-import { logger } from '@/core/lib/logger';
 
-const SKILL_LABELS = {
-  dogs: 'Cães',
-  cats: 'Gatos',
-  transit: 'Transporte',
-  photo: 'Fotografia',
-  social: 'Redes sociais',
-  vet: 'Veterinária',
-  admin: 'Administrativo',
-  events: 'Eventos',
+const STATUS_LABELS = {
+  active: 'Inscrição ativa',
+  paused: 'Inscrição pausada',
+  blocked: 'Inscrição bloqueada pelo abrigo',
 };
 
-function StatusBanner({ profile }) {
-  if (profile) {
-    return (
-      <div className="rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-start gap-2">
-        <Heart className="h-5 w-5 mt-0.5 shrink-0" aria-hidden="true" />
-        <div>
-          <p className="font-semibold">Você é voluntário!</p>
-          <p className="text-emerald-700 text-[12.5px]">
-            Termo aceito v{profile.terms_accepted_version || '—'}. Cadastrado em{' '}
-            {profile.created_at?.toDate?.()?.toLocaleDateString?.('pt-BR') || '—'}.
-          </p>
-        </div>
-      </div>
-    );
-  }
+function Section({ id, title, children }) {
   return (
-    <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex items-start gap-2">
-      <BookOpen className="h-5 w-5 mt-0.5 shrink-0" aria-hidden="true" />
-      <div>
-        <p className="font-semibold">Você ainda não é voluntário</p>
-        <p className="text-amber-800 text-[12.5px]">
-          Cadastre-se no programa de voluntariado para participar de ações nos abrigos.
-        </p>
-        <Button asChild size="sm" className="mt-2">
-          <Link to="/voluntarios/seja">Quero me cadastrar</Link>
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function QuickInfoCard({ title, icon: Icon, children }) {
-  return (
-    <section className="arena-section-card">
-      <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex items-center gap-1.5 text-sm font-semibold">
-          <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          {title}
-        </h3>
-      </div>
-      <div className="arena-section-card-body p-4 pt-0">
-        {children}
-      </div>
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 space-y-3">
+      <h2 id={`${id}-title`} className="text-lg font-bold text-foreground">{title}</h2>
+      {children}
     </section>
   );
 }
 
 export default function VolunteerProfile() {
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, userProfile } = useAuth();
+  const { hash } = useLocation();
   const enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEER_PROFILE_V1);
-  const navigate = useNavigate();
-  const location = useLocation();
-  const classes = useArenaPageClasses('voluntario');
+  const { data: profile, isLoading: profileLoading } = useVolunteerProfile(user?.uid);
+  const { data: allRosters = [], isLoading: rostersLoading } = useUserVolunteerRosters(user?.uid);
+  const { data: clubs = [] } = useClubs();
 
-  const { data: profile, isLoading: profileLoading } = useVolunteerProfile();
-  const { data: rosters = [], isLoading: rostersLoading } = useUserVolunteerRosters();
+  const shelterNames = useMemo(() => new Map(clubs.map((c) => [c.id, c.name])), [clubs]);
+  const rosters = allRosters.filter((r) => r.status !== 'left');
+  const activeClubIds = rosters.filter((r) => r.status === 'active').map((r) => r.shelter_club_id);
 
+  // As seções só existem depois de carregar; o menu do voluntário usa #shifts e #tasks.
+  const isLoading = !user || profileLoading || rostersLoading;
   useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/login?from=/perfil/voluntario', { replace: true });
-    }
-  }, [user, authLoading, navigate]);
+    if (!isLoading && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash, isLoading]);
 
-  // Rola até a âncora (#shifts / #tasks) quando a navegação da persona
-  // voluntário aponta para uma seção — só depois de o conteúdo carregar,
-  // pois as seções são renderizadas condicionalmente.
-  const dataReady = !profileLoading && !rostersLoading;
-  useEffect(() => {
-    const hash = location.hash?.replace('#', '');
-    if (!hash || !dataReady) return;
-    const el = document.getElementById(hash);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [location.hash, dataReady]);
-
-  if (authLoading || !user) {
+  if (isLoading) {
     return (
-      <main className="container py-8 max-w-4xl">
-        <Skeleton className="h-12 w-3/4 mb-4" />
-        <Skeleton className="h-32 w-full mb-2" />
-        <Skeleton className="h-48 w-full" />
-      </main>
+      <div className="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:px-6" aria-busy="true">
+        <Skeleton className="h-28 w-full rounded-2xl" />
+        <Skeleton className="h-32 w-full rounded-2xl" />
+        <Skeleton className="h-32 w-full rounded-2xl" />
+      </div>
     );
   }
 
-  if (!enabled) {
-    return (
-      <main className="container py-8 max-w-4xl" data-testid="volunteer-profile-disabled">
-        <PageHero
-          icon={Heart}
-          title="Perfil de Voluntário"
-          subtitle="O programa de voluntariado está temporariamente indisponível."
-        />
-        <EmptyState
-          icon={Heart}
-          title="Feature em breve"
-          description="O programa de voluntários está em rollout gradual. Volte em alguns dias."
-          action={
-            <Button asChild variant="outline">
-              <Link to="/perfil">Voltar para o perfil</Link>
-            </Button>
-          }
-        />
-      </main>
-    );
-  }
-
-  const activeRosters = rosters.filter((r) => r.status !== 'inactive' && r.status !== 'left');
-  const isLoading = profileLoading || rostersLoading;
+  const isVolunteer = rosters.length > 0;
+  const actor = {
+    uid: user.uid,
+    email: user.email,
+    name: profile?.signature_text || userProfile?.full_name || user.displayName,
+  };
 
   return (
-    <main className={classes} data-testid="volunteer-profile-page">
-      <div className="container py-6 max-w-4xl space-y-6">
-        {/* Header */}
-        <div>
-          <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
-            <Link to="/perfil">
-              <ChevronLeft className="h-4 w-4 mr-1" /> Voltar para o perfil
-            </Link>
-          </Button>
-          <PageHero
-            icon={Heart}
-            title="Meu perfil de voluntário"
-            subtitle="Edite suas habilidades, acompanhe seu impacto e gerencie sua presença nos abrigos."
-          />
-        </div>
+    <div className="mx-auto max-w-4xl space-y-8 px-4 py-6 pb-12 sm:px-6" data-testid="volunteer-profile-page">
+      <PageHero
+        icon={Heart}
+        title={isVolunteer ? 'Seu voluntariado' : 'Seja voluntário'}
+        subtitle={isVolunteer
+          ? 'Sua agenda, as escalas abertas e suas tarefas nos abrigos.'
+          : 'Escolha um abrigo e diga como quer ajudar.'}
+      />
 
-        {/* Status banner */}
-        {isLoading ? (
-          <Skeleton className="h-20 w-full" />
-        ) : (
-          <StatusBanner profile={profile} />
-        )}
+      {!enabled && (
+        <EmptyState
+          icon={Heart}
+          title="Voluntariado indisponível no momento"
+          description="Volte em alguns dias."
+          action={<Button asChild variant="outline"><Link to="/perfil">Ir para o perfil</Link></Button>}
+        />
+      )}
 
-        {/* Resumo rápido (cards) */}
-        {!isLoading && profile && (
-          <div className="arena-stats-grid">
-            <QuickInfoCard title="Habilidades" icon={Heart}>
-              {profile.skills?.length > 0 ? (
-                <ul className="flex flex-wrap gap-1">
-                  {profile.skills.map((s) => (
-                    <li key={s} className="text-[11px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                      {SKILL_LABELS[s] || s}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-xs text-muted-foreground">Nenhuma cadastrada</p>
-              )}
-            </QuickInfoCard>
-            <QuickInfoCard title="Disponibilidade" icon={Calendar}>
-              <p className="text-sm">{profile.availability || 'Não informada'}</p>
-            </QuickInfoCard>
-            <QuickInfoCard title="Raio de ação" icon={MapPin}>
-              <p className="text-sm">{profile.radius_km ? `${profile.radius_km} km` : 'Não informado'}</p>
-            </QuickInfoCard>
-          </div>
-        )}
+      {enabled && !isVolunteer && (
+        <EmptyState
+          icon={HeartHandshake}
+          title={profile ? 'Falta escolher um abrigo' : 'Você ainda não se inscreveu'}
+          description={profile
+            ? 'Seu perfil está salvo. Escolha onde quer ajudar para ver as escalas.'
+            : 'A inscrição tem termo, perfil e escolha do abrigo.'}
+          action={(
+            <Button asChild size="lg">
+              <Link to="/voluntarios/seja">{profile ? 'Escolher abrigo' : 'Quero ser voluntário'}</Link>
+            </Button>
+          )}
+        />
+      )}
 
-        {/* Métricas */}
-        {profile && (
-          <section aria-label="Métricas de voluntariado">
-            <h2 className="text-base font-semibold mb-2">Impacto</h2>
-            <VolunteerMetricsCard uid={user.uid} />
-          </section>
-        )}
-        {/* Minhas tarefas pendentes */}
-        {profile && (
-          <section id="tasks" className="scroll-mt-24" aria-label="Tarefas pendentes">
-            <h2 className="text-base font-semibold mb-2">Minhas tarefas</h2>
+      {enabled && isVolunteer && (
+        <>
+          <Section id="agenda" title="Minha agenda">
+            <VolunteerAgenda actor={actor} shelterNames={shelterNames} />
+          </Section>
+
+          <Section id="shifts" title="Escalas abertas">
+            <VolunteerShiftsBrowse actor={actor} clubIds={activeClubIds} shelterNames={shelterNames} />
+          </Section>
+
+          <div id="tasks" className="scroll-mt-24">
             <MyTasksSection userUid={user.uid} />
-          </section>
-        )}
+          </div>
 
-        {/* Form de edição */}
-        {profile && (
-          <section aria-label="Editar perfil">
-            <h2 className="text-base font-semibold mb-2">Editar perfil</h2>
-            <VolunteerProfileForm
-              uid={user.uid}
-              actor={{ uid: user.uid, email: user.email }}
-              existing={profile}
-              readOnly={false}
-            />
-          </section>
-        )}
-
-        {/* Lista de abrigos (links para o abrigo) */}
-        {!isLoading && activeRosters.length > 0 && (
-          <section aria-label="Abrigos onde atuo">
-            <h2 className="text-base font-semibold mb-2">Abrigos onde atuo ({activeRosters.length})</h2>
+          <Section id="shelters" title="Abrigos onde atuo">
             <ul className="space-y-2">
-              {activeRosters.map((r) => (
-                <li key={r.id}>
-                  <section className="arena-section-card">
-                    <div className="arena-section-card-body p-3 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-medium truncate">
-                          {r.shelter_name || r.club_id}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {r.role || 'voluntário'} · {r.status || 'ativo'}
-                        </p>
-                      </div>
-                      <Button asChild size="sm" variant="outline">
-                        <Link to={`/organizacoes/${r.club_id}`}>
-                          Ver abrigo <ExternalLink className="h-3 w-3 ml-1" />
-                        </Link>
-                      </Button>
-                    </div>
-                  </section>
+              {rosters.map((r) => (
+                <li key={r.shelter_club_id}>
+                  <Link
+                    to={`/organizacoes/${r.shelter_club_id}`}
+                    className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/50"
+                  >
+                    <Building2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-foreground">
+                        {shelterNames.get(r.shelter_club_id) || 'Abrigo'}
+                      </span>
+                      <span className="block text-sm text-muted-foreground">{STATUS_LABELS[r.status]}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  </Link>
                 </li>
               ))}
             </ul>
-          </section>
-        )}
+            <Button asChild variant="outline" size="sm">
+              <Link to="/voluntarios/seja">Ajudar outro abrigo</Link>
+            </Button>
+          </Section>
+        </>
+      )}
 
-        {/* Escalas abertas */}
-        {profile && (
-          <section id="shifts" className="scroll-mt-24" aria-label="Escalas abertas">
-            <h2 className="text-base font-semibold mb-2">Oportunidades de escalas</h2>
-            <VolunteerShiftsBrowse
-              actor={{ uid: user.uid, displayName: user.displayName, email: user.email }}
-            />
-          </section>
-        )}
-
-        {/* Auditoria */}
-        <section aria-label="Histórico">
-          <h2 className="text-base font-semibold mb-2">Histórico de auditoria</h2>
-          <VolunteerAuditTrail volunteerUid={user.uid} />
-        </section>
-      </div>
-    </main>
+      {enabled && profile && (
+        <Section id="perfil" title="Meu perfil de voluntário">
+          <VolunteerProfileForm uid={user.uid} actor={actor} existing={profile} />
+        </Section>
+      )}
+    </div>
   );
 }

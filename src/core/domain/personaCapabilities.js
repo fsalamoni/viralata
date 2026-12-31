@@ -15,6 +15,7 @@
  * segurança está nas Firestore rules; persona é UX).
  */
 import {
+  Heart,
   PawPrint, User, Plus, MessageCircle, Building2, Users, Home,
   ClipboardList, Calendar, Shield, Stethoscope, Search,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ const CAPABILITIES = {
       { label: 'Abrigos', to: '/organizacoes', icon: Building2 },
       { label: 'Comunidades', to: '/comunidade', icon: Users },
       { label: 'Chat', to: '/chat', icon: MessageCircle },
+      { label: 'Meu painel', to: '/meu-painel', icon: Heart },
     ],
     headerCTAs: [],
     bottomNav: [

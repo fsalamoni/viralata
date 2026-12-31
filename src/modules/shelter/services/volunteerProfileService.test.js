@@ -132,8 +132,8 @@ describe('Enums', () => {
     ]);
   });
 
-  it('VOLUNTEER_PARTICIPATION_ROLES tem 5 valores', () => {
-    expect(VOLUNTEER_PARTICIPATION_ROLES.length).toBe(5);
+  it('VOLUNTEER_PARTICIPATION_ROLES tem 6 valores', () => {
+    expect(VOLUNTEER_PARTICIPATION_ROLES.length).toBe(6);
   });
 });
 

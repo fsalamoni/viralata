@@ -13,6 +13,16 @@ export function useShelterTasks(clubId) {
   });
 }
 
+/** Tarefas abertas da pessoa, em todos os abrigos. */
+export function useMyShelterTasks(uid) {
+  return useQuery({
+    queryKey: ['shelter-tasks', 'mine', uid],
+    queryFn: () => svc.listMyTasks(uid),
+    enabled: Boolean(uid),
+    staleTime: 15_000,
+  });
+}
+
 export function useTaskLogs(clubId, taskId, enabled = true) {
   return useQuery({
     queryKey: ['shelter-task-logs', clubId, taskId],
@@ -23,7 +33,10 @@ export function useTaskLogs(clubId, taskId, enabled = true) {
 
 export function useTaskMutations(clubId) {
   const qc = useQueryClient();
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['shelter-tasks', clubId] });
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['shelter-tasks', clubId] }),
+    qc.invalidateQueries({ queryKey: ['shelter-tasks', 'mine'] }),
+  ]);
 
   const createTask = useMutation({
     mutationFn: ({ actor, payload }) => svc.createTask(clubId, actor, payload),
