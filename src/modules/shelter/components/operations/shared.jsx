@@ -88,11 +88,11 @@ export function FormDialog({ title, description, submitLabel, pending, onSubmit,
   );
 }
 
-/** `options`: lista de [valor, rótulo]. */
-export function Choice({ id, value, onChange, options }) {
+/** `options`: lista de [valor, rótulo]. Sem `Field` em volta, passe `label`. */
+export function Choice({ id, label, value, onChange, options }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger id={id}><SelectValue placeholder="Escolha" /></SelectTrigger>
+      <SelectTrigger id={id} aria-label={label}><SelectValue placeholder="Escolha" /></SelectTrigger>
       <SelectContent>
         {options.map(([k, label]) => <SelectItem key={k} value={k}>{label}</SelectItem>)}
       </SelectContent>

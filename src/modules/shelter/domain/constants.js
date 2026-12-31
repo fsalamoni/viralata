@@ -111,23 +111,6 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   // Com a flag OFF, nada é lido/escrito e o painel atual permanece inalterado.
   // Default OFF. Ver docs/ROADMAP_SHELTER_ADMIN_V2.md.
   SHELTER_DOCUMENTS_V1: 'shelter_documents_v1',
-
-  // Fase 7 — Loja do abrigo v2. Aprimora a Loja v1 de forma ADITIVA, sem
-  // quebrar nada: (admin) painel de analytics de vendas (receita realizada vs.
-  // pipeline, ticket médio, mais vendidos, conversão), controles de
-  // fulfillment (transportadora/código de rastreio/URL) nos pedidos e editor
-  // de variações do produto (tamanho/cor com preço/estoque próprios);
-  // (público) CARRINHO multi-abrigo (localStorage), CHECKOUT que registra um
-  // pedido por abrigo reutilizando `createOrder` e ACOMPANHAMENTO de pedido em
-  // `/meus-pedidos` (o comprador lê os próprios pedidos — regra já existente).
-  // Pagamentos seguem OFF-PLATFORM, agora com um ponto de extensão para
-  // processadores externos. Campos novos (`variants` no produto, `fulfillment`
-  // no pedido) são opcionais/aditivos; buyer-scoped queries usam índice de
-  // campo único (auto). Sem subcoleção nova e SEM mudança em firestore.rules.
-  // Depende de SHELTER_STORE_V1. Com a flag OFF, a loja atual permanece
-  // inalterada (compra unitária, sem carrinho). Default OFF. Ver
-  // docs/ROADMAP_SHELTER_ADMIN_V2.md.
-  SHELTER_STORE_V2: 'shelter_store_v2',
   // TASK-339 — Dashboard unificado do Adotante (rota /meu-painel): adoções
   // concluídas e em andamento, pets favoritos, % de perfil completo, próximas
   // milestones de pós-adoção e notificações não lidas. Com a flag OFF, a rota
@@ -235,7 +218,7 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   },
   [SHELTER_FEATURE_FLAG.SHELTER_STORE_V1]: {
     label: 'Abrigos: loja',
-    description: 'Produtos, pedidos, perguntas e avaliações. Cada abrigo decide se abre a sua ao público.',
+    description: 'Produtos, carrinho, pedidos, perguntas e avaliações. Cada abrigo decide se publica a sua.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ACTIONABLE_NOTIFICATIONS_V1]: {
     label: 'Responder convite pelo sino',
@@ -244,10 +227,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: {
     label: 'Abrigos: documentos',
     description: 'Formulários, termos e contratos com versões e quem já aceitou.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]: {
-    label: 'Abrigos: loja com carrinho',
-    description: 'Carrinho, pedidos, entrega, variações de produto e números de venda. Depende da Loja.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ADOPTER_DASHBOARD_V1]: {
     label: 'Painel de quem adota',

@@ -140,12 +140,10 @@ describe('CUTOVER 2026-08-30 — Critério 3 (força a versão mais nova ON uma 
       ...DEFAULT_FEATURE_FLAGS,
       [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: false,
       [SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION]: false,
-      [SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored, CUTOVER_NEWEST_VERSION - 1);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]).toBe(true);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION]).toBe(true);
-    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]).toBe(true);
     // Todas as flags do cutover terminam em true.
     for (const k of NEWEST_VERSION_CUTOVER_FLAGS) {
       expect(migrated[k]).toBe(true);
@@ -156,11 +154,9 @@ describe('CUTOVER 2026-08-30 — Critério 3 (força a versão mais nova ON uma 
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
       [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: false,
-      [SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored, CUTOVER_NEWEST_VERSION);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]).toBe(false);
-    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]).toBe(false);
   });
 
   it('não altera flags fora da lista do cutover (ex.: v4_persona_enabled permanece false)', () => {

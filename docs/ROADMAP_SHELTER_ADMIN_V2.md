@@ -56,7 +56,7 @@ Resumo do que **já existe** hoje no código, para não reconstruir o que está 
 - Textos legais versionados em `src/modules/shelter/domain/legal/` (≈22 arquivos), `termsAcceptanceService` + modais de aceite. Módulo **contratos** (`src/modules/contracts/`): contrato de adoção com assinatura digital (status pending_shelter_signature → fully_signed → cancelled), `ShelterContractsList` em `/abrigos/:shelterId/contracts`. Módulo **entrevistas** (`src/modules/interview/`): `ShelterInterviewsList` em `/abrigos/:shelterId/interviews`. Formulários de adoção hoje via **Google Forms webhook** (sem construtor interno).
 
 ### 2.5 Loja
-- `src/modules/shelter/domain/store/`, `shelterStoreService`, `StoreAdmin` + painéis, `ShelterStorePublicTab`, `MarketplacePage` (`/mercado`). Pagamento off-platform (PIX/externo). Flag `SHELTER_STORE_V1`. **Falta**: ~~carrinho, checkout, pedidos, fulfillment, analytics~~ (entregue na Fase 7 · `SHELTER_STORE_V2`); refinamento contínuo de UX admin vs. loja pública.
+- Refeita em 2026-12-31: ver `docs/AI_GUIDE/modules/16-STORE.md`. Uma flag só, `SHELTER_STORE_V1`; a `SHELTER_STORE_V2`, citada mais abaixo, não existe mais.
 
 ### 2.6 Notificações (fundação dos convites)
 - `src/core/services/notificationService.js`: coleção `notifications`, real-time (`useNotifications.js` onSnapshot). `NotificationsMenu.jsx` mostra dropdown **sem** botões de ação. `buildPayload()` **não** tem campos de ação/CTA. Convite de membro já dispara notificação (tipo `CLUB_INVITE`, mensagem "Toque para aceitar ou recusar") mas **só linka para fora** — não há aceitar/recusar inline. **Este é o gap fundamental, pedido 3× (equipe, voluntários, lares).**

@@ -19,7 +19,7 @@ describe('cartStore', () => {
     window.localStorage.clear();
   });
 
-  it('add/set/remove/clear atualizam o snapshot e o localStorage', async () => {
+  it('incluir, mudar, tirar e trocar atualizam o snapshot e o localStorage', async () => {
     const s = await freshStore();
     expect(s.getCartSnapshot().items).toHaveLength(0);
 
@@ -41,7 +41,7 @@ describe('cartStore', () => {
     expect(s.getCartSnapshot().items).toHaveLength(0);
 
     s.cartAddItem(ITEM, 1);
-    s.cartClear();
+    s.cartReplace({ items: [] });
     expect(s.getCartSnapshot().items).toHaveLength(0);
   });
 

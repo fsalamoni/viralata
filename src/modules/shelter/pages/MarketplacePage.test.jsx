@@ -1,60 +1,58 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
-let flagOn = true;
-let mockData = { products: [], shelters: {} };
+const market = vi.hoisted(() => ({ on: true, products: [] }));
+const loaded = (data) => ({ data, isSuccess: true, isLoading: false, isPending: false, error: null });
 
-vi.mock('@/core/lib/FeatureFlagsContext', () => ({
-  useFeatureFlag: () => flagOn,
-}));
-vi.mock('@/core/lib/FirebaseAuthContext', () => ({
-  useAuth: () => ({ user: { uid: 'u1', displayName: 'Ana' } }),
-}));
+vi.mock('@/core/lib/FeatureFlagsContext', () => ({ useFeatureFlag: () => market.on }));
+vi.mock('@/core/lib/FirebaseAuthContext', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('@/modules/shelter/hooks/useShelterStore', () => ({
-  useMarketplaceEnriched: () => ({ data: mockData, isLoading: false }),
-  useProductReviews: () => ({ data: [] }),
-  useProductQuestions: () => ({ data: [] }),
-  useProductInteractions: () => ({ addReview: {}, askQuestion: {} }),
+  useMarket: () => loaded(market.products),
+  useProductReviews: () => loaded([]),
+  useProductQuestions: () => loaded([]),
+  useAskQuestion: () => ({}),
 }));
 
 import MarketplacePage from './MarketplacePage.jsx';
 
-function renderPage() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter><MarketplacePage /></MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
+const show = () => render(
+  <QueryClientProvider client={new QueryClient()}>
+    <MemoryRouter initialEntries={['/mercado']}>
+      <Routes>
+        <Route path="/mercado" element={<MarketplacePage />} />
+        <Route path="/organizacoes" element={<p>Abrigos</p>} />
+        <Route path="/login" element={<p>Entrar</p>} />
+      </Routes>
+    </MemoryRouter>
+  </QueryClientProvider>,
+);
+const product = (more) => ({ club_id: 'c1', shelter_name: 'Abrigo Sol', city: 'Porto Alegre', state: 'RS', settings: {}, category: 'other', price_cents: 2500, ...more });
 
 describe('MarketplacePage', () => {
-  it('não renderiza nada com a flag desligada', () => {
-    flagOn = false;
-    const { container } = renderPage();
-    expect(container.firstChild).toBeNull();
-    flagOn = true;
+  it('com a flag desligada, leva aos abrigos', () => {
+    market.on = false;
+    show();
+    expect(screen.getByText('Abrigos')).toBeInTheDocument();
+    market.on = true;
   });
 
-  it('mostra o título e o estado vazio quando não há produtos', () => {
-    mockData = { products: [], shelters: {} };
-    renderPage();
-    expect(screen.getByText('Mercado')).toBeInTheDocument();
-    expect(screen.getByText(/ainda não há produtos/i)).toBeInTheDocument();
+  it('sem produtos, diz o que fazer', () => {
+    show();
+    expect(screen.getByRole('heading', { name: 'Mercado' })).toBeInTheDocument();
+    expect(screen.getByText('Nenhum produto à venda agora')).toBeInTheDocument();
   });
 
-  it('lista produtos agregados de abrigos', () => {
-    mockData = {
-      products: [
-        { id: 'p1', club_id: 'c1', name: 'Coleira', price_cents: 2500, status: 'active', track_stock: false, images: [], shelter_name: 'Abrigo A', shelter_city: 'São Paulo', shelter_state: 'SP', category: 'accessories', tags: [] },
-      ],
-      shelters: { c1: { id: 'c1', name: 'Abrigo A', city: 'São Paulo', state: 'SP', settings: {} } },
-    };
-    renderPage();
-    expect(screen.getByText('Coleira')).toBeInTheDocument();
-    expect(screen.getByText(/Abrigo A/)).toBeInTheDocument();
+  it('busca, abre o produto e pede para entrar só ao comprar', () => {
+    market.products = [product({ id: 'p1', name: 'Coleira' }), product({ id: 'p2', name: 'Caneca' })];
+    show();
+    fireEvent.change(screen.getByLabelText('Buscar produto'), { target: { value: 'colei' } });
+    expect(screen.queryByRole('button', { name: /Caneca/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Coleira/ }));
+    expect(screen.getByRole('link', { name: 'Abrigo Sol' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Comprar' }));
+    expect(screen.getByText('Entrar')).toBeInTheDocument();
   });
 });

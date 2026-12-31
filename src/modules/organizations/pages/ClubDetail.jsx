@@ -269,7 +269,7 @@ export default function ClubDetail() {
 
           {storePublic && (
             <TabsContent value="store" className="mt-6 outline-none">
-              <ShelterStorePublicTab clubId={orgId} clubName={club.name} />
+              <ShelterStorePublicTab club={club} settings={storeSettings} />
             </TabsContent>
           )}
         </Tabs>

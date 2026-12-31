@@ -5,7 +5,7 @@ import {
   CalendarDays, LifeBuoy,
   PawPrint, Heart, Building2, MessageCircle, User, Menu, X, BookHeart,
   Plus, Shield, ShieldCheck, AlertTriangle, LogOut, Radar, Users, HeartHandshake,
-  Sun, Moon,
+  Sun, Moon, ShoppingBag,
 } from 'lucide-react';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import NotificationsMenu from '@/modules/notifications/components/NotificationsMenu';
@@ -32,6 +32,7 @@ import {
 import { cn } from '@/core/lib/utils';
 import { usePlatformSettings, useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
+import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { useColorMode } from '@/core/hooks/useColorMode';
 
 const STANDALONE_PAGES = ['Home', 'Login', 'OnboardingQuestionnaire'];
@@ -85,6 +86,7 @@ export default function Layout({ children, currentPageName }) {
   // V4 (2026-08-03): flag global V4 personas
   const v4PersonaEnabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
   const helpEnabled = useFeatureFlag(FEATURE_FLAG.HELP_CENTER_V1);
+  const storeEnabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_STORE_V1);
   const [uiPrefs] = useUiPreferences();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -266,6 +268,13 @@ export default function Layout({ children, currentPageName }) {
                         <BookHeart className="w-4 h-4" /> Meus Interesses
                       </Link>
                     </DropdownMenuItem>
+                    {storeEnabled && (
+                      <DropdownMenuItem asChild>
+                        <Link to="/meus-pedidos" className="flex items-center gap-2 cursor-pointer">
+                          <ShoppingBag className="w-4 h-4" /> Meus pedidos
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem asChild>
                       <Link to="/radar" className="flex items-center gap-2 cursor-pointer">
                         <Radar className="w-4 h-4" /> Radar de pets

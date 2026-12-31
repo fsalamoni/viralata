@@ -26,7 +26,7 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('@/core/services/auditService', () => ({ createAuditLog: vi.fn(async () => {}) }));
 vi.mock('@/modules/shelter/services/adoptionService', () => ({ listMyApplications: vi.fn(async () => []) }));
 vi.mock('@/modules/shelter/services/fosterService', () => ({ listMyFosterPlacements: vi.fn(async () => []) }));
-vi.mock('@/modules/shelter/services/shelterStoreOpsService', () => ({ listMyOrders: vi.fn(async () => []) }));
+vi.mock('@/modules/shelter/services/shelterStoreService', () => ({ listMyOrders: vi.fn(async () => []) }));
 
 import { BY_FIELD, exportMyData } from './dataExportService';
 

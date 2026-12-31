@@ -1,13 +1,6 @@
-/**
- * @fileoverview Store do carrinho da Loja v2 (SHELTER_STORE_V2). Vive no
- * cliente (localStorage) — a plataforma NÃO persiste carrinho no Firestore. É
- * um store de módulo (singleton) com emissor de eventos para o React assinar via
- * `useSyncExternalStore`, mantendo a árvore de componentes intacta (sem Provider
- * novo no topo → zero risco de regressão com a flag OFF). SSR-safe.
- */
+/** Carrinho da loja no localStorage, com aviso às telas (`useSyncExternalStore`) e entre abas. */
 import {
-  emptyCart, normalizeCart, addToCart, setCartQty, removeFromCart,
-  clearCart, clearShelterFromCart,
+  emptyCart, normalizeCart, addToCart, setCartQty, removeFromCart, clearShelterFromCart,
 } from '@/modules/shelter/domain/store/storeCart';
 
 const STORAGE_KEY = 'viralata_store_cart_v2';
@@ -72,8 +65,8 @@ export function cartRemove(key) {
   commit(removeFromCart(state, key));
 }
 
-export function cartClear() {
-  commit(clearCart());
+export function cartReplace(cart) {
+  commit(cart);
 }
 
 export function cartClearShelter(clubId) {

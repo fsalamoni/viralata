@@ -2,9 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   PRODUCT_STATUS, PAYMENT_METHOD,
   formatBRL, toCents, centsToInput, unitProfitCents, profitMarginPct,
-  isInStock, isProductPublic, ratingSummary, computeStoreStats,
-  slugify, splitProductData, productCreateSchema, storeSettingsSchema,
-  orderCreateSchema, reviewSchema, stockAfterOrder,
+  isInStock, ratingSummary, splitProductData, productCreateSchema, storeSettingsSchema,
+  orderCreateSchema, reviewSchema, stockAfterOrder, stockOf, priceLabel, orderNextStep, orderStatusLabel, shippingPending,
 } from './products';
 
 describe('store/products domain', () => {
@@ -26,42 +25,25 @@ describe('store/products domain', () => {
     expect(profitMarginPct(1000, 0)).toBeNull();
   });
 
-  it('determina estoque e visibilidade pública', () => {
+  it('sabe se há estoque, também quando só as opções têm quantidade', () => {
     expect(isInStock({ track_stock: false })).toBe(true);
     expect(isInStock({ track_stock: true, stock_quantity: 0 })).toBe(false);
     expect(isInStock({ track_stock: true, stock_quantity: 3 })).toBe(true);
+    const shirt = { track_stock: true, stock_quantity: 0, variants: [{ id: 'm', label: 'M', stock_quantity: 2 }, { id: 'g', label: 'G', stock_quantity: 0 }] };
+    expect(stockOf(shirt)).toBe(2);
+    expect(isInStock(shirt)).toBe(true);
+    expect(isInStock(shirt, shirt.variants[1])).toBe(false);
+  });
 
-    const active = { status: PRODUCT_STATUS.ACTIVE };
-    expect(isProductPublic(active)).toBe(true);
-    expect(isProductPublic(active, { enabled: true, public_visible: true })).toBe(true);
-    expect(isProductPublic(active, { enabled: true, public_visible: false })).toBe(false);
-    expect(isProductPublic({ status: PRODUCT_STATUS.DRAFT })).toBe(false);
+  it('mostra "a partir de" só quando as opções têm preços diferentes', () => {
+    const variants = [{ label: 'M' }, { label: 'G', price_cents: 5000 }];
+    expect(priceLabel({ price_cents: 4500, variants })).toMatch(/^A partir de .*45,00/);
+    expect(priceLabel({ price_cents: 4500, variants: [variants[0]] })).toMatch(/^R\$.*45,00/);
   });
 
   it('resume avaliações', () => {
     expect(ratingSummary([])).toEqual({ average: 0, count: 0 });
     expect(ratingSummary([{ rating: 5 }, { rating: 4 }])).toEqual({ average: 4.5, count: 2 });
-  });
-
-  it('agrega estatísticas da loja', () => {
-    const stats = computeStoreStats([
-      { status: PRODUCT_STATUS.ACTIVE, track_stock: true, stock_quantity: 2, price_cents: 1000, cost_cents: 600 },
-      { status: PRODUCT_STATUS.DRAFT, track_stock: false },
-      { status: PRODUCT_STATUS.ACTIVE, track_stock: true, stock_quantity: 0, price_cents: 500 },
-    ]);
-    expect(stats.total).toBe(3);
-    expect(stats.active).toBe(2);
-    expect(stats.draft).toBe(1);
-    expect(stats.outOfStock).toBe(1);
-    expect(stats.inventoryUnits).toBe(2);
-    expect(stats.inventoryValueCents).toBe(2000);
-    expect(stats.inventoryCostCents).toBe(1200);
-    expect(stats.potentialProfitCents).toBe(800);
-  });
-
-  it('gera slug amigável', () => {
-    expect(slugify('Coleira Antipulgas Nº 3')).toBe('coleira-antipulgas-n-3');
-    expect(slugify('  Ração Premium  ')).toBe('racao-premium');
   });
 
   it('separa dados públicos dos privados', () => {
@@ -74,10 +56,10 @@ describe('store/products domain', () => {
 
   it('valida schema de produto (create) com defaults', () => {
     const parsed = productCreateSchema.parse({ name: 'Coleira', price_cents: 2500 });
-    expect(parsed.status).toBe(PRODUCT_STATUS.DRAFT);
+    expect(parsed.status).toBe(PRODUCT_STATUS.ACTIVE);
     expect(parsed.track_stock).toBe(true);
     expect(parsed.images).toEqual([]);
-    expect(() => productCreateSchema.parse({ name: 'x' })).toThrow(); // price faltando
+    expect(() => productCreateSchema.parse({ name: 'Coleira', price_cents: 0 })).toThrow('Informe o preço');
   });
 
   it('valida configurações da loja e URL externa', () => {
@@ -94,8 +76,30 @@ describe('store/products domain', () => {
     });
     expect(order.items[0].qty).toBe(2);
     expect(() => orderCreateSchema.parse({ items: [], buyer_name: 'Ana', contact: 'x' })).toThrow();
+    expect(() => orderCreateSchema.parse({ ...order, delivery_method: 'shipping', shipping_address: '' })).toThrow('Informe o endereço de entrega');
     expect(() => reviewSchema.parse({ rating: 9 })).toThrow();
     expect(reviewSchema.parse({ rating: 5 }).comment).toBe('');
+  });
+});
+
+describe('andamento do pedido', () => {
+  const steps = (delivery_method) => {
+    const seen = [];
+    for (let order = { status: 'pending', delivery_method }; orderNextStep(order); order = { ...order, status: orderNextStep(order).status }) seen.push(orderNextStep(order).label);
+    return seen;
+  };
+
+  it('segue até o fim, com as palavras de quem envia e de quem entrega no abrigo', () => {
+    expect(steps('shipping')).toEqual(['Confirmar pedido', 'Recebi o pagamento', 'Enviei o pedido', 'Foi entregue']);
+    expect(steps('pickup')).toEqual(['Confirmar pedido', 'Recebi o pagamento', 'Está pronto para retirar', 'Já retirou']);
+    expect(orderStatusLabel('shipped', 'pickup')).toBe('Pronto para retirar');
+    expect(orderStatusLabel('shipped', 'shipping')).toBe('A caminho');
+  });
+
+  it('só entrega com endereço espera o frete', () => {
+    expect(shippingPending({ delivery_method: 'shipping' })).toBe(true);
+    expect(shippingPending({ delivery_method: 'shipping', shipping_cents: 0 })).toBe(false);
+    expect(shippingPending({ delivery_method: 'pickup' })).toBe(false);
   });
 });
 

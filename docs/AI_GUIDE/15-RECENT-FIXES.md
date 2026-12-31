@@ -1599,3 +1599,23 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 
 ### Anexos
 - O app oferecia Word e ZIP, que o Storage recusa. Agora oferece só foto e PDF.
+
+---
+
+## §48. Loja do abrigo, Mercado e pedidos (2026-12-31)
+
+### O que não funcionava
+- **Perguntas de compradores** não tinham tela de resposta, e ninguém era avisado delas.
+- **Produto com tamanhos** e estoque por tamanho aparecia como esgotado. **"Lucro potencial"** dava sempre zero.
+- **Entrega**: a compra não perguntava como receber, e o frete cadastrado não entrava em lugar nenhum. Quem ia retirar lia "Enviado".
+- **Preço e estoque** do carrinho não eram conferidos ao enviar.
+- **Regras**: aceitavam pedido já "pago" e em loja fechada, deixavam a equipe mudar os itens, e quem comprou não podia desistir. Qualquer conta avaliava qualquer produto quantas vezes quisesse.
+- **`/mercado`** ficava em branco com a flag desligada, e não havia caminho até "Meus pedidos".
+
+### Como ficou
+- Ver `modules/16-STORE.md`. A flag `SHELTER_STORE_V2` saiu: é uma loja só.
+- `Stars` e `StarsField` (`components/ui/stars`) servem à loja e à avaliação de adoção. `PhotoPicker` escolhe a capa e aceita vídeo.
+
+### Janelas (`components/ui/dialog.jsx`)
+- Toda janela entrava deslizando do canto: a animação começava em `translate(0, 0)`, e o centro é `translate(-50%, -50%)`. Agora abre no lugar.
+- Dentro de uma janela, bloco com `overflow-x-auto` encolhe até sumir quando a janela atinge a altura máxima (item de grade com rolagem tem altura mínima zero). Usar `min-h-fit`.

@@ -173,8 +173,8 @@ Legenda de prioridade: 🔴 critical · 🟠 high · 🟡 medium · ⚪ low. Own
 | TASK-940 | 🟠 | EXHIBITION_OPS | Regra de leitura anônima de vitrines publicadas | TASK-939 |
 | TASK-949 | 🟠 | FOSTER_V2 | Writer + regra de `foster_placements_public` | — |
 | TASK-941 | 🟡 | DOCUMENTS_V1 | Formulário de adoção in-app → `adoption_workflow` | — |
-| TASK-943 | 🟡 | STORE_V2 | PIX manual (chave + QR + comprovante) no checkout | — |
-| TASK-944 | ⚪ | STORE_V2 | Carrinho por usuário (Firestore) | avaliar custo |
+| TASK-943 | ✅ | STORE_V1 | Pix com chave e QR em Meus pedidos, depois que o abrigo confirma | PR 299 |
+| TASK-944 | ⚪ | STORE_V1 | Carrinho por usuário (Firestore) | avaliar custo |
 | TASK-945 | 🟡 | — | E2E das superfícies V2 com flags ON/OFF | TASK-970 |
 | TASK-942 | ⚪ | ACTIONABLE_NOTIF | Não gravar `action_*` com flag OFF | opcional |
 

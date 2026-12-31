@@ -21,7 +21,7 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_REPORTS);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 51 | 22 | 29 |
+| 50 | 21 | 29 |
 
 As páginas redesenhadas (V3) deixaram de ter flag em 2026-12-31: só existe uma
 versão de cada tela. `V4_PERSONA_*` e `PLATFORM_MARKETPLACE_V1` seguem OFF por
@@ -61,7 +61,7 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `V4_PERSONA_VOLUNTEER` | `v4_persona_volunteer` | OFF | Perfis de uso: voluntário | Menus para quem é voluntário em um ou mais abrigos. Depende de Perfis de uso. | 1 |
 | `V4_PERSONA_VOLUNTEER_POOL` | `v4_persona_volunteer_pool` | OFF | — | — | 1 |
 
-## Flags ON por default (22)
+## Flags ON por default (21)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -83,7 +83,6 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `SHELTER_REPORTS` | `shelter_reports` | **ON** | Abrigos: relatórios | Resgates, adoções, devoluções, tempo até a adoção, feiras e voluntariado, em gráficos e planilha. | 1 |
 | `SHELTER_SECURITY_HARDENING` | `shelter_security_hardening` | **ON** | — | — | 1 |
 | `SHELTER_SMART_SEARCH` | `shelter_smart_search` | **ON** | Abrigos: busca geral | Uma busca só para pets, pessoas, lares e feiras do abrigo. | 4 |
-| `SHELTER_STORE_V1` | `shelter_store_v1` | **ON** | Abrigos: loja | Produtos, pedidos, perguntas e avaliações. Cada abrigo decide se abre a sua ao público. | 2 |
-| `SHELTER_STORE_V2` | `shelter_store_v2` | **ON** | Abrigos: loja com carrinho | Carrinho, pedidos, entrega, variações de produto e números de venda. Depende da Loja. | 1 |
+| `SHELTER_STORE_V1` | `shelter_store_v1` | **ON** | Abrigos: loja | Produtos, carrinho, pedidos, perguntas e avaliações. Cada abrigo decide se publica a sua. | 2 |
 | `SHELTER_VOLUNTEER_PROFILE_V1` | `shelter_volunteer_profile_v1` | **ON** | Abrigos: voluntários | Perfil, equipe de cada abrigo e turnos com chegada e saída. | 3 |
 | `SHELTER_VOLUNTEERS` | `shelter_volunteers` | **ON** | Abrigos: aba de voluntários | Mostra a aba no painel do abrigo. Depende de Voluntários. | 1 |

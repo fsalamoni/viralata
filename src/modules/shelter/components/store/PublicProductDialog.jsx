@@ -1,237 +1,189 @@
-/**
- * @fileoverview PublicProductDialog — detalhe público de um produto: galeria
- * (fotos/vídeos), preço, entrega, disponibilidade, comprar (gera pedido),
- * perguntas ao abrigo e avaliações. SEM qualquer controle de gestão.
- */
-import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  Star, MessageCircleQuestion, Truck, Package, Store,
-} from 'lucide-react';
+/** Página do produto para quem compra: fotos, preço, comprar, entrega, perguntas e avaliações. */
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ShoppingCart, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { SocialShare } from '@/components/SocialShare';
+import { Stars } from '@/components/ui/stars';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { cn } from '@/core/lib/utils';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
-import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
-import {
-  DELIVERY_METHOD_LABEL, formatBRL, ratingSummary,
-} from '@/modules/shelter/domain/store/products';
-import {
-  useProductReviews, useProductQuestions, useProductInteractions,
-} from '@/modules/shelter/hooks/useShelterStore';
-import { ProductMediaGallery } from './ProductMediaField';
-import AddToCartButton from './AddToCartButton';
-import CheckoutDialog from './CheckoutDialog';
+import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { personName } from '@/core/utils/person';
 import { plural } from '@/core/utils/plural';
+import {
+  DELIVERY_METHOD, DELIVERY_METHOD_LABEL, formatBRL, isInStock, needsAddress, priceOf, productVariants, ratingSummary, stockOf,
+} from '@/modules/shelter/domain/store/products';
+import { toCartItem } from '@/modules/shelter/domain/store/storeCart';
+import { useCart } from '@/modules/shelter/hooks/useCart';
+import { useAskQuestion, useProductQuestions, useProductReviews } from '@/modules/shelter/hooks/useShelterStore';
+import { Choice, Field, run } from '@/modules/shelter/components/operations/shared';
+import { WhatsAppLink, normalizePhoneToWhatsApp } from '@/modules/users/components/WhatsAppLink';
+import CheckoutDialog from './CheckoutDialog';
 
-function fmtDate(v) {
-  if (!v) return '';
-  try {
-    const d = v?.seconds ? new Date(v.seconds * 1000) : new Date(v);
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR');
-  } catch { return ''; }
-}
-
-function Stars({ value = 0, onChange, size = 'h-4 w-4' }) {
+/** Fotos e vídeos lado a lado: desliza com o dedo, a roda ou o teclado. */
+function Media({ product }) {
+  const items = [...(product.images || []), ...(product.videos || [])];
+  if (!items.length) return null;
+  const size = items.length > 1 ? 'w-[85%]' : 'w-full';
   return (
-    <div className="inline-flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          disabled={!onChange}
-          onClick={() => onChange?.(n)}
-          className={cn(onChange && 'cursor-pointer')}
-          aria-label={`${plural(n, 'estrela')}`}
-        >
-          <Star className={cn(size, n <= value ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground')} />
-        </button>
+    <div role="group" aria-label="Fotos do produto" tabIndex={items.length > 1 ? 0 : undefined} className="flex min-h-fit snap-x snap-mandatory gap-2 overflow-x-auto rounded-2xl">
+      {items.map((m, i) => (m.type === 'video'
+        ? <video key={m.url} src={m.url} controls className={`${size} aspect-square shrink-0 snap-center rounded-2xl bg-foreground object-contain`} />
+        : <img key={m.url} src={m.url} alt={`${product.name}, foto ${i + 1}`} className={`${size} aspect-square shrink-0 snap-center rounded-2xl bg-muted object-contain`} loading={i ? 'lazy' : 'eager'} />
       ))}
     </div>
   );
 }
 
-export default function PublicProductDialog({ open, onOpenChange, clubId, product, settings, actor, clubName }) {
-  const storeV2 = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_STORE_V2);
-  const productId = product?.id;
-  const { data: reviews = [] } = useProductReviews(clubId, productId, Boolean(open && productId));
-  const { data: questions = [] } = useProductQuestions(clubId, productId, Boolean(open && productId));
-  const { addReview, askQuestion } = useProductInteractions(clubId, productId);
-
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [reviewForm, setReviewForm] = useState({ rating: 0, comment: '' });
-  const [question, setQuestion] = useState('');
-
-  React.useEffect(() => {
-    if (open) {
-      setCheckoutOpen(false);
-      setReviewForm({ rating: 0, comment: '' });
-      setQuestion('');
-    }
-  }, [open]);
-
-  if (!product) return null;
-  const rating = ratingSummary(reviews);
-
-  // O item já está no carrinho; quem não entrou volta para esta página depois do login.
-  function handleBuy() {
-    if (actor?.uid) setCheckoutOpen(true);
-    else navigate('/login', { state: { from: location } });
+function deliveryText(product) {
+  const methods = product.delivery_methods?.length ? product.delivery_methods : [DELIVERY_METHOD.TO_ARRANGE];
+  const parts = [methods.map((m) => DELIVERY_METHOD_LABEL[m]).join(' · ')];
+  if (methods.some(needsAddress)) {
+    const cents = product.shipping_cost_cents;
+    parts.push(Number.isFinite(cents) ? `Frete ${cents ? formatBRL(cents) : 'grátis'}` : 'Frete a combinar');
   }
+  if (product.lead_time_days) parts.push(`Prazo de ${plural(product.lead_time_days, 'dia')}`);
+  return parts.join('. ');
+}
 
-  async function submitReview() {
-    if (!actor?.uid) { toast.error('Faça login para avaliar.'); return; }
-    if (reviewForm.rating < 1) { toast.error('Escolha de 1 a 5 estrelas.'); return; }
-    try {
-      await addReview.mutateAsync({ actor, payload: { rating: reviewForm.rating, comment: reviewForm.comment.trim() } });
-      setReviewForm({ rating: 0, comment: '' });
-      toast.success('Avaliação enviada. Obrigado!');
-    } catch (err) { toast.error(err?.message || 'Erro ao enviar avaliação'); }
-  }
-
-  async function submitQuestion() {
-    if (!actor?.uid) { toast.error('Faça login para perguntar.'); return; }
-    if (question.trim().length < 3) { toast.error('Escreva sua pergunta.'); return; }
-    try {
-      await askQuestion.mutateAsync({ actor, payload: { question: question.trim() } });
-      setQuestion('');
-      toast.success('Pergunta enviada ao abrigo.');
-    } catch (err) { toast.error(err?.message || 'Erro ao enviar pergunta'); }
-  }
-
-  if (checkoutOpen) {
-    return (
-      <CheckoutDialog
-        open={open}
-        onOpenChange={(next) => { if (!next) { setCheckoutOpen(false); onOpenChange(false); } }}
-        actor={actor}
-      />
-    );
-  }
+function BuyBox({ product, onBuy }) {
+  const { add, cart } = useCart();
+  const variants = productVariants(product);
+  const [variantId, setVariantId] = useState(() => (variants.find((v) => isInStock(product, v)) || variants[0])?.id);
+  const variant = variants.find((v) => v.id === variantId);
+  const price = priceOf(product, variant);
+  const left = stockOf(product, variant);
+  const item = toCartItem(product, variant, { id: product.club_id, name: product.shelter_name });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
-          <div className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>{product.name}</DialogTitle>
-              {product.description && <DialogDescription>{product.description}</DialogDescription>}
-            </DialogHeader>
+    <div className="space-y-3">
+      <p className="flex flex-wrap items-baseline gap-2">
+        <span className="text-2xl font-extrabold text-foreground">{formatBRL(price)}</span>
+        {!variant && product.compare_at_price_cents > price && <s className="text-sm text-muted-foreground">{formatBRL(product.compare_at_price_cents)}</s>}
+        {left > 0 && left <= 5 && <span className="text-sm text-muted-foreground">{left === 1 ? 'Última unidade' : `Restam ${left}`}</span>}
+      </p>
+      {variants.length > 0 && (
+        <Field id="product-variant" label="Escolha a opção">
+          <Choice
+            id="product-variant" value={variantId} onChange={setVariantId}
+            options={variants.map((v) => [v.id, `${v.label} · ${formatBRL(priceOf(product, v))}${isInStock(product, v) ? '' : ' · esgotado'}`])}
+          />
+        </Field>
+      )}
+      {left > 0 ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button onClick={() => { if (!cart.items.some((line) => line.key === item.key)) add(item); onBuy(); }}>Comprar</Button>
+          <Button variant="outline" onClick={() => { add(item); toast.success('Está no carrinho.'); }}>
+            <ShoppingCart className="h-4 w-4" aria-hidden="true" /> Pôr no carrinho
+          </Button>
+        </div>
+      ) : <p className="rounded-xl bg-muted p-3 text-center text-sm font-semibold text-muted-foreground">Esgotado por enquanto</p>}
+    </div>
+  );
+}
 
-            <ProductMediaGallery images={product.images} videos={product.videos} />
+function Questions({ product, onLogin }) {
+  const { user, userProfile } = useAuth();
+  const { data: questions = [] } = useProductQuestions(product.club_id, product.id);
+  const ask = useAskQuestion(product.club_id, product.id);
+  const [text, setText] = useState('');
+  async function submit(e) {
+    e.preventDefault();
+    const actor = { uid: user.uid, name: personName(user, userProfile) };
+    if (await run(ask, { actor, question: text }, 'Pergunta enviada. Avisamos quando o abrigo responder.')) setText('');
+  }
+  return (
+    <section className="space-y-3 border-t border-border pt-4">
+      <h3 className="text-sm font-bold text-foreground">Perguntas</h3>
+      {user ? (
+        <form onSubmit={submit} className="flex gap-2">
+          <Input value={text} onChange={(e) => setText(e.target.value)} required minLength={3} maxLength={1000} aria-label="Sua pergunta" placeholder="Pergunte ao abrigo" />
+          <Button type="submit" variant="outline" disabled={ask.isPending}>Perguntar</Button>
+        </form>
+      ) : <Button variant="link" className="h-auto p-0" onClick={onLogin}>Entre para perguntar</Button>}
+      <ul className="space-y-2">
+        {questions.map((q) => (
+          <li key={q.id} className="rounded-xl bg-muted/40 p-3 text-sm">
+            <p className="text-foreground">{q.question}</p>
+            {q.answer
+              ? <p className="mt-1 text-muted-foreground"><strong className="text-foreground">Abrigo:</strong> {q.answer}</p>
+              : <p className="mt-1 text-xs text-muted-foreground">Esperando a resposta do abrigo.</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                {product.compare_at_price_cents > product.price_cents && (
-                  <span className="mr-1.5 text-sm text-muted-foreground line-through">{formatBRL(product.compare_at_price_cents)}</span>
-                )}
-                <span className="text-2xl font-extrabold text-foreground">{formatBRL(product.price_cents)}</span>
-              </div>
-              {rating.count > 0 && (
-                <div className="flex items-center gap-1 text-sm">
-                  <Stars value={Math.round(rating.average)} />
-                  <span className="text-muted-foreground">{rating.average} ({rating.count})</span>
-                </div>
-              )}
-            </div>
+function Reviews({ reviews }) {
+  if (!reviews.length) return null;
+  return (
+    <section className="space-y-3 border-t border-border pt-4">
+      <h3 className="text-sm font-bold text-foreground">Quem comprou, avaliou</h3>
+      <ul className="space-y-2">
+        {reviews.map((r) => (
+          <li key={r.id} className="rounded-xl bg-muted/40 p-3 text-sm">
+            <div className="flex items-center justify-between gap-2"><span className="font-semibold text-foreground">{r.author_name}</span><Stars value={r.rating} /></div>
+            {r.comment && <p className="mt-1 text-muted-foreground">{r.comment}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
-            {(product.details || product.material) && (
-              <div className="space-y-1 text-sm text-muted-foreground">
-                {product.material && <p><span className="font-medium text-foreground">Material:</span> {product.material}</p>}
-                {product.details && <p>{product.details}</p>}
-              </div>
+/** `product` traz `club_id`, `shelter_name` e `settings` da loja. */
+export default function PublicProductDialog({ product, onClose }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { data: reviews = [] } = useProductReviews(product.club_id, product.id);
+  const [buying, setBuying] = useState(false);
+  const login = () => navigate('/login', { state: { from: location } });
+  const { settings } = product;
+  const rating = ratingSummary(reviews);
+
+  if (buying) return <CheckoutDialog onClose={onClose} />;
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{product.name}</DialogTitle>
+          <DialogDescription>
+            Vendido por <Link to={`/organizacoes/${product.club_id}`} className="font-medium text-foreground underline underline-offset-4 hover:text-primary">{product.shelter_name}</Link>
+          </DialogDescription>
+          {rating.count > 0 && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><Stars value={rating.average} /> {plural(rating.count, 'avaliação', 'avaliações')}</p>
+          )}
+        </DialogHeader>
+
+        <Media product={product} />
+        <BuyBox product={product} onBuy={() => (user ? setBuying(true) : login())} />
+        <p className="flex items-start gap-2 text-sm text-muted-foreground"><Truck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {deliveryText(product)}</p>
+
+        <div className="space-y-2 whitespace-pre-line text-sm text-muted-foreground">
+          {product.description && <p>{product.description}</p>}
+          {product.details && <p>{product.details}</p>}
+          {product.material && <p>Material: {product.material}</p>}
+        </div>
+
+        <Questions product={product} onLogin={login} />
+        <Reviews reviews={reviews} />
+
+        <section className="space-y-2 border-t border-border pt-4 text-sm text-muted-foreground">
+          {settings?.shipping_policy && <p><strong className="text-foreground">Envio:</strong> {settings.shipping_policy}</p>}
+          {settings?.return_policy && <p><strong className="text-foreground">Trocas:</strong> {settings.return_policy}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            {normalizePhoneToWhatsApp(settings?.contact_whatsapp) && (
+              <WhatsAppLink phone={settings.contact_whatsapp} displayName="o abrigo" message={`Olá! Tenho uma dúvida sobre "${product.name}".`} />
             )}
-
-            {product.delivery_methods?.length > 0 && (
-              <div className="flex flex-wrap gap-2 text-xs">
-                {product.delivery_methods.map((m) => (
-                  <span key={m} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-muted-foreground">
-                    <Truck className="h-3 w-3" /> {DELIVERY_METHOD_LABEL[m]}
-                  </span>
-                ))}
-                {product.shipping_cost_cents > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-muted-foreground">
-                    Frete {formatBRL(product.shipping_cost_cents)}
-                  </span>
-                )}
-                {product.lead_time_days != null && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-muted-foreground">
-                    <Package className="h-3 w-3" /> {plural(product.lead_time_days, 'dia')}
-                  </span>
-                )}
-              </div>
-            )}
-
-            <AddToCartButton
-              product={product}
-              clubId={clubId}
-              clubName={clubName}
-              className="w-full"
-              onBuy={handleBuy}
-              showAdd={storeV2}
-            />
-
-            {/* Perguntas */}
-            <section className="space-y-2 border-t border-border pt-3">
-              <h4 className="flex items-center gap-1.5 text-sm font-bold text-foreground"><MessageCircleQuestion className="h-4 w-4 text-primary" /> Perguntas</h4>
-              <div className="flex gap-2">
-                <Input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Pergunte ao abrigo sobre este produto" />
-                <Button type="button" variant="outline" onClick={submitQuestion} disabled={askQuestion.isPending}>Perguntar</Button>
-              </div>
-              <ul className="space-y-2">
-                {questions.slice(0, 8).map((q) => (
-                  <li key={q.id} className="rounded-lg bg-muted/40 p-2.5 text-sm">
-                    <p className="text-foreground"><span className="font-semibold">{q.author_name || 'Usuário'}:</span> {q.question}</p>
-                    {q.answer && <p className="mt-1 text-muted-foreground"><span className="font-semibold text-primary">Abrigo:</span> {q.answer}</p>}
-                  </li>
-                ))}
-                {questions.length === 0 && <li className="text-xs text-muted-foreground">Nenhuma pergunta ainda.</li>}
-              </ul>
-            </section>
-
-            {/* Avaliações */}
-            <section className="space-y-2 border-t border-border pt-3">
-              <h4 className="flex items-center gap-1.5 text-sm font-bold text-foreground"><Star className="h-4 w-4 text-amber-500" /> Avaliações</h4>
-              <div className="rounded-lg border border-border p-2.5">
-                <div className="flex items-center gap-2">
-                  <Stars value={reviewForm.rating} onChange={(n) => setReviewForm((p) => ({ ...p, rating: n }))} size="h-5 w-5" />
-                  <span className="text-xs text-muted-foreground">Toque para avaliar</span>
-                </div>
-                <Textarea className="mt-2" rows={2} value={reviewForm.comment} onChange={(e) => setReviewForm((p) => ({ ...p, comment: e.target.value }))} placeholder="Conte como foi sua experiência (opcional)" />
-                <Button type="button" size="sm" className="mt-2" onClick={submitReview} disabled={addReview.isPending}>Enviar avaliação</Button>
-              </div>
-              <ul className="space-y-2">
-                {reviews.slice(0, 10).map((r) => (
-                  <li key={r.id} className="rounded-lg bg-muted/40 p-2.5 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-foreground">{r.author_name || 'Usuário'}</span>
-                      <Stars value={r.rating} size="h-3.5 w-3.5" />
-                    </div>
-                    {r.comment && <p className="mt-0.5 text-muted-foreground">{r.comment}</p>}
-                    <p className="mt-0.5 text-[10px] text-muted-foreground">{fmtDate(r.created_at)}</p>
-                  </li>
-                ))}
-                {reviews.length === 0 && <li className="text-xs text-muted-foreground">Ainda sem avaliações.</li>}
-              </ul>
-            </section>
-
-            {(settings?.shipping_policy || settings?.return_policy || settings?.contact_whatsapp || settings?.contact_email) && (
-              <section className="space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
-                <h4 className="flex items-center gap-1.5 text-sm font-bold text-foreground"><Store className="h-4 w-4 text-primary" /> Sobre a loja</h4>
-                {settings.shipping_policy && <p><span className="font-medium text-foreground">Envio:</span> {settings.shipping_policy}</p>}
-                {settings.return_policy && <p><span className="font-medium text-foreground">Trocas:</span> {settings.return_policy}</p>}
-                {settings.contact_whatsapp && <p><span className="font-medium text-foreground">WhatsApp:</span> {settings.contact_whatsapp}</p>}
-                {settings.contact_email && <p><span className="font-medium text-foreground">E-mail:</span> {settings.contact_email}</p>}
-              </section>
-            )}
+            {settings?.contact_email && <a href={`mailto:${settings.contact_email}`} className="font-medium text-primary hover:underline">{settings.contact_email}</a>}
+            <SocialShare path={`/organizacoes/${product.club_id}?tab=store&produto=${product.id}`} title={product.name} text={`${product.name}, na loja de ${product.shelter_name}`} />
           </div>
+        </section>
       </DialogContent>
     </Dialog>
   );
