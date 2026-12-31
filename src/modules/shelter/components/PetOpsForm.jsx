@@ -1,61 +1,58 @@
 /**
- * @fileoverview PetOpsForm — formulário genérico de registro para as
- * tabelas operacionais do abrigo (SHELTER_PET_OPS_TABLES_V1).
- *
- * Dirigido pelo config (petOpsConfigs): seletor de pet + campos declarados
- * + seção de AGENDAMENTO ("Agendar para data futura"). Ao agendar, o
- * registro recebe `scheduled_for = <campo de data>` e passa a ser tratado
- * como agendado (com alerta de proximidade na tabela).
+ * Formulário de um registro de pet (vacina, consulta, cuidado...), montado a
+ * partir de petOpsConfigs. O mesmo no painel do abrigo e na página do pet.
+ * Data no futuro já deixa o registro agendado: não há o que marcar.
  */
 import { useMemo, useState } from 'react';
+import { CalendarClock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { cn } from '@/core/lib/utils';
+import { parseTimestamp } from '@/core/utils/timestamp';
 import { todayISO } from '@/core/utils/time';
+import { petNumber } from '@/modules/pets/domain/petSummary';
+import { applyScheduling, daysUntil } from '@/modules/shelter/domain/operational/petOpsScheduling';
+import { centsToInput, toCents } from '@/modules/shelter/domain/store/products';
 
-function toDateInput(value) {
-  if (!value) return '';
-  if (typeof value === 'string') return value.slice(0, 10);
-  const d = typeof value?.toDate === 'function' ? value.toDate() : new Date(value);
-  return Number.isNaN(d.getTime()) ? '' : todayISO(d);
-}
-
-/**
- * Rótulo do ID imutável do pet (#000001), com o mesmo padrão da tabela
- * operacional e do painel admin. Fallback: pet_code ou docId curto.
- */
-function petSeqLabel(pet) {
-  const seq = pet?.pet_seq;
-  if (typeof seq === 'number' && Number.isFinite(seq) && seq > 0) {
-    return `#${String(seq).padStart(6, '0')}`;
+function toInput(field, value) {
+  if (field.type === 'date') {
+    const date = parseTimestamp(value);
+    return date ? todayISO(date) : '';
   }
-  return pet?.pet_code || `#${String(pet?.id || '').slice(0, 6)}`;
+  return field.type === 'money' ? centsToInput(value) : String(value);
 }
 
-function buildInitial(config, record) {
-  const values = {};
-  for (const f of config.fields) {
-    if (record && record[f.name] != null) {
-      values[f.name] = f.type === 'date' ? toDateInput(record[f.name]) : record[f.name];
-    } else if (f.type === 'date') {
-      values[f.name] = f.required ? todayISO() : '';
-    } else {
-      values[f.name] = f.defaultValue ?? '';
-    }
-  }
-  return values;
+function initialValues(config, record) {
+  return Object.fromEntries(config.fields.map((f) => {
+    // Remédio de cadastro antigo guarda o nome em `medication`.
+    const saved = record?.[f.name] ?? (f.name === 'name' ? record?.medication : null);
+    if (saved != null) return [f.name, toInput(f, saved)];
+    return [f.name, f.type === 'date' && f.required && !record ? todayISO() : f.defaultValue ?? ''];
+  }));
 }
 
-export function PetOpsForm({ config, pets = [], record = null, defaultPetId = '', onSubmit, onCancel, submitting = false }) {
-  const isEdit = Boolean(record);
-  const [petId, setPetId] = useState(record?._petId || defaultPetId || (pets.length === 1 ? pets[0].id : ''));
-  const [values, setValues] = useState(() => buildInitial(config, record));
-  const [scheduled, setScheduled] = useState(Boolean(record?.scheduled_for && !record?.completed_at));
+function fieldError(field, text) {
+  if (!text) return field.required ? 'Preencha este campo.' : null;
+  if (field.minLength && text.length < field.minLength) return `Escreva pelo menos ${field.minLength} letras.`;
+  if ((field.type === 'number' && !/^\d+$/.test(text)) || (field.type === 'money' && !/^\d[\d.,]*$/.test(text))) return 'Use só números.';
+  return null;
+}
+
+function toValue(field, text) {
+  if (field.type === 'money') return toCents(text);
+  return field.type === 'number' ? Number(text) : text;
+}
+
+export function PetOpsForm({ config, pets = [], record = null, onSubmit, onCancel, submitting = false }) {
+  const onlyPet = pets.length === 1 ? pets[0].id : '';
+  const [petId, setPetId] = useState(record?._petId || onlyPet);
+  const [values, setValues] = useState(() => initialValues(config, record));
   const [errors, setErrors] = useState({});
 
   const sortedPets = useMemo(
@@ -63,124 +60,107 @@ export function PetOpsForm({ config, pets = [], record = null, defaultPetId = ''
     [pets],
   );
 
-  const setField = (name, v) => setValues((prev) => ({ ...prev, [name]: v }));
-
-  function validate() {
-    const errs = {};
-    if (!petId) errs.petId = 'Selecione o pet.';
-    for (const f of config.fields) {
-      if (f.required && !String(values[f.name] ?? '').trim()) {
-        errs[f.name] = 'Obrigatório.';
-      }
-    }
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
-  }
+  const setField = (name, v) => {
+    setValues((prev) => ({ ...prev, [name]: v }));
+    setErrors((prev) => ({ ...prev, [name]: null }));
+  };
 
   function handleSubmit(e) {
     e.preventDefault();
-    if (!validate()) return;
+    const found = petId ? {} : { petId: 'Escolha o pet.' };
     const data = {};
     for (const f of config.fields) {
-      const raw = values[f.name];
-      // Opcional vazio não entra no documento; se tinha valor e foi apagado, limpa.
-      if (raw === '' && !f.required) {
-        if (record?.[f.name]) data[f.name] = null;
-        continue;
-      }
-      data[f.name] = typeof raw === 'string' ? raw.trim() : raw;
+      const text = String(values[f.name] ?? '').trim();
+      const error = fieldError(f, text);
+      if (error) found[f.name] = error;
+      else if (text) data[f.name] = toValue(f, text);
+      // Vazio não entra no documento; se tinha valor e foi apagado, limpa.
+      else if (record?.[f.name] != null) data[f.name] = null;
     }
-    // Agendamento: marca scheduled_for = data do campo de data; limpa completed_at.
-    if (scheduled) {
-      data.scheduled_for = values[config.dateField] || todayISO();
-      data.completed_at = null;
-    } else if (isEdit) {
-      // Editar removendo o agendamento → realiza.
-      data.scheduled_for = null;
-    }
-    onSubmit(petId, data);
+    setErrors(found);
+    if (Object.keys(found).length === 0) onSubmit(petId, applyScheduling(data, config.dateField, record));
   }
 
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Seletor de pet */}
-      <div className="space-y-1.5">
-        <Label htmlFor="petops-pet">Pet *</Label>
-        <Select value={petId} onValueChange={setPetId} disabled={isEdit}>
-          <SelectTrigger id="petops-pet" aria-invalid={Boolean(errors.petId)}>
-            <SelectValue placeholder="Selecione o pet…" />
-          </SelectTrigger>
+  const date = parseTimestamp(values[config.dateField]);
+  const control = (f) => {
+    const id = `petops-${f.name}`;
+    const common = { id, value: values[f.name], placeholder: f.placeholder, 'aria-invalid': Boolean(errors[f.name]) };
+    if (f.type === 'select') {
+      return (
+        <Select value={values[f.name]} onValueChange={(v) => setField(f.name, v)}>
+          <SelectTrigger id={id}><SelectValue placeholder="Escolha" /></SelectTrigger>
           <SelectContent>
-            {sortedPets.map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.name || p.title || 'Sem nome'}
-                <span className="ml-1.5 text-xs text-muted-foreground">{petSeqLabel(p)}</span>
-              </SelectItem>
-            ))}
+            {f.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
           </SelectContent>
         </Select>
-        {errors.petId && <p className="text-xs text-red-600">{errors.petId}</p>}
+      );
+    }
+    const Control = f.type === 'textarea' ? Textarea : Input;
+    const extra = f.type === 'textarea'
+      ? { rows: 2 }
+      : { type: f.type === 'date' ? 'date' : 'text', inputMode: { money: 'decimal', number: 'numeric' }[f.type] };
+    return <Control {...common} {...extra} onChange={(e) => setField(f.name, e.target.value)} />;
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      {!onlyPet && (
+        <FormField label="Pet" htmlFor="petops-pet" error={errors.petId} required>
+          <Select value={petId} onValueChange={(v) => { setPetId(v); setErrors((prev) => ({ ...prev, petId: null })); }} disabled={Boolean(record)}>
+            <SelectTrigger id="petops-pet"><SelectValue placeholder="Escolha o pet" /></SelectTrigger>
+            <SelectContent>
+              {sortedPets.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name || p.title || 'Sem nome'}
+                  <span className="ml-1.5 text-xs text-muted-foreground">{petNumber(p)}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FormField>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {config.fields.map((f, i) => (
+          <FormField
+            key={f.name}
+            label={f.label}
+            htmlFor={`petops-${f.name}`}
+            error={errors[f.name]}
+            required={f.required}
+            className={cn((i === 0 || f.type === 'textarea') && 'sm:col-span-2')}
+          >
+            {control(f)}
+          </FormField>
+        ))}
       </div>
 
-      {/* Campos do config */}
-      {config.fields.map((f) => (
-        <div key={f.name} className="space-y-1.5">
-          <Label htmlFor={`petops-${f.name}`}>{f.label}{f.required ? ' *' : ''}</Label>
-          {f.type === 'textarea' ? (
-            <Textarea
-              id={`petops-${f.name}`}
-              value={values[f.name] ?? ''}
-              onChange={(e) => setField(f.name, e.target.value)}
-              placeholder={f.placeholder}
-              rows={3}
-            />
-          ) : f.type === 'select' ? (
-            <Select value={values[f.name] ?? ''} onValueChange={(v) => setField(f.name, v)}>
-              <SelectTrigger id={`petops-${f.name}`}>
-                <SelectValue placeholder="Selecione…" />
-              </SelectTrigger>
-              <SelectContent>
-                {(f.options || []).map((o) => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <Input
-              id={`petops-${f.name}`}
-              type={f.type === 'date' ? 'date' : 'text'}
-              value={values[f.name] ?? ''}
-              onChange={(e) => setField(f.name, e.target.value)}
-              placeholder={f.placeholder}
-              aria-invalid={Boolean(errors[f.name])}
-            />
-          )}
-          {errors[f.name] && <p className="text-xs text-red-600">{errors[f.name]}</p>}
-        </div>
-      ))}
-
-      {/* Agendamento */}
-      <div className="rounded-xl border border-border bg-secondary/30 p-3">
-        <label className="flex items-start gap-2.5 cursor-pointer">
-          <Checkbox checked={scheduled} onCheckedChange={(v) => setScheduled(Boolean(v))} className="mt-0.5" />
-          <span className="text-sm">
-            <span className="font-semibold">Agendar para data futura</span>
-            <span className="block text-xs text-muted-foreground">
-              Marque para tratar como agendamento. A data de <strong>{config.dateLabel.toLowerCase()}</strong> acima
-              será a data prevista, e o gestor verá alertas de proximidade na tabela.
-            </span>
-          </span>
-        </label>
-      </div>
+      {date && daysUntil(date) > 0 && (
+        <p className="flex items-start gap-2 rounded-xl bg-secondary/60 p-3 text-sm text-foreground" role="status">
+          <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          A data ainda vai chegar, então fica como agendado. Quando fizer, é só marcar como feito.
+        </p>
+      )}
 
       <div className="flex justify-end gap-2 pt-1">
-        {onCancel && (
-          <Button type="button" variant="ghost" onClick={onCancel} disabled={submitting}>Cancelar</Button>
-        )}
-        <Button type="submit" disabled={submitting}>
-          {submitting ? 'Salvando…' : (isEdit ? 'Salvar' : 'Registrar')}
-        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel} disabled={submitting}>Cancelar</Button>
+        <Button type="submit" disabled={submitting}>{submitting ? 'Salvando...' : 'Salvar'}</Button>
       </div>
     </form>
+  );
+}
+
+/** O formulário em uma janela. `record` nulo é registro novo. */
+export function PetOpsDialog({ config, pets, record, onClose, onSubmit, submitting }) {
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{record ? `Editar: ${config.one.toLowerCase()}` : config.one}</DialogTitle>
+          <DialogDescription>Só o que tem asterisco é obrigatório.</DialogDescription>
+        </DialogHeader>
+        <PetOpsForm config={config} pets={pets} record={record} onSubmit={onSubmit} onCancel={onClose} submitting={submitting} />
+      </DialogContent>
+    </Dialog>
   );
 }

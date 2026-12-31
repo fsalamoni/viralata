@@ -44,9 +44,9 @@ export function useMyApplications(applicantUid) {
 
 export function useApplications(shelterClubId, options = {}) {
   // D-REACT-QUERY-KEY-PRIMITIVES (2026-07-30): queryKey com primitivos.
-  const { status, maxResults } = options;
+  const { status, maxResults, petId } = options;
   return useQuery({
-    queryKey: ['applications', shelterClubId, status ?? null, maxResults ?? 200],
+    queryKey: ['applications', shelterClubId, status ?? null, maxResults ?? null, petId ?? null],
     queryFn: () => listApplications(shelterClubId, options),
     enabled: Boolean(shelterClubId),
     staleTime: STALE_TIME_MS,
@@ -81,8 +81,9 @@ export function useDecideApplication(shelterClubId) {
       decideApplication(shelterClubId, applicationId, decision, actor),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['applications', shelterClubId] });
-      // Pet pode ter mudado status
+      // A decisão muda a situação do pet.
       qc.invalidateQueries({ queryKey: ['pet'] });
+      qc.invalidateQueries({ queryKey: ['pets'] });
     },
   });
 }
@@ -94,6 +95,8 @@ export function useCancelApplication(shelterClubId) {
       cancelApplication(shelterClubId, applicationId, reason, actor),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['applications', shelterClubId] });
+      qc.invalidateQueries({ queryKey: ['pet'] });
+      qc.invalidateQueries({ queryKey: ['pets'] });
     },
   });
 }
@@ -103,7 +106,7 @@ function useAdoptionMutation(mutationFn) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => Promise.all(['application', 'applications', 'post-adoption', 'pet', 'adopter-dashboard']
+    onSuccess: () => Promise.all(['application', 'applications', 'post-adoption', 'pet', 'pets', 'adopter-dashboard']
       .map((key) => qc.invalidateQueries({ queryKey: [key] }))),
   });
 }

@@ -716,7 +716,6 @@ export default function OrganizationAdminPanelV3() {
                 variant={c.key}
                 shelterClubId={orgId}
                 canManage={canManageAnimals}
-                actor={{ uid: user?.uid, displayName: user?.displayName }}
               />
             </SafeTab>
           );

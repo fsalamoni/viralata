@@ -110,18 +110,18 @@ export default function RescuePhotosField({ value = [], onChange, uid, canManage
                 className={cn(
                   'pointer-events-none absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide',
                   p.visibility === 'public'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-700/85 text-white',
+                    ? 'bg-accent text-accent-foreground'
+                    : 'bg-foreground/70 text-background',
                 )}
               >
                 {p.visibility === 'public' ? 'público' : 'interno'}
               </span>
               {canManage && (
-                <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-1">
                   <button
                     type="button"
                     onClick={() => toggleVisibility(idx)}
-                    className="flex h-7 items-center gap-1 rounded-md bg-white/90 px-2 text-[10px] font-semibold text-foreground shadow-sm hover:bg-white"
+                    className="flex h-8 items-center gap-1 rounded-md bg-card/90 px-2 text-[10px] font-semibold text-foreground shadow-sm hover:bg-card"
                     title={p.visibility === 'public' ? 'Tornar interno' : 'Tornar público'}
                   >
                     {p.visibility === 'public' ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
@@ -130,8 +130,8 @@ export default function RescuePhotosField({ value = [], onChange, uid, canManage
                   <button
                     type="button"
                     onClick={() => remove(idx)}
-                    className="flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-destructive shadow-sm hover:bg-white"
-                    title="Remover foto"
+                    className="flex h-8 w-8 items-center justify-center rounded-md bg-card/90 text-destructive shadow-sm hover:bg-card"
+                    aria-label="Remover foto"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -147,7 +147,7 @@ export default function RescuePhotosField({ value = [], onChange, uid, canManage
         <DialogContent className="max-w-3xl overflow-hidden p-0">
           {lightbox && (
             <div className="relative">
-              <img src={lightbox.url} alt="" className="max-h-[80vh] w-full object-contain bg-black" />
+              <img src={lightbox.url} alt="" className="max-h-[80vh] w-full bg-foreground object-contain" />
               <div className="flex items-center justify-between gap-2 p-3 text-xs text-muted-foreground">
                 <span>
                   {lightbox.visibility === 'public' ? 'Pública' : 'Interna'}

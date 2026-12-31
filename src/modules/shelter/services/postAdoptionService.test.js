@@ -25,6 +25,13 @@ vi.mock('@/core/services/notificationService', () => ({
   notifyUsers: (...a) => notifyUsers(...a),
 }));
 vi.mock('@/modules/organizations/services/clubStaffService', () => ({ listClubStaffIds: async () => ['dona'] }));
+const createDevolution = vi.fn(async () => {});
+const updateAdopterHistory = vi.fn(async () => {});
+vi.mock('@/modules/pets/services/petHistoryService', () => ({
+  createDevolution: (...a) => createDevolution(...a),
+  updateAdopterHistory: (...a) => updateAdopterHistory(...a),
+  listAdoptersHistory: async () => [{ id: 'h0', adopter_uid: 'ana', end_date: '2020-01-01' }, { id: 'h1', adopter_uid: 'ana' }],
+}));
 vi.mock('@/modules/pets/services/petService', () => ({ ensureCanMutatePet: vi.fn(async () => {}) }));
 vi.mock('@/modules/shelter/services/timelineService', () => ({ addTimelineEvent: vi.fn(async () => {}) }));
 
@@ -60,6 +67,8 @@ describe('acompanhamento depois da adoção', () => {
     await svc.confirmReturn('c1', 'a1', '', { uid: 'dona' });
     expect(batchOps.map(([path, data]) => [path, data.status])).toEqual([[PATH, 'returned'], ['pets/p1', 'available']]);
     expect(createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'ana', link: '/adocoes/c1/a1' }));
+    expect(updateAdopterHistory).toHaveBeenCalledWith('p1', 'h1', expect.objectContaining({ status: 'returned' }), { uid: 'dona' });
+    expect(createDevolution).toHaveBeenCalledWith('p1', expect.objectContaining({ returned_by_uid: 'ana', returned_by_name: 'Ana' }), { uid: 'dona' });
   });
 
   it('não aceita nada depois de encerrado', async () => {

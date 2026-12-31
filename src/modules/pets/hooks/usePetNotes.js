@@ -12,13 +12,13 @@ import {
 const STALE_TIME_MS = 30_000;
 const GC_TIME = 5 * 60_000;
 
-function buildActor(user) {
+function buildActor({ user, isPlatformAdmin }) {
   return {
     uid: user?.uid,
     displayName: user?.displayName,
     name: user?.displayName,
     email: user?.email,
-    isPlatformAdmin: user?.email === 'fsalamoni@gmail.com',
+    isPlatformAdmin,
   };
 }
 
@@ -34,10 +34,10 @@ export function usePetNotes(petId) {
 }
 
 export function useCreatePetNote(petId) {
-  const { user } = useAuth();
+  const auth = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ text }) => createPetNote(petId, { text }, buildActor(user)),
+    mutationFn: ({ text }) => createPetNote(petId, { text }, buildActor(auth)),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pet', petId, 'pet_notes'] });
       qc.invalidateQueries({ queryKey: ['pet', petId, 'pet_audit_log'] });
@@ -46,10 +46,10 @@ export function useCreatePetNote(petId) {
 }
 
 export function useDeletePetNote(petId) {
-  const { user } = useAuth();
+  const auth = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (noteId) => deletePetNote(petId, noteId, buildActor(user)),
+    mutationFn: (noteId) => deletePetNote(petId, noteId, buildActor(auth)),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pet', petId, 'pet_notes'] });
       qc.invalidateQueries({ queryKey: ['pet', petId, 'pet_audit_log'] });

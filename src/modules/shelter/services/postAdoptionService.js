@@ -11,10 +11,12 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
+import { todayISO } from '@/core/utils/time';
 import { createAuditLog } from '@/core/services/auditService';
 import { createNotification, notifyUsers, NOTIFICATION_TYPE } from '@/core/services/notificationService';
 import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';
 import { listClubStaffIds } from '@/modules/organizations/services/clubStaffService';
+import { createDevolution, listAdoptersHistory, updateAdopterHistory } from '@/modules/pets/services/petHistoryService';
 import { ensureCanMutatePet } from '@/modules/pets/services/petService';
 import { checkInMoodLabel, checkInSchema } from '@/modules/shelter/domain/operational/postAdoption';
 import { addTimelineEvent } from '@/modules/shelter/services/timelineService';
@@ -103,25 +105,44 @@ export async function cancelReturnRequest(clubId, id, actor) {
   });
 }
 
+/** Encerra a adoção no histórico do pet e registra a devolução. */
+async function recordReturn(post, reason, actor) {
+  const today = todayISO();
+  const adoption = (await listAdoptersHistory(post.pet_id)).find((r) => r.adopter_uid === post.adopter_uid && !r.end_date);
+  if (adoption) await updateAdopterHistory(post.pet_id, adoption.id, { status: 'returned', end_date: today }, actor);
+  await createDevolution(post.pet_id, {
+    reason: `Voltou ao abrigo. ${reason}`.trim(),
+    reason_category: 'other',
+    devolution_date: today,
+    returned_by_uid: post.adopter_uid,
+    returned_by_name: post.adopter_name || null,
+  }, actor);
+}
+
 /** O abrigo recebe o pet de volta: ele volta para a busca e o acompanhamento termina. */
 export async function confirmReturn(clubId, id, reason, actor) {
   const post = await requirePost(clubId, id, actor);
   await ensureCanMutatePet(post.pet_id, actor);
 
+  const returnReason = String(reason || post.return_reason || '').trim().slice(0, 1000);
   const batch = writeBatch(db);
   batch.update(postRef(clubId, id), {
     status: 'returned',
     returned_at: new Date().toISOString(),
-    return_reason: String(reason || post.return_reason || '').trim().slice(0, 1000) || null,
+    return_reason: returnReason || null,
     updated_at: serverTimestamp(),
   });
   batch.update(doc(db, 'pets', post.pet_id), {
     status: 'available',
+    status_changed_at: new Date().toISOString(),
     adopted_at: null,
-    adopted_by_uid: null,
+    adopted_by: null,
     updated_at: serverTimestamp(),
   });
   await batch.commit();
+  // A volta já valeu: falha no histórico não pode parecer erro para a equipe.
+  await recordReturn(post, returnReason, actor)
+    .catch((err) => logger.warn('postAdoptionService.confirmReturn', { msg: 'histórico do pet', err: String(err) }));
 
   await addTimelineEvent(
     post.pet_id,

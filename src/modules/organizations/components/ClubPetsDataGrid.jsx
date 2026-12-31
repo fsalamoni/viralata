@@ -1,6 +1,12 @@
-import React, { useRef, useState } from 'react';
+/**
+ * Pets do abrigo: a lista para o dia a dia e a planilha para corrigir vários de
+ * uma vez, com importação e exportação (.xlsx, .csv, .json; `domain/petImport.js`).
+ * Com `canManage` falso fica só a lista, sem edição.
+ */
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { PlusCircle, Download, Upload, Trash2, UploadCloud, Camera, LayoutGrid, List, RotateCcw } from 'lucide-react';
+import { Camera, Download, Loader2, PlusCircle, Trash2, Upload, UploadCloud } from 'lucide-react';
 import { useMyPets, useUpdatePet, useCreatePet, useDeletePet } from '@/modules/pets/hooks/usePets';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { uploadImage } from '@/core/services/storageService';
@@ -10,9 +16,8 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Badge } from '@/components/ui/badge';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { confirmDialog } from '@/components/ui/confirm-provider';
 import { cn } from '@/core/lib/utils';
-import PetCard from '@/modules/pets/components/PetCard';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
@@ -20,34 +25,24 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import PetsOpsTable from './PetsOpsTable';
-import { assignRescueNumber } from '@/modules/shelter/services/shelterAnimalService';
-import { logger } from '@/core/lib/logger';
 import {
-  PET_IMPORT_HEADERS, buildPetImportWorkbook, readImportFile, validateAndMapRows,
+  buildPetImportWorkbook, readImportFile, validateAndMapRows,
 } from '@/modules/organizations/domain/petImport';
+import { SIZE_LABEL, SPECIES_LABEL, STATUS_LABEL, petDisplayName } from '@/modules/pets/domain/petSummary';
 import { plural } from '@/core/utils/plural';
 
-const SPECIES_OPTIONS = [
-  { value: 'dog', label: 'Cachorro' }, { value: 'cat', label: 'Gato' }, { value: 'rabbit', label: 'Coelho' },
-  { value: 'bird', label: 'Pássaro' }, { value: 'other', label: 'Outro' },
+const SELECT_COLUMNS = [
+  { field: 'species', label: 'Espécie', options: { ...SPECIES_LABEL, other: 'Outro' }, width: 'w-28' },
+  { field: 'size', label: 'Porte', options: SIZE_LABEL, width: 'w-28' },
+  { field: 'status', label: 'Situação', options: STATUS_LABEL, width: 'w-36' },
 ];
-const SIZE_OPTIONS = [
-  { value: 'mini', label: 'Mini' }, { value: 'small', label: 'Pequeno' }, { value: 'medium', label: 'Médio' },
-  { value: 'large', label: 'Grande' }, { value: 'giant', label: 'Gigante' },
-];
-const STATUS_OPTIONS = [
-  { value: 'available', label: 'Disponível' },
-  { value: 'in_process', label: 'Em processo' },
-  { value: 'adopted', label: 'Adotado' },
+const TEXT_COLUMNS = [
+  { field: 'name', label: 'Nome', width: 'w-36' },
+  { field: 'breed', label: 'Raça', width: 'w-32' },
+  { field: 'city', label: 'Cidade', width: 'w-32' },
 ];
 
-const STATUS_BADGE_CLASS = {
-  available: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
-  in_process: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400',
-  adopted: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
-};
-
-function PhotoCell({ pet, clubId, uid, canManage }) {
+function PhotoCell({ pet, uid }) {
   const inputRef = useRef(null);
   const updatePet = useUpdatePet();
   const [uploading, setUploading] = useState(false);
@@ -61,20 +56,10 @@ function PhotoCell({ pet, clubId, uid, canManage }) {
       const { url } = await uploadImage(file, { uid, folder: 'pets' });
       await updatePet.mutateAsync({ petId: pet.id, updates: { photos: [url, ...(pet.photos || []).slice(1)] } });
     } catch {
-      toast.error('Erro ao enviar foto.');
+      toast.error('Não foi possível enviar a foto. Tente de novo.');
     } finally {
       setUploading(false);
     }
-  }
-
-  const [hover, setHover] = useState(false);
-
-  if (!canManage) {
-    return (
-      <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-white shadow-sm">
-        {pet.photos?.[0] ? <img src={pet.photos[0]} alt="" className="h-full w-full object-cover" /> : <Camera className="h-[16px] w-[16px]" />}
-      </span>
-    );
   }
 
   return (
@@ -82,38 +67,17 @@ function PhotoCell({ pet, clubId, uid, canManage }) {
       type="button"
       onClick={() => inputRef.current?.click()}
       disabled={uploading}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-white shadow-sm transition-all hover:shadow-md"
+      aria-label={`Trocar a foto de capa de ${petDisplayName(pet, 'pet sem nome')}`}
+      className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-secondary text-muted-foreground hover:ring-2 hover:ring-primary"
     >
-      {pet.photos?.[0] ? <img src={pet.photos[0]} alt="" className="h-full w-full object-cover" /> : <Camera className="h-[16px] w-[16px]" />}
-      {hover && (
-        <span className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white">
-          <Camera className="h-4 w-4" />
-          <span className="mt-0.5 text-[9px] font-medium">Alterar</span>
-        </span>
-      )}
-      {uploading && (
-        <span className="absolute inset-0 flex items-center justify-center bg-black/50">
-          <RotateCcw className="h-4 w-4 animate-spin text-white" />
-        </span>
-      )}
+      {uploading
+        ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        : pet.photos?.[0] ? <img src={pet.photos[0]} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Camera className="h-4 w-4" aria-hidden="true" />}
       <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
     </button>
   );
 }
 
-/**
- * Planilha de gestão de pets de uma organização: edição inline (foto, nome,
- * espécie, porte, raça, cidade, status), "Nova linha" cria um pet em branco
- * direto na tabela, exclusão em linha, e importação/exportação em massa via
- * .xlsx/.csv/.json (`domain/petImport.js`).
- *
- * `canManage` controla a gestão: quando `false` (ex.: visitante do perfil
- * público da organização), a lista de animais fica visível em modo somente
- * leitura — sem baixar modelo, importar, criar linha, editar ou excluir.
- * Só usuários com a atribuição de animais na organização podem gerir.
- */
 export default function ClubPetsDataGrid({ clubId, canManage = true }) {
   const { user } = useAuth();
   const { data: pets = [], isLoading } = useMyPets(clubId);
@@ -121,13 +85,11 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
   const createPet = useCreatePet();
   const deletePetMutation = useDeletePet();
   const [savingId, setSavingId] = useState(null);
-  const [confirmDelete, setConfirmDelete] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
   const [preview, setPreview] = useState(null);
   const [importing, setImporting] = useState(false);
   const [parsing, setParsing] = useState(false);
-  const [addingRow, setAddingRow] = useState(false);
-  const [viewMode, setViewMode] = useState('ops'); // 'ops' (nova tabela) | 'table' (legada) | 'cards'
+  const [sheet, setSheet] = useState(false);
 
   async function handleFieldChange(petId, field, value) {
     setSavingId(petId);
@@ -140,40 +102,14 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
     }
   }
 
-  async function handleAddRow() {
-    setAddingRow(true);
+  async function handleDelete(pet) {
+    const name = petDisplayName(pet, 'este pet');
+    if (!(await confirmDialog({ title: `Excluir ${name}?`, description: 'O cadastro sai do ar e não dá para desfazer.', confirmLabel: 'Excluir' }))) return;
     try {
-      const newPetId = await createPet.mutateAsync({
-        title: '', name: '', species: 'dog', size: 'mini', city: '', status: 'available', photos: [],
-        owner_id: clubId, owner_type: 'organization',
-      });
-      // Atribui o número de resgate sequencial ao novo animal (não bloqueia).
-      if (newPetId) {
-        try {
-          await assignRescueNumber(newPetId, {
-            clubId,
-            species: 'dog',
-            actor: { uid: user?.uid, email: user?.email },
-          });
-        } catch (err) {
-          logger.warn('[ClubPetsDataGrid] assignRescueNumber falhou (não bloqueante):', err);
-        }
-      }
+      await deletePetMutation.mutateAsync(pet.id);
+      toast.success('Pet excluído.');
     } catch {
-      toast.error('Não foi possível criar a linha.');
-    } finally {
-      setAddingRow(false);
-    }
-  }
-
-  async function handleDelete() {
-    if (!confirmDelete) return;
-    try {
-      await deletePetMutation.mutateAsync(confirmDelete.id);
-      toast.success('Animal removido.');
-      setConfirmDelete(null);
-    } catch {
-      toast.error('Não foi possível remover o animal.');
+      toast.error('Não foi possível excluir. Tente de novo.');
     }
   }
 
@@ -253,249 +189,131 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-sm text-sm text-muted-foreground">
-          {canManage
-            ? 'Edite os animais diretamente na planilha ou importe um arquivo em massa.'
-            : 'Animais cadastrados por este abrigo.'}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* View mode toggle — only when pets exist */}
-          {!isLoading && pets.length > 0 && (
-            <div className="flex items-center rounded-lg border border-border bg-card p-0.5">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {pets.length > 0 && canManage && (
+          <div className="hidden rounded-xl border border-border bg-card p-1 md:flex" role="group" aria-label="Como ver os pets">
+            {[[false, 'Lista'], [true, 'Planilha']].map(([value, label]) => (
               <button
+                key={label}
                 type="button"
-                onClick={() => setViewMode('ops')}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
-                  viewMode === 'ops'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-                title="Tabela operacional: ID + colunas funcionais"
+                aria-pressed={sheet === value}
+                onClick={() => setSheet(value)}
+                className={cn('min-h-9 rounded-lg px-3 text-sm font-semibold transition-colors', sheet === value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
               >
-                <List className="h-3.5 w-3.5" /> Operacional
+                {label}
               </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
-                  viewMode === 'table'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-                title="Planilha editável"
-              >
-                <List className="h-3.5 w-3.5" /> Planilha
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('cards')}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors',
-                  viewMode === 'cards'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" /> Cards
-              </button>
-            </div>
-          )}
-          {canManage && (
-            <>
-              <Button variant="outline" size="sm" onClick={handleDownloadTemplate}>
-                <Download className="mr-1.5 h-4 w-4" /> Baixar planilha modelo
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
-                <Upload className="mr-1.5 h-4 w-4" /> Importar planilha
-              </Button>
-              <Button size="sm" onClick={handleAddRow} disabled={addingRow}>
-                <PlusCircle className="mr-1.5 h-4 w-4" /> Nova linha
-              </Button>
-            </>
-          )}
-        </div>
+            ))}
+          </div>
+        )}
+        {canManage && (
+          <div className="flex w-full gap-2 md:ml-auto md:w-auto [&>*]:flex-1">
+            <Button variant="outline" onClick={() => setImportOpen(true)}><Upload className="mr-1.5 h-4 w-4" aria-hidden="true" /> Importar</Button>
+            <Button asChild><Link to={`/pets/new?abrigo=${clubId}`}><PlusCircle className="mr-1.5 h-4 w-4" aria-hidden="true" /> Novo pet</Link></Button>
+          </div>
+        )}
       </div>
 
       {isLoading ? (
-        <div className={viewMode === 'cards' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4' : 'space-y-2'}>
-          {Array.from({ length: viewMode === 'cards' ? 6 : 3 }).map((_, i) =>
-            viewMode === 'cards' ? (
-              <Skeleton key={i} className="aspect-square rounded-2xl" />
-            ) : (
-              <Skeleton key={i} className="h-12 w-full" />
-            ),
-          )}
-        </div>
+        <div className="space-y-2">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}</div>
       ) : pets.length === 0 ? (
         <EmptyState
-          title="Nenhum animal cadastrado"
-          description={canManage ? 'Adicione uma linha ou importe uma planilha.' : 'Este abrigo ainda não cadastrou animais.'}
+          title="Nenhum pet cadastrado"
+          description={canManage ? 'Cadastre o primeiro ou importe uma planilha com vários de uma vez.' : 'Este abrigo ainda não cadastrou pets.'}
         />
-      ) : viewMode === 'ops' ? (
-        // TASK-V3-PET-OPS-LOG: tabela operacional com ID + colunas funcionais
-        <PetsOpsTable pets={pets} isLoading={false} canManage={canManage} search="" />
-      ) : viewMode === 'cards' ? (
-        // Card view — consistente com a aba pública (ClubPetsPublicTab)
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {pets.map((pet) => (
-            <div key={pet.id} className="relative group">
-              <PetCard pet={pet} showFavorite={false} />
-              {canManage && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-2xl bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(pet)}
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-destructive shadow-sm transition-transform hover:scale-110"
-                    title="Excluir animal"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+      ) : !sheet || !canManage ? (
+        <PetsOpsTable pets={pets} canManage={canManage} />
       ) : (
-        // Table view — a tabela original com PhotoCell polido
-        <div className="overflow-x-auto rounded-2xl border border-white bg-card shadow-[0_14px_34px_-28px_hsl(20_40%_20%/0.4)]">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-secondary/60">
-                <TableHead className="w-14 px-4 py-3">Foto</TableHead>
-                <TableHead className="px-4 py-3">Nome</TableHead>
-                <TableHead className="px-4 py-3">Espécie</TableHead>
-                <TableHead className="px-4 py-3">Porte</TableHead>
-                <TableHead className="px-4 py-3">Raça</TableHead>
-                <TableHead className="px-4 py-3">Cidade</TableHead>
-                <TableHead className="px-4 py-3">Status</TableHead>
-                {canManage && <TableHead className="w-10 px-4 py-3" />}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pets.map((pet) => (
-                <TableRow key={pet.id} className={savingId === pet.id ? 'opacity-60' : ''}>
-                  <TableCell className="px-4 py-3">
-                    <PhotoCell pet={pet} clubId={clubId} uid={user?.uid} canManage={canManage} />
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <div className="flex items-center gap-1.5">
-                      <Input
-                        defaultValue={pet.name || ''}
-                        placeholder="Nome"
-                        readOnly={!canManage}
-                        disabled={savingId === pet.id}
-                        onBlur={canManage ? (e) => { if (e.target.value !== (pet.name || '')) handleFieldChange(pet.id, 'name', e.target.value); } : undefined}
-                        className="h-9 w-32 border-transparent bg-transparent text-sm focus-visible:border-input focus-visible:bg-background"
-                      />
-                      {savingId === pet.id && (
-                        <RotateCcw className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <Select value={pet.species} onValueChange={(v) => handleFieldChange(pet.id, 'species', v)} disabled={!canManage || savingId === pet.id}>
-                      <SelectTrigger className="h-9 w-28 border-transparent bg-transparent"><SelectValue /></SelectTrigger>
-                      <SelectContent>{SPECIES_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <Select value={pet.size} onValueChange={(v) => handleFieldChange(pet.id, 'size', v)} disabled={!canManage || savingId === pet.id}>
-                      <SelectTrigger className="h-9 w-24 border-transparent bg-transparent"><SelectValue /></SelectTrigger>
-                      <SelectContent>{SIZE_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <Input
-                      defaultValue={pet.breed || ''}
-                      placeholder="Raça"
-                      readOnly={!canManage}
-                      disabled={savingId === pet.id}
-                      onBlur={canManage ? (e) => { if (e.target.value !== (pet.breed || '')) handleFieldChange(pet.id, 'breed', e.target.value); } : undefined}
-                      className="h-9 w-28 border-transparent bg-transparent text-sm focus-visible:border-input focus-visible:bg-background"
-                    />
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <Input
-                      defaultValue={pet.city || ''}
-                      readOnly={!canManage}
-                      disabled={savingId === pet.id}
-                      onBlur={canManage ? (e) => { if (e.target.value !== (pet.city || '')) handleFieldChange(pet.id, 'city', e.target.value); } : undefined}
-                      className="h-9 w-28 border-transparent bg-transparent text-sm focus-visible:border-input focus-visible:bg-background"
-                    />
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span className={cn('inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold', STATUS_BADGE_CLASS[pet.status] || STATUS_BADGE_CLASS.available)}>
-                      {STATUS_OPTIONS.find((o) => o.value === pet.status)?.label || '—'}
-                    </span>
-                  </TableCell>
-                  {canManage && (
-                    <TableCell className="px-4 py-2.5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(pet)}
-                        className="text-muted-foreground transition-colors hover:text-destructive"
-                        title="Excluir animal"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </TableCell>
-                  )}
+        <>
+          <p className="text-sm text-muted-foreground">Mude direto na tabela: cada campo salva sozinho ao sair dele.</p>
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-secondary/60">
+                  <TableHead className="w-14 px-3 py-3">Foto</TableHead>
+                  {[...TEXT_COLUMNS, ...SELECT_COLUMNS].map((c) => <TableHead key={c.field} className="px-3 py-3">{c.label}</TableHead>)}
+                  <TableHead className="w-10 px-3 py-3"><span className="sr-only">Excluir</span></TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {pets.map((pet) => {
+                  const name = petDisplayName(pet, 'pet sem nome');
+                  const saving = savingId === pet.id;
+                  return (
+                    <TableRow key={pet.id} className={saving ? 'opacity-60' : ''}>
+                      <TableCell className="px-3 py-2"><PhotoCell pet={pet} uid={user?.uid} /></TableCell>
+                      {TEXT_COLUMNS.map(({ field, label, width }) => (
+                        <TableCell key={field} className="px-1 py-2">
+                          <Input
+                            defaultValue={pet[field] || ''}
+                            aria-label={`${label} de ${name}`}
+                            disabled={saving}
+                            onBlur={(e) => { if (e.target.value !== (pet[field] || '')) handleFieldChange(pet.id, field, e.target.value); }}
+                            className={cn('h-10 border-transparent bg-transparent text-sm hover:border-input focus-visible:border-input focus-visible:bg-background', width)}
+                          />
+                        </TableCell>
+                      ))}
+                      {SELECT_COLUMNS.map(({ field, label, options, width }) => (
+                        <TableCell key={field} className="px-1 py-2">
+                          <Select value={pet[field]} onValueChange={(v) => handleFieldChange(pet.id, field, v)} disabled={saving}>
+                            <SelectTrigger aria-label={`${label} de ${name}`} className={cn('h-10 border-transparent bg-transparent hover:border-input', width)}><SelectValue placeholder="Escolher" /></SelectTrigger>
+                            <SelectContent>{Object.entries(options).map(([value, text]) => <SelectItem key={value} value={value}>{text}</SelectItem>)}</SelectContent>
+                          </Select>
+                        </TableCell>
+                      ))}
+                      <TableCell className="px-3 py-2 text-center">
+                        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" aria-label={`Excluir ${name}`} onClick={() => handleDelete(pet)}>
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
-
-      <ConfirmDialog
-        open={!!confirmDelete}
-        onOpenChange={(v) => !v && setConfirmDelete(null)}
-        title="Excluir animal"
-        description={confirmDelete ? `Tem certeza que deseja excluir "${confirmDelete.title || confirmDelete.name}"?` : ''}
-        confirmLabel="Excluir"
-        destructive
-        loading={deletePetMutation.isPending}
-        onConfirm={handleDelete}
-      />
 
       <Dialog open={importOpen} onOpenChange={(v) => !v && closeImport()}>
         <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Importar planilha de animais</DialogTitle>
+            <DialogTitle>Importar pets de uma planilha</DialogTitle>
             <DialogDescription>
-              Aceita .xlsx, .csv ou .json seguindo o modelo padrão da plataforma ({PET_IMPORT_HEADERS.join(', ')}).
+              Baixe o modelo, preencha uma linha por pet e envie o arquivo. Nada é salvo antes de você confirmar.
             </DialogDescription>
           </DialogHeader>
 
           {!preview && (
+            <Button variant="outline" className="w-full" onClick={handleDownloadTemplate}>
+              <Download className="mr-1.5 h-4 w-4" aria-hidden="true" /> {pets.length > 0 ? 'Baixar modelo com os pets atuais' : 'Baixar modelo'}
+            </Button>
+          )}
+          {!preview && (
             <label className="flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-border p-8 text-center transition-colors hover:bg-secondary/40">
               <UploadCloud className="h-8 w-8 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">
-                {parsing ? 'Lendo arquivo…' : 'Clique para selecionar o arquivo (.xlsx, .csv, .json)'}
+              <span className="text-sm text-muted-foreground">
+                {parsing ? 'Lendo o arquivo...' : 'Escolher arquivo (.xlsx, .csv ou .json)'}
               </span>
-              <input type="file" accept=".xlsx,.csv,.json" className="hidden" disabled={parsing} onChange={handleFileSelected} />
+              <input type="file" accept=".xlsx,.csv,.json" className="sr-only" disabled={parsing} onChange={handleFileSelected} />
             </label>
           )}
 
           {preview && (
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2">
-                <Badge variant="success" className="rounded-full">{preview.toInsert.length} novos</Badge>
-                <Badge variant="warning" className="rounded-full">{preview.duplicates.length} já cadastrados</Badge>
+                <Badge variant="success" className="rounded-full">{plural(preview.toInsert.length, 'novo')}</Badge>
+                <Badge variant="secondary" className="rounded-full">{plural(preview.duplicates.length, 'já cadastrado', 'já cadastrados')}</Badge>
                 <Badge variant="destructive" className="rounded-full">{preview.errors.length} com erro</Badge>
               </div>
 
               {preview.duplicates.length > 0 && (
                 <div>
-                  <h4 className="mb-2 text-xs font-bold">Animais já cadastrados — o que fazer?</h4>
+                  <h4 className="mb-2 text-xs font-bold">Já cadastrados: o que fazer?</h4>
                   <div className="space-y-2">
                     {preview.duplicates.map((dup) => (
                       <div key={dup.row} className="flex flex-wrap items-center gap-2 rounded-xl border border-border p-2.5 text-xs">
-                        <span className="flex-1">Linha {dup.row} — <strong>{dup.name}</strong></span>
+                        <span className="flex-1">Linha {dup.row}: <strong>{dup.name}</strong></span>
                         <Button
                           type="button"
                           size="sm"
@@ -536,7 +354,7 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
                 onClick={handleConfirmImport}
                 disabled={importing || (preview.toInsert.length === 0 && preview.duplicates.every((d) => d.action !== 'replace'))}
               >
-                {importing ? 'Importando…' : 'Confirmar importação'}
+                {importing ? 'Importando...' : 'Confirmar importação'}
               </Button>
             </div>
           )}

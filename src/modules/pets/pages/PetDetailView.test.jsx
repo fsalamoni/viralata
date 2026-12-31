@@ -14,6 +14,7 @@ vi.mock('../hooks/usePets', () => ({
   usePet: () => ({ data: pet, isLoading: false }),
   useMyRatingForPet: () => ({ data: null, isLoading: false }),
   useCreateRating: () => ({ mutateAsync: rate, isPending: false }),
+  useRatingSummary: () => ({ data: null }),
 }));
 vi.mock('@/modules/reports/components/ReportButton', () => ({ ReportButton: () => <button type="button">Denunciar</button> }));
 vi.mock('@/modules/partners/components/PartnerBanner', () => ({ default: () => null }));

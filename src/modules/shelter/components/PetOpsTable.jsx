@@ -1,22 +1,12 @@
 /**
- * @fileoverview PetOpsTable — tabela operacional agregada e reutilizável do
- * abrigo (SHELTER_PET_OPS_TABLES_V1).
- *
- * Config-driven: recebe os registros já agregados (via useShelterPetRecords),
- * o campo de data nativo e a definição de colunas. Renderiza:
- *  - Banner de alertas (agendamentos próximos + atrasados).
- *  - Filtros: busca por pet, filtro de status (Todas/Realizadas/Agendadas/
- *    Atrasadas) e filtro por pet.
- *  - Colunas ordenáveis (Pet, Data efetiva, + colunas do config).
- *  - Badge de status + rótulo de proximidade em cada linha.
- *  - Ações (marcar realizada / editar / excluir) para gestores.
- *
- * Não faz fetch nem conhece a subcoleção — 100% apresentação.
+ * Tabela com um tipo de registro (vacinas, consultas...) de todos os pets do
+ * abrigo: alertas, busca, filtro por situação e ordem. Só apresentação: os
+ * registros chegam prontos por `records`. No celular vira uma lista, com os
+ * detalhes embaixo do nome do pet.
  */
 import { useMemo, useState } from 'react';
 import { Search, ChevronUp, ChevronDown, AlertTriangle, CalendarClock, RefreshCw, Check, Pencil, Trash2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -25,6 +15,7 @@ import { cn } from '@/core/lib/utils';
 import {
   PET_OPS_RECORD_STATUS,
   PET_OPS_STATUS_LABELS,
+  PET_OPS_STATUS_TONES,
   effectiveDate,
   recordStatus,
   proximityLabel,
@@ -32,13 +23,6 @@ import {
   lasts,
   summarizeAlerts,
 } from '@/modules/shelter/domain/operational/petOpsScheduling';
-
-const STATUS_TONES = {
-  done: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  ongoing: 'bg-primary/10 text-primary',
-  scheduled: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300',
-  overdue: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
-};
 
 const STATUS_FILTERS = [
   { key: 'all', label: 'Tudo' },
@@ -162,15 +146,15 @@ export function PetOpsTable({
 
       {/* Banner de alertas */}
       {(alerts.upcoming > 0 || alerts.overdue > 0) && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm dark:border-amber-900/40 dark:bg-amber-900/20">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-highlight/50 bg-highlight/15 px-3 py-2 text-sm text-foreground">
           {alerts.overdue > 0 && (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-red-700 dark:text-red-300">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-destructive">
               <AlertTriangle className="h-4 w-4" aria-hidden="true" />
               {alerts.overdue} {alerts.overdue === 1 ? 'atrasada' : 'atrasadas'}
             </span>
           )}
           {alerts.upcoming > 0 && (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-300">
+            <span className="inline-flex items-center gap-1.5 font-semibold">
               <CalendarClock className="h-4 w-4" aria-hidden="true" />
               {alerts.upcoming} {alerts.upcoming === 1 ? 'próxima' : 'próximas'} (7 dias)
             </span>
@@ -185,12 +169,12 @@ export function PetOpsTable({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por pet…"
+            placeholder="Buscar por pet"
             className="pl-9"
             aria-label="Buscar por pet"
           />
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por status">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por situação">
           {STATUS_FILTERS.filter((f) => f.key !== (lasts(dateField) ? 'overdue' : 'ongoing')).map((f) => (
             <Button
               key={f.key}
@@ -219,9 +203,9 @@ export function PetOpsTable({
       ) : rows.length === 0 ? (
         <EmptyState icon={emptyIcon} title="Nenhum registro" description={search || statusFilter !== 'all' ? 'Nenhum registro para o filtro atual.' : emptyHint} />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-white bg-card shadow-sm dark:border-white/10">
+        <div className="overflow-x-auto rounded-2xl border border-border bg-card">
           <Table>
-            <TableHeader>
+            <TableHeader className="hidden md:table-header-group">
               <TableRow className="bg-secondary/60">
                 <TableHead className="px-3 py-3"><SortHeader k="_pet">Pet</SortHeader></TableHead>
                 <TableHead className="px-3 py-3"><SortHeader k="_date">{dateLabel}</SortHeader></TableHead>
@@ -234,7 +218,7 @@ export function PetOpsTable({
                     )}
                   </TableHead>
                 ))}
-                <TableHead className="px-3 py-3"><SortHeader k="_status">Status</SortHeader></TableHead>
+                <TableHead className="px-3 py-3"><SortHeader k="_status">Situação</SortHeader></TableHead>
                 {canManage && (onEdit || onDelete || onComplete) && (
                   <TableHead className="px-3 py-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">Ações</TableHead>
                 )}
@@ -250,30 +234,38 @@ export function PetOpsTable({
                       {r._petSeqLabel && (
                         <span className="ml-1.5 text-xs font-normal text-muted-foreground">{r._petSeqLabel}</span>
                       )}
+                      <dl className="mt-1 space-y-0.5 text-sm text-muted-foreground md:hidden">
+                        <div>{fmtDate(r._effDate)}{r._proximity && `, ${r._proximity}`}</div>
+                        {columns.map((c) => (
+                          <div key={c.key} className="flex flex-wrap gap-x-1.5">
+                            <dt>{c.label}:</dt><dd className="text-foreground">{c.render ? c.render(r) : (r[c.key] ?? '—')}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <StatusTag status={r._status} label={statusLabel(r)} className="mt-1.5 md:hidden" />
                     </TableCell>
-                    <TableCell className="px-3 py-2.5 whitespace-nowrap">
+                    <TableCell className="hidden whitespace-nowrap px-3 py-2.5 md:table-cell">
                       <span>{fmtDate(r._effDate)}</span>
                       {r._proximity && (
                         <span className={cn(
                           'ml-2 text-xs font-semibold',
-                          r._status === PET_OPS_RECORD_STATUS.OVERDUE ? 'text-red-700 dark:text-red-300'
-                            : upcoming ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground',
+                          r._status === PET_OPS_RECORD_STATUS.OVERDUE ? 'text-destructive' : upcoming ? 'text-foreground' : 'text-muted-foreground',
                         )}>
                           {r._proximity}
                         </span>
                       )}
                     </TableCell>
                     {columns.map((c) => (
-                      <TableCell key={c.key} className="px-3 py-2.5">
+                      <TableCell key={c.key} className="hidden px-3 py-2.5 md:table-cell">
                         {c.render ? c.render(r) : (r[c.key] ?? '—')}
                       </TableCell>
                     ))}
-                    <TableCell className="px-3 py-2.5">
-                      <Badge className={STATUS_TONES[r._status]}>{statusLabel(r)}</Badge>
+                    <TableCell className="hidden px-3 py-2.5 md:table-cell">
+                      <StatusTag status={r._status} label={statusLabel(r)} />
                     </TableCell>
                     {canManage && (onEdit || onDelete || onComplete) && (
-                      <TableCell className="px-3 py-2.5">
-                        <div className="flex items-center justify-end gap-1">
+                      <TableCell className="px-1 py-2.5 align-top md:px-3 md:align-middle">
+                        <div className="flex items-center justify-end">
                           {onComplete && r._status !== PET_OPS_RECORD_STATUS.DONE && (
                             <Button size="icon" variant="ghost" title={completeLabel} aria-label={completeLabel} onClick={() => onComplete(r)}>
                               <Check className="h-4 w-4" />
@@ -285,7 +277,7 @@ export function PetOpsTable({
                             </Button>
                           )}
                           {onDelete && (
-                            <Button size="icon" variant="ghost" className="text-red-700" title="Excluir" aria-label="Excluir" onClick={() => onDelete(r)}>
+                            <Button size="icon" variant="ghost" className="text-destructive" title="Excluir" aria-label="Excluir" onClick={() => onDelete(r)}>
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           )}
@@ -309,4 +301,8 @@ export function PetOpsTable({
       )}
     </section>
   );
+}
+
+function StatusTag({ status, label, className }) {
+  return <span className={cn('inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', PET_OPS_STATUS_TONES[status], className)}>{label}</span>;
 }

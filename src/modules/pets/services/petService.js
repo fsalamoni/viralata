@@ -12,6 +12,7 @@ import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
 import { notifyUsers, NOTIFICATION_TYPE } from '@/core/services/notificationService';
 import { calculatePriorityScore } from '@/modules/pets/domain/priority';
+import { todayISO } from '@/core/utils/time';
 import { appendPetLog, PET_LOG_ACTIONS } from './petLogService';
 
 const PETS_COLLECTION = 'pets';
@@ -184,7 +185,7 @@ export async function ensureCanMutatePet(petId, actor) {
 /** Atualiza dados de um pet. */
 export async function updatePet(petId, updates, actor) {
   if (!db || !petId) throw new Error('Dados inválidos');
-  await ensureCanMutatePet(petId, actor);
+  const current = await ensureCanMutatePet(petId, actor);
   // D-PET-SEQ-IMMUTABLE: pet_seq NUNCA pode ser alterado depois de criado.
   // Se algum caller tentar, removemos silenciosamente para evitar erro.
   const safeUpdates = { ...updates };
@@ -192,8 +193,17 @@ export async function updatePet(petId, updates, actor) {
     logger.warn('[petService] tentativa de alterar pet_seq bloqueada', { petId, attempted: safeUpdates.pet_seq });
     delete safeUpdates.pet_seq;
   }
+  // O formulário manda todos os campos; o histórico registra só os que mudaram.
+  const changed = Object.keys(safeUpdates).filter((k) => JSON.stringify(safeUpdates[k]) !== JSON.stringify(current[k]));
+  const newStatus = changed.includes('status') && safeUpdates.status;
   const normalizedUpdates = {
     ...safeUpdates,
+    ...(newStatus && {
+      status_changed_at: new Date().toISOString(),
+      adopted_at: newStatus === 'adopted' ? serverTimestamp() : null,
+      // Voltou para adoção: não é mais de quem tinha adotado.
+      ...(newStatus !== 'adopted' && { adopted_by: null }),
+    }),
     updated_at: serverTimestamp(),
   };
   if (Object.prototype.hasOwnProperty.call(safeUpdates, 'photos')) {
@@ -202,20 +212,19 @@ export async function updatePet(petId, updates, actor) {
   // TASK-075: se algum campo pesquisável mudou, recomputa search_keywords.
   const searchable = ['name', 'title', 'breed', 'city'];
   if (searchable.some((k) => Object.prototype.hasOwnProperty.call(safeUpdates, k))) {
-    const current = await getPetById(petId).catch(() => null);
     const merged = { ...current, ...safeUpdates };
     normalizedUpdates.search_keywords = buildSearchKeywords({
       name: merged?.name, title: merged?.title, breed: merged?.breed, city: merged?.city,
     });
   }
   await updateDoc(doc(db, PETS_COLLECTION, petId), normalizedUpdates);
-  await createAuditLog({ action: 'pet_updated', actor, details: { pet_id: petId, changed_fields: Object.keys(safeUpdates) } });
+  await createAuditLog({ action: 'pet_updated', actor, details: { pet_id: petId, changed_fields: changed } });
   // TASK-V3-PET-OPS-LOG: registra cada update no log imutável do pet.
   await appendPetLog(petId, {
     action: PET_LOG_ACTIONS.PET_UPDATED,
     actor,
     target: { collection: 'pets', docId: petId },
-    details: { changed_fields: Object.keys(safeUpdates) },
+    details: { changed_fields: changed, ...(newStatus && { status: newStatus }) },
   });
 }
 
@@ -247,6 +256,7 @@ export async function completePetAdoption(petId, adoptedByUid, actor) {
   const batch = writeBatch(db);
   batch.update(doc(db, PETS_COLLECTION, petId), {
     status: 'adopted',
+    status_changed_at: new Date().toISOString(),
     adopted_by: adoptedByUid,
     adopted_at: serverTimestamp(),
     updated_at: serverTimestamp(),
@@ -259,6 +269,17 @@ export async function completePetAdoption(petId, adoptedByUid, actor) {
   otherInterests.forEach((d) => batch.update(d.ref, { status: 'rejected', updated_at: serverTimestamp() }));
 
   await batch.commit();
+  // O histórico guarda quem adotou; se falhar, a adoção já valeu.
+  const chosen = otherInterestsSnap.docs.find((d) => d.data().user_id === adoptedByUid)?.data();
+  await addDoc(collection(db, PETS_COLLECTION, petId, 'adopters_history'), {
+    adopter_uid: adoptedByUid,
+    adopter_name: chosen?.user_name || 'Adotante',
+    status: 'active',
+    start_date: todayISO(),
+    created_at: serverTimestamp(),
+    created_by: actor?.uid || null,
+    created_by_name: actor?.displayName || 'Sistema',
+  }).catch((err) => logger.warn('[petService] histórico de adoção não gravado', { petId, err: String(err) }));
   // TASK-351: targetUserId = adotante que recebeu o pet
   await createAuditLog({ action: 'adoption_completed', actor, targetUserId: adoptedByUid, details: { pet_id: petId } });
 
@@ -266,7 +287,7 @@ export async function completePetAdoption(petId, adoptedByUid, actor) {
   if (otherUserIds.length > 0) {
     await notifyUsers(otherUserIds, {
       title: 'Interesse não selecionado',
-      message: `${pet?.title || pet?.name || 'O pet'} foi adotado por outra pessoa. Continue procurando no feed!`,
+      message: `${pet?.name || pet?.title || 'O pet'} foi adotado por outra pessoa. Continue procurando no feed!`,
       type: NOTIFICATION_TYPE.ADOPTION_REJECTED,
       link: '/feed',
       actor,

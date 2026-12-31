@@ -13,6 +13,8 @@
  *  - `unhealthy_untreatable`: não tratável
  *  - `unknown`: desconhecido (avaliação pendente)
  */
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -43,6 +45,17 @@ export function RescueStep({ form, setValue }) {
   const update = (field, value) => {
     setValue(field, value, { shouldValidate: false });
   };
+  const hasGps = Boolean(form.rescue_lat && form.rescue_lng);
+
+  function markMyLocation() {
+    const failed = () => toast.error('Não foi possível pegar sua localização. Escreva o endereço.');
+    if (!navigator.geolocation) { failed(); return; }
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      update('rescue_lat', coords.latitude);
+      update('rescue_lng', coords.longitude);
+      toast.success('Ponto do resgate marcado.');
+    }, failed);
+  }
 
   return (
     <div className="space-y-4">
@@ -102,6 +115,16 @@ export function RescueStep({ form, setValue }) {
                 max={todayISO()}
               />
             </div>
+            <div>
+              <Label htmlFor="shelter_internal_id">Número de controle do abrigo</Label>
+              <Input
+                id="shelter_internal_id"
+                value={form.shelter_internal_id || ''}
+                onChange={(e) => update('shelter_internal_id', e.target.value)}
+                placeholder="Se vocês usam um próprio"
+                maxLength={40}
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -156,6 +179,26 @@ export function RescueStep({ form, setValue }) {
               />
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={markMyLocation}>
+              <MapPin className="mr-1.5 h-4 w-4" /> {hasGps ? 'Atualizar ponto no mapa' : 'Estou no local agora'}
+            </Button>
+            {hasGps && (
+              <>
+                <a
+                  href={`https://www.google.com/maps?q=${form.rescue_lat},${form.rescue_lng}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm font-semibold text-primary underline"
+                >
+                  Ver no mapa
+                </a>
+                <Button type="button" variant="ghost" size="sm" onClick={() => { update('rescue_lat', ''); update('rescue_lng', ''); }}>
+                  Remover ponto
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </section>
 
@@ -202,16 +245,6 @@ export function RescueStep({ form, setValue }) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <div>
-            <Label htmlFor="microchip">Microchip (opcional)</Label>
-            <Input
-              id="microchip"
-              value={form.microchip || ''}
-              onChange={(e) => update('microchip', e.target.value)}
-              placeholder="Ex: 985112004523456"
-              maxLength={20}
-            />
           </div>
           <div>
             <Label htmlFor="rescue_notes">Observações do resgate</Label>

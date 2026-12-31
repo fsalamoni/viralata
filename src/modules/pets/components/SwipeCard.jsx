@@ -19,8 +19,8 @@ import { MapPin, Info, Heart, X } from 'lucide-react';
 import { cn } from '@/core/lib/utils';
 import { useSwipeGesture } from '@/core/hooks/useSwipeGesture';
 import { useReducedMotionSafe } from '@/core/hooks/useReducedMotionSafe';
+import { AGE_LABEL, TEMPERAMENT_LABEL } from '../domain/petSummary';
 
-const AGE_LABEL = { puppy: 'Filhote', adult: 'Adulto', senior: 'Idoso' };
 
 function vibrate(pattern = 10) {
   if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -83,7 +83,7 @@ export function SwipeCard({ pet, isTop, onSwipeRight, onSwipeLeft, onTap, onInfo
       {pet?.photos?.[0] ? (
         <img
           src={pet.photos[0]}
-          alt={pet.title || pet.name || 'Pet para adoção'}
+          alt={pet.name || pet.title || 'Pet para adoção'}
           className="absolute inset-0 h-full w-full object-cover"
           draggable={false}
         />
@@ -133,7 +133,7 @@ export function SwipeCard({ pet, isTop, onSwipeRight, onSwipeLeft, onTap, onInfo
         <div className="mb-2 flex flex-wrap gap-1.5">
           {temperament.slice(0, 2).map((tag) => (
             <span key={tag} className="rounded-full bg-primary-foreground/20 px-2.5 py-0.5 text-[11px] font-bold">
-              {tag}
+              {TEMPERAMENT_LABEL[tag] || tag}
             </span>
           ))}
         </div>

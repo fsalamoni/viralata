@@ -1,11 +1,11 @@
 /**
- * @fileoverview petOpsConfigs — definição declarativa das 7 tabelas
- * operacionais do abrigo (SHELTER_PET_OPS_TABLES_V1).
+ * @fileoverview petOpsConfigs: definição dos 7 tipos de registro de um pet
+ * (remédio, consulta, tratamento, vacina, cuidado, adoção e devolução).
  *
  * Cada config descreve: título, campo de data nativo, ícone, funções de
- * serviço (list/create/update/delete por-pet), campos do formulário de
- * registro e colunas da tabela. O container `PetOpsTab` e o form genérico
- * `PetOpsForm` consomem estes configs — nada de código duplicado por aba.
+ * serviço (list/create/update/delete por pet), campos do formulário, colunas
+ * da tabela do abrigo e, para a página do pet e a linha do tempo, como resumir
+ * um registro (`one`, `name`, `details`).
  */
 import { Pill, Stethoscope, Bandage, Syringe, Sparkles, HeartHandshake, Undo2 } from 'lucide-react';
 import {
@@ -22,6 +22,9 @@ import {
   listHealthRecords, createHealthRecord, updateHealthRecord, deleteHealthRecord,
   HEALTH_RECORD_TYPE_LABELS,
 } from '@/modules/pets/services/petHealthRecordsService';
+import { formatBRL } from '@/modules/shelter/domain/store/products';
+import { plural } from '@/core/utils/plural';
+import { parseTimestamp } from '@/core/utils/timestamp';
 
 // ── Option sets (value → label) ─────────────────────────────────────────
 const MEDICATION_STATUS = { active: 'Em uso', paused: 'Pausada', completed: 'Concluída', cancelled: 'Cancelada' };
@@ -29,9 +32,14 @@ const TREATMENT_STATUS = { in_progress: 'Em andamento', completed: 'Concluído',
 const CARE_TYPES = { bath: 'Banho', grooming: 'Tosa', brushing: 'Escovação', dental: 'Dental', nails: 'Unhas', deshedding: 'Deslanugem', exercise: 'Exercício', other: 'Outro' };
 const ADOPTION_STATUS = { active: 'Vigente', completed: 'Concluída', returned: 'Devolvida', ended: 'Encerrada' };
 const DEVOLUTION_CATEGORY = { health: 'Saúde', behavior: 'Comportamento', allergy: 'Alergia', moving: 'Mudança', financial: 'Financeiro', incompatibility: 'Incompatibilidade', other: 'Outro' };
+const PET_CONDITION = { excellent: 'Excelente', good: 'Bom', fair: 'Regular', poor: 'Ruim' };
+/** Valores que formulários antigos gravaram: não aparecem mais para escolher, só para ler. */
+const OLD_LABELS = { suspended: 'Suspenso', housing: 'Mudança', family_change: 'Mudança familiar', transferred: 'Transferido', deceased: 'Pet faleceu' };
 
 const toOptions = (map) => Object.entries(map).map(([value, label]) => ({ value, label }));
-const labelOf = (map, v) => map[v] || v || '—';
+const labelOf = (map, v) => map[v] || OLD_LABELS[v] || v || '—';
+const day = (v) => parseTimestamp(v)?.toLocaleDateString('pt-BR');
+const until = (r) => r.end_date && `até ${day(r.end_date)}`;
 const truncate = (s, n = 60) => (typeof s === 'string' && s.length > n ? `${s.slice(0, n)}…` : (s || '—'));
 
 /**
@@ -41,6 +49,9 @@ const truncate = (s, n = 60) => (typeof s === 'string' && s.length > n ? `${s.sl
 export const PET_OPS_CONFIGS = {
   medications: {
     key: 'medications',
+    one: 'Medicação',
+    name: (r) => r.name || r.medication,
+    details: (r) => [r.dosage, r.frequency, until(r), r.status === 'paused' && 'Pausada'],
     tabKey: 'ops_medications',
     title: 'Medicações',
     icon: Pill,
@@ -57,7 +68,7 @@ export const PET_OPS_CONFIGS = {
       { name: 'frequency', label: 'Frequência', type: 'text', placeholder: 'Ex.: 12/12h' },
       { name: 'status', label: 'Situação', type: 'select', options: toOptions(MEDICATION_STATUS), defaultValue: 'active' },
       { name: 'start_date', label: 'Início', type: 'date', required: true },
-      { name: 'end_date', label: 'Fim (deixe vazio se for de uso contínuo)', type: 'date' },
+      { name: 'end_date', label: 'Fim (vazio se for uso contínuo)', type: 'date' },
       { name: 'notes', label: 'Observações', type: 'textarea' },
     ],
     columns: [
@@ -71,6 +82,9 @@ export const PET_OPS_CONFIGS = {
 
   vet_visits: {
     key: 'vet_visits',
+    one: 'Consulta',
+    name: (r) => r.reason,
+    details: (r) => [r.diagnosis, r.treatment, r.vet_name, r.vet_clinic, r.cost_cents > 0 && formatBRL(r.cost_cents)],
     tabKey: 'ops_vet_visits',
     title: 'Consultas veterinárias',
     icon: Stethoscope,
@@ -88,6 +102,7 @@ export const PET_OPS_CONFIGS = {
       { name: 'diagnosis', label: 'Diagnóstico', type: 'text' },
       { name: 'treatment', label: 'Conduta/Tratamento', type: 'textarea' },
       { name: 'visit_date', label: 'Data', type: 'date', required: true },
+      { name: 'cost_cents', label: 'Custo em reais', type: 'money' },
       { name: 'notes', label: 'Observações', type: 'textarea' },
     ],
     columns: [
@@ -99,6 +114,9 @@ export const PET_OPS_CONFIGS = {
 
   treatments: {
     key: 'treatments',
+    one: 'Tratamento',
+    name: (r) => r.name,
+    details: (r) => [r.description, r.medication, r.dosage, r.vet_name, until(r), ['paused', 'suspended', 'cancelled'].includes(r.status) && labelOf(TREATMENT_STATUS, r.status)],
     tabKey: 'ops_treatments',
     title: 'Tratamentos',
     icon: Bandage,
@@ -114,7 +132,7 @@ export const PET_OPS_CONFIGS = {
       { name: 'description', label: 'Descrição', type: 'textarea' },
       { name: 'status', label: 'Situação', type: 'select', options: toOptions(TREATMENT_STATUS), defaultValue: 'in_progress' },
       { name: 'start_date', label: 'Início', type: 'date', required: true },
-      { name: 'end_date', label: 'Fim (opcional)', type: 'date' },
+      { name: 'end_date', label: 'Fim', type: 'date' },
       { name: 'notes', label: 'Observações', type: 'textarea' },
     ],
     columns: [
@@ -126,6 +144,9 @@ export const PET_OPS_CONFIGS = {
 
   health_records: {
     key: 'health_records',
+    one: 'Vacina ou vermífugo',
+    name: (r) => r.name,
+    details: (r) => [labelOf(HEALTH_RECORD_TYPE_LABELS, r.type), r.dose, r.vet_name],
     tabKey: 'ops_health_records',
     title: 'Vacinas e vermifugação',
     icon: Syringe,
@@ -153,6 +174,9 @@ export const PET_OPS_CONFIGS = {
 
   care_log: {
     key: 'care_log',
+    one: 'Cuidado',
+    name: (r) => labelOf(CARE_TYPES, r.care_type),
+    details: (r) => [r.performed_by, r.frequency_days > 0 && `a cada ${plural(r.frequency_days, 'dia')}`],
     tabKey: 'ops_care_log',
     title: 'Cuidados',
     icon: Sparkles,
@@ -166,6 +190,7 @@ export const PET_OPS_CONFIGS = {
     fields: [
       { name: 'care_type', label: 'Tipo de cuidado', type: 'select', options: toOptions(CARE_TYPES), defaultValue: 'bath', required: true },
       { name: 'care_date', label: 'Data', type: 'date', required: true },
+      { name: 'frequency_days', label: 'Repetir a cada quantos dias', type: 'number', placeholder: 'Ex.: 15' },
       { name: 'notes', label: 'Observações', type: 'textarea' },
     ],
     columns: [
@@ -176,6 +201,9 @@ export const PET_OPS_CONFIGS = {
 
   adopters_history: {
     key: 'adopters_history',
+    one: 'Adoção',
+    name: (r) => r.adopter_name,
+    details: (r) => [labelOf(ADOPTION_STATUS, r.status), r.adopter_phone, r.adopter_email, until(r)],
     tabKey: 'ops_adoptions',
     title: 'Adoções',
     icon: HeartHandshake,
@@ -190,7 +218,7 @@ export const PET_OPS_CONFIGS = {
       { name: 'adopter_name', label: 'Adotante', type: 'text', required: true },
       { name: 'status', label: 'Situação', type: 'select', options: toOptions(ADOPTION_STATUS), defaultValue: 'active' },
       { name: 'start_date', label: 'Início', type: 'date', required: true },
-      { name: 'end_date', label: 'Fim (opcional)', type: 'date' },
+      { name: 'end_date', label: 'Fim', type: 'date' },
       { name: 'notes', label: 'Observações', type: 'textarea' },
     ],
     columns: [
@@ -201,6 +229,9 @@ export const PET_OPS_CONFIGS = {
 
   devolutions: {
     key: 'devolutions',
+    one: 'Devolução',
+    name: (r) => labelOf(DEVOLUTION_CATEGORY, r.reason_category),
+    details: (r) => [r.reason, r.returned_by_name && `Devolvido por ${r.returned_by_name}`, r.pet_condition && `Estado do pet: ${labelOf(PET_CONDITION, r.pet_condition).toLowerCase()}`],
     tabKey: 'ops_devolutions',
     title: 'Devoluções',
     icon: Undo2,
@@ -212,9 +243,11 @@ export const PET_OPS_CONFIGS = {
     updateFn: updateDevolution,
     deleteFn: deleteDevolution,
     fields: [
-      { name: 'reason', label: 'Motivo', type: 'textarea', required: true, placeholder: 'Descreva o motivo (mín. 10 caracteres)' },
+      { name: 'reason', label: 'O que aconteceu', type: 'textarea', required: true, minLength: 10, placeholder: 'Conte em uma frase por que o pet voltou' },
       { name: 'reason_category', label: 'Categoria', type: 'select', options: toOptions(DEVOLUTION_CATEGORY), defaultValue: 'other' },
       { name: 'devolution_date', label: 'Data', type: 'date', required: true },
+      { name: 'returned_by_name', label: 'Quem devolveu', type: 'text' },
+      { name: 'pet_condition', label: 'Como o pet voltou', type: 'select', options: toOptions(PET_CONDITION) },
       { name: 'notes', label: 'Observações', type: 'textarea' },
     ],
     columns: [

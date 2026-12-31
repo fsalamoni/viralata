@@ -6,7 +6,7 @@
  * decrescente.
  *
  * Regras (firestore.rules):
- *  - read: público (transparência)
+ *  - read: quem gerencia o pet e a equipe do abrigo
  *  - write: dono do pet ou platform_admin
  *
  * DEFENSE-IN-DEPTH (2026-07-20): TODAS as escritas chamam `ensureCanMutatePet`

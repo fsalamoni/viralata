@@ -77,7 +77,7 @@ export function PersonaTopbarNav() {
   );
 }
 
-/** CTAs do header (ex.: "Cadastrar pet" só para o Doador). */
+/** CTAs do header (ex.: "Cadastrar pet" só para o Doador). No celular ficam na barra de baixo: no topo, o menu saía da tela. */
 export function PersonaHeaderCTAs() {
   const { active } = useActivePersona();
   const ctas = getPersonaCapabilities(active).headerCTAs || [];
@@ -85,7 +85,7 @@ export function PersonaHeaderCTAs() {
   return (
     <>
       {ctas.map(({ label, to }) => (
-        <Button key={to} asChild size="sm">
+        <Button key={to} asChild size="sm" className="hidden sm:inline-flex">
           <Link to={to}>{label}</Link>
         </Button>
       ))}

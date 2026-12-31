@@ -45,7 +45,7 @@ function PledgeForm({ clubId, mine, onDone, onCancel }) {
     const pet = available.find((p) => p.id === form.pet_id);
     const input = {
       name: form.name, phone: mine?.phone || '', amount_cents: toCents(form.amount), pay_day: Number(form.pay_day),
-      pet_id: pet?.id || null, pet_name: (pet?.title || pet?.name || '').slice(0, 80),
+      pet_id: pet?.id || null, pet_name: (pet?.name || pet?.title || '').slice(0, 80),
     };
     if (await run(pledge, { mine, input }, mine?.status === 'active' ? 'Combinado atualizado.' : 'Obrigado! Agora é só fazer o PIX.')) onDone();
   };
@@ -71,7 +71,7 @@ function PledgeForm({ clubId, mine, onDone, onCancel }) {
         </Field>
         {available.length > 0 && (
           <Field id="gc-pet" label="Quem você quer apadrinhar">
-            <Choice id="gc-pet" value={form.pet_id} onChange={(pet_id) => set({ pet_id })} options={[[WHOLE, 'Todo o abrigo'], ...available.map((p) => [p.id, p.title || p.name || 'Pet sem nome'])]} />
+            <Choice id="gc-pet" value={form.pet_id} onChange={(pet_id) => set({ pet_id })} options={[[WHOLE, 'Todo o abrigo'], ...available.map((p) => [p.id, p.name || p.title || 'Pet sem nome'])]} />
           </Field>
         )}
       </div>

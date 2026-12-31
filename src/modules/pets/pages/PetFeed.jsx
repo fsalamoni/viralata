@@ -21,7 +21,8 @@
 import React, { useMemo, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
-import { usePetFeed, useCreateInterest } from '../hooks/usePets';
+import { useToggleFavorite } from '../hooks/useFavorites';
+import { usePetFeed, useCreateInterest, useDeleteInterest } from '../hooks/usePets';
 import { haversineKm, hasKnownCoords, lookupCityCoordsByName } from '../domain/geoDistance';
 import PetCard from '../components/PetCard';
 import SwipeDeck from '../components/SwipeDeck';
@@ -100,6 +101,8 @@ export default function PetFeed() {
   const { viewport } = useViewport();
   const [feedPrefs, setFeedPrefs] = useFeedPreferences();
   const createInterest = useCreateInterest();
+  const deleteInterest = useDeleteInterest();
+  const toggleFavorite = useToggleFavorite();
 
   const firstName = (userProfile?.full_name || user?.displayName || '').split(' ')[0];
 
@@ -190,13 +193,29 @@ export default function PetFeed() {
   // Handlers
   function handleLike(petId) {
     if (!user) { navigate('/login', { state: { from: '/feed' } }); return; }
+    const action = { label: 'Quero adotar', onClick: () => navigate(`/quero-adotar/${petId}`) };
+    // Abrigo recebe pedido, com respostas e termo; curtir só guarda o pet para a pessoa.
+    if (isShelterPet(petId)) {
+      toggleFavorite.mutate({ petId, favorite: true }, {
+        onSuccess: () => toast.success('Guardado nos seus favoritos.', { description: 'Para o abrigo saber, faça o pedido de adoção.', action }),
+        onError: () => toast.error('Não foi possível guardar. Tente de novo.'),
+      });
+      return;
+    }
     createInterest.mutate(petId, {
-      onSuccess: () => toast.success('Interesse registrado. O responsável pelo pet foi avisado.'),
+      onSuccess: () => toast.success('Quem cuida do pet foi avisado do seu interesse.', { action }),
       onError: () => toast.error('Não foi possível registrar o interesse.'),
     });
   }
-  function handlePass() { /* sem persistência */ }
-  function handleUndo(petId) { /* apenas re-mostra a carta */ }
+  function isShelterPet(petId) {
+    return pets.find((p) => p.id === petId)?.owner_type === 'organization';
+  }
+  /** Desfazer a curtida tira também o que ela gravou. */
+  function handleUndo(petId, decision) {
+    if (decision !== 'like' || !user) return;
+    if (isShelterPet(petId)) toggleFavorite.mutate({ petId, favorite: false });
+    else deleteInterest.mutate(petId);
+  }
   function handleOpenDetail(petId) { navigate(`/pet/${petId}`); }
 
   function handleClearFilters() {
@@ -314,7 +333,6 @@ export default function PetFeed() {
         <SwipeDeck
           pets={priorityPets}
           onLike={handleLike}
-          onPass={handlePass}
           onUndo={handleUndo}
           onOpenDetail={handleOpenDetail}
         />

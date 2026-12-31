@@ -26,7 +26,6 @@ async function createPet(page, { name, shelter }) {
   // Continuar sem preencher explica o que falta, em vez de não fazer nada.
   await next();
   await expect(page.getByText('Selecione a espécie')).toBeVisible();
-  await page.locator('#title').fill(`${name} procura um lar`);
   await page.locator('#name').fill(name);
   for (const option of ['Cachorro', 'Médio', 'Adulto', 'Macho']) {
     await page.getByRole('button', { name: option, exact: true }).click();

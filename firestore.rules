@@ -222,6 +222,20 @@ service cloud.firestore {
           isClubOwnerOrAdmin(petData.owner_id) || canEditClubPets(petData.owner_id) || hasClubPermission(petData.owner_id, 'animals')
         ));
     }
+    // Registros do pet: quem gerencia escreve; quem cuida da saúde no abrigo também lê.
+    function canWritePet(petId) {
+      return isAuth() && (canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data) || isPlatformAdmin());
+    }
+    function canReadPetCare(petId) {
+      return canWritePet(petId) ||
+        hasClubPermission(get(/databases/$(database)/documents/pets/$(petId)).data.owner_id, 'health');
+    }
+    // Só avalia quem fez parte da adoção, e só a outra parte.
+    function ratesAdoption(pet, ratedId) {
+      return pet.status == 'adopted' && (
+        (pet.get('adopted_by', '') == request.auth.uid && ratedId == pet.owner_id) ||
+        (pet.get('adopted_by', '') == ratedId && canManagePet(pet)));
+    }
     // Dono fixo da plataforma (bootstrap do primeiro platform_admin) — espelha
     // a mesma checagem por e-mail já feita no client (FirebaseAuthContext).
     function isPlatformOwnerAuth() {
@@ -628,7 +642,7 @@ service cloud.firestore {
              hasClubPermission(resource.data.shelter_club_id, 'animals') ||
              hasClubPermission(resource.data.shelter_club_id, 'health')))
         );
-        allow delete: if isAuth() && isPlatformAdmin();
+        allow delete: if canWritePet(petId);
 
         // Doses: escrita idempotente por abrigo; leitura para voluntários.
         match /doses/{doseId} {
@@ -710,10 +724,10 @@ service cloud.firestore {
     // ─── TASK-V3-PET-DETAIL-FULL: Subcoleções de histórico do pet ───
     // Adicionadas pelo redesign V3 do PetDetail (4 tabs). Cada uma tem
     // a mesma lógica de permissão:
-    //  - read: PÚBLICO na saúde e nos cuidados; `devolutions` e
-    //    `adopters_history` só para quem cuida do pet e para a própria pessoa
-    //  - write: canManagePet (owner do pet ou membro do abrigo vinculado)
-    //  - delete: platform_admin
+    //  - read: só quem cuida do pet (e a pessoa citada em `devolutions` e
+    //    `adopters_history`). Público fica só `health_records` (vacinas).
+    //  - write e delete: canManagePet (owner do pet ou membro do abrigo
+    //    vinculado). O que foi excluído fica no log imutável do pet.
     //
     // 5 subcoleções:
     //  - vet_visits      (consultas veterinárias)
@@ -722,9 +736,8 @@ service cloud.firestore {
     //  - devolutions     (devolução de adoção, com motivo)
     //  - adopters_history (todos os adotantes desde o cadastro do pet)
     //
-    // Decisão: público pode LER para gerar confiança; apenas quem gerencia
-    // pode ESCREVER. Não misturar com regras de outras subcoleções (que
-    // são internas por LGPD).
+    // Consultas e tratamentos têm custo, clínica e diagnóstico: são da equipe.
+    // Não misturar com regras de outras subcoleções (internas por LGPD).
 
     // ─── BUGFIX: subcoleções de PET nested em pets/{petId} ──────────
     // Estas subcoleções (health_records, vet_visits, treatments, care_log,
@@ -743,23 +756,19 @@ service cloud.firestore {
     // Público (mesmo anônimo) pode LER para gerar confiança.
     match /health_records/{recordId} {
       allow read: if true;
-      allow create, update: if isAuth() && canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data);
-      allow delete: if isAuth() && isPlatformAdmin();
+      allow create, update, delete: if canWritePet(petId);
     }
     match /vet_visits/{visitId} {
-      allow read: if true;
-      allow create, update: if isAuth() && canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data);
-      allow delete: if isAuth() && isPlatformAdmin();
+      allow read: if canReadPetCare(petId);
+      allow create, update, delete: if canWritePet(petId);
     }
     match /treatments/{treatmentId} {
-      allow read: if true;
-      allow create, update: if isAuth() && canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data);
-      allow delete: if isAuth() && isPlatformAdmin();
+      allow read: if canReadPetCare(petId);
+      allow create, update, delete: if canWritePet(petId);
     }
     match /care_log/{careId} {
-      allow read: if true;
-      allow create, update: if isAuth() && canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data);
-      allow delete: if isAuth() && isPlatformAdmin();
+      allow read: if canReadPetCare(petId);
+      allow create, update, delete: if canWritePet(petId);
     }
     // Devoluções e adotantes têm nome, e-mail e telefone de pessoas.
     match /devolutions/{devolutionId} {
@@ -768,16 +777,7 @@ service cloud.firestore {
         resource.data.returned_by_uid == request.auth.uid ||
         isPlatformAdmin()
       );
-      // Quem pode CRIAR devolução: quem gerencia o pet. O ADOTANTE
-      // que devolveu também pode (campo returned_by_uid == seu uid)
-      // — facilita o registro pelo lado do adotante.
-      allow create: if isAuth() && (
-        canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data) ||
-        (request.resource.data.returned_by_uid == request.auth.uid) ||
-        isPlatformAdmin()
-      );
-      allow update: if isAuth() && canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data);
-      allow delete: if isAuth() && isPlatformAdmin();
+      allow create, update, delete: if canWritePet(petId);
     }
     match /adopters_history/{historyId} {
       allow read: if isAuth() && (
@@ -785,19 +785,7 @@ service cloud.firestore {
         resource.data.adopter_uid == request.auth.uid ||
         isPlatformAdmin()
       );
-      // Pode ser criado pelo sistema (completeAdoption), pelo owner
-      // (registro manual de adotante anterior), ou pelo próprio adotante
-      // (registro self-service).
-      allow create: if isAuth() && (
-        canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data) ||
-        (request.resource.data.adopter_uid == request.auth.uid) ||
-        isPlatformAdmin()
-      );
-      allow update: if isAuth() && (
-        canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data) ||
-        isPlatformAdmin()
-      );
-      allow delete: if isAuth() && isPlatformAdmin();
+      allow create, update, delete: if canWritePet(petId);
     }
     } // fim do wrapper match /pets/{petId} (subcoleções nested — BUGFIX)
 
@@ -861,7 +849,10 @@ service cloud.firestore {
         isPlatformAdmin()
       );
       allow create: if isAuth() && request.resource.data.user_id == request.auth.uid;
+      // Quem curtiu e depois faz o pedido completa as próprias respostas, e só elas.
       allow update: if isAuth() && (
+        (resource.data.user_id == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['applicant_form', 'form_answers', 'updated_at'])) ||
         canManagePet(get(/databases/$(database)/documents/pets/$(resource.data.pet_id)).data) ||
         isPlatformAdmin()
       );
@@ -877,7 +868,10 @@ service cloud.firestore {
     match /adoption_ratings/{ratingId} {
       allow read: if true; // Reputação pública do adotante/doador
       allow create: if isAuth() && request.resource.data.rater_uid == request.auth.uid
-        && request.resource.data.rated_uid != request.auth.uid;
+        && request.resource.data.rated_uid != request.auth.uid
+        && ratingId == request.resource.data.pet_id + '_' + request.auth.uid
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && ratesAdoption(get(/databases/$(database)/documents/pets/$(request.resource.data.pet_id)).data, request.resource.data.rated_uid);
       allow update, delete: if isPlatformAdmin();
     }
 

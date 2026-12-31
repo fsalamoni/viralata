@@ -41,10 +41,11 @@ describe('organizations/petImport domain', () => {
 
     it('collects one error per missing/invalid required field, all pointing at the same row', () => {
       const row = { ...validRow, Título: '', Espécie: 'peixe-boi', Porte: '' };
+      expect(validateAndMapRows([{ ...validRow, Título: '', Nome: 'Bidu', Vacinação: '' }], []).toInsert[0].petData).toMatchObject({ name: 'Bidu', title: 'Bidu' });
       const { errors, toInsert } = validateAndMapRows([row], []);
       expect(toInsert).toHaveLength(0);
       const fields = errors.map((e) => e.field);
-      expect(fields).toContain('Título');
+      expect(fields).toContain('Nome');
       expect(fields).toContain('Espécie');
       expect(fields).toContain('Porte');
       errors.forEach((e) => expect(e.row).toBe(2)); // linha 1 = cabeçalho

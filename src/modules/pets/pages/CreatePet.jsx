@@ -1,12 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useCreatePet, useUpdatePet, usePet } from '../hooks/usePets';
 import { useMyClubs } from '@/modules/organizations/hooks/useClubs';
-import { usePetPermissions } from '../hooks/usePetPermissions';
 import { uploadImage } from '@/core/services/storageService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,31 +15,37 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { Upload, ArrowLeft, PawPrint } from 'lucide-react';
+import { Upload, ArrowLeft, PawPrint, X } from 'lucide-react';
 import { cn } from '@/core/lib/utils';
 import PageHero from '@/components/PageHero';
 import { RescueStep } from '../components/RescueStep';
+import RescuePhotosField from '../components/RescuePhotosField';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import AdoptionFormBuilder from '../components/AdoptionFormBuilder';
 import { normalizeForm } from '../domain/adoptionForm';
-import { assignRescueNumber } from '@/modules/shelter/services/shelterAnimalService';
-import { logger } from '@/core/lib/logger';
+import {
+  petDisplayName, AGE_LABEL, ENERGY_LABEL, GENDER_LABEL, SIZE_LABEL, SPECIES_LABEL as KNOWN_SPECIES_LABEL, TEMPERAMENT_LABEL,
+} from '../domain/petSummary';
 
-// Número opcional que aceita string vazia do input (type=number) → undefined,
-// evitando salvar 0/'' quando o campo (ex.: lat/lng do GPS) fica em branco.
+// Número opcional: campo em branco vira null (nunca 0), e assim dá para apagar o que estava salvo.
 const _optionalNumber = z.preprocess(
-  (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
-  z.number().finite().optional(),
+  (v) => (v === '' || v === null || v === undefined ? null : Number(v)),
+  z.number().finite().nullable().optional(),
 );
 
 const schema = z.object({
-  title: z.string().min(5, 'Título muito curto').max(100),
-  name: z.string().optional(),
+  name: z.string().trim().min(2, 'Diga como chamar o pet').max(100),
   species: z.enum(['dog', 'cat', 'rabbit', 'bird', 'other']),
   size: z.enum(['mini', 'small', 'medium', 'large', 'giant']),
   age_group: z.enum(['puppy', 'adult', 'senior']),
   gender: z.enum(['male', 'female']),
   breed: z.string().optional(),
+  energy_level: z.enum(['', 'low', 'medium', 'high']).optional(),
+  temperament: z.array(z.string()).optional(),
+  apparent_age_years: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? null : Number(String(v).replace(',', '.'))),
+    z.number({ invalid_type_error: 'Use só números.' }).min(0).max(40, 'Confira a idade.').nullable(),
+  ).optional(),
   description: z.string().max(3000).optional(),
   vaccinated: z.enum(['yes', 'no', 'partial']),
   neutered: z.boolean().default(false),
@@ -52,6 +57,7 @@ const schema = z.object({
   good_with_dogs: z.boolean().nullable().default(null),
   good_with_cats: z.boolean().nullable().default(null),
   health_notes: z.string().optional(),
+  special_needs: z.string().max(1000).optional(),
   adoption_requirements: z.string().optional(),
   adoption_form_url: z.string().trim().url('Informe um link válido (começando com http).').optional().or(z.literal('')),
   city: z.string().min(2, 'Informe a cidade'),
@@ -75,6 +81,8 @@ const schema = z.object({
   intake_type: z.string().optional(),
   asilomar_status: z.string().optional(),
   microchip: z.string().max(20).optional(),
+  national_pet_id: z.string().max(40).optional(),
+  shelter_internal_id: z.string().max(40).optional(),
   rescue_notes: z.string().max(2000).optional(),
   birth_date: z.string().optional(),
   current_location: z.string().optional(),
@@ -86,22 +94,20 @@ const schema = z.object({
 /** Etapas na ordem em que aparecem. O resgate só existe para pet de abrigo. */
 const STEPS = [
   { id: 'photos', label: 'Fotos', fields: [] },
-  { id: 'about', label: 'Sobre', fields: ['title', 'species', 'size', 'age_group', 'gender', 'city', 'state'] },
+  { id: 'about', label: 'Sobre', fields: ['name', 'species', 'size', 'age_group', 'apparent_age_years', 'gender', 'city', 'state'] },
   { id: 'health', label: 'Saúde e adoção', fields: ['vaccinated', 'adoption_form_url'] },
   { id: 'rescue', label: 'Resgate', fields: [], shelterOnly: true },
   { id: 'review', label: 'Revisão', fields: [] },
 ];
 
-const SPECIES_OPTIONS = [
-  { value: 'dog', label: 'Cachorro' }, { value: 'cat', label: 'Gato' }, { value: 'rabbit', label: 'Coelho' },
-  { value: 'bird', label: 'Pássaro' }, { value: 'other', label: 'Outro' },
-];
-const SIZE_OPTIONS = [
-  { value: 'mini', label: 'Mini' }, { value: 'small', label: 'Pequeno' }, { value: 'medium', label: 'Médio' },
-  { value: 'large', label: 'Grande' }, { value: 'giant', label: 'Gigante' },
-];
-const AGE_OPTIONS = [{ value: 'puppy', label: 'Filhote' }, { value: 'adult', label: 'Adulto' }, { value: 'senior', label: 'Idoso' }];
-const GENDER_OPTIONS = [{ value: 'male', label: 'Macho' }, { value: 'female', label: 'Fêmea' }];
+const toOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
+const SPECIES_LABEL = { ...KNOWN_SPECIES_LABEL, other: 'Outro' };
+const SPECIES_OPTIONS = toOptions(SPECIES_LABEL);
+const SIZE_OPTIONS = toOptions(SIZE_LABEL);
+const AGE_OPTIONS = toOptions(AGE_LABEL);
+const GENDER_OPTIONS = toOptions(GENDER_LABEL);
+const ENERGY_OPTIONS = toOptions(ENERGY_LABEL);
+const TEMPERAMENT_OPTIONS = toOptions(TEMPERAMENT_LABEL);
 const VACCINATED_OPTIONS = [{ value: 'yes', label: 'Vacinado' }, { value: 'partial', label: 'Parcialmente' }, { value: 'no', label: 'Não vacinado' }];
 const CHECKS = [
   { field: 'neutered', label: 'Castrado' }, { field: 'dewormed', label: 'Vermifugado' },
@@ -112,10 +118,6 @@ const COMPANY = [
 ];
 const COMPANY_ANSWERS = [{ value: true, label: 'Sim' }, { value: false, label: 'Não' }, { value: null, label: 'Não sei' }];
 
-const SPECIES_LABEL = Object.fromEntries(SPECIES_OPTIONS.map((o) => [o.value, o.label]));
-const SIZE_LABEL = Object.fromEntries(SIZE_OPTIONS.map((o) => [o.value, o.label]));
-const AGE_LABEL = Object.fromEntries(AGE_OPTIONS.map((o) => [o.value, o.label]));
-const GENDER_LABEL = Object.fromEntries(GENDER_OPTIONS.map((o) => [o.value, o.label]));
 const VACCINATED_LABEL = Object.fromEntries(VACCINATED_OPTIONS.map((o) => [o.value, o.label]));
 
 // Sugestões de raça mais comuns por espécie — atalhos rápidos no mesmo formato
@@ -150,14 +152,17 @@ export default function CreatePet() {
   const { petId } = useParams();
   const isEditing = Boolean(petId);
   const { user, userProfile } = useAuth();
-  const { data: existingPet, isLoading: loadingPet } = usePet(petId);
-  const permissions = usePetPermissions(existingPet);
+  // Na edição, PetAdminRoute já carregou o pet e conferiu a permissão.
+  const { data: existingPet } = usePet(petId);
   const createPet = useCreatePet();
   const updatePet = useUpdatePet();
   const { data: myClubs = [] } = useMyClubs();
-  const adminClubs = myClubs.filter((c) => c.my_role === 'admin');
-  const [ownerId, setOwnerId] = useState('me');
+  const [searchParams] = useSearchParams();
+  // `?abrigo=` vem do painel: o pet já nasce no abrigo certo.
+  const [ownerId, setOwnerId] = useState(searchParams.get('abrigo') || 'me');
+  const adminClubs = myClubs.filter((c) => c.my_role === 'admin' || c.id === ownerId);
   const [photos, setPhotos] = useState([]);
+  const [rescuePhotos, setRescuePhotos] = useState([]);
   const [adoptionForm, setAdoptionForm] = useState({ fields: [] });
   const [uploading, setUploading] = useState(false);
   const [step, setStep] = useState(0);
@@ -178,17 +183,21 @@ export default function CreatePet() {
   const form = watch();
   const steps = STEPS.filter((s) => !s.shelterOnly || ownerId !== 'me');
   const current = steps[step].id;
+  // Cadastro novo anda por etapas; na edição tudo fica na mesma página, para mudar um dado em um passo só.
+  const show = (id) => (isEditing ? id !== 'review' && steps.some((s) => s.id === id) : current === id);
 
   useEffect(() => {
     if (!existingPet) return;
     reset({
-      title: existingPet.title || '',
-      name: existingPet.name || '',
+      name: petDisplayName(existingPet, ''),
       species: existingPet.species,
       size: existingPet.size,
       age_group: existingPet.age_group,
       gender: existingPet.gender,
       breed: existingPet.breed || '',
+      energy_level: existingPet.energy_level || '',
+      temperament: existingPet.temperament || [],
+      apparent_age_years: existingPet.apparent_age_years ?? '',
       description: existingPet.description || '',
       vaccinated: existingPet.vaccinated,
       neutered: Boolean(existingPet.neutered),
@@ -199,6 +208,7 @@ export default function CreatePet() {
       good_with_dogs: existingPet.good_with_dogs ?? null,
       good_with_cats: existingPet.good_with_cats ?? null,
       health_notes: existingPet.health_notes || '',
+      special_needs: existingPet.special_needs || '',
       adoption_requirements: existingPet.adoption_requirements || '',
       adoption_form_url: existingPet.adoption_form_url || '',
       city: existingPet.city || '',
@@ -220,6 +230,8 @@ export default function CreatePet() {
       intake_type: existingPet.intake_type || '',
       asilomar_status: existingPet.asilomar_status || '',
       microchip: existingPet.microchip || existingPet.microchip_id || '',
+      national_pet_id: existingPet.national_pet_id || '',
+      shelter_internal_id: existingPet.shelter_internal_id || '',
       rescue_notes: existingPet.rescue_notes || '',
       birth_date: existingPet.birth_date || '',
       current_location: existingPet.current_location || '',
@@ -228,6 +240,7 @@ export default function CreatePet() {
       observations: existingPet.observations || '',
     });
     setPhotos(existingPet.photos || []);
+    setRescuePhotos(Array.isArray(existingPet.rescue_photos) ? existingPet.rescue_photos : []);
     setAdoptionForm(normalizeForm(existingPet.adoption_form));
     setOwnerId(existingPet.owner_type === 'organization' ? existingPet.owner_id : 'me');
   }, [existingPet, reset]);
@@ -267,6 +280,8 @@ export default function CreatePet() {
     setStep((s) => Math.max(s - 1, 0));
   }
 
+  const onInvalid = () => toast.error('Falta preencher algo. Veja os avisos em vermelho.');
+
   async function onSubmit(rawData) {
     if (photos.length === 0) { toast.error('Adicione pelo menos uma foto.'); return; }
     // O Firestore desta app não ignora `undefined` (getFirestore sem
@@ -275,36 +290,28 @@ export default function CreatePet() {
     const data = Object.fromEntries(
       Object.entries(rawData).filter(([, v]) => v !== undefined),
     );
-    const cleanForm = normalizeForm(adoptionForm);
+    const isOrg = ownerId !== 'me';
+    const payload = {
+      ...data,
+      photos,
+      adoption_form: normalizeForm(adoptionForm),
+      ...(isOrg && { rescue_photos: rescuePhotos }),
+    };
     try {
       if (isEditing) {
-        await updatePet.mutateAsync({ petId, updates: { ...data, photos, adoption_form: cleanForm } });
-        toast.success('Pet atualizado com sucesso!');
+        // `title` é o nome de reserva dos avisos: acompanha o nome, sem apagar um título próprio.
+        if (!existingPet.title || existingPet.title === existingPet.name) payload.title = data.name;
+        await updatePet.mutateAsync({ petId, updates: payload });
+        toast.success('Alterações salvas.');
         navigate(`/pets/${petId}`);
         return;
       }
-      const isOrg = ownerId !== 'me';
       const newPetId = await createPet.mutateAsync({
-        ...data,
-        photos,
-        adoption_form: cleanForm,
+        ...payload,
+        title: data.name,
         owner_id: isOrg ? ownerId : user.uid,
         owner_type: isOrg ? 'organization' : 'user',
       });
-      // Pet de abrigo: atribui o número de resgate sequencial (C-00001/26),
-      // atômico por abrigo/espécie/ano. Não bloqueia o sucesso do cadastro.
-      if (isOrg) {
-        try {
-          await assignRescueNumber(newPetId, {
-            clubId: ownerId,
-            species: data.species,
-            actor: { uid: user.uid, email: user.email, isPlatformAdmin: userProfile?.role === 'platform_admin' },
-            date: data.rescue_date || undefined,
-          });
-        } catch (err) {
-          logger.warn('[CreatePet] assignRescueNumber falhou (não bloqueante):', err);
-        }
-      }
       toast.success('Pet cadastrado com sucesso!');
       navigate(`/pets/${newPetId}`);
     } catch {
@@ -312,28 +319,6 @@ export default function CreatePet() {
     }
   }
 
-  // Guard de edição: se o usuário não tem permissão, redireciona de volta
-  // para a página do pet com mensagem explicativa. Defesa na rota — as regras
-  // do Firestore e a camada de service também bloqueiam, mas aqui evitamos
-  // o usuário preencher um formulário que vai falhar no salvamento.
-  const editingPermissions = useMemo(
-    () => (isEditing && existingPet ? permissions : { canEdit: true, canDelete: true, reason: null }),
-    [isEditing, existingPet, permissions],
-  );
-  useEffect(() => {
-    if (!isEditing) return;
-    if (!existingPet) return;
-    if (!editingPermissions.canEdit) {
-      toast.error(editingPermissions.reason || 'Você não tem permissão para editar este pet.');
-      navigate(`/pets/${petId}`, { replace: true });
-    }
-  }, [isEditing, existingPet, editingPermissions, navigate, petId]);
-
-  if (isEditing && loadingPet) {
-    return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>;
-  }
-
-  const isLastStep = current === 'review';
   const submitting = createPet.isPending || updatePet.isPending || uploading;
   const activeChecks = [
     ...CHECKS.filter((c) => form[c.field]).map((c) => c.label),
@@ -351,8 +336,10 @@ export default function CreatePet() {
     <div className={wrapperClass}>
       <PageHero
         eyebrow="Pets"
-        title={isEditing ? 'Editar Pet' : 'Cadastrar Pet para Adoção'}
-        description="Leva menos de 2 minutos. Capriche nas fotos e na descrição: elas ajudam a encontrar o lar certo."
+        title={isEditing ? `Editar ${petDisplayName(existingPet, 'pet')}` : 'Cadastrar pet para adoção'}
+        description={isEditing
+          ? 'Mude o que precisar e salve no fim da página.'
+          : 'Leva menos de 2 minutos. Capriche nas fotos e na descrição: elas ajudam a encontrar o lar certo.'}
         actions={
           <Button type="button" variant="ghost" size="sm" onClick={() => navigate(-1)}>
             <ArrowLeft className="mr-1.5 h-4 w-4" /> Voltar
@@ -374,33 +361,53 @@ export default function CreatePet() {
         </FormField>
       )}
 
-      {/* Barra de progresso segmentada */}
-      <div className="mb-2 flex gap-1.5" aria-hidden="true">
-        {steps.map((s, i) => (
-          <div key={s.id} className={cn('h-1.5 flex-1 rounded-full', i <= step ? 'bg-primary' : 'bg-secondary')} />
-        ))}
-      </div>
-      <p className="mb-3 text-xs font-semibold text-muted-foreground" aria-live="polite">
-        Etapa {step + 1} de {steps.length}: {steps[step].label}
-      </p>
+      {!isEditing && (
+        <div>
+          <div className="mb-2 flex gap-1.5" aria-hidden="true">
+            {steps.map((s, i) => (
+              <div key={s.id} className={cn('h-1.5 flex-1 rounded-full', i <= step ? 'bg-primary' : 'bg-secondary')} />
+            ))}
+          </div>
+          <p className="text-xs font-semibold text-muted-foreground" aria-live="polite">
+            Etapa {step + 1} de {steps.length}: {steps[step].label}
+          </p>
+        </div>
+      )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <div className="rounded-[1.5rem] border border-white bg-card p-6 shadow-[0_24px_60px_-32px_hsl(20_40%_20%/0.4)]">
+      <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
+        <div className="space-y-10 rounded-[1.5rem] border border-border bg-card p-4 shadow-[0_24px_60px_-32px_hsl(20_40%_20%/0.4)] sm:p-6">
 
-          {current === 'photos' && (
-            <>
+          {show('photos') && (
+            <section>
               <h2 className="mb-1 font-['Sora'] text-base font-bold text-foreground">Fotos do pet</h2>
               <p className="mb-4 text-xs text-muted-foreground">Adicione até 6 fotos. A primeira será a capa do anúncio.</p>
               <div className="flex flex-wrap gap-2.5">
                 {photos.map((url, i) => (
-                  <div key={i} className="relative h-[84px] w-[84px] overflow-hidden rounded-2xl border border-border">
+                  <div key={i} className="relative h-24 w-24 overflow-hidden rounded-2xl border border-border">
                     <img src={url} alt="" className="h-full w-full object-cover" />
-                    <button type="button" onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))}
-                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/50 text-xs text-white">×</button>
+                    <button
+                      type="button"
+                      onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))}
+                      aria-label={`Remover foto ${i + 1}`}
+                      className="absolute right-0 top-0 flex h-9 w-9 items-start justify-end p-1"
+                    >
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground/70 text-background"><X className="h-3.5 w-3.5" /></span>
+                    </button>
+                    {i === 0 ? (
+                      <span className="absolute inset-x-0 bottom-0 bg-foreground/70 py-0.5 text-center text-[10.5px] font-semibold text-background">Capa</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPhotos((p) => [url, ...p.filter((_, j) => j !== i)])}
+                        className="absolute inset-x-0 bottom-0 bg-card/90 py-1 text-center text-[10.5px] font-semibold text-foreground"
+                      >
+                        Usar de capa
+                      </button>
+                    )}
                   </div>
                 ))}
                 {photos.length < 6 && (
-                  <label className="flex h-[84px] w-[84px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-border bg-secondary/40 text-muted-foreground transition-colors hover:border-primary/60">
+                  <label className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-border bg-secondary/40 text-muted-foreground transition-colors hover:border-primary/60">
                     <Upload className="h-[22px] w-[22px]" />
                     <span className="text-[10.5px] font-semibold">Foto</span>
                     <input type="file" accept="image/*" multiple className="hidden" onChange={handlePhotoUpload} disabled={uploading} />
@@ -408,25 +415,19 @@ export default function CreatePet() {
                 )}
               </div>
               {uploading && <p className="mt-2 text-sm text-muted-foreground">Enviando fotos...</p>}
-            </>
+            </section>
           )}
 
-          {current === 'about' && (
-            <>
+          {show('about') && (
+            <section>
               <h2 className="mb-4 font-['Sora'] text-base font-bold text-foreground">Sobre o pet</h2>
               <div className="space-y-3.5">
                 <FormField
-                  label="Título do anúncio"
-                  htmlFor="title"
-                  error={errors.title?.message}
-                  required
-                >
-                  <Input id="title" {...register('title')} placeholder="Ex: Labrador dócil para adoção" />
-                </FormField>
-                <FormField
-                  label="Nome do animal (opcional)"
+                  label="Nome do pet"
                   htmlFor="name"
-                  helper="Caso ainda não tenha um nome definido, deixe em branco."
+                  helper="Ainda sem nome? Escreva como chamar, por exemplo: Caramelo da praça."
+                  error={errors.name?.message}
+                  required
                 >
                   <Input id="name" {...register('name')} placeholder="Nome" />
                 </FormField>
@@ -457,6 +458,9 @@ export default function CreatePet() {
                   </div>
                   {errors.age_group && <p className="text-xs text-destructive">Selecione a faixa etária</p>}
                 </div>
+                <FormField label="Quantos anos parece ter (opcional)" htmlFor="apparent_age_years" error={errors.apparent_age_years?.message}>
+                  <Input id="apparent_age_years" inputMode="decimal" {...register('apparent_age_years')} placeholder="Ex: 3" className="max-w-[8rem]" />
+                </FormField>
                 <div className="space-y-2">
                   <Label>Sexo</Label>
                   <div className="flex flex-wrap gap-2">
@@ -465,6 +469,26 @@ export default function CreatePet() {
                     ))}
                   </div>
                   {errors.gender && <p className="text-xs text-destructive">Selecione o sexo</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>Energia (opcional)</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {ENERGY_OPTIONS.map((o) => (
+                      <OptionChip key={o.value} active={form.energy_level === o.value} onClick={() => setValue('energy_level', form.energy_level === o.value ? '' : o.value)}>{o.label}</OptionChip>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Como ele é (opcional, marque quantos quiser)</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {TEMPERAMENT_OPTIONS.map((o) => {
+                      const chosen = form.temperament || [];
+                      const active = chosen.includes(o.value);
+                      return (
+                        <OptionChip key={o.value} active={active} onClick={() => setValue('temperament', active ? chosen.filter((t) => t !== o.value) : [...chosen, o.value])}>{o.label}</OptionChip>
+                      );
+                    })}
+                  </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="breed">Raça (opcional)</Label>
@@ -513,11 +537,11 @@ export default function CreatePet() {
                   </FormField>
                 </div>
               </div>
-            </>
+            </section>
           )}
 
-          {current === 'health' && (
-            <>
+          {show('health') && (
+            <section>
               <h2 className="mb-4 font-['Sora'] text-base font-bold text-foreground">Saúde e requisitos</h2>
               <div className="space-y-3.5">
                 <div className="space-y-2">
@@ -561,6 +585,21 @@ export default function CreatePet() {
                   <Textarea id="health_notes" {...register('health_notes')} placeholder="Condições especiais, medicamentos, histórico..." rows={3} />
                 </div>
                 <div className="space-y-1.5">
+                  <Label htmlFor="special_needs">Necessidades especiais</Label>
+                  <Textarea id="special_needs" {...register('special_needs')} placeholder="Ex: não enxerga de um olho, come ração especial" rows={2} maxLength={1000} />
+                </div>
+                <details className="rounded-2xl border border-border p-3.5" open={Boolean(existingPet?.microchip || existingPet?.national_pet_id)}>
+                  <summary className="cursor-pointer text-sm font-medium">Microchip e RG do pet (opcional)</summary>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <FormField label="Número do microchip" htmlFor="microchip">
+                      <Input id="microchip" inputMode="numeric" {...register('microchip')} placeholder="Ex: 985112004523456" maxLength={20} />
+                    </FormField>
+                    <FormField label="RG do pet" htmlFor="national_pet_id" helper="Do cadastro nacional, o SinPatinhas.">
+                      <Input id="national_pet_id" {...register('national_pet_id')} maxLength={40} />
+                    </FormField>
+                  </div>
+                </details>
+                <div className="space-y-1.5">
                   <Label htmlFor="adoption_requirements">Requisitos para adoção</Label>
                   <Textarea id="adoption_requirements" {...register('adoption_requirements')} placeholder="O que você espera do adotante..." rows={3} />
                 </div>
@@ -599,22 +638,30 @@ export default function CreatePet() {
                   <AdoptionFormBuilder value={adoptionForm} onChange={setAdoptionForm} />
                 </div>
               </div>
-            </>
+            </section>
           )}
 
-          {current === 'rescue' && (
-          <RescueStep form={form} setValue={setValue} />
-        )}
+          {show('rescue') && (
+            <section>
+              <h2 className="mb-1 font-['Sora'] text-base font-bold text-foreground">Resgate e abrigo</h2>
+              <RescueStep form={form} setValue={setValue} />
+              <h3 className="mb-1 mt-5 text-sm font-semibold text-foreground">Fotos do resgate</h3>
+              <p className="mb-3 text-xs text-muted-foreground">
+                Só a equipe vê. Se quiser mostrar alguma na página do pet, marque como pública.
+              </p>
+              <RescuePhotosField value={rescuePhotos} onChange={setRescuePhotos} uid={user?.uid} />
+            </section>
+          )}
 
-        {current === 'review' && (
-            <>
+          {show('review') && (
+            <section>
               <h2 className="mb-4 font-['Sora'] text-base font-bold text-foreground">Revisão</h2>
               <div className="mb-4 flex gap-3.5">
                 <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)]">
                   {photos[0] ? <img src={photos[0]} alt="" className="h-full w-full object-cover" /> : <PawPrint className="h-6 w-6 text-white/50" />}
                 </div>
                 <div className="min-w-0">
-                  <div className="font-['Sora'] text-[15px] font-bold text-foreground">{form.title}</div>
+                  <div className="font-['Sora'] text-[15px] font-bold text-foreground">{form.name}</div>
                   <div className="mt-0.5 text-[12.5px] text-muted-foreground">{form.city}, {form.state}</div>
                 </div>
               </div>
@@ -644,25 +691,33 @@ export default function CreatePet() {
                   <strong>Requisitos:</strong> {form.adoption_requirements}
                 </div>
               )}
-            </>
+            </section>
           )}
 
-          <div className="mt-6 flex gap-2.5">
-            {step > 0 && (
-              <Button type="button" variant="outline" onClick={goBack} className="flex-1">Voltar</Button>
-            )}
-            {/* Sem as chaves, o clique em Continuar virava envio e pulava a revisão. */}
-            {isLastStep ? (
-              <Button key="submit" type="submit" disabled={submitting} className="flex-1">
-                {isEditing
-                  ? (updatePet.isPending ? 'Salvando...' : 'Salvar alterações')
-                  : (createPet.isPending ? 'Cadastrando...' : 'Cadastrar Pet')}
-              </Button>
-            ) : (
-              <Button key="next" type="button" onClick={goNext} className="flex-1">Continuar</Button>
-            )}
-          </div>
+          {!isEditing && (
+            <div className="!mt-6 flex gap-2.5">
+              {step > 0 && (
+                <Button type="button" variant="outline" onClick={goBack} className="flex-1">Voltar</Button>
+              )}
+              {/* Sem as chaves, o clique em Continuar virava envio e pulava a revisão. */}
+              {current === 'review' ? (
+                <Button key="submit" type="submit" disabled={submitting} className="flex-1">
+                  {createPet.isPending ? 'Cadastrando...' : 'Cadastrar pet'}
+                </Button>
+              ) : (
+                <Button key="next" type="button" onClick={goNext} className="flex-1">Continuar</Button>
+              )}
+            </div>
+          )}
         </div>
+        {isEditing && (
+          <div className="sticky bottom-[calc(var(--bottom-tab-bar-height,0px)+0.5rem)] z-20 mt-4 flex gap-2 rounded-2xl border border-border bg-card/95 p-2 shadow-md backdrop-blur md:bottom-[calc(var(--legal-footer-height,0px)+0.5rem)]">
+            <Button type="button" variant="ghost" onClick={() => navigate(-1)}>Cancelar</Button>
+            <Button type="submit" disabled={submitting} className="flex-1">
+              {updatePet.isPending ? 'Salvando...' : 'Salvar alterações'}
+            </Button>
+          </div>
+        )}
       </form>
     </div>
   );

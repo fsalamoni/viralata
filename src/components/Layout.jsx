@@ -227,7 +227,7 @@ export default function Layout({ children, currentPageName }) {
                 {v4PersonaEnabled ? (
                   <PersonaHeaderCTAs />
                 ) : (
-                  <Button asChild size="sm">
+                  <Button asChild size="sm" className="hidden sm:inline-flex">
                     <Link to="/pets/new">{settings.ui_labels.header_create_pet_cta}</Link>
                   </Button>
                 )}

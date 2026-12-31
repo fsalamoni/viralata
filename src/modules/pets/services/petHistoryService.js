@@ -31,7 +31,7 @@ import { appendPetLog, PET_LOG_ACTIONS } from './petLogService';
 // ============================================================================
 
 /**
- * Lista devoluções do pet. Leitura PÚBLICA (regra Firestore).
+ * Lista devoluções do pet.
  */
 export async function listDevolutions(petId, maxResults = 50) {
   if (!db || !petId) return [];
@@ -114,7 +114,7 @@ export async function deleteDevolution(petId, devolutionId, actor) {
 // ============================================================================
 
 /**
- * Lista o histórico de adotantes do pet. Leitura PÚBLICA.
+ * Lista o histórico de adotantes do pet.
  */
 export async function listAdoptersHistory(petId, maxResults = 50) {
   if (!db || !petId) return [];
@@ -187,47 +187,4 @@ export async function deleteAdopterHistory(petId, historyId, actor) {
     actor,
     target: { collection: 'adopters_history', docId: historyId },
   });
-}
-
-// ============================================================================
-// PET CODE GENERATOR — Geração do ID único do pet
-// ============================================================================
-
-/**
- * Gera um pet_code único no formato VLT-XXXXXX.
- *
- * Usa o último pet cadastrado (ordenado por created_at desc) para
- * incrementar o número. Se o firestore falhar, gera um fallback
- * com base em timestamp.
- *
- * @returns {Promise<string>} pet_code (ex: "VLT-000123")
- */
-export async function generatePetCode() {
-  if (!db) return fallbackPetCode();
-  try {
-    const { getDocs, query, collection, orderBy, limit } = await import('firebase/firestore');
-    const q = query(
-      collection(db, 'pets'),
-      orderBy('created_at', 'desc'),
-      limit(1),
-    );
-    const snap = await getDocs(q);
-    let next = 1;
-    if (!snap.empty) {
-      const lastCode = snap.docs[0].data().pet_code;
-      if (lastCode && typeof lastCode === 'string') {
-        const match = lastCode.match(/VLT-(\d+)/);
-        if (match) next = parseInt(match[1], 10) + 1;
-      }
-    }
-    return `VLT-${String(next).padStart(6, '0')}`;
-  } catch (err) {
-    logger.warn('[petHistory] generatePetCode falhou, usando fallback', err);
-    return fallbackPetCode();
-  }
-}
-
-function fallbackPetCode() {
-  const n = Math.floor(Math.random() * 999999) + 1;
-  return `VLT-${String(n).padStart(6, '0')}`;
 }

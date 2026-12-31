@@ -9,7 +9,6 @@ import {
   isUpcoming,
   summarizeAlerts,
   proximityLabel,
-  initScheduled,
   applyScheduling,
   PET_OPS_RECORD_STATUS,
 } from './petOpsScheduling';
@@ -124,29 +123,24 @@ describe('petOpsScheduling', () => {
     });
   });
 
-  describe('initScheduled', () => {
-    it('true só com scheduled_for e sem completed_at', () => {
-      expect(initScheduled({ scheduled_for: iso(2026, 6, 20) })).toBe(true);
-      expect(initScheduled({ scheduled_for: iso(2026, 6, 20), completed_at: iso(2026, 6, 1) })).toBe(false);
-      expect(initScheduled({ visit_date: iso(2026, 6, 1) })).toBe(false);
-      expect(initScheduled(null)).toBe(false);
-    });
-  });
-
   describe('applyScheduling', () => {
-    it('agendado: define scheduled_for = campo de data e limpa completed_at', () => {
-      const out = applyScheduling({ visit_date: '2026-06-20', reason: 'x' }, true, 'visit_date', false);
-      expect(out.scheduled_for).toBe('2026-06-20');
-      expect(out.completed_at).toBeNull();
-      expect(out.reason).toBe('x');
+    const at = (visit_date, record) => applyScheduling({ visit_date, reason: 'x' }, 'visit_date', record, NOW);
+    it('data no futuro agenda sozinha', () => {
+      expect(at('2026-06-20')).toEqual({ visit_date: '2026-06-20', reason: 'x', scheduled_for: '2026-06-20', completed_at: null });
     });
-    it('não agendado em CRIAÇÃO: não mexe em scheduled_for', () => {
-      const out = applyScheduling({ visit_date: '2026-06-20' }, false, 'visit_date', false);
-      expect('scheduled_for' in out).toBe(false);
+    it('hoje ou antes é registro feito', () => {
+      expect('scheduled_for' in at('2026-06-15')).toBe(false);
+      expect('scheduled_for' in at('2026-06-01')).toBe(false);
     });
-    it('não agendado em EDIÇÃO: zera scheduled_for (realiza)', () => {
-      const out = applyScheduling({ visit_date: '2026-06-20' }, false, 'visit_date', true);
-      expect(out.scheduled_for).toBeNull();
+    it('corrigir outro campo de um atrasado não o conclui', () => {
+      const late = { visit_date: '2026-06-10', scheduled_for: '2026-06-10' };
+      expect(at('2026-06-10', late).scheduled_for).toBe('2026-06-10');
+    });
+    it('trocar a data de um agendado para uma que já passou conclui', () => {
+      expect(at('2026-06-09', { scheduled_for: '2026-06-20' }).scheduled_for).toBeNull();
+    });
+    it('registro já feito não volta a ficar atrasado ao ser editado', () => {
+      expect(at('2026-06-10', { visit_date: '2026-06-10' }).scheduled_for).toBeNull();
     });
   });
 
