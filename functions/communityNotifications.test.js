@@ -127,8 +127,8 @@ describe('communityNotifications — runOnCommunityPostCreated', () => {
     // 2 admins: u1 (autor) e u2
     mockGet.mockResolvedValue({
       docs: [
-        { id: 'u1', data: () => ({ role: 'admin' }) },
-        { id: 'u2', data: () => ({ role: 'admin' }) },
+        { id: 'c1_u1', data: () => ({ role: 'admin', user_id: 'u1' }) },
+        { id: 'c1_u2', data: () => ({ role: 'admin', user_id: 'u2' }) },
       ],
     });
 
@@ -142,8 +142,9 @@ describe('communityNotifications — runOnCommunityPostCreated', () => {
     const ev = mockEvent({ community_id: 'c1', author_id: 'u1', author_name: 'Alice', text: 'hello' });
     await runOnCommunityPostCreated(ev);
 
-    // mockSet foi chamado (fan-out de notificação)
-    expect(mockSet.mock.calls.length).toBeGreaterThan(0);
+    const notices = mockSet.mock.calls.map(([, data]) => data).filter((d) => d.user_id);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatchObject({ user_id: 'u2', message: 'Alice publicou: "hello"', link: '/comunidade/c1' });
   });
 });
 
@@ -254,8 +255,8 @@ describe('communityNotifications — runOnCommunityEventCreated', () => {
   it('exclui criador quando é admin', async () => {
     mockGet.mockResolvedValue({
       docs: [
-        { id: 'u1', data: () => ({ role: 'admin' }) },
-        { id: 'u2', data: () => ({ role: 'admin' }) },
+        { id: 'c1_u1', data: () => ({ role: 'admin', user_id: 'u1' }) },
+        { id: 'c1_u2', data: () => ({ role: 'admin', user_id: 'u2' }) },
       ],
     });
     mockRunTransaction.mockImplementation(async (fn) => {

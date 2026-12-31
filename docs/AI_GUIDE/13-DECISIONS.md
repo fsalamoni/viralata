@@ -1343,7 +1343,7 @@ FCM"): o FCM já está no projeto, é gratuito e dá para trocar depois.
 
 - A pessoa liga em `/preferencias` ou em "Minhas adoções" (`PushToggle`). Nunca pedir permissão sem um toque.
 - `public/sw-push.js` mostra o aviso; o Workbox o importa. Ao sair da conta, o aparelho é desvinculado.
-- Nos pedidos de adoção o app grava o sino e o servidor manda só o push.
+- Ponto único: todo documento novo em `notifications` passa por `functions/notificationDelivery.js`, que leva ao celular e ao e-mail. Rotina nova só grava o sino.
 
 **Para ligar** (envia avisos a pessoas reais, só com autorização do Flavio):
 1. Console do Firebase > Configurações do projeto > Cloud Messaging > Certificados push da Web: gerar o par e copiar a chave pública.
@@ -1352,6 +1352,13 @@ FCM"): o FCM já está no projeto, é gratuito e dá para trocar depois.
 4. Testar em dois aparelhos, um deles com o PWA instalado.
 
 **Para desligar**: `shelter_fcm_v1: false` nesse documento. Vale na hora.
+
+### D-EMAIL-RESEND (2026-12-31)
+
+E-mail do sistema sai pelo **Resend** (decisão P1), por `fetch`, sem biblioteca. O
+código do SendGrid e a função que enviava e-mail a pedido do navegador saíram.
+Texto fixo por tipo de aviso, sem conteúdo escrito por usuários; no máximo um por
+pessoa, tipo e hora; respeita `/preferencias`. Para ligar: `09-DEPLOY` §7.1.
 
 ---
 

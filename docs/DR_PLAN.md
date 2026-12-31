@@ -25,7 +25,8 @@ Backup do Firestore não inclui o Storage (fotos e documentos) nem o Auth.
 ## 1-B. Export para o GCS (não ativo)
 
 > Nunca foi publicado: `scheduledFirestoreBackup` não é exportado em
-> `functions/index.js`. As seções 1-B, 2, 5 e 6 descrevem esse desenho e só
+> `functions/index.js`, e o código saiu do repositório em 2026-12-31 (está no
+> histórico do git, `functions/backupCron.js`). As seções 1-B, 2, 5 e 6 descrevem esse desenho e só
 > valem se ele for ligado (é o que daria a imutabilidade WORM).
 
 | Item | Valor |

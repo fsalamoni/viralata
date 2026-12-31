@@ -39,7 +39,7 @@ async function runPostAdoptionReminders({ db, logger, now = new Date() }) {
       user_id: post.adopter_uid,
       title: `Como ${pet} está?`,
       message: `${due[due.length - 1].title} com você: conte ao abrigo como ${pet} está. Leva menos de um minuto.`,
-      type: 'generic',
+      type: 'reminder',
       link: `/adocoes/${doc.ref.path.split('/')[1]}/${doc.id}`,
       actor_id: null,
       actor_name: null,

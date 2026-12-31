@@ -188,7 +188,6 @@ describe('sendPushNotificationCore', () => {
         messaging: mockMessaging,
         logger: mockLogger,
         data: { recipientUid: 'ghost', type: 'adoption_workflow_created' },
-        actorUid: 'actor',
       });
 
       expect(result).toEqual({ ok: false, sent: 0, failed: 0, skipped: 1, errors: ['user_not_found'] });
@@ -205,7 +204,6 @@ describe('sendPushNotificationCore', () => {
         messaging: mockMessaging,
         logger: mockLogger,
         data: { recipientUid: 'uid', type: 'adoption_workflow_created' },
-        actorUid: 'actor',
       });
 
       expect(result).toEqual({ ok: false, sent: 0, failed: 0, skipped: 1, errors: ['no_tokens'] });
@@ -229,7 +227,6 @@ describe('sendPushNotificationCore', () => {
         messaging: mockMessaging,
         logger: mockLogger,
         data: { recipientUid: 'uid', type: 'adoption_workflow_created' },
-        actorUid: 'actor',
       });
 
       expect(result).toEqual({ ok: false, sent: 0, failed: 0, skipped: 3, errors: ['no_valid_tokens'] });
@@ -248,13 +245,9 @@ describe('sendPushNotificationCore', () => {
         }),
       };
 
-      const notifDocRef = { set: jest.fn().mockResolvedValue() };
       mockDb.collection
         .mockReturnValueOnce({
           doc: jest.fn().mockReturnValue(userDocRef),
-        })
-        .mockReturnValueOnce({
-          doc: jest.fn().mockReturnValue(notifDocRef),
         });
 
       mockMessaging.send.mockResolvedValue('msg-id-ok');
@@ -264,7 +257,6 @@ describe('sendPushNotificationCore', () => {
         messaging: mockMessaging,
         logger: mockLogger,
         data: { recipientUid: 'uid', type: 'kanban_task_created', title: 'Test', body: 'Body' },
-        actorUid: 'actor',
       });
 
       expect(result.sent).toBe(2);
@@ -282,13 +274,9 @@ describe('sendPushNotificationCore', () => {
         }),
       };
 
-      const notifDocRef = { set: jest.fn().mockResolvedValue() };
       mockDb.collection
         .mockReturnValueOnce({
           doc: jest.fn().mockReturnValue(userDocRef),
-        })
-        .mockReturnValueOnce({
-          doc: jest.fn().mockReturnValue(notifDocRef),
         });
 
       mockMessaging.send
@@ -300,7 +288,6 @@ describe('sendPushNotificationCore', () => {
         messaging: mockMessaging,
         logger: mockLogger,
         data: { recipientUid: 'uid', type: 'adoption_workflow_status' },
-        actorUid: 'actor',
       });
 
       expect(result.sent).toBe(1);
@@ -315,10 +302,8 @@ describe('sendPushNotificationCore', () => {
           data: () => ({ fcm_tokens: [{ token: 'tok1' }] }),
         }),
       };
-      const notifDocRef = { set: jest.fn().mockResolvedValue() };
       mockDb.collection
-        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(userDocRef) })
-        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(notifDocRef) });
+        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(userDocRef) });
       mockMessaging.send.mockResolvedValue('ok');
 
       await sendPushCore({
@@ -330,7 +315,6 @@ describe('sendPushNotificationCore', () => {
           type: 'adoption_workflow_created',
           title: 'A'.repeat(200),
         },
-        actorUid: 'actor',
       });
 
       const sentPayload = mockMessaging.send.mock.calls[0][0];
@@ -344,10 +328,8 @@ describe('sendPushNotificationCore', () => {
           data: () => ({ fcm_tokens: [{ token: 'tok1' }] }),
         }),
       };
-      const notifDocRef = { set: jest.fn().mockResolvedValue() };
       mockDb.collection
-        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(userDocRef) })
-        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(notifDocRef) });
+        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(userDocRef) });
       mockMessaging.send.mockResolvedValue('ok');
 
       await sendPushCore({
@@ -359,7 +341,6 @@ describe('sendPushNotificationCore', () => {
           type: 'adoption_workflow_created',
           body: 'B'.repeat(400),
         },
-        actorUid: 'actor',
       });
 
       const sentPayload = mockMessaging.send.mock.calls[0][0];
@@ -373,10 +354,8 @@ describe('sendPushNotificationCore', () => {
           data: () => ({ fcm_tokens: [{ token: 'tok1' }] }),
         }),
       };
-      const notifDocRef = { set: jest.fn().mockResolvedValue() };
       mockDb.collection
-        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(userDocRef) })
-        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(notifDocRef) });
+        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(userDocRef) });
       mockMessaging.send.mockResolvedValue('ok');
 
       await sendPushCore({
@@ -384,7 +363,6 @@ describe('sendPushNotificationCore', () => {
         messaging: mockMessaging,
         logger: mockLogger,
         data: { recipientUid: 'uid', type: 'kanban_task_created' },
-        actorUid: 'actor',
       });
 
       const sentPayload = mockMessaging.send.mock.calls[0][0];
@@ -406,7 +384,6 @@ describe('sendPushNotificationCore', () => {
         messaging: mockMessaging,
         logger: mockLogger,
         data: { recipientUid: 'uid', type: 'adoption_workflow_created' },
-        actorUid: 'actor',
         dryRun: true,
       });
 
@@ -421,10 +398,8 @@ describe('sendPushNotificationCore', () => {
           data: () => ({ fcm_tokens: [{ token: 'tok1' }] }),
         }),
       };
-      const notifDocRef = { set: jest.fn().mockResolvedValue() };
       mockDb.collection
-        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(userDocRef) })
-        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(notifDocRef) });
+        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(userDocRef) });
       mockMessaging.send.mockResolvedValue('ok');
 
       await sendPushCore({
@@ -436,7 +411,6 @@ describe('sendPushNotificationCore', () => {
           type: 'adoption_workflow_created',
           link: '/shelter/club1/apps/app123',
         },
-        actorUid: 'actor',
       });
 
       const sentPayload = mockMessaging.send.mock.calls[0][0];
@@ -450,10 +424,8 @@ describe('sendPushNotificationCore', () => {
           data: () => ({ fcm_tokens: [{ token: 'tok1' }] }),
         }),
       };
-      const notifDocRef = { set: jest.fn().mockResolvedValue() };
       mockDb.collection
-        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(userDocRef) })
-        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(notifDocRef) });
+        .mockReturnValueOnce({ doc: jest.fn().mockReturnValue(userDocRef) });
       mockMessaging.send.mockResolvedValue('ok');
 
       await sendPushCore({
@@ -465,7 +437,6 @@ describe('sendPushNotificationCore', () => {
           type: 'adoption_workflow_created',
           data: { applicationId: 'app123', clubId: 'club1' },
         },
-        actorUid: 'actor',
       });
 
       const sentPayload = mockMessaging.send.mock.calls[0][0];

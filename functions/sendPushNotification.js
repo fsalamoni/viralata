@@ -132,7 +132,6 @@ exports.sendPushNotification = onCall(
         messaging,
         logger,
         data: { recipientUid, type, title, body, link, data: extraData },
-        actorUid: callerUid,
       });
 
       return result;

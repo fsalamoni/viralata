@@ -53,14 +53,9 @@ jobs:
         run: npm test -- --run --reporter=verbose
 
       # Bloqueia: um require fora de functions/ derruba todas as funções.
-      - name: Functions carregam isoladas do repositório
-        run: npx vitest run isolatedLoad.test.js
-        working-directory: functions
-
       - name: Run Functions tests
         run: npm test
         working-directory: functions
-        continue-on-error: true
 
       - name: Build
         id: build

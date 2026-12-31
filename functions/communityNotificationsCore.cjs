@@ -80,6 +80,12 @@ async function fanOutNotification(db, {
   return { created: recipientUids.length, suppressed: 0 };
 }
 
+/** Começo do texto, com reticências só quando foi cortado. */
+function preview(text) {
+  const clean = String(text || '').trim();
+  return clean.length > 80 ? `${clean.slice(0, 80)}…` : clean;
+}
+
 // ─── Buscar membros da comunidade ──────────────────────────────────────
 
 async function getCommunityAdminUids(db, communityId) {
@@ -88,7 +94,7 @@ async function getCommunityAdminUids(db, communityId) {
     .where('community_id', '==', communityId)
     .where('role', '==', 'admin')
     .get();
-  return snap.docs.map((d) => d.id);
+  return snap.docs.map((d) => d.data().user_id).filter(Boolean);
 }
 
 // ─── TRIGGER 1: onCreate community_posts ───────────────────────────────
@@ -106,10 +112,9 @@ async function runOnCommunityPostCreated(db, event) {
   if (recipients.length === 0) return { notified: 0 };
 
   const dedupKey = dedupId('com_post', communityId, event.data.id, 'post_created');
-  const postPreview = (text || '').slice(0, 80);
   const title = 'Novo post no mural da comunidade';
-  const message = `${authorName || 'Um membro'} publicou: "${postPreview}..."`;
-  const link = `/communities/${communityId}`;
+  const message = `${authorName || 'Um membro'} publicou: "${preview(text)}"`;
+  const link = `/comunidade/${communityId}`;
 
   return fanOutNotification(db, {
     dedupKey,
@@ -143,7 +148,7 @@ async function runOnCommunityPostLiked(db, event) {
   const dedupKey = dedupId('com_like', postId, likerId, 'post_liked');
   const title = 'Seu post foi curtido';
   const message = `Alguém curtiu seu post no mural.`;
-  const link = `/communities/${post.community_id}`;
+  const link = `/comunidade/${post.community_id}`;
 
   return fanOutNotification(db, {
     dedupKey,
@@ -188,10 +193,9 @@ async function runOnCommunityPostCommented(db, event) {
   if (recipients.size === 0) return { notified: 0 };
 
   const dedupKey = dedupId('com_comment', postId, event.data.id, 'comment_created');
-  const commentPreview = (text || '').slice(0, 80);
-  const title = 'Novo comentário no seu post';
-  const message = `${authorName || 'Um membro'} comentou: "${commentPreview}..."`;
-  const link = `/communities/${post.community_id}`;
+  const title = 'Novo comentário no mural';
+  const message = `${authorName || 'Um membro'} comentou: "${preview(text)}"`;
+  const link = `/comunidade/${post.community_id}`;
 
   return fanOutNotification(db, {
     dedupKey,
@@ -221,7 +225,7 @@ async function runOnCommunityEventCreated(db, event) {
   const dedupKey = dedupId('com_event', communityId, event.data.id, 'event_created');
   const title = 'Novo evento criado na comunidade';
   const message = `Evento: "${eventTitle || 'sem título'}"`;
-  const link = `/communities/${communityId}/events`;
+  const link = `/comunidade/${communityId}/eventos/${event.data.id}`;
 
   return fanOutNotification(db, {
     dedupKey,
