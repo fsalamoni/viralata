@@ -972,6 +972,20 @@
       ]
     },
     {
+      "collectionGroup": "godparents",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "user_uid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "name",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "volunteers",
       "queryScope": "COLLECTION_GROUP",
       "fields": [

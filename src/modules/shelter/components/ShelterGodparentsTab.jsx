@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useConfirm } from '@/components/ui/confirm-provider';
 import { buildWhatsAppUrl } from '@/modules/users/components/WhatsAppLink';
 import {
-  PAY_DAYS, godparentTotals, monthLabel, monthOf, reminderText, sortGodparents,
+  PAY_DAYS, amountOf, godparentTotals, monthLabel, monthOf, reminderText, sortGodparents,
 } from '../domain/finance/godparents';
 import { todayISO } from '../domain/operational/routines';
 import { centsToInput, formatBRL, toCents } from '../domain/store/products';
@@ -178,10 +178,10 @@ function PersonRow({ clubId, clubName, person, state, onOpen }) {
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm" variant={state.declared.length ? 'default' : 'outline'} className="flex-1 sm:flex-none" disabled={receive.isPending}
-            aria-label={`Recebi ${monthLabel(month)} de ${person.name}`}
+            aria-label={`Recebi ${formatBRL(amountOf(person, month))}, ${monthLabel(month)}, de ${person.name}`}
             onClick={() => run(receive, { person, month }, 'Recebimento confirmado e lançado nas receitas.')}
           >
-            Recebi {monthLabel(month).replace(/ de \d+$/, '')}
+            Recebi {formatBRL(amountOf(person, month))} ({monthLabel(month).replace(/ de \d+$/, '')})
           </Button>
           {whatsapp && (
             <Button size="sm" variant="outline" className="flex-1 sm:flex-none" asChild>
@@ -209,8 +209,8 @@ export default function ShelterGodparentsTab({ clubId, clubName }) {
       <QueryState queries={[people, settings]} what="os padrinhos">
         {() => {
           const rows = sortGodparents(people.data, today);
-          const live = rows.filter((r) => r.state.active);
-          const ended = rows.filter((r) => !r.state.active);
+          const live = rows.filter((r) => r.state.situation !== 'ended');
+          const ended = rows.filter((r) => r.state.situation === 'ended');
           const totals = godparentTotals(people.data, today);
           const late = live.filter((r) => r.person.user_uid && r.state.late.length > 0)
             .map((r) => ({ person: r.person, month: r.state.late[0] }));

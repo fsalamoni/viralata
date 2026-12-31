@@ -1312,4 +1312,5 @@ Portado das mensalidades de clube do pickleball, atrás de `SHELTER_GODPARENTS_V
 | `godparents/{uid ou id}` | quem contribui; pelo site o id é a conta da pessoa, pela equipe não há conta |
 
 - O PIX vai direto para o abrigo. Não há cobrança nem baixa automática: a pessoa avisa que pagou e **só o financeiro confirma** (garantido nas rules).
-- Confirmar lança a receita na prestação de contas; desfazer estorna.
+- Confirmar lança a receita na prestação de contas; desfazer estorna. Vale o valor de quando a pessoa avisou (`amountOf`), não o combinado atual.
+- Excluir a conta encerra e tira nome e telefone dos cadastros (índice de grupo `godparents`).

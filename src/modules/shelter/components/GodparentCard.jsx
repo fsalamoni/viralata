@@ -16,7 +16,7 @@ import { useClipboard } from '@/core/lib/useClipboard';
 import { useMyPets } from '@/modules/pets/hooks/usePets';
 import { SHELTER_FEATURE_FLAG } from '../domain/constants';
 import {
-  DEFAULT_AMOUNTS, PAY_DAYS, godparentState, monthLabel,
+  DEFAULT_AMOUNTS, PAY_DAYS, amountOf, godparentState, monthLabel,
 } from '../domain/finance/godparents';
 import { todayISO } from '../domain/operational/routines';
 import { centsToInput, formatBRL, toCents } from '../domain/store/products';
@@ -103,7 +103,7 @@ function MyPledge({ clubId, club, settings, mine, onEdit }) {
       <p>Você ajuda {mine.pet_name || 'todo o abrigo'} com <strong>{formatBRL(mine.amount_cents)}</strong> por mês, dia {mine.pay_day}. Obrigado!</p>
       {declared.map((m) => (
         <p key={m} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/50 p-3">
-          <span>{monthLabel(m)}: esperando o abrigo conferir.</span>
+          <span>{monthLabel(m)}, {formatBRL(amountOf(mine, m))}: esperando o abrigo conferir.</span>
           <Button size="sm" variant="ghost" disabled={declare.isPending} onClick={() => run(declare, { month: m, paid: false })}>Ainda não paguei</Button>
         </p>
       ))}
@@ -118,7 +118,7 @@ function MyPledge({ clubId, club, settings, mine, onEdit }) {
               <PixQr pixKey={settings.pix_key} name={settings.receiver_name} city={club?.city} amountCents={mine.amount_cents} />
             </>
           )}
-          <Button className="w-full sm:w-auto" disabled={declare.isPending} onClick={() => run(declare, { month, paid: true }, 'O abrigo foi avisado para conferir.')}>
+          <Button className="w-full sm:w-auto" disabled={declare.isPending} onClick={() => run(declare, { month, paid: true, amount: mine.amount_cents }, 'O abrigo foi avisado para conferir.')}>
             Já paguei {monthLabel(month).split(' ')[0]}
           </Button>
         </div>

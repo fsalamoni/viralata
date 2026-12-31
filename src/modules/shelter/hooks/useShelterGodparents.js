@@ -40,7 +40,7 @@ export const useSaveGodparentSettings = (clubId) => useAction(clubId, (input, u)
 export const usePledge = (clubId) => useAction(clubId, (v, u) => service.pledge(clubId, v.mine, v.input, u));
 export const useSaveGodparent = (clubId) => useAction(clubId, (v, u) => service.saveGodparent(clubId, v.person, v.input, u));
 export const useGodparentActive = (clubId) => useAction(clubId, (v, u) => service.setGodparentActive(clubId, v.person, v.active, u));
-export const useDeclarePayment = (clubId) => useAction(clubId, (v, u) => service.declarePayment(clubId, v.month, v.paid, u));
+export const useDeclarePayment = (clubId) => useAction(clubId, (v, u) => service.declarePayment(clubId, v, u));
 export const useConfirmPayment = (clubId) => useAction(clubId, (v, u) => service.confirmPayment(clubId, v.person, v.month, u));
 export const useUndoConfirm = (clubId) => useAction(clubId, (v, u) => service.undoConfirm(clubId, v.person, v.month, u));
 export const useRemindGodparents = (clubId, clubName) => useAction(clubId, (late, u) => service.remind(clubId, clubName, late, u));

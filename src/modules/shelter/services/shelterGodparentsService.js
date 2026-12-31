@@ -18,7 +18,7 @@ import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';
 import { listClubStaffIds } from '@/modules/organizations/services/clubStaffService';
 import { buildReversal, reversalId } from '../domain/finance/accountability';
 import {
-  godparentSchema, monthLabel, reminderText, settingsSchema,
+  amountOf, godparentSchema, monthLabel, reminderText, settingsSchema,
 } from '../domain/finance/godparents';
 import { todayISO } from '../domain/operational/routines';
 
@@ -103,14 +103,18 @@ export async function setGodparentActive(clubId, person, active, user) {
   });
 }
 
-export async function declarePayment(clubId, month, paid, user) {
+/** Guarda o valor junto: o combinado pode mudar antes de o abrigo conferir. */
+export async function declarePayment(clubId, { month, paid, amount }, user) {
   requireUser(user);
   await updateDoc(ref(clubId, user.uid), {
-    [`declared.${month}`]: paid ? Date.now() : deleteField(), ...updated(user),
+    [`declared.${month}`]: paid ? { at_ms: Date.now(), amount_cents: amount } : deleteField(), ...updated(user),
   });
 }
 
-/** Confirma o mês e lança a receita, juntos. O lançamento é público: sem nome nem uid. */
+/**
+ * Confirma o mês e lança a receita, juntos. O lançamento é público: sem nome nem uid.
+ * `person` é o que está na tela; se o valor mudou desde então, recusa.
+ */
 export async function confirmPayment(clubId, person, month, user) {
   requireUser(user);
   const entry = doc(ledgerCol(clubId));
@@ -118,9 +122,11 @@ export async function confirmPayment(clubId, person, month, user) {
     const current = (await tx.get(ref(clubId, person.id))).data();
     if (!current) throw new Error('Cadastro não encontrado. Atualize a página.');
     if (current.confirmed?.[month]) throw new Error('Este mês já estava confirmado. Atualize a página.');
+    const amount = amountOf(current, month);
+    if (amount !== amountOf(person, month)) throw new Error('O valor deste mês mudou. Confira e toque de novo.');
     const now = Date.now();
     tx.update(ref(clubId, person.id), {
-      [`confirmed.${month}`]: { amount_cents: current.amount_cents, by: user.uid, at_ms: now, entry_id: entry.id },
+      [`confirmed.${month}`]: { amount_cents: amount, by: user.uid, at_ms: now, entry_id: entry.id },
       ...updated(user),
     });
     tx.set(entry, {
@@ -128,7 +134,7 @@ export async function confirmPayment(clubId, person, month, user) {
       club_id: clubId,
       type: 'revenue',
       category: 'Doações em dinheiro',
-      value: current.amount_cents / 100,
+      value: amount / 100,
       date: todayISO(),
       note: `Padrinhos: contribuição de ${monthLabel(month)}`,
       source: 'godparents',

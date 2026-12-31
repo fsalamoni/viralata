@@ -50,22 +50,34 @@ function monthsBetween(from, to) {
 }
 
 /**
+ * Valor do mês: o que a pessoa disse que pagou; sem aviso, o combinado de hoje.
+ * Mudar o combinado depois de pagar não muda o que já foi pago.
+ */
+export function amountOf(person, month) {
+  const said = person.declared?.[month]?.amount_cents;
+  return Number.isInteger(said) && said > 0 ? said : person.amount_cents;
+}
+
+/**
+ * `declared`: a pessoa disse que pagou e falta o abrigo conferir. Continua
+ * valendo depois de encerrar ou retomar: o dinheiro pode ter entrado.
  * `open`: meses sem confirmação, do mais antigo para o atual.
- * `declared`: a pessoa disse que pagou e falta o abrigo conferir.
  */
 export function godparentState(person, today) {
   const active = person?.status === 'active';
-  const open = active
-    ? monthsBetween(monthOf(person.started_on), monthOf(today)).filter((m) => !person.confirmed?.[m])
+  const pending = (m) => !person.confirmed?.[m];
+  const declared = Object.keys(person?.declared || {})
+    .filter((m) => /^\d{4}-\d{2}$/.test(m) && m <= monthOf(today) && pending(m)).sort();
+  const waiting = active
+    ? monthsBetween(monthOf(person.started_on), monthOf(today)).filter((m) => pending(m) && !declared.includes(m))
     : [];
-  const declared = open.filter((m) => person.declared?.[m]);
-  const waiting = open.filter((m) => !person.declared?.[m]);
+  const open = [...declared, ...waiting].sort();
   const dueOn = (m) => `${m}-${String(person.pay_day).padStart(2, '0')}`;
   // Quem entrou depois do dia combinado não nasce em atraso.
   const late = waiting.filter((m) => dueOn(m) < today && dueOn(m) >= person.started_on);
   let situation = 'ok';
-  if (!active) situation = 'ended';
-  else if (declared.length) situation = 'declared';
+  if (declared.length) situation = 'declared';
+  else if (!active) situation = 'ended';
   else if (late.length) situation = 'late';
   else if (waiting.length) situation = 'due';
   return { active, open, declared, waiting, late, situation };

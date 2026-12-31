@@ -2438,6 +2438,11 @@ service cloud.firestore {
       allow read: if true;
     }
 
+    // Padrinhos: a pessoa acha os próprios cadastros ao excluir a conta.
+    match /{path=**}/godparents/{personId} {
+      allow read: if isAuth() && resource.data.user_uid == request.auth.uid;
+    }
+
     // Mercado (/mercado) e "Meus pedidos": consultas que cruzam os abrigos.
     match /{path=**}/store_products/{productId} {
       allow read: if resource.data.status == 'active';

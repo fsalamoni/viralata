@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  godparentSchema, godparentState, godparentTotals, monthLabel, sortGodparents,
+  amountOf, godparentSchema, godparentState, godparentTotals, monthLabel, sortGodparents,
 } from './godparents';
 
 const TODAY = '2027-01-12';
@@ -29,6 +29,13 @@ describe('padrinhos', () => {
     expect(godparentState({ ...person, declared: { '2027-01': 1 } }, TODAY)).toMatchObject({ situation: 'declared', late: [] });
     expect(godparentState({ ...person, confirmed: { '2027-01': {} } }, TODAY)).toMatchObject({ open: [], situation: 'ok' });
     expect(godparentState({ ...base, status: 'ended' }, TODAY)).toMatchObject({ open: [], situation: 'ended' });
+  });
+
+  it('mês informado continua à vista depois de encerrar, com o valor pago', () => {
+    const person = { ...base, status: 'ended', amount_cents: 9000, declared: { '2026-12': { at_ms: 1, amount_cents: 3000 }, x: 1 } };
+    expect(godparentState(person, TODAY)).toMatchObject({ open: ['2026-12'], declared: ['2026-12'], late: [], situation: 'declared' });
+    expect(amountOf(person, '2026-12')).toBe(3000);
+    expect(amountOf(person, '2027-01')).toBe(9000);
   });
 
   it('totais do mês e ordem de quem precisa de ação', () => {
