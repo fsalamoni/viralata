@@ -7,21 +7,9 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-  PERSONA_TYPE,
-  ALL_PERSONAS,
-  SCOPELESS_PERSONAS,
-  SCOPED_PERSONAS,
-  PERSONA_LABEL,
-  PUBLIC_PERSONAS,
-  PLATFORM_ADMIN_PERSONAS,
-  DEFAULT_PERSONA,
-  parsePersonaKey,
-  buildPersonaKey,
-  getPersonaType,
-  isScopedPersona,
-  isPersonaOnboardingComplete,
-  personaHome,
-  personaEntryRoute,
+  PERSONA_TYPE, ALL_PERSONAS, SCOPED_PERSONAS, PERSONA_LABEL, PUBLIC_PERSONAS,
+  DEFAULT_PERSONA, parsePersonaKey, buildPersonaKey,
+  isScopedPersona, personaHome, personaEntryRoute,
 } from './personas.js';
 
 describe('personas (V4)', () => {
@@ -41,10 +29,6 @@ describe('personas (V4)', () => {
       ]);
     });
 
-    it('SCOPELESS_PERSONAS = adopter, donor, platform_admin', () => {
-      expect(SCOPELESS_PERSONAS).toEqual(['adopter', 'donor', 'platform_admin']);
-    });
-
     it('SCOPED_PERSONAS = shelter_staff, community_staff, volunteer', () => {
       expect(SCOPED_PERSONAS).toEqual(['shelter_staff', 'community_staff', 'volunteer']);
     });
@@ -57,12 +41,6 @@ describe('personas (V4)', () => {
       expect(PUBLIC_PERSONAS).not.toContain('platform_admin');
       expect(PUBLIC_PERSONAS).toHaveLength(5);
     });
-
-    it('PLATFORM_ADMIN_PERSONAS inclui platform_admin', () => {
-      expect(PLATFORM_ADMIN_PERSONAS).toContain('platform_admin');
-      expect(PLATFORM_ADMIN_PERSONAS).toHaveLength(6);
-    });
-
     it('PERSONA_LABEL tem todas as 6 personas (D-PERSONA-NAMES-UX)', () => {
       ALL_PERSONAS.forEach((p) => {
         expect(PERSONA_LABEL[p]).toBeTruthy();
@@ -139,22 +117,6 @@ describe('personas (V4)', () => {
     });
   });
 
-  describe('getPersonaType', () => {
-    it('extrai tipo de key com escopo', () => {
-      expect(getPersonaType('shelter_staff:club_abc')).toBe('shelter_staff');
-    });
-
-    it('retorna a key inteira se não tem escopo', () => {
-      expect(getPersonaType('adopter')).toBe('adopter');
-    });
-
-    it('retorna default para entrada inválida', () => {
-      expect(getPersonaType(null)).toBe('adopter');
-      expect(getPersonaType(undefined)).toBe('adopter');
-      expect(getPersonaType('')).toBe('adopter');
-    });
-  });
-
   describe('isScopedPersona', () => {
     it('true para shelter_staff, community_staff, volunteer', () => {
       expect(isScopedPersona('shelter_staff')).toBe(true);
@@ -170,22 +132,6 @@ describe('personas (V4)', () => {
 
     it('false para tipo inválido', () => {
       expect(isScopedPersona('invalid')).toBe(false);
-    });
-  });
-
-  describe('isPersonaOnboardingComplete', () => {
-    it('true se hasOnboarding = true', () => {
-      expect(isPersonaOnboardingComplete('adopter', true)).toBe(true);
-      expect(isPersonaOnboardingComplete('donor', true)).toBe(true);
-    });
-
-    it('false se hasOnboarding = false', () => {
-      expect(isPersonaOnboardingComplete('adopter', false)).toBe(false);
-      expect(isPersonaOnboardingComplete('donor', false)).toBe(false);
-    });
-
-    it('false se hasOnboarding = undefined', () => {
-      expect(isPersonaOnboardingComplete('adopter', undefined)).toBe(false);
     });
   });
 

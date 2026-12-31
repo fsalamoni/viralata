@@ -13,11 +13,7 @@
  */
 
 import {
-  ORG_TEAM_LIMITS,
-  ORG_MURAL_LIMITS,
-  ORG_DONATION_LIMITS,
-  ORG_CHAT_LIMITS,
-  PRIVACY_LEVEL,
+  ORG_TEAM_LIMITS, ORG_MURAL_LIMITS, ORG_DONATION_LIMITS, ORG_CHAT_LIMITS,
   POST_INTERACTION,
 } from './constants.js';
 import { normalizePrivacyMap } from './privacy.js';

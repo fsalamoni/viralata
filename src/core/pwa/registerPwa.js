@@ -73,7 +73,7 @@ export function registerPwa() {
   // Track user activity para o reload inteligente acima
   if (typeof window !== 'undefined') {
     const trackActivity = () => {
-      try { sessionStorage.setItem('pwa-stale-last-activity', String(Date.now())); } catch (_) {}
+      try { sessionStorage.setItem('pwa-stale-last-activity', String(Date.now())); } catch {}
     };
     ['keydown', 'mousedown', 'touchstart', 'pointerdown', 'scroll', 'input', 'change'].forEach((evt) => {
       window.addEventListener(evt, trackActivity, { passive: true, capture: true });

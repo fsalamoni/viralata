@@ -27,7 +27,6 @@ import {
 } from './constants.js';
 import { MOCK_USER_IDS } from './users.js';
 import { MOCK_CLUB_IDS, MOCK_COMMUNITY_IDS } from './clubs.js';
-import { MOCK_PET_IDS } from './pets.js';
 
 const _eid = (n) => `${MOCK_EVENT_PREFIX}${String(n).padStart(3, '0')}`;
 const _pid = (n) => `${MOCK_POST_PREFIX}${String(n).padStart(3, '0')}`;

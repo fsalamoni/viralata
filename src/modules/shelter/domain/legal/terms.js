@@ -173,7 +173,7 @@ export async function computeDocumentHash(content) {
 
   // Node (testes)
   if (typeof process !== 'undefined' && process.versions?.node) {
-    // eslint-disable-next-line global-require
+     
     const nodeCrypto = await import('node:crypto');
     const h = nodeCrypto.createHash('sha256').update(payload, 'utf8').digest('hex');
     return `sha256:${h}`;
@@ -199,7 +199,7 @@ export function computeDocumentHashSync(content) {
   if (typeof process === 'undefined' || !process.versions?.node) {
     throw new Error('computeDocumentHashSync: só disponível em Node');
   }
-  // eslint-disable-next-line global-require
+   
   const nodeCrypto = require('node:crypto');
   const h = nodeCrypto.createHash('sha256').update(`viralata:terms:v1:${content}`, 'utf8').digest('hex');
   return `sha256:${h}`;

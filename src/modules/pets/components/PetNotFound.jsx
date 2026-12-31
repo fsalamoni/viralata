@@ -8,7 +8,7 @@ import { Search, ArrowLeft } from 'lucide-react';
  * Oferece caminhos de saída (voltar ou explorar feed) em vez de só
  * mostrar "Pet não encontrado" sem ação.
  */
-export default function PetNotFound({ petId }) {
+export default function PetNotFound() {
   const navigate = useNavigate();
   return (
     <div className="mx-auto max-w-2xl px-5 py-12">

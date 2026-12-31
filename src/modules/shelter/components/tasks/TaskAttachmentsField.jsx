@@ -48,7 +48,7 @@ export default function TaskAttachmentsField({ value = [], onChange, uid, folder
     try {
       const uploaded = [];
       for (const f of files) {
-        // eslint-disable-next-line no-await-in-loop
+         
         const r = await uploadFile(f, { uid, folder });
         uploaded.push({ url: r.url, name: r.name, content_type: r.content_type, size: r.size });
       }

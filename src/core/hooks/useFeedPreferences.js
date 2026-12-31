@@ -62,7 +62,7 @@ function saveToStorage(prefs) {
  *   - status: { saving, error, syncedAt }
  */
 export function useFeedPreferences() {
-  const { user, updateUserProfile } = useAuth();
+  const { user } = useAuth();
   const [prefs, setLocal] = useState(() => loadFromStorage());
   const [status, setStatus] = useState({ saving: false, error: null, syncedAt: null });
   const timerRef = useRef(null);

@@ -164,10 +164,6 @@ export function removeFromCart(cart, key) {
   return { items: base.items.filter((i) => i.key !== key) };
 }
 
-export function clearCart() {
-  return emptyCart();
-}
-
 /** Remove todas as linhas de um abrigo (usado após checkout daquele abrigo). */
 export function clearShelterFromCart(cart, clubId) {
   const base = normalizeCart(cart);
@@ -186,10 +182,6 @@ export function cartCount(cart) {
 
 export function cartSubtotalCents(cart) {
   return normalizeCart(cart).items.reduce((acc, i) => acc + lineTotalCents(i), 0);
-}
-
-export function isCartEmpty(cart) {
-  return normalizeCart(cart).items.length === 0;
 }
 
 /** Agrupa o carrinho por abrigo → [{ club_id, club_name, items, subtotal_cents, count }]. */

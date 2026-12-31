@@ -31,36 +31,15 @@ export const CAMPAIGN_STATUS = Object.freeze({
   CONCLUDED: 'concluded',
 });
 
-/** Limites e regras das enquetes do fórum. */
-export const FORUM_POLL = Object.freeze({
-  MIN_OPTIONS: 2,
-  MAX_OPTIONS: 10,
-  OPTION_MAX_CHARS: 120,
-  QUESTION_MAX_CHARS: 200,
-});
-
 /** Limites do chat de um evento. */
 export const EVENT_CHAT_LIMITS = Object.freeze({
   MESSAGE_MAX: 4000,
-});
-
-/** Limites gerais do fórum. */
-export const FORUM_LIMITS = Object.freeze({
-  TITLE_MAX: 140,
-  BODY_MAX: 20000,
-  COMMENT_MAX: 20000,
-  MAX_ATTACHMENTS: 10,
 });
 
 /** Papel do membro dentro da organização. */
 export const CLUB_ROLE = Object.freeze({
   ADMIN: 'admin',
   MEMBER: 'member',
-});
-
-export const CLUB_ROLE_LABELS = Object.freeze({
-  [CLUB_ROLE.ADMIN]: 'Administrador',
-  [CLUB_ROLE.MEMBER]: 'Membro',
 });
 
 /**
@@ -202,30 +181,6 @@ export const PRIVACY_LEVEL_LABELS = Object.freeze({
   [PRIVACY_LEVEL.PRIVATE]: 'Só a própria pessoa vê',
 });
 
-/** Ordem de "abertura" (do mais aberto para o mais restrito) para
- *  verificar se o caller atende ao nível mínimo exigido. */
-const PRIVACY_RANK = Object.freeze({
-  [PRIVACY_LEVEL.PUBLIC]: 0,
-  [PRIVACY_LEVEL.FOLLOWERS]: 1,
-  [PRIVACY_LEVEL.MEMBERS]: 2,
-  [PRIVACY_LEVEL.PRIVATE]: 3,
-});
-
-/**
- * Retorna `true` se `viewerLevel` representa um grau de visibilidade
- * suficiente para enxergar um campo definido como `requiredLevel`.
- * - PUBLIC é visto por qualquer um.
- * - FOLLOWERS é visto por membros da ONG (que também são seguidores).
- * - MEMBERS é visto apenas pela equipe.
- * - PRIVATE é visto só pelo próprio dono do campo.
- */
-export function meetsPrivacy(viewerLevel, requiredLevel) {
-  const v = PRIVACY_RANK[viewerLevel];
-  const r = PRIVACY_RANK[requiredLevel];
-  if (v == null || r == null) return false;
-  return v >= r;
-}
-
 /** Conjunto padrão de campos de um membro que podem ter privacidade própria. */
 export const MEMBER_FIELD = Object.freeze({
   FULL_NAME: 'full_name',
@@ -278,13 +233,6 @@ export const CHAT_THREAD_STATUS = Object.freeze({
   OPEN: 'open',
   CLOSED: 'closed',
   ARCHIVED: 'archived',
-});
-
-/** Tipos de anexo do mural (espelha a comunidade). */
-export const POST_ATTACHMENT_TYPE = Object.freeze({
-  IMAGE: 'image',
-  VIDEO: 'video',
-  DOCUMENT: 'document',
 });
 
 /** Limites e regras do mural e chat da ONG. */

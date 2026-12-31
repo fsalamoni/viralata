@@ -51,16 +51,13 @@ const mockSafeCreateAuditLog = vi.fn().mockResolvedValue(null);
 
 const {
   listParticipations,
-  getParticipation,
   createParticipation,
-  updateParticipation,
   checkInOut,
   deleteParticipation,
 } = await import('./volunteerParticipationService');
 
 const {
   createVolunteerParticipationSchema,
-  volunteerParticipationSchema,
   participationCheckSchema,
   isParticipationInProgress,
   isParticipationCompleted,
@@ -235,32 +232,6 @@ describe('createParticipation', () => {
 // ════════════════════════════════════════════════════════════════════
 // SERVICE: updateParticipation
 // ════════════════════════════════════════════════════════════════════
-
-describe('updateParticipation', () => {
-  it('atualiza notes e event_label', async () => {
-    mockGetDoc.mockResolvedValueOnce(snap({ shelter_club_id: 'c1' }, 'p-1'));
-    await updateParticipation('c1', 'p-1', {
-      notes: 'Animal foi adotado',
-      event_label: 'Vitrine alterada',
-    }, { uid: 'shelter-admin' });
-    expect(mockUpdateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      notes: 'Animal foi adotado',
-      event_label: 'Vitrine alterada',
-    }));
-  });
-  it('rejeita cross-tenant', async () => {
-    mockGetDoc.mockResolvedValueOnce(snap({ shelter_club_id: 'c-OTHER' }, 'p-1'));
-    await expect(
-      updateParticipation('c1', 'p-1', { notes: 'x' }, { uid: 'shelter-admin' }),
-    ).rejects.toThrow(/Cross-tenant/);
-  });
-  it('rejeita se participation não existe', async () => {
-    mockGetDoc.mockResolvedValueOnce(missingSnap());
-    await expect(
-      updateParticipation('c1', 'p-1', { notes: 'x' }, { uid: 'shelter-admin' }),
-    ).rejects.toThrow(/não encontrada/);
-  });
-});
 
 // ════════════════════════════════════════════════════════════════════
 // SERVICE: checkInOut

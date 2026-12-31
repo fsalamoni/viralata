@@ -1,59 +1,17 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import {
-  createClub,
-  getClub,
-  listClubs,
-  listMyClubs,
-  updateClub,
-  deleteClub,
-  getClubInviteCode,
-  regenerateInviteCode,
-  listClubMembers,
-  getMembership,
-  joinClubByCode,
-  leaveClub,
-  setMemberRole,
-  setMemberPermissions,
-  removeMember,
-  updateMemberProfile,
-  requestToJoinClub,
-  getMyJoinRequest,
-  listMyJoinRequests,
-  listJoinRequests,
-  approveJoinRequest,
-  rejectJoinRequest,
-  inviteMemberToClub,
-  cancelClubInvite,
-  listClubInvites,
-  listMyClubInvites,
-  getMyClubInvite,
-  acceptClubInvite,
-  declineClubInvite,
-  listClubEvents,
-  getClubEvent,
-  createClubEvent,
-  updateClubEvent,
-  deleteClubEvent,
-  listEventInvites,
-  listAvailableEvents,
-  inviteToEvent,
-  removeEventInvite,
-  listEventDates,
-  addEventDate,
-  updateEventDate,
-  deleteEventDate,
-  listEventDateRsvps,
-  setEventDateRsvp,
-  listEventMessages,
-  sendEventMessage,
-  updateEventMessage,
-  deleteEventMessage,
-  listClubCampaigns,
-  createClubCampaign,
-  updateClubCampaign,
-  addCampaignFunds,
-  deleteClubCampaign,
+  createClub, getClub, listClubs, listMyClubs, updateClub, deleteClub,
+  getClubInviteCode, regenerateInviteCode, listClubMembers, getMembership,
+  joinClubByCode, setMemberRole, setMemberPermissions, removeMember,
+  updateMemberProfile, requestToJoinClub, listMyJoinRequests, listJoinRequests,
+  approveJoinRequest, rejectJoinRequest, inviteMemberToClub, cancelClubInvite,
+  listClubInvites, listMyClubInvites, getMyClubInvite, acceptClubInvite,
+  declineClubInvite, listClubEvents, getClubEvent, createClubEvent,
+  updateClubEvent, deleteClubEvent, listEventInvites, listAvailableEvents,
+  inviteToEvent, removeEventInvite, listEventDates, addEventDate,
+  updateEventDate, deleteEventDate, listEventDateRsvps, setEventDateRsvp,
+  listEventMessages, sendEventMessage, updateEventMessage, deleteEventMessage,
 } from '../services/clubService';
 
 /* --------------------------------- Clubs -------------------------------- */
@@ -165,19 +123,6 @@ export function useJoinClub() {
   });
 }
 
-export function useLeaveClub(clubId) {
-  const { user, userProfile } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => leaveClub(clubId, user, userProfile),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['my-clubs'] });
-      qc.invalidateQueries({ queryKey: ['club-members', clubId] });
-      qc.invalidateQueries({ queryKey: ['club-membership', clubId] });
-    },
-  });
-}
-
 export function useSetMemberRole(clubId) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -217,17 +162,6 @@ export function useUpdateMemberProfile(clubId) {
       qc.invalidateQueries({ queryKey: ['club-members', clubId] });
       qc.invalidateQueries({ queryKey: ['club-membership', clubId] });
     },
-  });
-}
-
-/* ------------------ Join requests & membership invites ------------------ */
-
-export function useMyJoinRequest(clubId) {
-  const { user } = useAuth();
-  return useQuery({
-    queryKey: ['club-join-request', clubId, user?.uid],
-    queryFn: () => getMyJoinRequest(clubId, user?.uid),
-    enabled: !!clubId && !!user?.uid,
   });
 }
 
@@ -536,52 +470,6 @@ export function useDeleteEventMessage(eventId) {
   return useMutation({
     mutationFn: (messageId) => deleteEventMessage(eventId, messageId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['event-messages', eventId] }),
-  });
-}
-
-/* ---------------------- Chamados de doação (campanhas) ------------------- */
-
-export function useClubCampaigns(clubId) {
-  return useQuery({
-    queryKey: ['club-campaigns', clubId],
-    queryFn: () => listClubCampaigns(clubId),
-    enabled: !!clubId,
-  });
-}
-
-export function useCreateClubCampaign(clubId) {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data) => createClubCampaign(clubId, data, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-campaigns', clubId] }),
-  });
-}
-
-export function useUpdateClubCampaign(clubId) {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ campaignId, updates }) => updateClubCampaign(campaignId, updates, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-campaigns', clubId] }),
-  });
-}
-
-export function useAddCampaignFunds(clubId) {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ campaignId, amount }) => addCampaignFunds(campaignId, amount, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-campaigns', clubId] }),
-  });
-}
-
-export function useDeleteClubCampaign(clubId) {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (campaignId) => deleteClubCampaign(campaignId, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-campaigns', clubId] }),
   });
 }
 

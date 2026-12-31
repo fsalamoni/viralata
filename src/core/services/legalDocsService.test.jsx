@@ -3,7 +3,7 @@
  *
  * Cobre o service + hook useLegalDoc com mocks do Firestore.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Mock do Firestore ANTES do import do service
 const mockGetDoc = vi.fn();
@@ -15,7 +15,7 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('@/core/config/firebase', () => ({ db: {} }));
 
 import { fetchLegalDoc, useLegalDoc, LEGAL_DOCS, LEGAL_DOC_META } from './legalDocsService';
-import { renderHook, waitFor, act } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 
 function mockSnap(data) {
   return {

@@ -16,7 +16,7 @@
  * @see docs/V3_PET_DETAIL_FULL_PLAN.md
  */
 import {
-  collection, collectionGroup, doc, getDoc, getDocs, addDoc, updateDoc,
+  collection, collectionGroup, doc, getDocs, addDoc, updateDoc,
   deleteDoc, query, where, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';

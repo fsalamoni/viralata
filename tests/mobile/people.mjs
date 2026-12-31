@@ -56,5 +56,5 @@ export async function acceptTerms(page) {
   for (let i = 0; i < 9; i += 1) await dialog.getByRole('checkbox').nth(i).check();
   await dialog.getByRole('button', { name: 'Continuar' }).click();
   await expect(dialog).toHaveCount(0);
-  await page.getByRole('button', { name: 'Recusar não essenciais' }).click();
+  await page.getByRole('button', { name: 'Só os essenciais' }).click();
 }

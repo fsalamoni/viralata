@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  Plus, CheckCircle2, HandCoins, QrCode, Copy, Edit2, Trash2, Image as ImageIcon, FileText,
-  X, Receipt as ReceiptIcon, ExternalLink, Eye, XCircle,
+  Plus, CheckCircle2, HandCoins, QrCode, Copy, Edit2, Trash2, Image as ImageIcon,
+  FileText, X, Receipt as ReceiptIcon, ExternalLink, Eye,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -86,7 +86,7 @@ const EMPTY_RECEIPT = {
  *  - Aba atual: lista de doações (este arquivo)
  *  - "Comprovantes" é uma subseção dentro da área de gestão (abaixo da lista).
  */
-export default function ClubDonationsTab({ clubId, canManage = false, club = null, membership = null }) {
+export default function ClubDonationsTab({ clubId, canManage = false, club = null }) {
   const { data: donations = [], isLoading } = useClubDonations(clubId);
   const deleteDonation = useDeleteClubDonation(clubId);
   const [createOpen, setCreateOpen] = useState(false);

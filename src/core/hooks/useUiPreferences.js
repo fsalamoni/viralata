@@ -209,5 +209,4 @@ export function getGridColumnsForViewport(prefs, viewport) {
   return 'auto';
 }
 
-export const UI_PREFERENCES_DEFAULTS = DEFAULT_PREFS;
 export { DEFAULT_PREFS as UI_PREFS_DEFAULTS };

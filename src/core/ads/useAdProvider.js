@@ -45,7 +45,7 @@ export function useAdProvider() {
       })
       .catch((err) => {
         if (cancelled) return;
-        // eslint-disable-next-line no-console
+         
         console.warn('[useAdProvider] fetch failed, using default:', err?.message);
         setError(err);
         setConfig(DEFAULT_CONFIG);

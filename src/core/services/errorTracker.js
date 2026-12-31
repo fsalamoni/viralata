@@ -1,31 +1,13 @@
 /**
- * @fileoverview errorTracker — wrapper de error tracking (TASK-176).
+ * @fileoverview Registro de erros (TASK-176).
  *
- * Suporta Sentry via dynamic import (sem dependência no build).
- * Fallback: console.error + localStorage queue.
- *
- * **Como ativar Sentry**:
- * 1. `npm install @sentry/react`
- * 2. Setar `VITE_SENTRY_DSN` em .env
- * 3. Pronto — o tracker detecta e inicializa
- *
- * **Fallback**:
- * - Se Sentry não estiver instalado, captura erro + contexto
- *   e guarda em localStorage (até 50 entries) para admin ver
- *   em /admin (futuro)
- *
- * **API**:
- * - initErrorTracker(config) — chamada 1x no main.jsx
- * - captureError(error, context) — captura erro
- * - captureMessage(msg, level) — captura mensagem
- * - setUser(user) — associa user
- * - clearUser() — limpa
+ * Com `VITE_SENTRY_DSN` no ambiente, os erros vão para o Sentry, baixado sob
+ * demanda. Sem ele, ficam no console do navegador.
  */
 
 let initialized = false;
 let sentryAvailable = false;
 let Sentry = null;
-const queue = [];
 
 async function tryLoadSentry() {
   try {
@@ -35,14 +17,11 @@ async function tryLoadSentry() {
     Sentry = await import('@sentry/react');
     sentryAvailable = true;
     return true;
-  } catch (e) {
+  } catch {
     // Sentry não disponível
   }
   return false;
 }
-
-const FALLBACK_KEY = '__viralata_error_queue__';
-const MAX_QUEUE = 50;
 
 /**
  * Inicializa o tracker. Chame 1x no main.jsx.
@@ -63,7 +42,7 @@ export async function initErrorTracker(config = {}) {
   const enableInDev = config.enableInDev ?? false;
 
   if (!dsn) {
-    return; // sem DSN: fallback localStorage; não carrega o chunk do Sentry
+    return; // sem DSN: não carrega o Sentry
   }
   if (env === 'development' && !enableInDev) {
     return;
@@ -87,9 +66,6 @@ export async function initErrorTracker(config = {}) {
         return event;
       },
     });
-  } else if (dsn) {
-    // DSN setado mas Sentry não instalado
-    console.warn('[errorTracker] DSN setado mas @sentry/react não instalado. Usando fallback.');
   }
 }
 
@@ -101,107 +77,10 @@ export async function initErrorTracker(config = {}) {
  */
 export function captureError(error, context = {}) {
   // Sempre loga
-  // eslint-disable-next-line no-console
+   
   console.error('[errorTracker]', error, context);
 
   if (sentryAvailable && Sentry) {
     Sentry.captureException(error, { extra: context });
-    return;
-  }
-  // Fallback: queue localStorage
-  enqueueFallback({
-    type: 'error',
-    message: error?.message || String(error),
-    stack: error?.stack || null,
-    context,
-    timestamp: new Date().toISOString(),
-    url: typeof window !== 'undefined' ? window.location.href : null,
-  });
-}
-
-/**
- * Captura uma mensagem (info/warning/error).
- */
-export function captureMessage(message, level = 'info', context = {}) {
-  // eslint-disable-next-line no-console
-  console[level === 'error' ? 'error' : level === 'warning' ? 'warn' : 'log'](
-    `[errorTracker] [${level}]`,
-    message,
-    context,
-  );
-
-  if (sentryAvailable && Sentry) {
-    Sentry.captureMessage(message, level, { extra: context });
-    return;
-  }
-  enqueueFallback({
-    type: 'message',
-    level,
-    message,
-    context,
-    timestamp: new Date().toISOString(),
-  });
-}
-
-/**
- * Associa usuário aos próximos eventos.
- */
-export function setUser(user) {
-  if (sentryAvailable && Sentry) {
-    Sentry.setUser(user ? {
-      id: user.uid,
-      email: user.email,
-      username: user.displayName,
-    } : null);
   }
 }
-
-/**
- * Limpa usuário (logout).
- */
-export function clearUser() {
-  if (sentryAvailable && Sentry) {
-    Sentry.setUser(null);
-  }
-}
-
-function enqueueFallback(entry) {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    const raw = localStorage.getItem(FALLBACK_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    arr.push(entry);
-    if (arr.length > MAX_QUEUE) arr.shift();
-    localStorage.setItem(FALLBACK_KEY, JSON.stringify(arr));
-  } catch (e) {
-    // localStorage indisponível
-  }
-}
-
-/**
- * Lista entries de fallback (para admin).
- */
-export function getFallbackQueue() {
-  if (typeof localStorage === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(FALLBACK_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-/**
- * Limpa fallback queue.
- */
-export function clearFallbackQueue() {
-  if (typeof localStorage === 'undefined') return;
-  localStorage.removeItem(FALLBACK_KEY);
-}
-
-export const ERROR_TRACKER_CONFIG = {
-  FALLBACK_KEY,
-  MAX_QUEUE,
-};
-
-export const __test__ = { tryLoadSentry, enqueueFallback };

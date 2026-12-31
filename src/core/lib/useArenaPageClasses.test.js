@@ -27,13 +27,12 @@
  * exceções) passam a usar:
  *   arena-page mx-auto max-w-6xl px-5 py-6 pb-12 space-y-6
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { ARENA_PAGE_STANDARD_CLASS } from './useArenaPageClasses.js';
 
 // O hook real usa useFeatureFlag — verificamos via constante e estrutura da
 // implementação (useArenaPageClasses.js usa useFeatureFlag internamente).
-import { useArenaPageClasses } from './useArenaPageClasses.js';
 
 describe('useArenaPageClasses — flag wiring', () => {
   it('mock setup: useFeatureFlag é chamado com a STANDARDIZED_PAGE_LAYOUT flag', () => {

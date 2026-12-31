@@ -67,15 +67,6 @@ export async function listMyFosterPlacements(uid) {
       || String(b.start_date).localeCompare(String(a.start_date)));
 }
 
-export async function getFosterPlacement(shelterClubId, fosterId) {
-  if (!db || !shelterClubId || !fosterId) return null;
-  const snap = await getDoc(
-    doc(db, CLUBS_COLLECTION, shelterClubId, FOSTERS_SUBCOLLECTION, fosterId),
-  );
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...snap.data() };
-}
-
 // ─── Avisos ─────────────────────────────────────────────────────────────
 
 const petLabel = (placement) => placement.pet_name || 'um pet';

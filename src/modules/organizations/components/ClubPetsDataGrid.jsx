@@ -118,7 +118,7 @@ export default function ClubPetsDataGrid({ clubId, canManage = true }) {
       const XLSX = await import('xlsx');
       const workbook = buildPetImportWorkbook(XLSX, pets);
       XLSX.writeFile(workbook, `viralata-animais-${clubId}.xlsx`);
-    } catch (err) {
+    } catch {
       toast.error('Não foi possível gerar a planilha.');
     }
   }

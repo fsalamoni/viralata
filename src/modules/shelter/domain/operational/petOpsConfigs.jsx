@@ -257,13 +257,3 @@ export const PET_OPS_CONFIGS = {
   },
 };
 
-/** Ordem das sub-abas operacionais (após "Pets"). */
-export const PET_OPS_TAB_ORDER = [
-  'medications',
-  'vet_visits',
-  'treatments',
-  'health_records',
-  'care_log',
-  'adopters_history',
-  'devolutions',
-];

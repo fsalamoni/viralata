@@ -132,10 +132,10 @@ export async function cleanupStaleCaches() {
         try {
           await caches.delete(name);
           cleaned = true;
-          // eslint-disable-next-line no-console
+           
           console.log('[cleanupStaleCaches] deleted cache:', name);
         } catch (e) {
-          // eslint-disable-next-line no-console
+           
           console.warn('[cleanupStaleCaches] failed to delete', name, e);
         }
       }
@@ -150,10 +150,10 @@ export async function cleanupStaleCaches() {
         try {
           await reg.unregister();
           cleaned = true;
-          // eslint-disable-next-line no-console
+           
           console.log('[cleanupStaleCaches] unregistered SW:', scriptUrl);
         } catch (e) {
-          // eslint-disable-next-line no-console
+           
           console.warn('[cleanupStaleCaches] failed to unregister', scriptUrl, e);
         }
       }
@@ -180,10 +180,10 @@ export async function nukeAllCaches() {
       const regs = await navigator.serviceWorker.getRegistrations();
       await Promise.all(regs.map((r) => r.unregister()));
     }
-    // eslint-disable-next-line no-console
+     
     console.log('[nukeAllCaches] all caches + SWs cleared');
   } catch (e) {
-    // eslint-disable-next-line no-console
+     
     console.warn('[nukeAllCaches] failed:', e);
   }
 }

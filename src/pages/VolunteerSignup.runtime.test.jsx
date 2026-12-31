@@ -8,7 +8,7 @@
  * v2 (2026-07-27): adicionado test para sonner API compliance
  */
 
-import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -46,7 +46,6 @@ vi.mock('@/components/ui/use-toast', () => ({
 vi.mock('@/core/hooks/useFeatureFlag', () => ({
   useFeatureFlag: vi.fn(() => true),
 }));
-
 
 vi.mock('@/core/hooks/useArenaPageClasses', () => ({
   useArenaPageClasses: vi.fn(() => 'arena-page'),

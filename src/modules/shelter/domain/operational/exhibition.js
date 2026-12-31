@@ -8,9 +8,6 @@
  */
 import { z } from 'zod';
 
-// `active` ficou de quando havia o botão "Iniciar": ainda existe em feiras antigas.
-export const EXHIBITION_STATUS = Object.freeze(['scheduled', 'active', 'completed', 'cancelled']);
-
 export function isExhibitionTerminal(status) {
   return status === 'completed' || status === 'cancelled';
 }

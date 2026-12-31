@@ -26,7 +26,7 @@
  * @see src/modules/shelter/domain/legal/ (textos integrais)
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileText, ShieldCheck, AlertTriangle } from 'lucide-react';
 import {
   Dialog,
@@ -106,7 +106,7 @@ export default function SingleAcceptanceDialog({
         const hashArr = Array.from(new Uint8Array(hashBuf));
         const hashHex = hashArr.map((b) => b.toString(16).padStart(2, '0')).join('');
         if (!cancelled) setDocumentHash(hashHex);
-      } catch (e) {
+      } catch {
         // Crypto API indisponivel - falha silenciosa (hash null)
         if (!cancelled) setDocumentHash(null);
       }

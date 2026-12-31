@@ -18,28 +18,13 @@
  * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 19
  */
 
-import {
-  addDoc,
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  orderBy,
-  query,
-  serverTimestamp,
-  where,
-} from 'firebase/firestore';
+import { addDoc, collection, getDocs, orderBy, query, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
 import {
-  TERMS_TYPE,
-  recordAcceptanceInputSchema,
-  termsAcceptanceSchema,
-  assertAcceptanceIsCurrent,
-  getCurrentTermsVersion,
-  getPendingAcceptances,
-  isAcceptanceCurrent,
+  recordAcceptanceInputSchema, termsAcceptanceSchema, assertAcceptanceIsCurrent,
+  getPendingAcceptances, isAcceptanceCurrent,
 } from '@/modules/shelter/domain/legal/terms';
 
 const USERS_COLLECTION = 'users';
@@ -71,23 +56,6 @@ export async function getAcceptances(userId) {
 export async function getCurrentAcceptances(userId) {
   const all = await getAcceptances(userId);
   return all.filter(isAcceptanceCurrent);
-}
-
-/**
- * Verifica se o usuário já aceitou um termo específico na versão
- * indicada. Se `version` não for passada, usa a canônica atual.
- *
- * @param {string} userId
- * @param {string} type - TERMS_TYPE.*
- * @param {string} [version] - default = versão canônica atual
- * @returns {Promise<boolean>}
- */
-export async function hasAccepted(userId, type, version) {
-  const targetVersion = version || getCurrentTermsVersion(type);
-  const all = await getAcceptances(userId);
-  return all.some(
-    (a) => a.terms_type === type && a.terms_version === targetVersion,
-  );
 }
 
 /**
@@ -213,25 +181,6 @@ export async function acceptTerms(user, { items, ctx }) {
 }
 
 // ─── Delete (apenas platform_admin via rules) ─────────────────────────
-
-/**
- * Soft-delete NÃO suportado — aceite é prova legal imutável.
- * Apenas `platform_admin` pode remover via console / script.
- *
- * Esta função existe para que regras/testes tenham um único ponto
- * de chamada, mas em runtime sempre lança.
- */
-export async function deleteAcceptance(userId, acceptanceId, actor) {
-  if (!actor || actor.role !== 'platform_admin') {
-    throw new Error('Apenas platform_admin pode remover aceite (imutável).');
-  }
-  // A operação real é feita via Admin SDK no Firestore; aqui só
-  // retornamos a referência para uso do script admin.
-  return {
-    ref: doc(db, USERS_COLLECTION, userId, SUBCOLLECTION, acceptanceId),
-    warning: 'Aceite é imutável. Remoção apenas via Admin SDK.',
-  };
-}
 
 // ─── Re-exports convenientes ──────────────────────────────────────────
 

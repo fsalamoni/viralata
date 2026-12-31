@@ -164,26 +164,6 @@ const medicationPayloadSchema = z.object({
   notes: z.string().max(500).optional(),
 }).strict();
 
-// Discriminated union: payload depende do tipo
-const eventPayloadSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('intake'), data: intakePayloadSchema }),
-  z.object({ type: z.literal('weight_measurement'), data: weightPayloadSchema }),
-  z.object({ type: z.literal('vaccine'), data: vaccinePayloadSchema }),
-  z.object({ type: z.literal('deworming'), data: dewormingPayloadSchema }),
-  z.object({ type: z.literal('vet_visit'), data: vetVisitPayloadSchema }),
-  z.object({ type: z.literal('medication'), data: medicationPayloadSchema }),
-  z.object({ type: z.literal('status_change'), data: statusChangePayloadSchema }),
-  z.object({ type: z.literal('transfer'), data: transferPayloadSchema }),
-  z.object({ type: z.literal('microchip_registered'), data: microchipPayloadSchema }),
-  z.object({ type: z.literal('photo_added'), data: photoAddedPayloadSchema }),
-  z.object({ type: z.literal('note'), data: notePayloadSchema }),
-  z.object({ type: z.literal('asilomar_assessment'), data: asilomarPayloadSchema }),
-  z.object({ type: z.literal('deceased'), data: deceasedPayloadSchema }),
-  z.object({ type: z.literal('returned'), data: returnedPayloadSchema }),
-  z.object({ type: z.literal('adoption'), data: adoptionPayloadSchema }),
-  z.object({ type: z.literal('foster_start'), data: fosterStartPayloadSchema }),
-]);
-
 // Mapa direto: type → payload schema. Mais simples de usar que a union.
 const PAYLOAD_SCHEMAS = Object.freeze({
   intake: intakePayloadSchema,
@@ -207,22 +187,6 @@ const PAYLOAD_SCHEMAS = Object.freeze({
 // ─── Schema principal do evento ────────────────────────────────────────
 
 /**
- * Schema completo do evento. `pet_id` e `event_date` são obrigatórios.
- * `data` (payload) é discriminated union — depende do `type`.
- *
- * Multi-tenant: `shelter_club_id` é o clube-dono do evento. Sem ele,
- * o Firestore rule rejeita.
- */
-export const timelineEventSchema = z.object({
-  pet_id: z.string().min(1).max(128),
-  shelter_club_id: z.string().min(1).max(128), // obrigatório
-  type: z.enum(TIMELINE_EVENT_TYPES),
-  event_date: z.string().datetime(),            // ISO 8601
-  recorded_by_uid: z.string().min(1).max(128),
-  recorded_by_name: z.string().max(120).optional(),
-}).strict();
-
-/**
  * Versão "create" — campos gerados pelo sistema omitidos.
  */
 export const timelineEventCreateSchema = z.object({
@@ -231,36 +195,6 @@ export const timelineEventCreateSchema = z.object({
   data: z.unknown(),                              // validado por tipo
   recorded_by_name: z.string().max(120).optional(),
 }).strict();
-
-/**
- * Versão "update" — só data e payload editáveis. type, pet_id, recorded_by_uid
- * e shelter_club_id são imutáveis (impede fraude na timeline).
- */
-export const timelineEventUpdateSchema = z.object({
-  event_date: z.string().datetime().optional(),
-  data: z.unknown().optional(),
-}).strict();
-
-// ─── Labels pt-BR (UI) ──────────────────────────────────────────────────
-
-export const TIMELINE_EVENT_LABELS = Object.freeze({
-  intake: 'Entrada no abrigo',
-  weight_measurement: 'Pesagem',
-  vaccine: 'Vacina',
-  deworming: 'Vermifugação',
-  vet_visit: 'Consulta veterinária',
-  medication: 'Medicação',
-  status_change: 'Mudança de status',
-  transfer: 'Transferência entre abrigos',
-  microchip_registered: 'Microchip registrado',
-  photo_added: 'Foto adicionada',
-  note: 'Anotação',
-  asilomar_assessment: 'Avaliação Asilomar',
-  deceased: 'Óbito',
-  returned: 'Devolvido pelo adotante',
-  adoption: 'Adoção',
-  foster_start: 'Início de lar temporário',
-});
 
 // ─── Helpers ────────────────────────────────────────────────────────────
 

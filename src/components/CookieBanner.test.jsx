@@ -1,122 +1,52 @@
-/**
- * @fileoverview Testes do CookieBanner (Fase 19 / Bloco 2).
- *
- * NOTA: o projeto NÃO tem @testing-library/react como devDep
- * (apenas jsdom para vitest). Por isso, testamos aqui apenas os
- * helpers puros (CookieConsentStorage) e a lógica de leitura/
- * gravação do localStorage. O componente CookieBanner depende
- * apenas desses helpers para tomar decisões, então a cobertura
- * é suficiente.
- *
- * Para validar o fluxo de UI (clicar Aceitar → some), veja
- * `pages/legal/LegalPageViewer.test.jsx` que segue o mesmo
- * padrão (sem testing-library).
- */
-
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { CookieConsentStorage } from '@/components/CookieBanner';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { CONSENT_VERSION } from '@/modules/shelter/domain/legal/texts/cookies';
 
-beforeEach(() => {
-  if (typeof window !== 'undefined' && window.localStorage) {
-    window.localStorage.clear();
-  }
-});
+const m = vi.hoisted(() => ({ flag: true, user: null, audit: vi.fn(async () => {}) }));
+vi.mock('@/core/lib/FeatureFlagsContext', () => ({ useFeatureFlag: () => m.flag }));
+vi.mock('@/core/lib/FirebaseAuthContext', () => ({ useAuth: () => ({ user: m.user }) }));
+vi.mock('@/core/services/auditService', () => ({ createAuditLog: m.audit }));
 
-describe('CookieConsentStorage — helpers', () => {
-  it('CURRENT_VERSION = CONSENT_VERSION', () => {
-    expect(CookieConsentStorage.CURRENT_VERSION).toBe(CONSENT_VERSION);
+const { CookieBanner } = await import('./CookieBanner');
+const show = () => render(<MemoryRouter><CookieBanner /></MemoryRouter>);
+const banner = () => screen.queryByRole('region', { name: 'Aviso de cookies' });
+const saved = () => JSON.parse(localStorage.getItem('cookie_consent'));
+
+beforeEach(() => { localStorage.clear(); m.flag = true; m.user = null; m.audit.mockClear(); });
+afterEach(cleanup);
+
+describe('CookieBanner', () => {
+  it.each([['Aceitar', 'accepted'], ['Só os essenciais', 'rejected']])('%s: grava a escolha e some', (label, consent) => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    expect(banner()).toBeNull();
+    expect(saved()).toMatchObject({ consent, version: CONSENT_VERSION });
+    expect(m.audit).not.toHaveBeenCalled();
   });
 
-  it('STORAGE_KEY é "cookie_consent"', () => {
-    expect(CookieConsentStorage.STORAGE_KEY).toBe('cookie_consent');
+  it('quem tem conta fica com a prova do consentimento', () => {
+    m.user = { uid: 'u1', email: 'u1@exemplo.com' };
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Aceitar' }));
+    expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'cookie_consent_recorded' }));
   });
 
-  it('read retorna null quando nada está gravado', () => {
-    expect(CookieConsentStorage.read()).toBeNull();
+  it('só volta quando a versão muda ou o que está gravado não se lê', () => {
+    localStorage.setItem('cookie_consent', JSON.stringify({ version: CONSENT_VERSION }));
+    show();
+    expect(banner()).toBeNull();
+    for (const old of [JSON.stringify({ version: '1900-01-01' }), '{ quebrado', 'null']) {
+      cleanup();
+      localStorage.setItem('cookie_consent', old);
+      show();
+      expect(banner()).not.toBeNull();
+    }
   });
 
-  it('write grava JSON válido e read recupera', () => {
-    CookieConsentStorage.write({ consent: 'accepted', version: CONSENT_VERSION, at: '2026-07-10' });
-    const r = CookieConsentStorage.read();
-    expect(r.consent).toBe('accepted');
-    expect(r.version).toBe(CONSENT_VERSION);
-  });
-
-  it('clear remove o storage', () => {
-    CookieConsentStorage.write({ consent: 'accepted', version: CONSENT_VERSION });
-    expect(CookieConsentStorage.read()).not.toBeNull();
-    CookieConsentStorage.clear();
-    expect(CookieConsentStorage.read()).toBeNull();
-  });
-
-  it('read ignora payloads inválidos (sem version string)', () => {
-    window.localStorage.setItem(CookieConsentStorage.STORAGE_KEY, JSON.stringify({ foo: 'bar' }));
-    expect(CookieConsentStorage.read()).toBeNull();
-  });
-
-  it('read retorna null se version não é string', () => {
-    window.localStorage.setItem(CookieConsentStorage.STORAGE_KEY, JSON.stringify({ version: 42 }));
-    expect(CookieConsentStorage.read()).toBeNull();
-  });
-
-  it('read ignora payloads malformados (JSON inválido)', () => {
-    window.localStorage.setItem(CookieConsentStorage.STORAGE_KEY, '{ invalid json');
-    expect(CookieConsentStorage.read()).toBeNull();
-  });
-});
-
-describe('CookieBanner — decisão de visibilidade', () => {
-  // Replica a lógica do useEffect do CookieBanner sem precisar
-  // renderizar o componente. Garante que a política de visibilidade
-  // bate com o que o componente faria.
-  function shouldShow(storedConsent) {
-    if (!storedConsent) return true;
-    return storedConsent.version !== CONSENT_VERSION;
-  }
-
-  it('mostra quando não há consentimento', () => {
-    expect(shouldShow(null)).toBe(true);
-  });
-
-  it('esconde quando consentimento gravado é da versão atual', () => {
-    expect(shouldShow({ consent: 'accepted', version: CONSENT_VERSION, at: 'x' })).toBe(false);
-    expect(shouldShow({ consent: 'rejected', version: CONSENT_VERSION, at: 'x' })).toBe(false);
-  });
-
-  it('mostra quando versão gravada é antiga', () => {
-    expect(shouldShow({ consent: 'accepted', version: '1900-01-01', at: 'x' })).toBe(true);
-  });
-});
-
-describe('buildConsentRecord — payload shape', () => {
-  // Importa o helper indiretamente via CookieConsentStorage.write
-  // para simular o que o componente faria.
-  it('registro aceito tem consent=accepted', () => {
-    const ua = 'Mozilla/5.0';
-    const rec = {
-      consent: 'accepted',
-      version: CONSENT_VERSION,
-      at: new Date().toISOString(),
-      userAgent: ua,
-    };
-    CookieConsentStorage.write(rec);
-    const read = CookieConsentStorage.read();
-    expect(read.consent).toBe('accepted');
-    expect(read.userAgent).toBe(ua);
-    expect(read.at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-  });
-
-  it('registro rejeitado tem consent=rejected', () => {
-    const rec = {
-      consent: 'rejected',
-      version: CONSENT_VERSION,
-      at: new Date().toISOString(),
-      userAgent: null,
-    };
-    CookieConsentStorage.write(rec);
-    const read = CookieConsentStorage.read();
-    expect(read.consent).toBe('rejected');
-    expect(read.userAgent).toBeNull();
+  it('não aparece com a chave desligada', () => {
+    m.flag = false;
+    show();
+    expect(banner()).toBeNull();
   });
 });

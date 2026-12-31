@@ -43,7 +43,6 @@ const {
   getAdopterProfile,
   createAdopterProfile,
   updateAdopterProfile,
-  recordConsent,
 } = await import('./adopterProfileService');
 const {
   adopterProfileSchema,
@@ -283,40 +282,6 @@ describe('updateAdopterProfile', () => {
 });
 
 // ─── recordConsent ──────────────────────────────────────────────────────
-
-describe('recordConsent', () => {
-  it('falha se perfil não existe', async () => {
-    mockGetDoc.mockResolvedValue(missingSnap());
-    await expect(
-      recordConsent('home_visit', true, { uid: 'u1' }),
-    ).rejects.toThrow(/não existe/);
-  });
-
-  it('cria consent novo', async () => {
-    mockGetDoc.mockResolvedValue(existingSnap({}));
-    mockUpdateDoc.mockResolvedValue(null);
-    const r = await recordConsent('home_visit', true, { uid: 'u1' });
-    expect(r.type).toBe('home_visit');
-    expect(r.granted).toBe(true);
-    const payload = mockUpdateDoc.mock.calls[0][1];
-    expect(payload.consents).toHaveLength(1);
-    expect(payload.consents[0].type).toBe('home_visit');
-  });
-
-  it('atualiza consent existente (não duplica)', async () => {
-    mockGetDoc.mockResolvedValue(existingSnap({
-      consents: [
-        { type: 'home_visit', granted: false, granted_at: '2025-01-01T00:00:00.000Z' },
-      ],
-    }));
-    mockUpdateDoc.mockResolvedValue(null);
-    const r = await recordConsent('home_visit', true, { uid: 'u1' });
-    expect(r.granted).toBe(true);
-    const payload = mockUpdateDoc.mock.calls[0][1];
-    expect(payload.consents).toHaveLength(1); // não duplica
-    expect(payload.consents[0].granted).toBe(true);
-  });
-});
 
 // ─── getMissingFields ───────────────────────────────────────────────────
 

@@ -5,12 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import {
-  isPlatformAdminFromProfile,
-  detectAvailablePersonas,
-  canUsePlatformAdminPersona,
-  getVisiblePersonasForSwitcher,
-} from './personaService.js';
+import { isPlatformAdminFromProfile, detectAvailablePersonas, canUsePlatformAdminPersona } from './personaService.js';
 import { PERSONA_TYPE } from '@/core/domain/personas';
 
 describe('personaService', () => {
@@ -139,26 +134,6 @@ describe('personaService', () => {
 
     it('false se profile é null', () => {
       expect(canUsePlatformAdminPersona(null)).toBe(false);
-    });
-  });
-
-  describe('getVisiblePersonasForSwitcher', () => {
-    it('user comum: 5 personas (sem platform_admin)', () => {
-      const visible = getVisiblePersonasForSwitcher({ role: 'user' });
-      expect(visible).toHaveLength(5);
-      expect(visible).not.toContain(PERSONA_TYPE.PLATFORM_ADMIN);
-    });
-
-    it('platform_admin: 6 personas', () => {
-      const visible = getVisiblePersonasForSwitcher({ role: 'platform_admin' });
-      expect(visible).toHaveLength(6);
-      expect(visible).toContain(PERSONA_TYPE.PLATFORM_ADMIN);
-    });
-
-    it('retorna cópia (não referência mutável)', () => {
-      const visible1 = getVisiblePersonasForSwitcher({ role: 'user' });
-      const visible2 = getVisiblePersonasForSwitcher({ role: 'user' });
-      expect(visible1).not.toBe(visible2);
     });
   });
 });

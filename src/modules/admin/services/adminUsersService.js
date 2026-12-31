@@ -20,7 +20,6 @@
 
 import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
-import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
 
 export const PLATFORM_OWNER_EMAIL = 'fsalamoni@gmail.com';

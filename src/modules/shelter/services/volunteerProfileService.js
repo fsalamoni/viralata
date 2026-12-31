@@ -275,13 +275,6 @@ export async function listShelterVolunteers(shelterClubId, options = {}) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-export async function getShelterVolunteer(shelterClubId, volunteerUid) {
-  if (!db || !shelterClubId || !volunteerUid) return null;
-  const snap = await getDoc(shelterVolunteerRef(shelterClubId, volunteerUid));
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...snap.data() };
-}
-
 /**
  * Voluntário entra na rostagem de um abrigo. Cria doc em
  * `clubs/{clubId}/volunteers/{volunteerUid}` com snapshot do perfil

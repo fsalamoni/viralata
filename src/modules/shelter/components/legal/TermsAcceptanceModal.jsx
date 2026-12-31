@@ -17,7 +17,7 @@
  * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 19
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileText, ShieldCheck, UserCheck, AlertTriangle } from 'lucide-react';
 import {
   Dialog,

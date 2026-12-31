@@ -32,7 +32,6 @@ import ShelterMuralPublicBlock from '@/modules/shelter/components/ShelterMuralPu
 import VolunteerCtaCard from '@/modules/shelter/components/VolunteerCtaCard';
 import FosterCtaCard from '@/modules/shelter/components/FosterCtaCard';
 import GodparentCard from '@/modules/shelter/components/GodparentCard';
-import PublicGallerySection from '@/modules/shelter/components/PublicGallerySection';
 import PublicAccountsTab from '@/modules/shelter/components/finance/PublicAccountsTab';
 import { getClub } from '../services/clubService';
 import {
@@ -229,7 +228,6 @@ export default function ClubDetail() {
             <ClubGeneralTab club={club} />
             <VolunteerCtaCard clubId={orgId} clubName={club.name} />
             <FosterCtaCard clubId={orgId} clubName={club.name} />
-            <PublicGallerySection clubId={orgId} />
             {ombud && (
               <p className="text-sm text-muted-foreground">
                 Tem uma reclamação, denúncia, sugestão ou elogio?{' '}
@@ -251,7 +249,7 @@ export default function ClubDetail() {
 
           <TabsContent value="donations" className="mt-6 outline-none">
             <GodparentCard clubId={orgId} club={club} />
-            <ClubDonationsTab clubId={orgId} club={club} membership={membership} canManage={false} />
+            <ClubDonationsTab clubId={orgId} club={club} />
           </TabsContent>
 
           <TabsContent value="volunteers" className="mt-6 outline-none">

@@ -179,7 +179,7 @@ export default function OrganizationAdminPanel() {
     announcements: () => <ShelterAnnouncementsTab clubId={orgId} clubName={club.name} />,
     ombud: () => <ShelterOmbudTab clubId={orgId} />,
     store: () => <StoreAdmin club={club} actor={actor} />,
-    donations: () => <ClubDonationsTab clubId={orgId} club={club} membership={membership} canManage />,
+    donations: () => <ClubDonationsTab clubId={orgId} club={club} canManage />,
     finance: () => <ShelterFinanceTab clubId={orgId} clubName={club.name} canManage isAdmin={isAdmin} />,
     godparents: () => <ShelterGodparentsTab clubId={orgId} clubName={club.name} />,
     sponsors: () => <ShelterSponsorsTab clubId={orgId} />,

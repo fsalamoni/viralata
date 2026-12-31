@@ -109,7 +109,6 @@ const {
   APPLICATION_STATUS,
   APPLICATION_STATUS_LABELS,
   isTerminal,
-  nextStatuses,
   assertValidTransition,
   applicantDefaults,
   toApplicantForm,
@@ -204,17 +203,6 @@ describe('isTerminal', () => {
     expect(isTerminal('applied')).toBe(false);
     expect(isTerminal('under_review')).toBe(false);
     expect(isTerminal('approved')).toBe(false);
-  });
-});
-
-describe('nextStatuses', () => {
-  it('applied pode ser analisado, decidido, cancelado ou retirado', () => {
-    expect([...nextStatuses('applied')].sort()).toEqual(
-      ['approved', 'cancelled', 'rejected', 'under_review', 'withdrawn'],
-    );
-  });
-  it('rejected não tem próximos', () => {
-    expect(nextStatuses('rejected')).toEqual([]);
   });
 });
 

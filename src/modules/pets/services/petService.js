@@ -309,22 +309,6 @@ export async function deletePet(petId, actor) {
   await createAuditLog({ action: 'pet_deleted', actor, details: { pet_id: petId } });
 }
 
-/** Recalcula e atualiza o priority_score de todos os pets disponíveis. */
-export async function recalculatePriorityScores() {
-  if (!db) return;
-  const snap = await getDocs(query(collection(db, PETS_COLLECTION), where('status', '==', 'available')));
-  const BATCH_SIZE = 400;
-  const docs = snap.docs;
-  for (let i = 0; i < docs.length; i += BATCH_SIZE) {
-    const batch = writeBatch(db);
-    docs.slice(i, i + BATCH_SIZE).forEach((d) => {
-      const score = calculatePriorityScore(d.data());
-      batch.update(d.ref, { priority_score: score });
-    });
-    await batch.commit().catch((err) => logger.error('recalculatePriorityScores batch error', err));
-  }
-}
-
 /**
  * D-PET-SEQ-IMMUTABLE: gera o próximo número sequencial (pet_seq) para um novo pet.
  *

@@ -1,16 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import {
-  listClubDonations,
-  getClubDonation,
-  createClubDonation,
-  updateClubDonation,
-  addDonationFunds,
-  deleteClubDonation,
-  listAllDonationReceipts,
-  createDonationReceipt,
-  updateReceiptStatus,
-  deleteDonationReceipt,
+  listClubDonations, createClubDonation, updateClubDonation, addDonationFunds,
+  deleteClubDonation, listAllDonationReceipts, createDonationReceipt,
+  updateReceiptStatus, deleteDonationReceipt,
 } from '../services/clubDonationService';
 
 export function useClubDonations(clubId) {
@@ -18,14 +11,6 @@ export function useClubDonations(clubId) {
     queryKey: ['club-donations', clubId],
     queryFn: () => listClubDonations(clubId),
     enabled: !!clubId,
-  });
-}
-
-export function useClubDonation(donationId) {
-  return useQuery({
-    queryKey: ['club-donation', donationId],
-    queryFn: () => getClubDonation(donationId),
-    enabled: !!donationId,
   });
 }
 

@@ -3,7 +3,6 @@ import {
   speciesRescueCode,
   formatRescueNumber,
   daysInShelter,
-  shelterAnimalProfileUpdateSchema,
 } from './animal';
 
 describe('speciesRescueCode', () => {
@@ -51,28 +50,5 @@ describe('daysInShelter', () => {
   it('retorna null sem data de referência', () => {
     expect(daysInShelter({ status: 'available' })).toBeNull();
     expect(daysInShelter(null)).toBeNull();
-  });
-});
-
-describe('shelterAnimalProfileUpdateSchema — novos campos', () => {
-  it('aceita os novos campos internos', () => {
-    const parsed = shelterAnimalProfileUpdateSchema.parse({
-      rescue_number: 'C-00001/26',
-      rescue_responsible_name: 'Maria',
-      birth_date: '2024-05-01',
-      current_location: 'foster',
-      current_location_notes: 'lar da Ana',
-      legal_process_number: '1234567-89.2026',
-      observations: 'dócil',
-      rescue_location: { description: 'rua X', lat: -30.03, lng: -51.21 },
-      rescue_photos: [{ url: 'https://x/y.jpg', visibility: 'internal' }],
-    });
-    expect(parsed.rescue_number).toBe('C-00001/26');
-    expect(parsed.current_location).toBe('foster');
-    expect(parsed.rescue_location.lat).toBeCloseTo(-30.03);
-    expect(parsed.rescue_photos[0].visibility).toBe('internal');
-  });
-  it('rejeita current_location inválido', () => {
-    expect(() => shelterAnimalProfileUpdateSchema.parse({ current_location: 'marte' })).toThrow();
   });
 });

@@ -231,22 +231,4 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   },
 });
 
-/** Defaults: tudo OFF. O admin liga quando quiser. */
-export const DEFAULT_SHELTER_FLAGS = Object.freeze(
-  Object.fromEntries(
-    Object.values(SHELTER_FEATURE_FLAG).map((k) => [k, false]),
-  ),
-);
-
-/**
- * Tipo canônico de "Abrigo" (organization) — Fase 0. Os tipos legados
- * em `modules/organizations/domain/constants.js` (CLUB_*, ORG_*) seguem
- * sendo a fonte de verdade durante a cutover. Aqui ficam apenas
- * aliases/atalhos.
- */
-export const SHELTER_TYPE = Object.freeze({
-  // Aliases para o nome novo (não duplica tipos legados)
-//  ABRIGO: 'abrigo',  // (removido TASK-088 — era label, não flag)
-});
-
 // FEATURE_FLAG completo vem de @core/featureFlags (sem ciclo aqui).

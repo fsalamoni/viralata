@@ -63,15 +63,12 @@ const {
   acceptVolunteerTerms,
   joinShelterAsVolunteer,
   listShelterVolunteers,
-  getShelterVolunteer,
   updateShelterVolunteer,
 } = await import('./volunteerProfileService');
 
 const {
-  volunteerProfileSchema,
   upsertVolunteerProfileSchema,
   acceptVolunteerTermsSchema,
-  shelterVolunteerRosterSchema,
   joinShelterAsVolunteerSchema,
   updateShelterVolunteerSchema,
   VOLUNTEER_SKILLS,
@@ -83,7 +80,6 @@ const {
   assertValidBgCheckTransition,
   calculateParticipationHours,
   canVolunteerParticipate,
-  formatAvailability,
 } = await import('@/modules/shelter/domain/operational/volunteerProfile');
 
 const { VOLUNTEER_TERMS_VERSION } = await import('@/modules/shelter/domain/legal/volunteerTerms');
@@ -217,20 +213,6 @@ describe('canVolunteerParticipate', () => {
   });
   it('false para null', () => {
     expect(canVolunteerParticipate(null)).toBe(false);
-  });
-});
-
-describe('formatAvailability', () => {
-  it('formata slots com label pt-BR', () => {
-    const slots = [
-      { day_of_week: 'mon', start_time: '08:00', end_time: '12:00' },
-      { day_of_week: 'wed', start_time: '14:00', end_time: '18:00' },
-    ];
-    expect(formatAvailability(slots)).toBe('Segunda 08:00-12:00, Quarta 14:00-18:00');
-  });
-  it('retorna string vazia para input inválido', () => {
-    expect(formatAvailability(null)).toBe('');
-    expect(formatAvailability([])).toBe('');
   });
 });
 

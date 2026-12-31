@@ -29,7 +29,6 @@ const PATRICIA = MOCK_USER_IDS['Patrícia Lima'];
 const LUCAS = MOCK_USER_IDS['Lucas Almeida'];
 
 const CLB1 = MOCK_CLUB_IDS['Instituto Patinhas do Bem'];
-const CLB2 = MOCK_CLUB_IDS['Associação Bigodes do Rio'];
 
 const BOLINHA = MOCK_PET_IDS['Bolinha'];
 

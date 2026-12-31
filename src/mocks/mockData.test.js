@@ -34,16 +34,6 @@ import {
  * Helpers                                                         *
  * ============================================================== */
 
-function expectMockTagged(item, kind) {
-  expect(item).toBeDefined();
-  expect(item.id).toBeDefined();
-  expect(item.data).toBeDefined();
-  expect(item.data._mock).toBe(true);
-  expect(item.data._mock_version).toEqual(expect.any(String));
-  expect(typeof item.data._mock_loaded_at_ms).toBe('number');
-  if (kind) expect(item.data._mock).toBe(true);
-}
-
 function indexById(items) {
   return items.reduce((acc, it) => ({ ...acc, [it.id]: it }), {});
 }

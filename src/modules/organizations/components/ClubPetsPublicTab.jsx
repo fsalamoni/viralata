@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { PawPrint, MapPin, Filter, X } from 'lucide-react';
+import { PawPrint, MapPin, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';

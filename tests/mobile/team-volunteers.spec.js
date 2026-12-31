@@ -37,7 +37,7 @@ test('convite por link, acesso a voluntários e pausa', async ({ browser }) => {
   const lia = await browser.newPage();
   await signIn(lia, 'lia');
   await lia.goto('/perfil/voluntario');
-  await lia.getByRole('button', { name: 'Recusar não essenciais' }).click();
+  await lia.getByRole('button', { name: 'Só os essenciais' }).click();
   await lia.getByRole('button', { name: 'Voltar a ajudar' }).click();
   await expect(lia.getByText('Inscrição ativa')).toBeVisible();
 });

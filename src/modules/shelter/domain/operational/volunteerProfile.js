@@ -67,13 +67,6 @@ export const VOLUNTEER_EXIT_REASONS = Object.freeze([
   'other',           // Outro abrigo / Outra atividade / Outros
 ]);
 
-export const VOLUNTEER_EXIT_REASON_LABELS = Object.freeze({
-  city_change: 'Mudança de cidade',
-  time: 'Falta de tempo',
-  personal: 'Problemas pessoais',
-  other: 'Outro abrigo / Outra atividade',
-});
-
 const TERMINAL_SHELTER_STATUSES = Object.freeze(['left']);
 
 const VALID_SHELTER_STATUS_TRANSITIONS = Object.freeze({
@@ -90,8 +83,6 @@ export const VOLUNTEER_BG_CHECK_STATUS = Object.freeze([
   'approved',     // Aprovado
   'rejected',     // Rejeitado
 ]);
-
-const TERMINAL_BG_CHECK_STATUSES = Object.freeze(['approved', 'rejected']);
 
 const VALID_BG_CHECK_TRANSITIONS = Object.freeze({
   not_required: ['pending', 'approved', 'rejected'],
@@ -147,26 +138,6 @@ const availabilityItemSchema = z.object({
 );
 
 /**
- * Perfil global do voluntário. Doc em
- * `users/{uid}/volunteer_profile/main` (id fixo "main").
- */
-export const volunteerProfileSchema = z.object({
-  // Habilidades e disponibilidade
-  skills: z.array(z.enum(VOLUNTEER_SKILLS)).max(20).default([]),
-  availability: z.array(availabilityItemSchema).max(30).default([]),
-  radius_km: z.number().int().min(0).max(500).optional(),
-  transport_available: z.boolean().default(false),
-  has_vehicle: z.boolean().default(false),
-  notes: z.string().max(2000).optional(),
-  // Termo (LGPD)
-  terms_accepted_at: z.string().datetime().optional(),
-  terms_version: z.string().max(20).optional(),
-  // Audit
-  created_at: z.unknown().optional(),
-  updated_at: z.unknown().optional(),
-}).strict();
-
-/**
  * Schema para criar / atualizar o perfil. Todos os campos são opcionais
  * (mutação parcial) — o service faz o merge e exige o aceite do termo
  * apenas no PRIMEIRO create.
@@ -205,47 +176,6 @@ export const acceptVolunteerTermsSchema = z.object({
   user_agent: z.string().max(500).optional(),
   liveness_verified: z.boolean().optional(),
   legal_basis: z.string().max(120).optional(),
-}).strict();
-
-/**
- * Roster per-shelter. Doc em
- * `clubs/{clubId}/volunteers/{volunteerUid}` (id determinista = uid).
- */
-export const shelterVolunteerRosterSchema = z.object({
-  shelter_club_id: z.string().min(1).max(128),
-  volunteer_uid: z.string().min(1).max(128),
-  // Snapshot do voluntário (denormalizado para resiliência)
-  volunteer_name: z.string().min(2).max(120),
-  volunteer_photo_url: z.string().url().optional(),
-  volunteer_email: z.string().email().optional(),
-  volunteer_phone: z.string().max(40).optional(),
-  // Status da rostagem
-  status: z.enum(VOLUNTEER_SHELTER_STATUS).default('active'),
-  joined_at: z.string().datetime().optional(),
-  left_at: z.string().datetime().optional(),
-  // Exit feedback (TASK-242) — preenchido quando status='left'
-  exit_reason: z.enum(VOLUNTEER_EXIT_REASONS).optional(),
-  exit_note: z.string().max(500).optional(),
-  exit_at: z.string().datetime().optional(),
-  // Background check (per-shelter, não portável)
-  background_check_status: z.enum(VOLUNTEER_BG_CHECK_STATUS).default('not_required'),
-  background_check_at: z.string().datetime().optional(),
-  background_check_notes: z.string().max(1000).optional(),
-  // Snapshot do aceite do termo (LGPD)
-  terms_accepted_at: z.string().datetime().optional(),
-  terms_version: z.string().max(20).optional(),
-  signature_text: z.string().max(120).optional(),
-  // ── Fase 2 — campos ADITIVOS/opcionais ──────
-  // Snapshot das habilidades/atividades e da disponibilidade do perfil
-  // global, capturado no join (o abrigo NÃO lê users/{uid}/volunteer_profile
-  // diretamente). Retrocompatível: rostagens antigas simplesmente não os têm.
-  skills: z.array(z.enum(VOLUNTEER_SKILLS)).max(20).optional(),
-  availability: z.array(availabilityItemSchema).max(30).optional(),
-  // Endereço administrado pelo abrigo (não vem do perfil global; opcional).
-  volunteer_address: z.string().max(240).optional(),
-  // Audit
-  created_at: z.unknown().optional(),
-  updated_at: z.unknown().optional(),
 }).strict();
 
 /**
@@ -426,12 +356,6 @@ export const VOLUNTEER_CONSENT_WITHDRAW_SCOPES = Object.freeze([
   'profile', 'roster', 'all',
 ]);
 
-export const VOLUNTEER_CONSENT_WITHDRAW_SCOPE_LABELS = Object.freeze({
-  profile: 'Apenas o aceite do termo',
-  roster: 'Sair de todos os abrigos',
-  all: 'Encerrar voluntariado completamente',
-});
-
 /**
  * Schema de input para `withdrawVolunteerConsent`. O `note` é opcional
  * (LGPD não exige, mas melhora a UX de feedback de saída).
@@ -440,20 +364,6 @@ export const withdrawVolunteerConsentSchema = z.object({
   scope: z.enum(VOLUNTEER_CONSENT_WITHDRAW_SCOPES),
   note: z.string().max(500).optional(),
 }).strict();
-
-/**
- * Formata uma lista de availability items para exibição curta
- * (ex: "Seg 08:00-12:00, Qua 14:00-18:00").
- */
-export function formatAvailability(availability) {
-  if (!Array.isArray(availability) || availability.length === 0) return '';
-  return availability
-    .map((slot) => {
-      const day = VOLUNTEER_DAY_LABELS[slot.day_of_week] || slot.day_of_week;
-      return `${day} ${slot.start_time}-${slot.end_time}`;
-    })
-    .join(', ');
-}
 
 /**
  * Helper: o voluntário pode participar de eventos do abrigo?

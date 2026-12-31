@@ -51,13 +51,6 @@ function trimmed(value) {
   return String(value ?? '').trim();
 }
 
-/** Retorna a thread existente ou null. */
-export async function getClubChatThread(clubId, userId) {
-  if (!db || !clubId || !userId) return null;
-  const snap = await getDoc(doc(db, COL.chatThreads, threadDocId(clubId, userId)));
-  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
-}
-
 /**
  * Garante que existe uma thread entre `userId` e a ONG `clubId`. Se já
  * existir, retorna a existente (reabre se estiver `archived`). Se não,

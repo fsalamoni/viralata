@@ -63,17 +63,14 @@ const {
   cancelFosterPlacement,
   listFosterPlacements,
   listMyFosterPlacements,
-  getFosterPlacement,
 } = await import('./fosterService');
 const {
-  fosterPlacementSchema,
   createFosterPlacementSchema,
   acceptFosterPlacementSchema,
   FOSTER_STATUS,
   FOSTER_ENVIRONMENTS,
   FOSTER_EXPERIENCE,
   assertValidFosterTransition,
-  fosterDurationDays,
   isFosterNearEnd,
   isFosterOverdue,
 } = await import('@/modules/shelter/domain/operational/foster');
@@ -90,9 +87,6 @@ beforeEach(() => {
 
 function snap(data, id = 'f-1') {
   return { id, exists: () => true, data: () => data };
-}
-function missingSnap() {
-  return { exists: () => false };
 }
 
 const validInput = {
@@ -165,13 +159,6 @@ describe('assertValidFosterTransition', () => {
 
 // ─── Helpers ───────────────────────────────────────────────────────────
 
-describe('fosterDurationDays', () => {
-  it('calcula dias corretamente', () => {
-    const r = fosterDurationDays('2026-07-10', '2026-08-09');
-    expect(r).toBe(30);
-  });
-});
-
 describe('isFosterNearEnd / isFosterOverdue', () => {
   it('isFosterNearEnd: true se faltar < 7 dias', () => {
     expect(isFosterNearEnd('2026-07-15T00:00:00.000Z', new Date('2026-07-10T00:00:00.000Z'))).toBe(true);
@@ -242,13 +229,6 @@ describe('listFosterPlacements', () => {
     });
     const r = await listFosterPlacements('c1');
     expect(r[0].id).toBe('f1');
-  });
-});
-
-describe('getFosterPlacement', () => {
-  it('retorna null se não existe', async () => {
-    mockGetDoc.mockResolvedValue(missingSnap());
-    expect(await getFosterPlacement('c1', 'f1')).toBeNull();
   });
 });
 

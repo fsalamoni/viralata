@@ -9,19 +9,11 @@
  * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 2 + § 11.1
  */
 
-import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit, serverTimestamp, writeBatch,
-} from 'firebase/firestore';
+import { collection, getDocs, addDoc, query, where, orderBy, limit, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
-import {
-  timelineEventCreateSchema,
-  timelineEventUpdateSchema,
-  validateTimelinePayload,
-  TIMELINE_EVENT_TYPES,
-} from '@/modules/shelter/domain/core/timeline';
+import { timelineEventCreateSchema, validateTimelinePayload } from '@/modules/shelter/domain/core/timeline';
 
 const PETS_COLLECTION = 'pets';
 const TIMELINE_SUBCOLLECTION = 'timeline';

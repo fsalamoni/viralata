@@ -14,7 +14,7 @@ import { cn } from '@/core/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useClipboard } from '@/core/lib/useClipboard';
 
-export function LegalFloatingActions({ title }) {
+export function LegalFloatingActions() {
   const [visible, setVisible] = useState(false);
   const { copy, copied } = useClipboard();
 

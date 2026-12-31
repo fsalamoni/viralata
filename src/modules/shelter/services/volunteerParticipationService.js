@@ -78,13 +78,6 @@ export async function listParticipations(shelterClubId, options = {}) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-export async function getParticipation(shelterClubId, participationId) {
-  if (!db || !shelterClubId || !participationId) return null;
-  const snap = await getDoc(participationRef(shelterClubId, participationId));
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...snap.data() };
-}
-
 // ════════════════════════════════════════════════════════════════════
 // CREATE
 // ════════════════════════════════════════════════════════════════════
@@ -173,48 +166,6 @@ export async function checkInVisit(clubId, actor) {
 // ════════════════════════════════════════════════════════════════════
 // UPDATE (notas / event_date / etc — sem check-in/out)
 // ════════════════════════════════════════════════════════════════════
-
-const UPDATABLE_FIELDS = ['event_label', 'event_date', 'role', 'notes'];
-
-/**
- * Atualiza campos editáveis de uma participation. Apenas o abrigo.
- */
-export async function updateParticipation(shelterClubId, participationId, input, actor) {
-  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
-  if (!shelterClubId || !participationId) throw new Error('shelterClubId e participationId obrigatórios');
-  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
-
-  const ref = participationRef(shelterClubId, participationId);
-  const current = await getDoc(ref);
-  if (!current.exists()) throw new Error('Participação não encontrada.');
-  const prev = current.data();
-  if (prev.shelter_club_id !== shelterClubId) {
-    throw new Error('Cross-tenant access blocked.');
-  }
-
-  const update = { updated_at: serverTimestamp() };
-  for (const field of UPDATABLE_FIELDS) {
-    if (input[field] !== undefined) {
-      update[field] = input[field];
-    }
-  }
-  if (Object.keys(update).length === 1) return { id: participationId, ...prev };
-
-  await updateDoc(ref, update);
-
-  await safeCreateAuditLog({
-    action: 'volunteer_participation_updated',
-    actor,
-    details: { participation_id: participationId, changes: Object.keys(update).filter((k) => k !== 'updated_at') },
-  }).catch((err) => {
-    logger.warn('volunteerParticipationService.updateParticipation', {
-      msg: 'audit failed (non-blocking — see [AUDIT_FAILURE] in logger.error)',
-      err: String(err),
-    });
-  });
-
-  return { id: participationId, ...prev, ...update };
-}
 
 // ════════════════════════════════════════════════════════════════════
 // CHECK-IN / CHECK-OUT

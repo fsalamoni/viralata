@@ -16,7 +16,7 @@ function readStoredMode() {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (stored === 'dark' || stored === 'light' || stored === 'system') return stored;
-  } catch (_) {
+  } catch {
     // localStorage indisponível (modo privado) — segue system.
   }
   return 'system';
@@ -53,7 +53,7 @@ export function useColorMode() {
       } else {
         window.localStorage.setItem(STORAGE_KEY, next);
       }
-    } catch (_) {
+    } catch {
       // localStorage indisponível — modo só dura a sessão.
     }
     return isDarkNow;

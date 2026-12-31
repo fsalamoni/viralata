@@ -128,39 +128,6 @@ const fosterProfileSchema = z.object({
 // ─── Schema do placement ───────────────────────────────────────────────
 
 /**
- * Schema do placement. Cada placement = (abrigo, LT, pet) com prazo.
- */
-export const fosterPlacementSchema = z.object({
-  shelter_club_id: z.string().min(1).max(128),
-  pet_id: z.string().min(1).max(128),
-  foster_uid: z.string().min(1).max(128),     // FK para users/{uid}
-  foster_profile_snapshot: fosterProfileSchema, // snapshot imutável
-  start_date: z.string().datetime(),
-  end_date: z.string().datetime(),            // ISO 8601
-  status: z.enum(FOSTER_STATUS).default('pending'),
-  // Extensão
-  original_end_date: z.string().datetime().optional(), // antes de prorrogar
-  extension_reason: z.string().max(500).optional(),
-  // Término
-  ended_at: z.string().datetime().optional(),
-  ended_by_uid: z.string().max(128).optional(),
-  ended_reason: z.string().max(1000).optional(),
-  // Avaliação
-  pet_returned_healthy: z.boolean().optional(), // animal voltou saudável
-  foster_rating: z.number().int().min(1).max(5).optional(),
-  foster_feedback: z.string().max(2000).optional(),
-  // ─── Fase 3 · Disponibilidade declarada (aditivo) ──
-  // Datas em que o lar fica à disposição, capacidade e tipos de pet aceitos.
-  // Opcionais: placements existentes seguem válidos sem eles.
-  availability_dates: z.array(fosterAvailabilityDateSchema).max(60).optional(),
-  capacity: z.number().int().min(0).max(50).optional(),
-  accepted_pet_types: z.array(z.enum(FOSTER_PET_TYPES)).max(FOSTER_PET_TYPES.length).optional(),
-  // Audit
-  created_at: z.unknown().optional(),
-  updated_at: z.unknown().optional(),
-}).strict();
-
-/**
  * Schema para criar um novo placement (LT sendo proposto).
  */
 export const createFosterPlacementSchema = fosterProfileSchema.omit({
@@ -232,15 +199,6 @@ export function assertValidFosterTransition(from, to) {
   if (!allowed.includes(to)) {
     throw new Error('A situação mudou enquanto você olhava. Atualize a página e tente de novo.');
   }
-}
-
-/**
- * Calcula a duração em dias de um placement.
- */
-export function fosterDurationDays(start, end) {
-  const s = new Date(start);
-  const e = new Date(end);
-  return Math.round((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24));
 }
 
 /**

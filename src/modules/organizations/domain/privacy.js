@@ -23,21 +23,7 @@
  *  - o `viewer` (com `uid`, `isMember`, `isOwner` e o `userId` do member)
  */
 
-import {
-  PRIVACY_LEVEL,
-  MEMBER_FIELD,
-  MEMBER_FIELD_DEFAULT_PRIVACY,
-  meetsPrivacy,
-} from './constants.js';
-
-/** Visibilidade efetiva do viewer para os campos do `member`. */
-export function viewerPrivacyLevel({ member, viewer, club }) {
-  if (!member) return PRIVACY_LEVEL.PRIVATE;
-  if (viewer?.uid && viewer.uid === member.user_id) return PRIVACY_LEVEL.PRIVATE;
-  if (viewer?.isMemberOfClub) return PRIVACY_LEVEL.MEMBERS;
-  if (viewer?.isFollower) return PRIVACY_LEVEL.FOLLOWERS;
-  return PRIVACY_LEVEL.PUBLIC;
-}
+import { PRIVACY_LEVEL, MEMBER_FIELD, MEMBER_FIELD_DEFAULT_PRIVACY } from './constants.js';
 
 /** Recupera o nível de privacidade efetivo de UM campo do member. */
 export function fieldPrivacy(member, field) {
@@ -49,7 +35,7 @@ export function fieldPrivacy(member, field) {
 }
 
 /** Pode o `viewer` ver o `field` deste `member`? */
-export function canViewField({ member, field, viewer, club }) {
+export function canViewField({ member, field, viewer }) {
   const required = fieldPrivacy(member, field);
   if (required === PRIVACY_LEVEL.PRIVATE) {
     return Boolean(viewer?.uid && member.user_id === viewer.uid);
@@ -68,12 +54,12 @@ export function canViewField({ member, field, viewer, club }) {
  * Filtra um objeto `member` removendo os campos que o `viewer` não pode ver.
  * Retorna um novo objeto (não muta o original).
  */
-export function filterMemberForViewer(member, { viewer, club } = {}) {
+export function filterMemberForViewer(member, { viewer } = {}) {
   if (!member) return null;
   const out = { ...member };
   const fields = Object.values(MEMBER_FIELD);
   fields.forEach((field) => {
-    if (!canViewField({ member, field, viewer, club })) {
+    if (!canViewField({ member, field, viewer })) {
       if (field === MEMBER_FIELD.PHOTO) out.photo_url = '';
       else if (field === MEMBER_FIELD.FULL_NAME) out.user_name = '';
       else if (field === MEMBER_FIELD.PHONE) out.phone = '';
@@ -109,20 +95,6 @@ export function toPublicMember(member) {
   if (String(visible.user_name || '').includes('@')) visible.user_name = 'Equipe do abrigo';
   return Object.fromEntries(
     PUBLIC_MEMBER_KEYS.filter((key) => visible[key]).map((key) => [key, visible[key]]),
-  );
-}
-
-/** Lista de campos visíveis (para badges / "informações ocultas"). */
-export function visibleFields({ member, viewer, club }) {
-  return Object.values(MEMBER_FIELD).filter((field) =>
-    canViewField({ member, field, viewer, club }),
-  );
-}
-
-/** Lista de campos ocultos. */
-export function hiddenFields({ member, viewer, club }) {
-  return Object.values(MEMBER_FIELD).filter((field) =>
-    !canViewField({ member, field, viewer, club }),
   );
 }
 

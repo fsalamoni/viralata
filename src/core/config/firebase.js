@@ -125,7 +125,7 @@ export function getAppCheckInstance() {
   } catch (err) {
     // initializeAppCheck lança se já foi inicializado (HMR) — ignora.
     if (err?.code !== 'appCheck/already-initialized') {
-      // eslint-disable-next-line no-console
+       
       console.warn('[appCheck] failed to initialize:', err?.message ?? err);
     }
   }

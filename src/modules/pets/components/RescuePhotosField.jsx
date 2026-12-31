@@ -35,9 +35,9 @@ export default function RescuePhotosField({ value = [], onChange, uid, canManage
     try {
       const added = [];
       for (const f of files) {
-        // eslint-disable-next-line no-await-in-loop
+         
         const { file, width, height, size } = await compressImageFile(f);
-        // eslint-disable-next-line no-await-in-loop
+         
         const res = await uploadImage(file, { uid, folder: 'rescue-photos' });
         // Sem chaves `undefined` — Firestore as rejeita (mesmo aninhadas).
         const photo = {
