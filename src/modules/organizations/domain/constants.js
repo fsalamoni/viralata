@@ -403,6 +403,7 @@ export const CLUB_COLLECTIONS = Object.freeze({
   members: 'club_members',
   joinRequests: 'club_join_requests',
   memberInvites: 'club_member_invites',
+  inviteCodes: 'club_invite_codes',     // id = código; fora de `clubs`, que é público
   events: 'club_events',
   rsvps: 'club_event_rsvps',
   eventInvites: 'event_invites',

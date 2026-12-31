@@ -10,13 +10,11 @@ import { getHealth, checkFirestore, checkAuth, checkStorage } from './healthChec
 
 describe('healthCheckCore', () => {
   describe('checkFirestore', () => {
-    it('returns ok=true when ping doc write+read+delete succeeds', async () => {
+    it('returns ok=true when ping doc read succeeds (sem gravar)', async () => {
       const mockDb = {
         collection: vi.fn(() => ({
           doc: vi.fn(() => ({
-            set: vi.fn().mockResolvedValue({}),
             get: vi.fn().mockResolvedValue({ exists: true }),
-            delete: vi.fn().mockResolvedValue({}),
           })),
         })),
       };
@@ -30,7 +28,7 @@ describe('healthCheckCore', () => {
       const mockDb = {
         collection: vi.fn(() => ({
           doc: vi.fn(() => ({
-            set: vi.fn().mockRejectedValue(new Error('Firestore unavailable')),
+            get: vi.fn().mockRejectedValue(new Error('Firestore unavailable')),
           })),
         })),
       };
@@ -75,9 +73,7 @@ describe('healthCheckCore', () => {
       const mockDb = {
         collection: vi.fn(() => ({
           doc: vi.fn(() => ({
-            set: vi.fn().mockResolvedValue({}),
             get: vi.fn().mockResolvedValue({ exists: true }),
-            delete: vi.fn().mockResolvedValue({}),
           })),
         })),
       };
@@ -97,7 +93,7 @@ describe('healthCheckCore', () => {
       const mockDb = {
         collection: vi.fn(() => ({
           doc: vi.fn(() => ({
-            set: vi.fn().mockRejectedValue(new Error('DB down')),
+            get: vi.fn().mockRejectedValue(new Error('DB down')),
           })),
         })),
       };
@@ -114,7 +110,7 @@ describe('healthCheckCore', () => {
       const mockDb = {
         collection: vi.fn(() => ({
           doc: vi.fn(() => ({
-            set: vi.fn().mockRejectedValue(new Error('all down')),
+            get: vi.fn().mockRejectedValue(new Error('all down')),
           })),
         })),
       };

@@ -1,15 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Copy, RefreshCw, Edit2, Trash2, Mail, Phone, MessageCircle, Lock, Info, Users } from 'lucide-react';
+import { Check, Edit2, Trash2, Mail, Phone, MessageCircle, Lock, Info, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { useClipboard } from '@/core/lib/useClipboard';
 import { cn } from '@/core/lib/utils';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
-  useRegenerateInviteCode, useClubMembers, useSetMemberPermissions, useRemoveMember,
+  useClubMembers, useSetMemberPermissions, useRemoveMember,
 } from '@/modules/organizations/hooks/useClubs';
+import InviteCodeCard from './InviteCodeCard';
 import { ClubJoinRequests } from './ClubJoinRequests';
 import { ClubAddMembers } from './ClubAddMembers';
 import ClubMemberEditorDialog from './ClubMemberEditorDialog';
@@ -47,52 +47,16 @@ const PERMISSION_DESCRIPTIONS = {
  * quem pode editar essas permissões é resolvido por `canManageClubTeam`.
  */
 export default function ClubTeamTab({ club, viewerMembership, viewerUid }) {
-  const { copy, copied } = useClipboard();
   const { user } = useAuth();
-  const regenerate = useRegenerateInviteCode(club.id);
-  const [confirmRegen, setConfirmRegen] = useState(false);
 
   const viewerCanManageTeam = canManageClubTeam(club, viewerMembership, viewerUid || user?.uid);
   const owner = isClubOwner(club, viewerMembership, viewerUid || user?.uid);
 
-  const handleRegenerate = async () => {
-    try {
-      const code = await regenerate.mutateAsync();
-      toast.success(`Novo código gerado: ${code}`);
-      setConfirmRegen(false);
-    } catch (err) {
-      toast.error(err.message || 'Não foi possível gerar novo código.');
-    }
-  };
-
   return (
     <div className="space-y-6">
       {viewerCanManageTeam && (
-        <section className="arena-section-card">
-      <div className="arena-section-card-header">
-          <div>
-            <h3 className="arena-section-card-title">Código de convite</h3>
-            <p className="arena-section-card-description">Compartilhe este código para que novos membros ingressem na organização.</p>
-          </div>
-        </div>
-        <div className="arena-section-card-body space-y-3 p-6 pt-0 sm:p-7 sm:pt-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="rounded-md border border-primary/10 bg-secondary/40 px-4 py-2 text-lg font-bold tracking-[0.25em] text-foreground">
-                {club.invite_code}
-              </code>
-              <Button variant="outline" size="sm" onClick={() => copy(club.invite_code, 'Código copiado!')}>
-                {copied ? <Check className="mr-1.5 h-4 w-4" /> : <Copy className="mr-1.5 h-4 w-4" />} Copiar
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setConfirmRegen(true)} disabled={regenerate.isPending}>
-                <RefreshCw className="mr-1.5 h-4 w-4" /> Gerar novo
-              </Button>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {viewerCanManageTeam && (
         <>
+          <InviteCodeCard club={club} />
           <ClubJoinRequests club={club} />
           <ClubAddMembers club={club} />
         </>
@@ -100,18 +64,6 @@ export default function ClubTeamTab({ club, viewerMembership, viewerUid }) {
 
       <ClubPermissionsCard club={club} viewerMembership={viewerMembership} viewerUid={viewerUid || user?.uid} />
       <ClubMembersCardsSection club={club} viewerMembership={viewerMembership} viewerUid={viewerUid || user?.uid} />
-
-      {viewerCanManageTeam && (
-        <ConfirmDialog
-          open={confirmRegen}
-          onOpenChange={setConfirmRegen}
-          title="Gerar novo código"
-          description="O código atual deixará de funcionar. Deseja continuar?"
-          confirmLabel="Gerar novo"
-          loading={regenerate.isPending}
-          onConfirm={handleRegenerate}
-        />
-      )}
     </div>
   );
 }
@@ -389,7 +341,7 @@ function ClubMembersCardsSection({ club, viewerMembership, viewerUid }) {
           onConfirm={async () => {
             try {
               await removeMember.mutateAsync(confirmRemove);
-              toast.success('Membro removido.');
+              toast.success('Membro removido. O código de convite foi desativado; gere outro se precisar.');
               setConfirmRemove(null);
             } catch (err) {
               toast.error(err?.message || 'Não foi possível remover.');

@@ -2,19 +2,19 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  Check, Copy, RefreshCw, Edit2, Trash2, Mail, Phone, MessageCircle, Lock, Users,
+  Check, Edit2, Trash2, Mail, Phone, MessageCircle, Lock, Users,
   ShieldCheck, FileText, Clock, X, MapPin, ExternalLink, UserCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { useClipboard } from '@/core/lib/useClipboard';
 import { cn } from '@/core/lib/utils';
 import {
-  useRegenerateInviteCode, useClubMembers, useSetMemberPermissions, useRemoveMember,
+  useClubMembers, useSetMemberPermissions, useRemoveMember,
   useClubInvites, useCancelClubInvite,
 } from '@/modules/organizations/hooks/useClubs';
+import InviteCodeCard from './InviteCodeCard';
 import { ClubJoinRequests } from './ClubJoinRequests';
 import { ClubAddMembers } from './ClubAddMembers';
 import ClubMemberEditorDialog from './ClubMemberEditorDialog';
@@ -114,56 +114,6 @@ function ConceptHeader() {
           Voluntários e lares temporários são vínculos <em>transitórios</em> — geridos em suas próprias abas.
         </p>
       </div>
-    </section>
-  );
-}
-
-/** Código de convite (idêntico ao V1). */
-function InviteCodeCard({ club }) {
-  const { copy, copied } = useClipboard();
-  const regenerate = useRegenerateInviteCode(club.id);
-  const [confirmRegen, setConfirmRegen] = useState(false);
-
-  const handleRegenerate = async () => {
-    try {
-      const code = await regenerate.mutateAsync();
-      toast.success(`Novo código gerado: ${code}`);
-      setConfirmRegen(false);
-    } catch (err) {
-      toast.error(err.message || 'Não foi possível gerar novo código.');
-    }
-  };
-
-  return (
-    <section className="arena-section-card">
-      <div className="arena-section-card-header">
-        <div>
-          <h3 className="arena-section-card-title">Código de convite</h3>
-          <p className="arena-section-card-description">Compartilhe este código para que novos membros ingressem na organização.</p>
-        </div>
-      </div>
-      <div className="arena-section-card-body space-y-3 p-6 pt-0 sm:p-7 sm:pt-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <code className="rounded-md border border-primary/10 bg-secondary/40 px-4 py-2 text-lg font-bold tracking-[0.25em] text-foreground">
-            {club.invite_code}
-          </code>
-          <Button variant="outline" size="sm" onClick={() => copy(club.invite_code, 'Código copiado!')}>
-            {copied ? <Check className="mr-1.5 h-4 w-4" /> : <Copy className="mr-1.5 h-4 w-4" />} Copiar
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setConfirmRegen(true)} disabled={regenerate.isPending}>
-            <RefreshCw className="mr-1.5 h-4 w-4" /> Gerar novo
-          </Button>
-        </div>
-      </div>
-      <ConfirmDialog
-        open={confirmRegen}
-        onOpenChange={setConfirmRegen}
-        title="Gerar novo código"
-        description="O código atual deixará de funcionar. Deseja continuar?"
-        confirmLabel="Gerar novo"
-        loading={regenerate.isPending}
-        onConfirm={handleRegenerate}
-      />
     </section>
   );
 }
@@ -575,7 +525,7 @@ function MembersTableCard({ club, viewerMembership, viewerUid, viewerCanManageTe
           onConfirm={async () => {
             try {
               await removeMember.mutateAsync(confirmRemove);
-              toast.success('Membro removido.');
+              toast.success('Membro removido. O código de convite foi desativado; gere outro se precisar.');
               setConfirmRemove(null);
             } catch (err) {
               toast.error(err?.message || 'Não foi possível remover.');

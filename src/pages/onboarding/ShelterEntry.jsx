@@ -233,7 +233,7 @@ export function ShelterEntry() {
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="Ex.: ABC123"
+              placeholder="Ex.: ABCD2345"
               autoComplete="off"
               className="mt-1"
             />

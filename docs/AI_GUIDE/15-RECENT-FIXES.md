@@ -1099,3 +1099,27 @@ próprio pedido); só participantes escrevem em `club_chat_threads/*/messages`.
 mesmo `writeBatch`. A mensagem da aprovação não vai mais para os recusados.
 
 **Regra prática**: `getDoc` antes de criar exige `resource == null` na rule de leitura.
+
+---
+
+## §16. Entrada em abrigos e comunidades (2026-12-31)
+
+As rules confiam no ID `{clubId}_{uid}` de `club_members`, mas a criação não
+exigia convite nem conferia o ID. Agora:
+
+| Caminho | O que a regra confere |
+|---|---|
+| Convite nominal | `club_member_invites/{clubId}_{uid}` pendente, criado por admin |
+| Código | `club_join_requests` no mesmo batch, com código que existe em `club_invite_codes` |
+| Pedido aprovado | o admin cria o vínculo (igual a antes) |
+
+- ID e conteúdo têm de bater em vínculos, pedidos e convites; `club_id` e
+  `user_id` não mudam depois. O mesmo vale para `community_members`, onde quem
+  entra sozinho só entra como `member`.
+- **O código saiu de `clubs`** (documento público) para `club_invite_codes`
+  (ID = código, 8 caracteres). O campo antigo `clubs.invite_code` ficou nos
+  documentos, mas não abre mais nada: cada abrigo gera o novo em Equipe.
+- Remover um membro apaga o convite pendente e desativa o código do abrigo, para
+  a pessoa não voltar sozinha. Convidar de novo quem recusou e
+  pedir de novo depois de sair passaram a funcionar (antes a regra negava).
+- Teste: `tests/security/club-members.emulator.mjs` (precisa do emulador).
