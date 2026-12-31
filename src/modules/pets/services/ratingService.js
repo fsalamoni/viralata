@@ -16,7 +16,7 @@ function ratingId(petId, raterUid) {
 }
 
 /** Registra a avaliação de uma das partes da adoção (adotante ou doador). */
-export async function createRating({ petId, ratedUid, stars, comment }, actor) {
+export async function createRating({ petId, ratedUid, ratedIsShelter = false, stars, comment }, actor) {
   if (!db || !petId || !ratedUid || !actor?.uid) throw new Error('Dados inválidos');
   if (actor.uid === ratedUid) throw new Error('Não é possível avaliar a si mesmo.');
   const normalizedStars = Math.min(5, Math.max(1, Math.round(Number(stars) || 0)));
@@ -32,12 +32,13 @@ export async function createRating({ petId, ratedUid, stars, comment }, actor) {
     created_at: serverTimestamp(),
   });
 
-  await createNotification({
+  // O abrigo é avaliado como abrigo: o id dele não é de uma conta que receba aviso.
+  if (!ratedIsShelter) await createNotification({
     userId: ratedUid,
     title: 'Você recebeu uma avaliação!',
     message: `${actor.displayName || 'Alguém'} avaliou sua experiência de adoção.`,
     type: NOTIFICATION_TYPE.GENERIC,
-    link: `/pets/${petId}`,
+    link: `/pet/${petId}`,
     actor,
   });
 

@@ -6,6 +6,22 @@ export const SIZE_LABEL = { mini: 'Mini', small: 'Pequeno', medium: 'Médio', la
 export const AGE_LABEL = { puppy: 'Filhote', adult: 'Adulto', senior: 'Idoso' };
 export const GENDER_LABEL = { male: 'Macho', female: 'Fêmea' };
 export const ENERGY_LABEL = { low: 'Tranquilo', medium: 'Moderado', high: 'Agitado' };
+export const TEMPERAMENT_LABEL = {
+  affectionate: 'Carinhoso', gentle: 'Dócil', playful: 'Brincalhão', sociable: 'Sociável', calm: 'Calmo',
+  loyal: 'Companheiro', shy: 'Tímido', independent: 'Independente',
+};
+export const STATUS_LABEL = { available: 'Disponível', in_process: 'Em processo', adopted: 'Adotado', unavailable: 'Indisponível' };
+export const STATUS_TONE = {
+  available: 'bg-accent/15 text-accent dark:text-accent-foreground',
+  in_process: 'bg-highlight/25 text-highlight-foreground dark:text-highlight',
+  adopted: 'bg-primary/10 text-primary',
+  unavailable: 'bg-muted text-muted-foreground',
+};
+
+/** Número permanente do pet (#000123). Cadastro antigo, sem número, mostra o código ou o começo do id. */
+export function petNumber(pet) {
+  return pet?.pet_seq > 0 ? `#${String(pet.pet_seq).padStart(6, '0')}` : pet?.pet_code || `#${String(pet?.id || '').slice(0, 6)}`;
+}
 
 export function petDisplayName(pet, fallback = 'este pet') {
   return pet?.name || pet?.title || fallback;
@@ -72,4 +88,23 @@ export function petHomeNeeds(pet) {
       kind: pet[field] ? 'yes' : 'no', text: pet[field] ? `Convive bem com ${who}` : `Não convive bem com ${who}`,
     }),
   ].filter(Boolean);
+}
+
+/** O que falta no cadastro para a família conhecer o pet. */
+export function petMissing(pet) {
+  return [
+    ['fotos', pet.photos?.length],
+    ['história', pet.description],
+    ['temperamento', pet.temperament?.length],
+    ['idade', pet.age_group || pet.apparent_age_years],
+    ['sexo', pet.gender],
+    ['porte', pet.size],
+    ['vacinação', pet.vaccinated && pet.vaccinated !== 'unknown'],
+    ['cidade', pet.city],
+  ].filter(([, value]) => !value).map(([label]) => label);
+}
+
+/** Interessados ainda sem resposta. Quem adotou e o próprio responsável não contam. */
+export function waitingInterests(pet, interests = []) {
+  return interests.filter((i) => i.status === 'pending' && ![pet.adopted_by, pet.owner_id].includes(i.user_id)).length;
 }

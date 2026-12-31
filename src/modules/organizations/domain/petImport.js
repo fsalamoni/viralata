@@ -14,7 +14,7 @@
  */
 
 export const PET_IMPORT_HEADERS = [
-  'ID', 'Título', 'Nome', 'Espécie', 'Porte', 'Idade', 'Sexo', 'Raça', 'Vacinação', 'Cidade', 'Estado', 'Status',
+  'ID', 'Nome', 'Título', 'Espécie', 'Porte', 'Idade', 'Sexo', 'Raça', 'Vacinação', 'Cidade', 'Estado', 'Status',
   // Campos internos do abrigo (exportados sempre; importáveis quando preenchidos).
   'RG', 'Microchip', 'ID abrigo', 'Idade aparente (anos)', 'Castrado', 'Vermifugado', 'Energia', 'Nascimento',
   'Nº resgate', 'Data resgate', 'Responsável resgate', 'Local resgate', 'Localização atual',
@@ -118,7 +118,7 @@ function readField(row, ...aliases) {
 export function buildPetImportWorkbook(XLSX, existingPets = []) {
   const yesno = (v) => (v === true ? 'Sim' : v === false ? 'Não' : '');
   const dataRows = existingPets.map((pet) => ([
-    pet.id, pet.title || '', pet.name || '', pet.species || '', pet.size || '',
+    pet.id, pet.name || '', pet.title || '', pet.species || '', pet.size || '',
     pet.age_group || '', pet.gender || '', pet.breed || '', pet.vaccinated || '',
     pet.city || '', pet.state || '', pet.status || '',
     // Campos internos do abrigo:
@@ -273,21 +273,22 @@ export function validateAndMapRows(rawRows, existingPets = []) {
     const statusRaw = readField(raw, 'Status', 'status');
 
     const rowErrors = [];
-    if (!title) rowErrors.push({ field: 'Título', message: 'Campo obrigatório.' });
+    const invalid = (value) => (value ? `"${value}" não é uma opção. Veja a aba "Valores permitidos".` : 'Falta preencher.');
+    if (!name && !title) rowErrors.push({ field: 'Nome', message: invalid('') });
     const species = mapEnum(speciesRaw, SPECIES_MAP);
-    if (!species) rowErrors.push({ field: 'Espécie', message: `Valor inválido: "${speciesRaw}".` });
+    if (!species) rowErrors.push({ field: 'Espécie', message: invalid(speciesRaw) });
     const size = mapEnum(sizeRaw, SIZE_MAP);
-    if (!size) rowErrors.push({ field: 'Porte', message: `Valor inválido: "${sizeRaw}".` });
+    if (!size) rowErrors.push({ field: 'Porte', message: invalid(sizeRaw) });
     const ageGroup = mapEnum(ageRaw, AGE_MAP);
-    if (!ageGroup) rowErrors.push({ field: 'Idade', message: `Valor inválido: "${ageRaw}".` });
+    if (!ageGroup) rowErrors.push({ field: 'Idade', message: invalid(ageRaw) });
     const gender = mapEnum(genderRaw, GENDER_MAP);
-    if (!gender) rowErrors.push({ field: 'Sexo', message: `Valor inválido: "${genderRaw}".` });
+    if (!gender) rowErrors.push({ field: 'Sexo', message: invalid(genderRaw) });
     const vaccinated = mapEnum(vaccinatedRaw, VACCINATED_MAP);
-    if (!vaccinated) rowErrors.push({ field: 'Vacinação', message: `Valor inválido: "${vaccinatedRaw}".` });
-    if (!city) rowErrors.push({ field: 'Cidade', message: 'Campo obrigatório.' });
-    if (!state) rowErrors.push({ field: 'Estado', message: 'Campo obrigatório.' });
+    if (vaccinatedRaw && !vaccinated) rowErrors.push({ field: 'Vacinação', message: invalid(vaccinatedRaw) });
+    if (!city) rowErrors.push({ field: 'Cidade', message: invalid('') });
+    if (!state) rowErrors.push({ field: 'Estado', message: invalid('') });
     const status = statusRaw ? mapEnum(statusRaw, STATUS_MAP) : 'available';
-    if (statusRaw && !status) rowErrors.push({ field: 'Status', message: `Valor inválido: "${statusRaw}".` });
+    if (statusRaw && !status) rowErrors.push({ field: 'Status', message: invalid(statusRaw) });
 
     if (rowErrors.length > 0) {
       rowErrors.forEach((e) => errors.push({ row: rowNum, field: e.field, message: e.message }));
@@ -295,8 +296,8 @@ export function validateAndMapRows(rawRows, existingPets = []) {
     }
 
     const petData = {
-      title, name, species, size, age_group: ageGroup, gender, breed,
-      vaccinated, city, state, status: status || 'available',
+      title: title || name, name: name || title, species, size, age_group: ageGroup, gender, breed,
+      ...(vaccinated && { vaccinated }), city, state, status: status || 'available',
     };
 
     // Campos internos do abrigo — opcionais: só entram no petData quando
@@ -326,7 +327,7 @@ export function validateAndMapRows(rawRows, existingPets = []) {
 
     const existing = id ? existingById.get(id) : null;
     if (existing) {
-      duplicates.push({ row: rowNum, id, name: title || name || existing.title, petData, action: 'keep' });
+      duplicates.push({ row: rowNum, id, name: name || title || existing.name || existing.title, petData, action: 'keep' });
     } else {
       toInsert.push({ row: rowNum, petData });
     }

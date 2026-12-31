@@ -1,21 +1,30 @@
-/**
- * @fileoverview Hook React Query para a timeline do pet.
- *
- * TASK-V3-PET-OPS-LOG (2026-07-22): combina todos os eventos do pet.
- */
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getPetTimeline } from '../services/petTimelineService';
+import { listTimelineEvents } from '@/modules/shelter/services/timelineService';
+import { useAllPetRecords } from '@/modules/shelter/hooks/usePetRecords';
+import { buildPetTimeline } from '../domain/petTimeline';
+import { listPetLog } from '../services/petLogService';
+import { usePetNotes } from './usePetNotes';
 
-const STALE_TIME_MS = 60_000; // 1min
-const GC_TIME = 5 * 60_000;
-
-export function usePetTimeline(petId, pet = null) {
-  return useQuery({
-    queryKey: ['pet', petId, 'timeline_combined'],
-    queryFn: () => getPetTimeline(petId, pet),
-    enabled: Boolean(petId),
-    staleTime: STALE_TIME_MS,
-    gcTime: GC_TIME,
-    retry: 1,
+/** Linha do tempo do pet, montada com os mesmos dados que as outras abas já leram. */
+export function usePetTimeline(pet) {
+  const { records, isLoading: loadingRecords } = useAllPetRecords(pet.id);
+  const { data: notes, isLoading: loadingNotes } = usePetNotes(pet.id);
+  const { data: logs, isLoading: loadingLogs } = useQuery({
+    queryKey: ['pet', pet.id, 'pet_audit_log'],
+    queryFn: () => listPetLog(pet.id, 200),
+    staleTime: 1000 * 60,
   });
+  const clubId = pet.owner_type === 'organization' ? pet.owner_id : null;
+  const { data: shelterEvents, isLoading: loadingEvents } = useQuery({
+    queryKey: ['pet', pet.id, 'timeline', clubId],
+    queryFn: () => listTimelineEvents(pet.id, clubId),
+    enabled: Boolean(clubId),
+    staleTime: 1000 * 60,
+  });
+  const events = useMemo(
+    () => buildPetTimeline({ pet, records, logs, notes, events: shelterEvents }),
+    [pet, records, logs, notes, shelterEvents],
+  );
+  return { events, isLoading: loadingRecords || loadingNotes || loadingLogs || loadingEvents };
 }

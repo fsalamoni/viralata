@@ -95,12 +95,13 @@ function needsAttention(post) {
   return Boolean(post.return_requested_at) || answers[0]?.mood === 'help' || pendingFollowUps(post).some((s) => s.late);
 }
 
-export function ApplicationsList({ shelterClubId, canAdmin = false, actor }) {
+/** Com `petId`, mostra todos os pedidos daquele pet, sem filtros (página do pet). */
+export function ApplicationsList({ shelterClubId, petId, canAdmin = false, actor }) {
   const [filter, setFilter] = useState('open');
   const [decision, setDecision] = useState(null);
   // Diálogo aberto fora da decisão: { kind: 'interview' | 'complete' | 'return', app }.
   const [dialog, setDialog] = useState(null);
-  const { data: apps = [], isLoading, isError, refetch } = useApplications(shelterClubId);
+  const { data: apps = [], isLoading, isError, refetch } = useApplications(shelterClubId, { petId });
   const decide = useDecideApplication(shelterClubId);
   const cancel = useCancelApplication(shelterClubId);
   const schedule = useScheduleInterview(shelterClubId);
@@ -117,9 +118,10 @@ export function ApplicationsList({ shelterClubId, canAdmin = false, actor }) {
   const petById = Object.fromEntries(petIds.map((id, i) => [id, petQueries[i]?.data]));
 
   const counts = Object.fromEntries(FILTERS.map((f) => [f.key, apps.filter((a) => f.statuses.includes(a.status)).length]));
+  const stage = (a) => FILTERS.findIndex((f) => f.statuses.includes(a.status));
   const visible = apps
-    .filter((a) => FILTERS.find((f) => f.key === filter).statuses.includes(a.status))
-    .sort((a, b) => needsAttention(posts[b.id]) - needsAttention(posts[a.id]));
+    .filter((a) => petId || FILTERS[stage(a)]?.key === filter)
+    .sort((a, b) => needsAttention(posts[b.id]) - needsAttention(posts[a.id]) || stage(a) - stage(b));
   const attention = apps.filter((a) => needsAttention(posts[a.id])).length;
 
   async function runDialog(mutation, vars, done) {
@@ -182,7 +184,7 @@ export function ApplicationsList({ shelterClubId, canAdmin = false, actor }) {
         <p className="text-sm text-muted-foreground">Leia as respostas, converse com a pessoa e decida.</p>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar pedidos">
+      {!petId && <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar pedidos">
         {FILTERS.map((f) => (
           <Button
             key={f.key}
@@ -197,10 +199,14 @@ export function ApplicationsList({ shelterClubId, canAdmin = false, actor }) {
             )}
           </Button>
         ))}
-      </div>
+      </div>}
 
       {visible.length === 0 ? (
-        <EmptyState icon={PawPrint} title="Nenhum pedido aqui" description={EMPTY_TEXT[filter]} />
+        <EmptyState
+          icon={PawPrint}
+          title={petId ? 'Nenhum pedido ainda' : 'Nenhum pedido aqui'}
+          description={petId ? 'Quando alguém pedir para adotar, o pedido aparece aqui e a equipe recebe um aviso.' : EMPTY_TEXT[filter]}
+        />
       ) : (
         <ol className="space-y-3">
           {visible.map((app) => (

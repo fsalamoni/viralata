@@ -138,7 +138,7 @@ export function DonorDashboard() {
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="truncate font-semibold">{pet.title || pet.name || 'Sem nome'}</p>
+                  <p className="truncate font-semibold">{pet.name || pet.title || 'Sem nome'}</p>
                   <p className="text-xs text-muted-foreground">
                     #{pet.pet_code || pet.pet_seq} · {pet.species || '—'}
                   </p>

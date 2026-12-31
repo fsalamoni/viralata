@@ -30,6 +30,7 @@
  * Nada aqui toca Firestore nem React — é lógica pura e testável.
  */
 
+import { todayISO } from '@/core/utils/time';
 import { parseTimestamp } from '@/core/utils/timestamp';
 
 export const PET_OPS_RECORD_STATUS = Object.freeze({
@@ -44,6 +45,13 @@ export const PET_OPS_STATUS_LABELS = Object.freeze({
   ongoing: 'Em andamento',
   scheduled: 'Agendada',
   overdue: 'Atrasada',
+});
+
+export const PET_OPS_STATUS_TONES = Object.freeze({
+  done: 'bg-muted text-muted-foreground',
+  ongoing: 'bg-primary/10 text-primary',
+  scheduled: 'bg-accent/15 text-accent dark:text-accent-foreground',
+  overdue: 'bg-destructive/10 text-destructive',
 });
 
 /** Janela (em dias) para considerar um agendamento "próximo". */
@@ -186,32 +194,40 @@ export function summarizeAlerts(records = [], now = new Date(), windowDays = PRO
 }
 
 /**
- * Estado inicial do toggle "Agendar" a partir de um registro existente
- * (edição): agendado se tem scheduled_for e não foi realizado.
- * @param {object} record
- * @returns {boolean}
- */
-export function initScheduled(record) {
-  return Boolean(record?.scheduled_for && !record?.completed_at);
-}
-
-/**
- * Aplica o agendamento a um payload de create/update, de forma uniforme:
- *  - agendado → scheduled_for = payload[dateField] (data prevista),
- *    completed_at = null.
- *  - não agendado, em EDIÇÃO → scheduled_for = null (realiza / remove
- *    agendamento). Em CRIAÇÃO → não mexe (registro passado normal).
+ * O agendamento sai da própria data: no futuro, o registro fica agendado (e
+ * atrasa se ninguém concluir); hoje ou no passado, já foi feito. Na edição,
+ * mexer em outro campo de um agendado ou atrasado não conclui o registro.
  * @param {object} payload
- * @param {boolean} scheduled
  * @param {string} dateField
- * @param {boolean} [isEdit=false]
+ * @param {object|null} [record] registro que está sendo editado
+ * @param {Date} [now=new Date()]
  * @returns {object} novo payload
  */
-export function applyScheduling(payload, scheduled, dateField, isEdit = false) {
-  if (scheduled) {
-    return { ...payload, scheduled_for: payload?.[dateField] || null, completed_at: null };
-  }
-  return isEdit ? { ...payload, scheduled_for: null } : { ...payload };
+export function applyScheduling(payload, dateField, record = null, now = new Date()) {
+  const date = payload?.[dateField] || null;
+  const when = toDate(date);
+  const future = Boolean(when) && daysUntil(when, now) > 0;
+  const untouched = isScheduled(record) && Boolean(when) && daysUntil(when, toDate(record.scheduled_for)) === 0;
+  if (future || untouched) return { ...payload, scheduled_for: date, completed_at: null };
+  return record ? { ...payload, scheduled_for: null } : { ...payload };
+}
+
+/** O que muda no registro ao concluir. Remédio e tratamento encerram com data de fim, que a edição desfaz. */
+export function completion(dateField) {
+  return {
+    scheduled_for: null,
+    ...(lasts(dateField) ? { status: 'completed', end_date: todayISO() } : { completed_at: new Date().toISOString() }),
+  };
+}
+
+/** Próxima vez de um cuidado que se repete. Só o mais recente de cada tipo conta: os anteriores já se repetiram. */
+export function nextCareDate(care, all = []) {
+  const date = toDate(care?.care_date);
+  if (!date || !(care.frequency_days > 0) || isScheduled(care)) return null;
+  if (all.some((r) => r.care_type === care.care_type && toDate(r.care_date) > date)) return null;
+  const next = startOfDay(date);
+  next.setDate(next.getDate() + Number(care.frequency_days));
+  return next;
 }
 
 /**

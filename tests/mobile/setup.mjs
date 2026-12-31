@@ -48,22 +48,24 @@ export default async function setup() {
   const dona = PEOPLE.dona.session.localId;
   await put('clubs/abrigo-sol', {
     id: 'abrigo-sol', name: 'Abrigo Sol', description: 'Cuidamos de cães e gatos em Porto Alegre.', city: 'Porto Alegre', state: 'RS',
-    created_by: dona, directory_status: 'active', member_count: 3, created_at: now,
+    created_by: dona, directory_status: 'active', member_count: 4, created_at: now,
   });
   await put(`club_members/abrigo-sol_${dona}`, {
     club_id: 'abrigo-sol', user_id: dona, user_name: PEOPLE.dona.name, role: 'admin', joined_at: now,
   });
-  for (const who of ['caio', 'rui']) {
+  for (const who of ['caio', 'rui', 'gabi']) {
     const uid = PEOPLE[who].session.localId;
     await put(`club_members/abrigo-sol_${uid}`, {
       club_id: 'abrigo-sol', user_id: uid, user_name: PEOPLE[who].name, role: 'admin', joined_at: now,
     });
   }
-  await put('pets/mel', {
-    name: 'Mel', title: 'Mel', species: 'dog', size: 'medium', age_group: 'adult', gender: 'female', status: 'available',
+  const pet = (name, more) => ({
+    name, title: name, species: 'dog', size: 'medium', age_group: 'adult', gender: 'female', status: 'available', vaccinated: 'yes',
     description: 'Dócil e brincalhona.', city: 'Porto Alegre', state: 'RS', photos: [], owner_type: 'organization', owner_id: 'abrigo-sol',
-    created_by: dona, pet_seq: 1, created_at: now, updated_at: now,
+    created_by: dona, created_at: now, updated_at: now, ...more,
   });
+  await put('pets/mel', pet('Mel', { pet_seq: 1 }));
+  await put('pets/nina', pet('Nina', { pet_seq: 2, photos: ['/pwa-192.png'] }));
   await terminate(db);
   // Os testes rodam em outro processo: as sessões seguem por variável de ambiente.
   process.env.MOBILE_SESSIONS = JSON.stringify(Object.fromEntries(

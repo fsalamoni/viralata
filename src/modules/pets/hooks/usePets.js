@@ -9,11 +9,11 @@ import {
   createPet, transferPetToClub, updatePet, deletePet, completePetAdoption, normalizePetPhotoUrls,
 } from '../services/petService';
 import {
-  createInterest, getInterestsByPet, getInterestsByUser, hasInterest, updateInterestStatus,
+  createInterest, getInterestsByPet, getInterestsByUser, updateInterestStatus,
   deleteInterest,
 } from '../services/interestService';
 import { getMyRadar, setRadarActive } from '../services/petRadarService';
-import { createRating, getMyRatingForPet } from '../services/ratingService';
+import { createRating, getMyRatingForPet, getRatingsForUser, summarizeRatings } from '../services/ratingService';
 import { filterCompatiblePets, sortByRelevance } from '../domain/matching';
 import { assignRescueNumber } from '@/modules/shelter/services/shelterAnimalService';
 import { logger } from '@/core/lib/logger';
@@ -86,11 +86,21 @@ export function useOtherPets(ownerId) {
   });
 }
 
+/** Número de resgate do abrigo (C-00001/26). Se falhar, o pet já está salvo: não é erro para a pessoa. */
+function giveRescueNumber(petId, clubId, pet, actor) {
+  return assignRescueNumber(petId, { clubId, species: pet.species, date: pet.rescue_date || undefined, actor })
+    .catch((err) => logger.warn('assignRescueNumber', { petId, err: String(err) }));
+}
+
 export function useCreatePet() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (petData) => createPet(petData, user),
+    mutationFn: async (petData) => {
+      const petId = await createPet(petData, user);
+      if (petData.owner_type === 'organization') await giveRescueNumber(petId, petData.owner_id, petData, user);
+      return petId;
+    },
     onSuccess: (petId, petData) => {
       qc.setQueryData(['pets', petId], {
         id: petId,
@@ -107,7 +117,12 @@ export function useUpdatePet() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ petId, updates }) => updatePet(petId, updates, user),
+    mutationFn: async ({ petId, updates }) => {
+      const result = await updatePet(petId, updates, user);
+      const pet = qc.getQueryData(['pets', petId]);
+      if (pet?.owner_type === 'organization' && !pet.rescue_number) await giveRescueNumber(petId, pet.owner_id, { ...pet, ...updates }, user);
+      return result;
+    },
     onSuccess: (_, { petId, updates }) => {
       const hasPhotos = Object.hasOwn(updates || {}, 'photos');
       qc.setQueryData(['pets', petId], (current) => ({
@@ -117,8 +132,8 @@ export function useUpdatePet() {
           ? normalizePetPhotoUrls(updates?.photos)
           : normalizePetPhotoUrls(current?.photos),
       }));
-      qc.invalidateQueries({ queryKey: ['pets', petId] });
-      qc.invalidateQueries({ queryKey: ['pets', 'available'] });
+      qc.invalidateQueries({ queryKey: ['pets'] });
+      qc.invalidateQueries({ queryKey: ['pet', petId] });
     },
   });
 }
@@ -129,9 +144,7 @@ export function useTransferPetToClub() {
   return useMutation({
     mutationFn: async ({ pet, clubId }) => {
       await transferPetToClub(pet.id, clubId, user);
-      // Número de resgate do abrigo. Se falhar, o pet já mudou: não é erro para a pessoa.
-      await assignRescueNumber(pet.id, { clubId, species: pet.species, actor: user })
-        .catch((err) => logger.warn('assignRescueNumber na transferência', { err: String(err) }));
+      await giveRescueNumber(pet.id, clubId, pet, user);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pets'] });
@@ -153,7 +166,7 @@ export function useCompleteAdoption() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ petId, adoptedByUid }) => completePetAdoption(petId, adoptedByUid, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['pets'] }),
+    onSuccess: () => Promise.all(['pets', 'pet', 'interests'].map((key) => qc.invalidateQueries({ queryKey: [key] }))),
   });
 }
 
@@ -174,15 +187,6 @@ export function useInterestsByUser(userId) {
     queryFn: () => getInterestsByUser(userId),
     enabled: Boolean(userId),
     staleTime: 1000 * 60,
-  });
-}
-
-export function useHasInterest(petId, userId) {
-  return useQuery({
-    queryKey: ['interests', 'has', petId, userId],
-    queryFn: () => hasInterest(petId, userId),
-    enabled: Boolean(petId && userId),
-    staleTime: 1000 * 60 * 5,
   });
 }
 
@@ -279,5 +283,15 @@ export function useCreateRating() {
       qc.invalidateQueries({ queryKey: ['adoption_ratings', 'mine', petId, user?.uid] });
       qc.invalidateQueries({ queryKey: ['adoption_ratings', 'user', ratedUid] });
     },
+  });
+}
+
+/** Nota média de quem já doou ou adotou: { avg, count }. */
+export function useRatingSummary(uid) {
+  return useQuery({
+    queryKey: ['adoption_ratings', 'user', uid],
+    queryFn: async () => summarizeRatings(await getRatingsForUser(uid)),
+    enabled: Boolean(uid),
+    staleTime: 1000 * 60 * 5,
   });
 }

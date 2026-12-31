@@ -1480,3 +1480,18 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 - **Microchip**: o cadastro gravava `microchip_id` e a ficha lia `microchip`. Vale `microchip`.
 - **Datas**: a ficha de saúde mostrava o dia anterior. Data sem hora passa por `parseTimestamp`.
 - **Teste**: `tests/mobile/pet-page.spec.js` confere que nada cobre "Quero adotar", favorita e manda mensagem até o abrigo receber.
+
+---
+
+## §41. Gestão do pet em quatro abas (2026-12-31)
+
+- `/pets/:petId` (`PetDetail.jsx`) tem **Sobre, Interessados, Saúde e Histórico** (`?tab=about|interests|health|history`; os atalhos antigos continuam valendo). Situação muda em um toque. Editar é `/pets/:petId/edit` (`CreatePet.jsx`): não existe mais um segundo formulário de edição.
+- **Um formulário só para os 7 registros** (remédio, consulta, tratamento, vacina, cuidado, adoção, devolução): `PetOpsForm` + `petOpsConfigs.jsx`, usado no pet e no painel do abrigo. Campo novo entra na config, não em um componente novo.
+- **Regras do banco**: consultas, tratamentos e cuidados (custo, clínica, diagnóstico) eram legíveis por qualquer visitante; agora só pela equipe. Só `health_records` (vacinas) é público. Quem gerencia o pet pode excluir registro (antes era sempre negado). Avaliar exige ter feito parte daquela adoção. Quem curtiu e depois preencheu "Quero adotar" consegue completar as próprias respostas (antes perdia o que escreveu).
+- **Curtir pet de abrigo** guarda nos favoritos. O pedido formal é o único caminho para o abrigo: antes o app dizia que o interesse tinha sido enviado, e ninguém recebia.
+- **Histórico**: adoção concluída e devolução entram na linha do tempo (`petTimeline.js`).
+- **Número de resgate** sai de um lugar só (`giveRescueNumber`, em `usePets.js`): cadastro, importação, transferência e pet antigo ao ser editado.
+- **Lista de pets do abrigo**: uma busca, filtros recolhidos e lista no celular. "Nova linha" criava um pet vazio direto na busca pública; agora "Novo pet" abre o cadastro com o abrigo escolhido (`/pets/new?abrigo=`). Quem tem permissão de animais sem ser admin também consegue cadastrar.
+- **Importação**: basta o nome. Título do anúncio saiu do cadastro, porque o público nunca o via.
+- **Topo no celular**: o botão "Cadastrar pet" empurrava o menu para fora da tela de quem tem pets.
+- **Teste**: `tests/mobile/manage-pet.spec.js` registra vacina (pública) e consulta (só da equipe), edita, tira o pet da busca e confere o menu do topo.

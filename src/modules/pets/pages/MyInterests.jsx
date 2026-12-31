@@ -77,9 +77,8 @@ export default function MyInterests() {
             <Heart className="h-12 w-12 text-muted-foreground/40" />
             <h2 className="text-lg font-semibold">Você ainda não demonstrou interesse em nenhum pet</h2>
             <p className="text-sm text-muted-foreground max-w-md">
-              Quando você clicar em <strong>&quot;Tenho interesse&quot;</strong> na página de um pet,
-              ele aparecerá aqui para acompanhar conversas, saber se foi aprovado,
-              e remover o interesse se mudar de ideia.
+              Quando você curtir ou pedir para adotar o pet de um tutor, ele aparece aqui para você acompanhar a
+              resposta. Pedidos feitos a abrigos ficam no seu painel.
             </p>
             <Button asChild className="mt-2">
               <Link to="/feed">Explorar pets no feed</Link>
@@ -111,7 +110,7 @@ export default function MyInterests() {
               pet={pet}
               petLoading={petLoading}
               onOpen={() => navigate(`/pet/${interest.pet_id}`)}
-              onRemove={() => setConfirmRemove({ petId: interest.pet_id, title: pet?.title || pet?.name || 'este pet' })}
+              onRemove={() => setConfirmRemove({ petId: interest.pet_id, title: pet?.name || pet?.title || 'este pet' })}
             />
           </li>
         ))}
@@ -197,7 +196,7 @@ function InterestCard({ interest, pet, petLoading, onOpen, onRemove }) {
         type="button"
         onClick={onOpen}
         className="block w-full text-left transition-opacity hover:opacity-95"
-        aria-label={`Ver pet ${pet?.title || pet?.name || ''}`}
+        aria-label={`Ver pet ${pet?.name || pet?.title || ''}`}
       >
         <div className="relative aspect-[4/3] w-full bg-secondary/40 overflow-hidden">
           {petLoading ? (
@@ -224,7 +223,7 @@ function InterestCard({ interest, pet, petLoading, onOpen, onRemove }) {
       <div className="arena-section-card-body space-y-3 p-4">
         <div>
           <h3 className={`text-base font-bold leading-tight ${grayscale ? 'text-muted-foreground' : 'text-foreground'}`}>
-            {pet?.title || pet?.name || (petLoading ? 'Carregando...' : 'Pet')}
+            {pet?.name || pet?.title || (petLoading ? 'Carregando...' : 'Pet')}
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             {pet?.species ? `${speciesLabel(pet.species)} · ${sizeLabel(pet.size) || 'porte não informado'}` : null}
@@ -317,7 +316,7 @@ export function computeBadge({ interestStatus, petStatus, adoptedBy, currentUid 
     return { tone: 'muted', icon: 'hourglass', label: 'Aguardando responsável', sub: 'O responsável ainda não respondeu. Você será notificado quando houver novidade.' };
   }
   // Fallback razoável.
-  return { tone: 'muted', icon: 'heart', label: 'Tenho interesse', sub: null };
+  return { tone: 'muted', icon: 'heart', label: 'Você demonstrou interesse', sub: null };
 }
 
 function speciesLabel(s) {

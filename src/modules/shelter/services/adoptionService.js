@@ -59,6 +59,7 @@ import { getAdopterProfile } from '@/modules/shelter/services/adopterProfileServ
 // BUG-31 (2026-07-20): _cascadeApproval em decideApplication muta
 // diretamente o doc do pet (batch.update(petRef, ...)). Defense em
 // profundidade: validate que o actor pode MUTAR o pet antes do batch.
+import { createAdopterHistory } from '@/modules/pets/services/petHistoryService';
 import { ensureCanMutatePet } from '@/modules/pets/services/petService';
 
 const CLUBS_COLLECTION = 'clubs';
@@ -243,18 +244,6 @@ export async function listMyApplications(applicantUid, { maxResults = 50 } = {})
 }
 
 /**
- * Lista applications de um pet específico (todas os abrigos donos do pet
- * podem ver). O caller precisa ter acesso ao `petId`.
- */
-export async function listApplicationsForPet(petId) {
-  if (!db || !petId) return [];
-  // Como a coleção é por abrigo, precisamos saber em qual abrigo o pet
-  // está. Por simplicidade, esta função é usada pelo context onde o
-  // abrigo já é conhecido. Mantida por completude.
-  throw new Error('Use listApplications(shelterClubId, {petId}) em vez desta');
-}
-
-/**
  * Busca application específica. Verifica tenant.
  */
 export async function getApplication(shelterClubId, applicationId) {
@@ -390,7 +379,7 @@ export async function cancelApplication(shelterClubId, applicationId, reason, ac
     batch.update(doc(db, PETS_COLLECTION, current.pet_id), {
       status: 'available',
       adopted_at: null,
-      adopted_by_uid: null,
+      adopted_by: null,
       updated_at: serverTimestamp(),
     });
   }
@@ -518,6 +507,14 @@ export async function completeAdoption(shelterClubId, applicationId, input, acto
     updated_at: serverTimestamp(),
   });
   await batch.commit();
+  // O histórico do pet guarda quem adotou; se falhar, a entrega já valeu.
+  await createAdopterHistory(application.pet_id, {
+    adopter_uid: application.applicant_uid,
+    adopter_name: application.applicant_form?.full_name || 'Adotante',
+    status: 'active',
+    start_date: parsed.delivered_on,
+    adoption_id: applicationId,
+  }, actor).catch((err) => logger.warn('adoptionService.completeAdoption', { msg: 'histórico do pet', err: String(err) }));
 
   await _notifyApplicant({ ...application, id: applicationId }, 'adoption_completed', null, actor);
   await createAuditLog({
@@ -580,8 +577,9 @@ async function _addApprovalToBatch(batch, shelterClubId, approvedAppId, approved
   if (pet?.owner_type === 'organization' && pet.owner_id === shelterClubId) {
     batch.update(petRef, {
       status: 'adopted',
+      status_changed_at: new Date().toISOString(),
       adopted_at: serverTimestamp(),
-      adopted_by_uid: approved.applicant_uid || null,
+      adopted_by: approved.applicant_uid || null,
       updated_at: serverTimestamp(),
     });
   }

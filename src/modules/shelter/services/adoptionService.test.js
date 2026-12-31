@@ -87,6 +87,10 @@ vi.mock('@/modules/organizations/services/clubStaffService', () => ({
 // BUG-31 (2026-07-20): adoptionService agora chama ensureCanMutatePet
 // ao aprovar (defense-in-depth de permissões de pet). Mockamos
 // para não cascatear Firestore real.
+const mockCreateAdopterHistory = vi.fn().mockResolvedValue('h1');
+vi.mock('@/modules/pets/services/petHistoryService', () => ({
+  createAdopterHistory: (...args) => mockCreateAdopterHistory(...args),
+}));
 vi.mock('@/modules/pets/services/petService', () => ({
   ensureCanMutatePet: vi.fn().mockResolvedValue(undefined),
 }));
@@ -399,7 +403,7 @@ describe('decideApplication', () => {
     expect(ops.map((o) => o.data.status)).toEqual(['approved', 'rejected', 'adopted']);
     // A mensagem da aprovação é particular: não pode ir para os recusados.
     expect(ops[1].data.decision_notes).not.toContain('sábado');
-    expect(ops[2].data.adopted_by_uid).toBe('u-maria');
+    expect(ops[2].data.adopted_by).toBe('u-maria');
     const notices = mockCreateNotification.mock.calls.map(([n]) => [n.userId, n.message.includes('sábado')]);
     expect(notices).toEqual([['u-maria', true], ['u-joao', false]]);
   });
@@ -435,6 +439,9 @@ describe('conversa e entrega', () => {
     expect(ops[0].data).toMatchObject({ status: 'adoption_completed', shelter_signature_text: 'Dona Lia' });
     expect(ops[1].data).toMatchObject({ adopter_uid: 'u-maria', status: 'active' });
     expect(ops[1].data.milestones).toHaveLength(5);
+    expect(mockCreateAdopterHistory).toHaveBeenCalledWith(
+      'pet-1', expect.objectContaining({ adopter_uid: 'u-maria', adopter_name: 'Maria', start_date: '2026-03-01', status: 'active' }), { uid: 'u1' },
+    );
   });
 
   it('não conclui pedido que não foi aprovado', async () => {
@@ -472,7 +479,7 @@ describe('cancelApplication', () => {
       status: 'approved', shelter_club_id: 'c1', applicant_uid: 'u-other', pet_id: 'pet-1',
     } });
     await cancelApplication('c1', 'a1', 'não apareceu', { uid: 'u-shelter-admin' });
-    expect(_mockBatches[0]._ops[1].data).toMatchObject({ status: 'available', adopted_by_uid: null });
+    expect(_mockBatches[0]._ops[1].data).toMatchObject({ status: 'available', adopted_by: null });
   });
 
   it('applicant pode withdraw (vira withdrawn, não cancelled)', async () => {

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const rules = readFileSync('firestore.rules', 'utf8');
-const PRIVATE = ['users', 'club_members', 'devolutions', 'adopters_history'];
+const PRIVATE = ['users', 'club_members', 'devolutions', 'adopters_history', 'vet_visits', 'treatments', 'care_log', 'medications'];
 
 /** Condições de leitura de todos os blocos `match` da coleção. */
 function readConditions(name) {

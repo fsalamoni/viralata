@@ -22,7 +22,7 @@ export function useToggleFavorite() {
     onMutate: async ({ petId, favorite }) => {
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData(key);
-      qc.setQueryData(key, (ids = []) => (favorite ? [...ids, petId] : ids.filter((id) => id !== petId)));
+      qc.setQueryData(key, (ids = []) => [...ids.filter((id) => id !== petId), ...(favorite ? [petId] : [])]);
       return { previous };
     },
     onError: (_err, _vars, ctx) => qc.setQueryData(key, ctx?.previous),

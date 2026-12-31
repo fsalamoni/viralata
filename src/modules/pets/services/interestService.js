@@ -17,13 +17,22 @@ function interestId(petId, userId) {
   return `${petId}_${userId}`;
 }
 
-/** Registra o interesse de um adotante em um pet. */
+/**
+ * Registra o interesse de um adotante em um pet. Quem já tinha curtido e agora
+ * preenche o pedido completa o mesmo registro.
+ */
 export async function createInterest(petId, userId, actor, formAnswers = null, applicantForm = null) {
   if (!db || !petId || !userId) throw new Error('Dados inválidos');
   const id = interestId(petId, userId);
   const ref = doc(db, COLLECTION, id);
   const existing = await getDoc(ref);
-  if (existing.exists()) return existing.data();
+  // Contato, moradia e motivo de "Quero adotar" e respostas às perguntas do pet.
+  const answers = {
+    ...(applicantForm && { applicant_form: applicantForm }),
+    ...(formAnswers && Object.keys(formAnswers).length > 0 && { form_answers: formAnswers }),
+  };
+  const completing = existing.exists();
+  if (completing && Object.keys(answers).length === 0) return existing.data();
 
   const pet = await getPetById(petId);
   if (!pet) throw new Error('Pet não encontrado');
@@ -58,29 +67,23 @@ export async function createInterest(petId, userId, actor, formAnswers = null, a
     created_at: serverTimestamp(),
     // TASK-048.1: search_keywords para array-contains queries no Firestore nativo
     search_keywords: rawName ? nameTokens : [],
+    ...answers,
   };
-  // Respostas do formulário de adoção montado na plataforma (item 5). Só grava
-  // quando há de fato respostas — mantém o documento enxuto para pets sem form.
-  if (formAnswers && typeof formAnswers === 'object' && Object.keys(formAnswers).length > 0) {
-    payload.form_answers = formAnswers;
-  }
-  // Contato, moradia e motivo informados em "Quero adotar".
-  if (applicantForm) payload.applicant_form = applicantForm;
 
-  await setDoc(ref, payload);
+  await (completing ? updateDoc(ref, { ...answers, updated_at: serverTimestamp() }) : setDoc(ref, payload));
 
   // Notifica o dono do pet
   await createNotification({
     userId: pet.owner_id,
-    title: 'Novo interesse em adoção!',
-    message: `${actor?.displayName || 'Alguém'} demonstrou interesse em ${pet.title || pet.name || 'seu pet'}.`,
+    title: applicantForm ? 'Novo pedido de adoção' : 'Novo interesse em adoção',
+    message: `${actor?.displayName || 'Alguém'} ${applicantForm ? 'quer adotar' : 'gostou de'} ${pet.name || pet.title || 'seu pet'}.`,
     type: NOTIFICATION_TYPE.ADOPTION_INTEREST,
     link: `/pets/${petId}?tab=interests`,
     actor: { uid: userId, displayName: actor?.displayName },
   });
 
   await createAuditLog({ action: 'adoption_interest_registered', actor, details: { pet_id: petId } });
-  return { id, pet_id: petId, user_id: userId, status: 'pending' };
+  return { id, pet_id: petId, user_id: userId, status: completing ? existing.data().status : 'pending' };
 }
 
 /** Lista todos os interessados em um pet (visão do dono). */
@@ -99,13 +102,6 @@ export async function getInterestsByUser(userId) {
     query(collection(db, COLLECTION), where('user_id', '==', userId), orderBy('created_at', 'desc'))
   );
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-}
-
-/** Verifica se um usuário já demonstrou interesse em um pet. */
-export async function hasInterest(petId, userId) {
-  if (!db || !petId || !userId) return false;
-  const snap = await getDoc(doc(db, COLLECTION, interestId(petId, userId)));
-  return snap.exists();
 }
 
 /**
