@@ -27,6 +27,7 @@ import {
   PARTNER_STATUS, PARTNER_STATUS_LABELS, PARTNER_STATUS_COLORS,
   PARTNER_CATEGORY_LABELS, PARTNER_CATEGORIES,
 } from '../domain/constants';
+import { confirmDialog } from '@/components/ui/confirm-provider';
 
 const ANIM = {
   hidden: { opacity: 0, y: 8 },
@@ -342,7 +343,7 @@ export default function AdminPartners() {
               onView={() => navigate(`/admin/parceiros/${partner.id}`)}
               onEdit={() => navigate(`/admin/parceiros/${partner.id}`)}
               onDelete={async () => {
-                if (window.confirm(`Excluir "${partner.name}"? Esta ação não pode ser desfeita e remove TODOS os banners.`)) {
+                if (await confirmDialog({ title: `Excluir "${partner.name}"?`, description: 'Todos os banners do parceiro também são apagados. Não dá para desfazer.', confirmLabel: 'Excluir' })) {
                   await deleteMutation.mutateAsync(partner.id);
                 }
               }}

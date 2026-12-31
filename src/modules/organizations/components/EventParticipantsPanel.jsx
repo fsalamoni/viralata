@@ -30,6 +30,7 @@ import {
   EVENT_VISIBILITY,
   isPrivateEvent,
 } from '@/modules/organizations/domain/constants';
+import { plural } from '@/core/utils/plural';
 
 export default function EventParticipantsPanel({ event, clubId }) {
   const { user } = useAuth();
@@ -161,8 +162,8 @@ export default function EventParticipantsPanel({ event, clubId }) {
           </div>
 
           <div className="flex flex-wrap gap-2 text-xs">
-            <Badge variant="success" className="rounded-full">{counts.participants} participante(s)</Badge>
-            <Badge variant="secondary" className="rounded-full">{counts.invited} convite(s) pendente(s)</Badge>
+            <Badge variant="success" className="rounded-full">{plural(counts.participants, 'participante')}</Badge>
+            <Badge variant="secondary" className="rounded-full">{plural(counts.invited, 'convite pendente', 'convites pendentes')}</Badge>
           </div>
 
           {isLoading ? (

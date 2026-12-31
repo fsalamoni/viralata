@@ -679,7 +679,7 @@ function ClubReceiptsSection({ clubId }) {
                     {(r.user_name || 'U').slice(0, 1).toUpperCase()}
                   </div>
                 )}
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_12rem]">
                   <p className="truncate text-sm font-semibold">{r.user_name}</p>
                   <p className="text-[11px] text-muted-foreground">
                     {r.file_name} · {formatDistanceToNow(new Date(r.created_at_ms || 0), { addSuffix: true, locale: ptBR })}

@@ -24,6 +24,8 @@ import { AlertTriangle } from 'lucide-react';
  *  - destructive: usa estilo destrutivo no botão
  *  - onConfirm: callback ao confirmar
  *  - loading: desabilita o botão enquanto ação executa
+ *  - confirmDisabled: desabilita só o botão de ação
+ *  - children: conteúdo entre o texto e os botões
  */
 export function ConfirmDialog({
   open,
@@ -35,6 +37,8 @@ export function ConfirmDialog({
   destructive = false,
   onConfirm,
   loading = false,
+  confirmDisabled = false,
+  children,
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -46,10 +50,11 @@ export function ConfirmDialog({
           </AlertDialogTitle>
           {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={loading}>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             onClick={(e) => {
               e.preventDefault();
               onConfirm?.();

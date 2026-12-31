@@ -18,6 +18,7 @@ import {
   useSetEventDateRsvp,
 } from '@/modules/organizations/hooks/useClubs';
 import { RSVP_STATUS, RSVP_STATUS_LABELS } from '@/modules/organizations/domain/constants';
+import { plural } from '@/core/utils/plural';
 
 function formatDateTime(value) {
   if (!value) return 'Data a definir';
@@ -192,7 +193,7 @@ function DateCard({ event, date, rsvps }) {
             <div className="truncate font-semibold text-foreground">{formatDateTime(date.date_time)}</div>
             <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
               {date.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {date.location}</span>}
-              <span>{grouped[RSVP_STATUS.GOING].length} confirmado(s)</span>
+              <span>{plural(grouped[RSVP_STATUS.GOING].length, 'confirmado')}</span>
             </div>
           </div>
         </div>

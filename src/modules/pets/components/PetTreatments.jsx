@@ -60,7 +60,7 @@ function TreatmentCard({ treatment, canEdit, onEdit }) {
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300">
           <Activity className="h-4 w-4" aria-hidden="true" />
         </div>
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-[1_1_12rem] space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-foreground">{treatment.name || 'Tratamento'}</p>
             <Badge className={cn('border text-[10.5px]', typeMeta.color)}>

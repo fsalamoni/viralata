@@ -33,6 +33,7 @@ import {
 import * as storeSvc from '@/modules/shelter/services/shelterStoreService';
 import { ProductMediaGallery } from './ProductMediaField';
 import AddToCartButton from './AddToCartButton';
+import { plural } from '@/core/utils/plural';
 
 /** Hook local para createOrder (a família principal é keyed por produto). */
 function useCreateOrder(clubId) {
@@ -62,7 +63,7 @@ function Stars({ value = 0, onChange, size = 'h-4 w-4' }) {
           disabled={!onChange}
           onClick={() => onChange?.(n)}
           className={cn(onChange && 'cursor-pointer')}
-          aria-label={`${n} estrela(s)`}
+          aria-label={`${plural(n, 'estrela')}`}
         >
           <Star className={cn(size, n <= value ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground')} />
         </button>
@@ -278,7 +279,7 @@ export default function PublicProductDialog({ open, onOpenChange, clubId, produc
                 )}
                 {product.lead_time_days != null && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-muted-foreground">
-                    <Package className="h-3 w-3" /> {product.lead_time_days} dia(s)
+                    <Package className="h-3 w-3" /> {plural(product.lead_time_days, 'dia')}
                   </span>
                 )}
               </div>

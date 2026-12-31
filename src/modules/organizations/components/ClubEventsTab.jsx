@@ -35,6 +35,7 @@ import {
   eventTypeLabel,
   isPrivateEvent,
 } from '@/modules/organizations/domain/constants';
+import { plural } from '@/core/utils/plural';
 
 function formatDateTime(value) {
   if (!value) return null;
@@ -130,7 +131,7 @@ function EventCard({ event, clubId, isAdmin }) {
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               {when && <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> {when}</span>}
               {event.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {event.location}</span>}
-              <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {participantCount} participante(s)</span>
+              <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {plural(participantCount, 'participante')}</span>
             </div>
           </div>
           {canManage && (

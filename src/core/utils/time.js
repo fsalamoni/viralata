@@ -2,6 +2,23 @@
  * @fileoverview Helpers de formatação de tempo (TASK-126).
  */
 
+const pad = (n) => String(n).padStart(2, '0');
+
+/**
+ * 'AAAA-MM-DD' no fuso do aparelho, para `<input type="date">`.
+ * `toISOString()` dá o dia em UTC: no Brasil, depois das 21h, já é amanhã.
+ */
+export function todayISO(date = new Date()) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** 'AAAA-MM-DDTHH:MM' no fuso do aparelho, para `<input type="datetime-local">`. */
+export function toLocalInput(value = new Date()) {
+  const date = new Date(value ?? NaN);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${todayISO(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 /**
  * Formata uma data ISO ou Timestamp em string relativa (ex: "2 dias atrás").
  *

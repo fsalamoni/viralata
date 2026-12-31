@@ -146,13 +146,12 @@ export default function ClubThemingSection({ club }) {
               Prévia
             </span>
           </div>
-          <div className="relative z-10 -mt-12 bg-background px-4 pb-3 pt-0 sm:-mt-14">
-            <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border-4 border-background bg-gradient-to-br from-orange-400 to-rose-500 text-3xl font-extrabold text-white shadow-lg sm:h-28 sm:w-28">
+          <div className="relative z-10 -mt-12 px-4 pb-3 pt-0 sm:-mt-14">
+            <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border-4 border-background bg-gradient-to-br from-primary to-accent text-3xl font-extrabold text-primary-foreground shadow-lg sm:h-28 sm:w-28">
               {(club.name || 'A').slice(0, 1).toUpperCase()}
             </div>
             <h3
-              className="mt-3 text-xl font-bold tracking-tight sm:text-2xl"
-              style={{ color: 'hsl(var(--cover-name, 0 0% 100%))' }}
+              className="mt-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl"
             >
               {club.name || 'Nome do abrigo'}
             </h3>
@@ -160,7 +159,7 @@ export default function ClubThemingSection({ club }) {
               className="mt-1 text-[11px] text-muted-foreground"
               style={{ color: 'hsl(var(--muted-foreground))' }}
             >
-              Como o card aparece na home pública.
+              Assim o topo da página do abrigo aparece para quem visita.
             </p>
           </div>
         </div>
@@ -170,16 +169,16 @@ export default function ClubThemingSection({ club }) {
           className="rounded-xl border border-border p-4"
           style={liveStyle}
         >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Prévia da UI</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Prévia de botões e etiquetas</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground">Botão primário</span>
             <span className="rounded-full bg-highlight px-4 py-1.5 text-xs font-semibold text-highlight-foreground">Destaque</span>
-            <span className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-semibold text-card-foreground">Card</span>
+            <span className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-semibold text-card-foreground">Cartão</span>
             <span className="rounded-full bg-accent px-4 py-1.5 text-xs font-semibold text-accent-foreground">Apoio</span>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <Badge variant="outline" className="rounded-full">Badge padrão</Badge>
-            <Badge className="rounded-full bg-primary text-primary-foreground">Badge colorido</Badge>
+            <Badge variant="outline" className="rounded-full">Etiqueta</Badge>
+            <Badge className="rounded-full bg-primary text-primary-foreground">Etiqueta em destaque</Badge>
           </div>
         </div>
 

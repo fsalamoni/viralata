@@ -50,7 +50,7 @@ function VetVisitCard({ visit, canEdit, onEdit }) {
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300">
           <Stethoscope className="h-4 w-4" aria-hidden="true" />
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-foreground">{visit.reason || 'Consulta'}</p>
             {visit.visit_date && (

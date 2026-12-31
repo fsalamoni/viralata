@@ -12,10 +12,11 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { TIMELINE_EVENT_TYPES, TIMELINE_EVENT_LABELS } from '@/modules/shelter/domain/core/timeline';
+import { toLocalInput } from '@/core/utils/time';
 
 export function TimelineEventForm({ onSubmit, onCancel, isSubmitting = false }) {
   const [type, setType] = useState('note');
-  const [eventDate, setEventDate] = useState(_nowInput());
+  const [eventDate, setEventDate] = useState(() => toLocalInput());
   const [data, setData] = useState({});
   const [error, setError] = useState(null);
 
@@ -143,12 +144,6 @@ export function TimelineEventForm({ onSubmit, onCancel, isSubmitting = false }) 
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────
-
-function _nowInput() {
-  const d = new Date();
-  d.setSeconds(0, 0);
-  return d.toISOString().slice(0, 16);
-}
 
 const STATUSES = [
   { value: 'available', label: 'Disponível' },

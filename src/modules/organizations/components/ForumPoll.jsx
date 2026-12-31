@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/core/lib/utils';
 import { tallyVotes, isPollClosed, toggleOption } from '@/modules/organizations/domain/forumPoll';
 import { usePollVotes, useMyPollVote, useSetPollVote } from '@/modules/organizations/hooks/useClubForum';
+import { plural } from '@/core/utils/plural';
 
 function closesLabel(ms) {
   if (!ms) return null;
@@ -137,7 +138,7 @@ export default function ForumPoll({ thread }) {
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">
-          {totalVoters} participante(s) · {totalVotes} voto(s)
+          {plural(totalVoters, 'participante')} · {plural(totalVotes, 'voto')}
         </span>
         <div className="flex gap-2">
           {!closed && !revealResults && (

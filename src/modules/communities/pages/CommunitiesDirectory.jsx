@@ -14,6 +14,7 @@ import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { cn } from '@/core/lib/utils';
+import { plural } from '@/core/utils/plural';
 
 const RADIUS_OPTIONS = [5, 10, 25, 50, 100];
 
@@ -181,7 +182,7 @@ export default function CommunitiesDirectory() {
                 ? `Não conhecemos a localização de "${trimmedCity}" para calcular distância — mostrando só comunidades nessa cidade.`
                 : `Comunidades em ${trimmedCity}`}
           {' · '}
-          <span className="font-semibold text-foreground">{filteredCommunities.length}</span> encontrada(s)
+          <span className="font-semibold text-foreground">{plural(filteredCommunities.length, 'comunidade')}</span>
         </p>
 
         {filteredCommunities.length === 0 ? (
@@ -227,7 +228,7 @@ export default function CommunitiesDirectory() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4 shrink-0 text-primary" />
-                        <span>{c.member_count || 1} membro(s)</span>
+                        <span>{plural(c.member_count || 1, 'membro')}</span>
                       </div>
                     </div>
 

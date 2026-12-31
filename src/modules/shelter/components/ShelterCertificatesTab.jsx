@@ -85,7 +85,7 @@ function CertificateRow({ cert, today, isAdmin, onEdit, onRenew, onDelete }) {
   return (
     <li className="py-4 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <p className="font-medium">{name}</p>
           <p className="text-sm text-muted-foreground">{dueText(cert, today)}{cert.number && ` · nº ${cert.number}`}</p>
           {cert.note && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{cert.note}</p>}
@@ -185,7 +185,7 @@ export function CertificatesNotice({ clubId, onOpen }) {
   if (!expired.length && !expiring.length) return null;
   return (
     <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
-      <div className="flex min-w-0 flex-1 items-start gap-2 text-sm">
+      <div className="flex min-w-0 flex-[1_1_12rem] items-start gap-2 text-sm">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
         <div>
           {expired.length > 0 && <p><strong>Documento vencido:</strong> {names(expired)}.</p>}

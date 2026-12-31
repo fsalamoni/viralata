@@ -16,6 +16,7 @@ import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { formatBRL, ORDER_STATUS } from '@/modules/shelter/domain/store/products';
 import { useMyOrders } from '@/modules/shelter/hooks/useShelterStoreV2';
+import { plural } from '@/core/utils/plural';
 
 const STATUS_ICON = {
   [ORDER_STATUS.PENDING]: Clock,
@@ -72,7 +73,7 @@ function OrderCard({ order }) {
       </ul>
 
       <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
-        <span className="text-xs text-muted-foreground">{order.units} item(ns)</span>
+        <span className="text-xs text-muted-foreground">{plural(order.units, 'item', 'itens')}</span>
         <span className="text-base font-extrabold text-foreground">{order.total_label}</span>
       </div>
 

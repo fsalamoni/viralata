@@ -15,7 +15,7 @@ export function VolunteerCtaCard({ clubId, clubName }) {
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
           <HeartHandshake className="h-6 w-6 text-primary" aria-hidden="true" />
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <h3 className="text-base font-semibold text-foreground">Seja voluntário</h3>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Ajude {clubName || 'este abrigo'} com passeios, transporte, eventos e cuidados.

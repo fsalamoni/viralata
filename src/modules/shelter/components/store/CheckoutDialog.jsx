@@ -27,6 +27,7 @@ import { resolvePaymentInstructions } from '@/modules/shelter/domain/store/store
 import { getStoreSettings } from '@/modules/shelter/services/shelterStoreService';
 import { useCart, useCheckoutMutation } from '@/modules/shelter/hooks/useShelterStoreV2';
 import PixQr from '@/components/PixQr';
+import { plural } from '@/core/utils/plural';
 
 function PaymentInstructions({ settings, methodId, amountCents, clubName }) {
   const [copied, setCopied] = useState(false);
@@ -121,7 +122,7 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
       res.filter((r) => r.ok).forEach((r) => clearShelter(r.club_id));
       setResults(res.map((r) => ({ ...r, payment: paid[r.club_id] })));
       const okCount = res.filter((r) => r.ok).length;
-      if (okCount > 0) toast.success(`${okCount} pedido(s) enviados ao(s) abrigo(s).`);
+      if (okCount > 0) toast.success(`${plural(okCount, 'pedido enviado', 'pedidos enviados')}.`);
       if (res.some((r) => !r.ok)) toast.error('Alguns pedidos falharam. Tente novamente.');
     } catch (err) {
       toast.error(err?.message || 'Não foi possível finalizar a compra.');
@@ -221,7 +222,7 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
                 </ul>
 
                 <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2">
-                  <span className="text-sm text-muted-foreground">Total ({view.count} item(ns))</span>
+                  <span className="text-sm text-muted-foreground">Total ({plural(view.count, 'item', 'itens')})</span>
                   <span className="text-lg font-extrabold text-foreground">{view.subtotal_label}</span>
                 </div>
               </>
@@ -231,7 +232,7 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
               <Button type="button" variant="ghost" onClick={() => onOpenChange?.(false)} disabled={busy}>Cancelar</Button>
               <Button type="submit" disabled={busy || isEmpty}>
                 {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <ShoppingBag className="mr-1.5 h-4 w-4" />}
-                Enviar pedido(s)
+                Enviar pedido
               </Button>
             </DialogFooter>
           </form>

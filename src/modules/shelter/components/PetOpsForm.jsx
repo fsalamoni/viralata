@@ -16,18 +16,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { todayISO } from '@/core/utils/time';
 
-function todayISO() {
-  return new Date().toISOString().slice(0, 10);
-}
 function toDateInput(value) {
   if (!value) return '';
   if (typeof value === 'string') return value.slice(0, 10);
-  if (typeof value?.toDate === 'function') {
-    try { return value.toDate().toISOString().slice(0, 10); } catch { return ''; }
-  }
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+  const d = typeof value?.toDate === 'function' ? value.toDate() : new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : todayISO(d);
 }
 
 /**

@@ -257,10 +257,10 @@ function BannedGate({ children }) {
 
 function FullScreenSpinner() {
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-white">
-      <div className="flex flex-col items-center gap-3">
-        <div className="text-3xl">🐾</div>
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+    <div className="fixed inset-0 flex items-center justify-center bg-background">
+      <div role="status" className="flex flex-col items-center gap-3">
+        <div aria-hidden="true" className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <span className="sr-only">Carregando</span>
       </div>
     </div>
   );

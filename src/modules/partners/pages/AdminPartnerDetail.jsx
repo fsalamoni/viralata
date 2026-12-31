@@ -37,6 +37,7 @@ import { groupEventsByDay } from '../services/analyticsService';
 import { PartnerForm } from '../components/PartnerForm';
 import { BannerForm } from '../components/BannerForm';
 import { uploadBannerImage, validateBannerFile, compressImage } from '../services/bannerStorageService';
+import { confirmDialog } from '@/components/ui/confirm-provider';
 
 const ANIM = {
   hidden: { opacity: 0, y: 8 },
@@ -209,7 +210,7 @@ export default function AdminPartnerDetail() {
               <ImageIcon className="h-7 w-7" aria-hidden="true" />
             </div>
           )}
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_12rem]">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-extrabold text-foreground sm:text-2xl">
                 {partner.name}
@@ -241,7 +242,7 @@ export default function AdminPartnerDetail() {
               size="sm"
               className="text-destructive"
               onClick={async () => {
-                if (window.confirm(`Excluir "${partner.name}"? Esta ação não pode ser desfeita e remove TODOS os banners.`)) {
+                if (await confirmDialog({ title: `Excluir "${partner.name}"?`, description: 'Todos os banners do parceiro também são apagados. Não dá para desfazer.', confirmLabel: 'Excluir' })) {
                   await deletePartnerMut.mutateAsync(partner.id);
                   navigate('/admin/parceiros');
                 }
@@ -305,7 +306,7 @@ export default function AdminPartnerDetail() {
             refetchBanners();
           }}
           onDelete={async (bannerId) => {
-            if (window.confirm('Excluir este banner?')) {
+            if (await confirmDialog({ title: 'Excluir este banner?', confirmLabel: 'Excluir' })) {
               await deleteBannerMut.mutateAsync({ partnerId: partner.id, bannerId });
               refetchBanners();
             }

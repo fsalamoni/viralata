@@ -10,6 +10,7 @@ import {
   useInviteMembersToClub,
   useCancelClubInvite,
 } from '@/modules/organizations/hooks/useClubs';
+import { plural } from '@/core/utils/plural';
 
 /**
  * Adicionar membros: lista navegável de TODOS os usuários da
@@ -59,7 +60,7 @@ export function ClubAddMembers({ club }) {
     try {
       const { invited, failed } = await inviteMany.mutateAsync(targets);
       setSelected({});
-      if (invited > 0) toast.success(`${invited} convite(s) enviado(s).${failed ? ` ${failed} falhou(aram).` : ''}`);
+      if (invited > 0) toast.success(`${plural(invited, 'convite enviado', 'convites enviados')}.${failed ? ` ${plural(failed, 'falhou', 'falharam')}.` : ''}`);
       else toast.error('Não foi possível enviar os convites.');
     } catch (err) {
       toast.error(err.message || 'Não foi possível convidar.');
@@ -136,7 +137,7 @@ export function ClubAddMembers({ club }) {
 
         {Object.keys(selected).length > 0 && (
           <div className="flex items-center justify-between rounded-xl bg-primary/10 px-4 py-3">
-            <span className="text-sm font-semibold text-primary">{Object.keys(selected).length} selecionado(s)</span>
+            <span className="text-sm font-semibold text-primary">{plural(Object.keys(selected).length, 'selecionado')}</span>
             <Button size="sm" onClick={handleInviteSelected} disabled={inviteMany.isPending}>
               {inviteMany.isPending ? 'Enviando...' : 'Enviar convites'}
             </Button>

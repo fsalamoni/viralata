@@ -193,7 +193,7 @@ export const DOSE_STATUS_LABELS = Object.freeze({
   pending: 'Pendente',
   due: 'Hora de administrar',
   overdue: 'Atrasada',
-  administered: 'Administr. ✓',
+  administered: 'Administrada',
   skipped: 'Pulada',
 });
 

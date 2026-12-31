@@ -6,6 +6,7 @@ import { db } from '@/core/config/firebase';
 import { AUDIT_ACTION_LABELS, formatAuditDate } from '@/core/services/auditService';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { plural } from '@/core/utils/plural';
 
 const PAGE_SIZES = [10, 50, 100];
 
@@ -299,7 +300,7 @@ export function AuditLogTable({ title, description, userId, className = '' }) {
             >
               {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
             </select>
-            <span>{filteredLogs.length} registro(s)</span>
+            <span>{plural(filteredLogs.length, 'registro')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="sm" disabled={safePage <= 1} onClick={() => setPage((p) => p - 1)}>

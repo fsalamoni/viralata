@@ -64,6 +64,7 @@ import {
   useCreateMuralPost, useUpdateMuralPost, useSetPostPinned,
   useArchivePost, usePublishPost, useHideComment, useUnhideComment,
 } from '@/modules/shelter/hooks/useShelterMural';
+import { plural } from '@/core/utils/plural';
 
 const MAX_IMAGES = ORG_MURAL_LIMITS.ATTACHMENT_MAX;
 
@@ -350,7 +351,7 @@ function AnalyticsCards({ analytics }) {
           </h3>
           <p className="arena-section-card-description">
             Engajamento médio por publicação: <strong>{analytics.avgEngagement}</strong>.
-            {analytics.pinned > 0 && <> {analytics.pinned} fixada(s).</>}
+            {analytics.pinned > 0 && <> {plural(analytics.pinned, 'fixada')}.</>}
           </p>
         </div>
       </div>
@@ -374,7 +375,7 @@ function AnalyticsCards({ analytics }) {
               {analytics.topPosts.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs">
                   <span className="truncate text-foreground">{p.title || 'Sem título'}</span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">♥ {p.likes} · 💬 {p.comments}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{p.likes} curtidas · {p.comments} comentários</span>
                 </li>
               ))}
             </ul>

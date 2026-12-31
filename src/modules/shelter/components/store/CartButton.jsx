@@ -18,6 +18,7 @@ import { formatBRL } from '@/modules/shelter/domain/store/products';
 import { maxQtyFor } from '@/modules/shelter/domain/store/storeCart';
 import { useCart } from '@/modules/shelter/hooks/useShelterStoreV2';
 import CheckoutDialog from './CheckoutDialog';
+import { plural } from '@/core/utils/plural';
 
 function QtyStepper({ item, onChange }) {
   const cap = maxQtyFor(item);
@@ -58,7 +59,7 @@ export function CartModal({ open, onOpenChange, actor }) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><ShoppingCart className="h-5 w-5 text-primary" /> Seu carrinho</DialogTitle>
             <DialogDescription>
-              {isEmpty ? 'Adicione produtos das lojas dos abrigos.' : `${count} item(ns) de ${groups.length} abrigo(s).`}
+              {isEmpty ? 'Adicione produtos das lojas dos abrigos.' : `${plural(count, 'item', 'itens')} de ${plural(groups.length, 'abrigo')}.`}
             </DialogDescription>
           </DialogHeader>
 

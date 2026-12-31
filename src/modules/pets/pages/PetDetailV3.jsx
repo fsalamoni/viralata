@@ -115,6 +115,7 @@ import {
   Bath, History, HeartHandshake, AlertCircle, Users, Edit, Plus,
   Clock, ListChecks, Sparkles, Crop,
 } from 'lucide-react';
+import { plural } from '@/core/utils/plural';
 
 // ============================================================================
 // CONSTANTES
@@ -379,7 +380,7 @@ export default function PetDetailV3() {
         className="space-y-2"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_12rem]">
             {/* Nome é público; Título é interno do abrigo (não aparece aqui).
                 Fallback para pets legados sem nome. */}
             <h1 className="text-[26px] font-extrabold tracking-[-0.01em] text-foreground">
@@ -390,7 +391,7 @@ export default function PetDetailV3() {
             </div>
           </div>
           <div className="flex flex-col items-end gap-1">
-            {pet.status === 'adopted' && <Badge variant="success">Adotado ✓</Badge>}
+            {pet.status === 'adopted' && <Badge variant="success">Adotado</Badge>}
             {pet.status === 'in_process' && <Badge className="bg-highlight text-highlight-foreground">Em processo</Badge>}
             {pet.status === 'available' && <Badge variant="default" className="bg-emerald-600">Disponível</Badge>}
             {pet.status === 'unavailable' && <Badge variant="secondary">Indisponível</Badge>}
@@ -410,7 +411,7 @@ export default function PetDetailV3() {
           {pet.size && <Badge variant="secondary" className="text-[11.5px]">{SIZE_LABEL[pet.size]}</Badge>}
           {pet.age_group && <Badge variant="secondary" className="text-[11.5px]">{AGE_LABEL[pet.age_group]}</Badge>}
           {pet.apparent_age_years != null && pet.apparent_age_years !== '' && (
-            <Badge variant="secondary" className="text-[11.5px]">≈ {pet.apparent_age_years} ano(s)</Badge>
+            <Badge variant="secondary" className="text-[11.5px]">≈ {plural(pet.apparent_age_years, 'ano')}</Badge>
           )}
           {pet.gender && (
             <Badge variant="secondary" className="text-[11.5px]">

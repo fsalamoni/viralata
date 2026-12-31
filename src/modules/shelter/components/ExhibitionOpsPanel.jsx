@@ -128,7 +128,7 @@ function PlanningSection({ exhibition, ops, actor, disabled }) {
         input: { venue_notes: venue, structure_notes: structure, budget_total: budget, budget_notes: budgetNotes },
         actor,
       });
-      toast({ title: '✓ Planejamento salvo.' });
+      toast({ title: 'Planejamento salvo.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
