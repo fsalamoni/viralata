@@ -24,6 +24,8 @@ A maior parte das abas mora em `src/modules/shelter` (ver `04-SHELTER.md`).
 
 - `club_members/{club}_{uid}`, com papel (`admin` ou `member`) e permissões (`domain/memberPermissions.js`). A cópia que o público lê é `club_members_public`.
 - Quem criou o abrigo (`clubs.created_by`) sempre conta como administração, qualquer que seja o papel gravado.
+- O id de um abrigo novo começa com o uid de quem cria (`newOwnedId`); as regras recusam outro. O mesmo vale para `pets`.
+- Abrigo com animal para adoção não pode ser excluído (`deleteClub`).
 - Entrar: código, pedido ou convite (`TeamInvite`). Sair: `LeaveTeamButton`. O abrigo nunca fica sem quem administre (`adminsWithout` em `clubService.js`).
 - Cada pessoa edita e esconde os próprios dados em **Meus dados**, na aba Equipe da página pública.
 

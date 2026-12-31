@@ -3,12 +3,13 @@
  */
 import { buildSearchKeywords } from '@/modules/shelter/domain/search';
 import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc,
+  collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc,
   deleteDoc, query, where, orderBy, limit, serverTimestamp, writeBatch, runTransaction, arrayUnion, arrayRemove,
   getCountFromServer,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
+import { newOwnedId } from '@/core/utils/ownedId';
 import { createAuditLog } from '@/core/services/auditService';
 import { notifyUsers, NOTIFICATION_TYPE } from '@/core/services/notificationService';
 import { calculatePriorityScore } from '@/modules/pets/domain/priority';
@@ -117,7 +118,8 @@ export async function createPet(petData, actor) {
     created_at: serverTimestamp(),
     updated_at: serverTimestamp(),
   };
-  const ref = await addDoc(collection(db, PETS_COLLECTION), payload);
+  const ref = doc(db, PETS_COLLECTION, newOwnedId(PETS_COLLECTION, actor.uid));
+  await setDoc(ref, payload);
   await createAuditLog({ action: 'pet_created', actor, details: { pet_id: ref.id, pet_seq: petSeq, title: petData.title } });
   // TASK-V3-PET-OPS-LOG: registra criação no log imutável do pet.
   await appendPetLog(ref.id, {

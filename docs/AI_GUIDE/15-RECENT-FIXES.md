@@ -1718,3 +1718,14 @@ Qualquer conta pode iniciar conversa com qualquer outra, e a única saída era t
 - Grupo e conversa com abrigo ficam como estavam: do grupo a pessoa sai, e o abrigo encerra a conversa.
 
 Testes: `tests/security/chat.emulator.mjs`, `tests/mobile/chat.spec.js`.
+
+## §55. Abrigo ou animal excluído não volta para outra conta (2026-12-31)
+
+Excluir um abrigo ou um animal não apaga as subcoleções (contratos, entrevistas, histórico de adotantes, saúde). O id continua em links antigos, e a regra deixava qualquer conta recriar o documento com o mesmo id, virar dona e ler o que sobrou.
+
+- `clubs` e `pets` só podem ser criados com id que começa com os 8 primeiros caracteres do uid de quem cria (`startsWithOwnUid` em `firestore.rules`, `newOwnedId` em `src/core/utils/ownedId.js`). Vale também para tudo que já foi excluído, sem mexer em dados. Quem criar por script usa o Admin SDK e não passa por essa regra.
+- Excluir abrigo com animal para adoção é recusado, com a contagem e o que fazer. Antes, os anúncios continuavam na busca sem ninguém para responder.
+- A exclusão agora também apaga pedidos de entrada e convites, e funciona com mais de 500 registros.
+- Em aberto: apagar as subcoleções que sobram depende de rotina no servidor e do prazo de guarda (LGPD).
+
+Testes: `tests/security/club-members.emulator.mjs`, `tests/mobile/shelter-delete.spec.js`.

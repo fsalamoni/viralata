@@ -36,6 +36,7 @@ export const PEOPLE = {
   cida: { email: 'cida@example.org', name: 'Cida Neves' },
   tara: { email: 'tara@example.org', name: 'Tara Gomes' },
   ian: { email: 'ian@example.org', name: 'Ian Freitas' },
+  olga: { email: 'olga@example.org', name: 'Olga Prado' },
   // Administra a plataforma: o e-mail é trocado no setup pelo que o app reconhece.
   zoe: { email: 'zoe@example.org', name: 'Zoe Faria', role: 'platform_admin' },
 };
