@@ -2882,6 +2882,21 @@ service cloud.firestore {
       allow delete: if isPlatformAdmin() || isClubOwnerOrAdmin(clubId);
     }
 
+    // ─── Comunicados (SHELTER_ANNOUNCEMENTS_V1) ───────────────────────────
+    // Registro do que foi enviado: só a administração, e não se altera depois.
+    match /clubs/{clubId}/announcements/{announcementId} {
+      allow read: if isClubOwnerOrAdmin(clubId) || isPlatformAdmin();
+      allow create: if isClubOwnerOrAdmin(clubId)
+        && request.resource.data.club_id == clubId
+        && request.resource.data.created_by == request.auth.uid
+        && request.resource.data.title is string && request.resource.data.title.size() <= 80
+        && request.resource.data.message is string && request.resource.data.message.size() <= 300
+        && request.resource.data.audiences is list && request.resource.data.audiences.size() > 0
+        && request.resource.data.recipients is int;
+      allow update: if false;
+      allow delete: if isPlatformAdmin();
+    }
+
     // ─── Padrinhos (SHELTER_GODPARENTS_V1) ────────────────────────────────
     // O convite é público; quem contribui e quanto, não.
     match /clubs/{clubId}/godparent_settings/{docId} {

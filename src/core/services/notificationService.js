@@ -220,11 +220,12 @@ export async function createNotification({ userId, title, message, type, link, a
 /**
  * Cria a mesma notificação para vários usuários (exceto o ator). Best-effort.
  * Divide em lotes de 400 operações para respeitar o limite do Firestore (500).
+ * Devolve quantas pessoas foram avisadas.
  */
 export async function notifyUsers(userIds, { title, message, type, link, actor, action } = {}) {
-  if (!db) return;
+  if (!db) return 0;
   const recipients = normalizeRecipients(userIds, actor?.uid);
-  if (recipients.length === 0) return;
+  let delivered = 0;
   try {
     const CHUNK = 400;
     for (let i = 0; i < recipients.length; i += CHUNK) {
@@ -235,10 +236,12 @@ export async function notifyUsers(userIds, { title, message, type, link, actor, 
         batch.set(ref, buildPayload({ userId: uid, title, message, type, link, actor, action }));
       });
       await batch.commit();
+      delivered += slice.length;
     }
   } catch (err) {
     logger.error('Falha ao notificar usuários:', err);
   }
+  return delivered;
 }
 
 /**

@@ -1246,8 +1246,6 @@ no pedido de devolução; `adoption_notes` é só da equipe; `post_adoption` exi
 
 ---
 
----
-
 ## §21. Certidões e licenças com vencimento (2026-12-31)
 
 Portado do cofre de certidões das federações do pickleball, atrás de
@@ -1361,7 +1359,19 @@ Portado do check-in das arenas do pickleball, atrás de `SHELTER_QR_CHECKIN_V1` 
 - O QR não prova que a pessoa está no local. A equipe continua podendo corrigir horas.
 - Chegada há mais de 14 h sem saída pede a hora real (`ForgottenExit`), também na agenda e na lista da equipe. As rules limitam a 48 h o que o voluntário grava, uma vez só.
 
-## §30. Ajuda, denunciar, pet pessoal para o abrigo e limpeza (2026-12-31)
+---
+
+## §30. Comunicados por público (2026-12-31)
+
+Atrás de `SHELTER_ANNOUNCEMENTS_V1` (OFF). Engajamento, "Comunicados", só para a administração: escolhe o público (equipe, voluntários, lares temporários, adotantes, padrinhos) e envia pelo sino do app.
+
+- Registro imutável em `clubs/{id}/announcements/{id}`, com quantas pessoas receberam.
+- Quem está em dois públicos recebe uma vez só. Até 1.000 pessoas por público.
+- `notifyUsers` agora devolve quantos avisos foram gravados. E-mail e push dependem das rotinas do servidor (§23).
+
+---
+
+## §31. Ajuda, denunciar, pet pessoal para o abrigo e limpeza (2026-12-31)
 
 - **Uma versão só de cada página**: não existem mais `.v1.jsx`, `.v3.jsx` nem o arquivo que escolhia entre eles. Editar o arquivo com o nome da página. Exceção por enquanto: `OrganizationAdminPanel.v3.jsx`.
 - **Chaves**: 111 viraram 57. Saíram as que nenhum código lia. Chave nova precisa ser lida em algum lugar; se a função ficou fixa, apagar a chave.

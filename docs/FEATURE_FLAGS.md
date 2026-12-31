@@ -21,13 +21,13 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_REPORTS);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 58 | 32 | 26 |
+| 59 | 32 | 27 |
 
 As páginas redesenhadas (V3) deixaram de ter flag em 2026-12-31: só existe uma
 versão de cada tela. `V4_PERSONA_*` e `PLATFORM_MARKETPLACE_V1` seguem OFF por
 padrão; quem liga é o admin em `/admin/flags`.
 
-## Flags OFF por default (26)
+## Flags OFF por default (27)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -40,6 +40,7 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `PIX_QR_V1` | `pix_qr_v1` | OFF | PIX · QR Code e copia e cola | Gera o QR Code e o código copia e cola a partir da chave PIX já cadastrada, nas doações e na loja. Não processa pagamento: o dinheiro vai direto para a chave da ONG. Default OFF. | 1 |
 | `PLATFORM_MARKETPLACE_V1` | `platform_marketplace_v1` | OFF | Plataforma · Marketplace geral (/mercado) | Compila os produtos públicos de todas as lojas dos abrigos numa vitrine única em /mercado, com filtros e ordenação (abrigo, cidade, estado, categoria, preço). Aparece na navegação de todas as personas exceto o acesso de abrigo. Requer `shelter_store_v1` para haver produtos a agregar. Aditivo — desligada, a rota e o item de menu | 1 |
 | `SHELTER_ACCOUNTABILITY_V1` | `shelter_accountability_v1` | OFF | Abrigos · prestação de contas completa | Acrescenta à prestação de contas: comprovante por lançamento (privado), estorno no lugar da exclusão, orçamento anual, importação de extrato OFX/CSV e relatório anual fechado com parecer. Requer SHELTER_FINANCE. Default OFF. | 1 |
+| `SHELTER_ANNOUNCEMENTS_V1` | `shelter_announcements_v1` | OFF | Abrigos · comunicados por público | Aba em Engajamento para a administração do abrigo avisar membros, voluntários, lares temporários, adotantes ou padrinhos pelo sino do app. Não envia e-mail nem push. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `SHELTER_CERTIFICATES_V1` | `shelter_certificates_v1` | OFF | Abrigos · certidões e licenças | Aba em Configurações com certidões, licenças e mandato da diretoria, arquivo privado, histórico e aviso na Visão Geral 30 dias antes de vencer. Só para quem cuida do financeiro. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `SHELTER_EVENTS_V1` | `shelter_events_v1` | OFF | Abrigo · Eventos da equipe | Reuniões, mutirões e confraternizações da equipe do abrigo, com resposta de presença, conversa e certificado em PDF. Aparece na Agenda para quem faz parte de um abrigo. Default OFF. | 1 |
 | `SHELTER_GODPARENTS_V1` | `shelter_godparents_v1` | OFF | Abrigos · padrinhos mensais | Aba em Financeiro com quem contribui todo mês, confirmação que já lança a receita e lembrete; convite na aba Doações da página pública. O PIX vai direto para o abrigo, sem cobrança automática. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
