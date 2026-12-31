@@ -152,7 +152,6 @@ export function PetGallery({ photos = [], petName = 'Pet', className, focusMap =
           style={{ objectPosition: photoFocusPosition(focusMap, photos[activeIdx]) }}
           onLoad={() => setImageLoaded((s) => ({ ...s, [activeIdx]: true }))}
           loading={activeIdx === 0 ? 'eager' : 'lazy'}
-          fetchpriority={activeIdx === 0 ? 'high' : 'auto'}
           draggable={false}
         />
 
