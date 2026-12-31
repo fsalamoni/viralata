@@ -148,7 +148,7 @@ export default function OrganizationAdminPanel() {
   const { group, tab, view } = resolveTab(searchParams.get('tab'), menu);
   const has = (key) => menu.some((g) => g.tabs.some((t) => t.key === key));
 
-  const actor = { uid: user?.uid, name: user?.displayName || membership?.display_name };
+  const actor = { uid: user?.uid, name: user?.displayName || membership?.user_name };
   const person = { uid: user?.uid, displayName: user?.displayName, email: user?.email };
 
   const content = {

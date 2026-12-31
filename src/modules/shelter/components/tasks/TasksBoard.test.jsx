@@ -1,66 +1,71 @@
-import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
-vi.mock('@/modules/shelter/hooks/useShelterTasks', () => ({
-  useShelterTasks: () => ({
-    data: [
-      { id: 't1', phase: 'pending', title: 'Comprar ração', created_by_name: 'Ana', created_at: new Date().toISOString(), activity: [] },
-      { id: 't2', phase: 'awaiting_third_party', title: 'Laudo veterinário', created_by_name: 'João', created_at: new Date().toISOString(), activity: [], third_parties: [{ id: 'tp1', name: 'VetX', expected_return_at: '2020-01-01' }] },
-    ],
-    isLoading: false,
-  }),
-  useTaskMutations: () => ({
-    createTask: { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false },
-    moveTask: { mutate: vi.fn(), mutateAsync, isPending: false },
-    addThirdParty: { mutateAsync: vi.fn(), isPending: false },
-    editTask: { mutateAsync: vi.fn(), isPending: false },
-    deleteTask: { mutateAsync: vi.fn(), isPending: false },
-  }),
-  useTaskLogs: () => ({ data: [], isLoading: false }),
+const svc = vi.hoisted(() => ({
+  listTasks: vi.fn(), listArchivedTasks: vi.fn(), createTask: vi.fn(), updateTask: vi.fn(), moveTask: vi.fn(), deleteTask: vi.fn(),
 }));
-
-const mutateAsync = vi.hoisted(() => vi.fn());
+vi.mock('@/modules/shelter/services/shelterTaskService', () => svc);
 vi.mock('@/modules/organizations/hooks/useClubs', () => ({
-  useClubMembers: () => ({ data: [{ user_id: 'u2', display_name: 'Bia' }] }),
+  useClubMembers: () => ({ data: [{ user_id: 'u1', user_name: 'Ana' }, { user_id: 'u2', user_name: 'Bia' }] }),
 }));
 
 import TasksBoard from './TasksBoard.jsx';
 
+const actor = { uid: 'u1', name: 'Ana' };
+const TASKS = [
+  { id: 't1', phase: 'pending', title: 'Comprar ração' },
+  { id: 't2', phase: 'awaiting_third_party', title: 'Laudo da Luna', third_parties: [{ id: 'w', name: 'Clínica', expected_return_at: '2020-01-01' }] },
+];
+const show = () => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <TasksBoard clubId="c1" actor={actor} canManage />
+  </QueryClientProvider>,
+);
+
 describe('TasksBoard', () => {
-  it('renderiza as 5 fases fixas e as tarefas nas colunas certas', () => {
-    render(<TasksBoard clubId="c1" actor={{ uid: 'u1', name: 'Ana' }} canManage />);
-    expect(screen.getByText('Pendentes')).toBeInTheDocument();
-    expect(screen.getByText('Em andamento')).toBeInTheDocument();
-    expect(screen.getByText('Aguardando terceiros')).toBeInTheDocument();
-    expect(screen.getByText('Concluídas')).toBeInTheDocument();
-    expect(screen.getByText('Arquivadas')).toBeInTheDocument();
-    expect(screen.getByTestId('task-card-t1')).toBeInTheDocument();
-    expect(screen.getByTestId('task-card-t2')).toBeInTheDocument();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    svc.listTasks.mockResolvedValue(TASKS);
+    svc.moveTask.mockResolvedValue();
+    svc.createTask.mockResolvedValue('novo');
   });
 
-  it('sinaliza prazo de terceiro vencido no card', () => {
-    render(<TasksBoard clubId="c1" actor={{ uid: 'u1', name: 'Ana' }} canManage />);
-    // t2 tem terceiro com expected_return_at no passado → badge "vencido"
-    const card = screen.getByTestId('task-card-t2');
-    expect(card.textContent).toMatch(/vencido/i);
+  it('põe cada tarefa na sua fase e mostra o que está sendo esperado', async () => {
+    show();
+    expect(within(await screen.findByTestId('task-col-pending')).getByText('Comprar ração')).toBeInTheDocument();
+    expect(within(screen.getByTestId('task-col-awaiting_third_party')).getByText(/Esperando Clínica, até 01\/01\/2020/)).toBeInTheDocument();
   });
 
-  it('move sem arrastar e liga a tarefa à conta da pessoa escolhida', async () => {
-    render(<TasksBoard clubId="c1" actor={{ uid: 'u1', name: 'Ana' }} canManage />);
-    fireEvent.click(screen.getByText('Comprar ração'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Em andamento' }));
-    const who = await screen.findByLabelText(/Responsável/);
-    expect(who.value).toBe('Ana');
-    fireEvent.change(who, { target: { value: 'Bia' } });
-    fireEvent.submit(who.closest('form'));
-    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
-      taskId: 't1', toPhase: 'in_development', data: { responsible_uid: 'u2', responsible_name: 'Bia' },
+  it('conclui com um toque', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Concluir Comprar ração' }));
+    await waitFor(() => expect(svc.moveTask).toHaveBeenCalledWith('c1', expect.objectContaining({ id: 't1' }), actor, { toPhase: 'done', wait: undefined }));
+  });
+
+  it('pergunta o que se espera antes de mudar para "Esperando retorno"', async () => {
+    show();
+    fireEvent.click(await screen.findByText('Comprar ração'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Esperar retorno' }));
+    fireEvent.change(await screen.findByLabelText('Quem ou o que vocês esperam'), { target: { value: 'Entrega da loja' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Esperar retorno' }));
+    await waitFor(() => expect(svc.moveTask).toHaveBeenCalledWith('c1', expect.objectContaining({ id: 't1' }), actor, {
+      toPhase: 'awaiting_third_party', wait: { name: 'Entrega da loja', expected_return_at: null },
     }));
   });
 
-  it('oferece criar nova tarefa (toolbar + coluna Pendentes)', () => {
-    render(<TasksBoard clubId="c1" actor={{ uid: 'u1', name: 'Ana' }} canManage />);
-    expect(screen.getAllByRole('button', { name: /Nova tarefa/i }).length).toBeGreaterThanOrEqual(1);
+  it('cria só com o título', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova tarefa' }));
+    fireEvent.change(await screen.findByLabelText('O que precisa ser feito'), { target: { value: 'Dar banho no Rex' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar tarefa' }));
+    await waitFor(() => expect(svc.createTask).toHaveBeenCalledWith('c1', actor, expect.objectContaining({ title: 'Dar banho no Rex', responsible_uid: null, responsible_name: null })));
+  });
+
+  it('falha ao carregar não vira quadro vazio', async () => {
+    svc.listTasks.mockRejectedValue(new Error('offline'));
+    show();
+    expect(await screen.findByText('Não foi possível carregar as tarefas')).toBeInTheDocument();
   });
 });
