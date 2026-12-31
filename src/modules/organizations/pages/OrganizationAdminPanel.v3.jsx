@@ -96,6 +96,7 @@ const FostersListV2 = lazy(() => import('@/modules/shelter/components/FostersLis
 const ClubMuralTabV2 = lazy(() => import('@/modules/shelter/components/ClubMuralTabV2'));
 const ShelterDonationsTab = lazy(() => import('@/modules/shelter/components/ShelterDonationsTab'));
 const ShelterOperationsTab = lazy(() => import('@/modules/shelter/components/ShelterOperationsTab'));
+const ShelterAnnouncementsTab = lazy(() => import('@/modules/shelter/components/ShelterAnnouncementsTab'));
 const ShelterGodparentsTab = lazy(() => import('@/modules/shelter/components/ShelterGodparentsTab'));
 const ShelterFinanceTab = lazy(() => import('@/modules/shelter/components/ShelterFinanceTab'));
 const ShelterCertificatesTab = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab'));
@@ -115,6 +116,7 @@ const TAB_ICONS = {
   feed: MessageSquare,
   donations: HandCoins,
   godparents: HeartHandshake,
+  announcements: Megaphone,
   finance: Wallet,
   reports: BarChart2,
   indicators: TrendingUp,
@@ -148,6 +150,7 @@ const TAB_TO_GROUP = {
   foster: { group: 'people', label: 'Lares Temp.', icon: Home },
   feed: { group: 'engagement', label: 'Mural', icon: MessageSquare },
   chat: { group: 'engagement', label: 'Conversas', icon: MessageCircle },
+  announcements: { group: 'engagement', label: 'Comunicados', icon: Megaphone },
   exhibitions: { group: 'engagement', label: 'Vitrines', icon: Eye },
   dashboard: { group: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   donations: { group: 'finance', label: 'Doações', icon: HandCoins },
@@ -429,6 +432,7 @@ export default function OrganizationAdminPanelV3() {
   const shelterPetOpsTables = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_PET_OPS_TABLES_V1);
   const shelterFoster = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_FOSTER);
   const shelterDonations = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_DONATIONS);
+  const shelterAnnouncements = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_ANNOUNCEMENTS_V1);
   const shelterGodparents = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_GODPARENTS_V1);
   const shelterFinance = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_FINANCE);
   const shelterOperations = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_OPERATIONS_V1);
@@ -501,6 +505,7 @@ export default function OrganizationAdminPanelV3() {
     }
     if (shelterFoundation && shelterFoster) tabs.push({ key: 'foster', label: 'Lares', icon: TAB_ICONS.foster });
     if (shelterFoundation && shelterDonations) tabs.push({ key: 'shelter_donations', label: 'Campanhas', icon: TAB_ICONS.donations });
+    if (shelterFoundation && shelterAnnouncements && isAdmin) tabs.push({ key: 'announcements', label: 'Comunicados', icon: TAB_ICONS.announcements });
     if (shelterFoundation && shelterGodparents && canManageFinance) tabs.push({ key: 'godparents', label: 'Padrinhos', icon: TAB_ICONS.godparents });
     if (shelterFoundation && shelterFinance) tabs.push({ key: 'shelter_finance', label: 'Prestação', icon: TAB_ICONS.finance });
     if (shelterFoundation && shelterReports) tabs.push({ key: 'reports', label: 'Relatórios', icon: TAB_ICONS.reports });
@@ -513,7 +518,7 @@ export default function OrganizationAdminPanelV3() {
     shelterVolunteers, shelterVolunteerProfileV1, canViewVolunteers,
     shelterHealthRecords, shelterMedication, shelterPetTimeline, shelterPetOpsTables, shelterFoster,
     shelterDonations, shelterFinance, shelterReports, shelterIndicators, shelterDocumentsV1, shelterCertificates,
-    canManageFinance, shelterGodparents,
+    canManageFinance, shelterGodparents, shelterAnnouncements, isAdmin,
   ]);
 
   // All visible tabs
@@ -905,6 +910,9 @@ export default function OrganizationAdminPanelV3() {
         )}
         {activeGroupKey === 'finance' && activeSubKey === 'shelter_donations' && (
           <ShelterDonationsTab clubId={orgId} canManage={canManageDonations} />
+        )}
+        {activeGroupKey === 'engagement' && activeSubKey === 'announcements' && (
+          <SafeTab label="announcements"><ShelterAnnouncementsTab clubId={orgId} clubName={club?.name} /></SafeTab>
         )}
         {activeGroupKey === 'finance' && activeSubKey === 'godparents' && (
           <SafeTab label="godparents"><ShelterGodparentsTab clubId={orgId} clubName={club?.name} /></SafeTab>
