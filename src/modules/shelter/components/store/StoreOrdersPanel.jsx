@@ -63,7 +63,7 @@ function TrackingDialog({ order, onSubmit, onClose, pending }) {
     <Field id={`o-${key}`} label={label}><Input id={`o-${key}`} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} {...props} /></Field>
   );
   return (
-    <FormDialog title={sent ? 'Dados do envio' : 'Enviou o pedido?'} description="Tudo opcional. Quem comprou vê em Meus pedidos." submitLabel={sent ? 'Salvar' : 'Enviei o pedido'} pending={pending} onClose={onClose} onSubmit={() => onSubmit(f, !sent)}>
+    <FormDialog title={sent ? 'Dados do envio' : 'Enviou o pedido?'} description="Tudo opcional. Quem comprou vê em Minhas compras." submitLabel={sent ? 'Salvar' : 'Enviei o pedido'} pending={pending} onClose={onClose} onSubmit={() => onSubmit(f, !sent)}>
       {field('carrier', 'Quem entrega', { placeholder: 'Correios, motoboy, voluntário', maxLength: 120 })}
       {field('tracking_code', 'Código de rastreio', { maxLength: 120 })}
       {field('tracking_url', 'Link de rastreio', { type: 'url', placeholder: 'https://', maxLength: 500 })}

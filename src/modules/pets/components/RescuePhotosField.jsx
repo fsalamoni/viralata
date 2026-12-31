@@ -30,7 +30,7 @@ export default function RescuePhotosField({ value = [], onChange, uid, canManage
     const files = Array.from(e.target.files || []);
     e.target.value = '';
     if (!files.length) return;
-    if (!uid) { toast.error('Usuário não autenticado.'); return; }
+    if (!uid) { toast.error('Entre na sua conta para continuar.'); return; }
     setUploading(true);
     try {
       const added = [];

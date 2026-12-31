@@ -12,8 +12,8 @@
  *   - src/modules/communities/pages/ — CommunitiesDirectory, CommunityDetail,
  *     CommunityAdminPanel, CommunityEventDetail, CreateCommunity
  *   - src/modules/organizations/pages/ — ClubDetail, ClubsDirectory,
- *     CreateClub, EventDetail, OrganizationAdminPanel, OrganizationsHub
- *   - src/modules/pets/pages/ — CreatePet, MyInterests, MyPets,
+ *     CreateClub, EventDetail, OrganizationAdminPanel
+ *   - src/modules/pets/pages/ — CreatePet, MyPets,
  *     PetDetail, PetFeed, RadarSettings
  *   - src/modules/reports/pages/ — CreateReport
  *   - src/modules/shelter/pages/ — ShelterOnboardingWizard

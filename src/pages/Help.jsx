@@ -51,8 +51,8 @@ export const HELP_SECTIONS = [
       },
       {
         q: 'Onde acompanho meu pedido?',
-        a: 'No seu perfil, em "Minhas adoções". Você recebe um aviso a cada resposta do abrigo, e a conversa, o termo e o acompanhamento ficam no mesmo lugar.',
-        to: '/perfil#adocoes', cta: 'Minhas adoções',
+        a: 'Em "Minhas adoções", no menu da sua conta. Você recebe um aviso a cada resposta do abrigo, e a conversa, o termo e o acompanhamento ficam no mesmo lugar.',
+        to: '/meu-painel', cta: 'Minhas adoções',
       },
       {
         q: 'Quanto tempo o abrigo leva para responder?',
@@ -66,7 +66,7 @@ export const HELP_SECTIONS = [
       {
         q: 'Adotei e não deu certo. O que eu faço?',
         a: 'Fale com o abrigo pela conversa da adoção. É ele quem recebe o animal de volta e registra a devolução. Nunca abandone nem repasse o animal por conta própria.',
-        to: '/perfil#adocoes', cta: 'Minhas adoções',
+        to: '/meu-painel', cta: 'Minhas adoções',
       },
     ],
   },
@@ -112,8 +112,8 @@ export const HELP_SECTIONS = [
       },
       {
         q: 'Comprei na loja de um abrigo. Como pago?',
-        a: 'Primeiro o abrigo confirma o pedido e você recebe um aviso. A chave Pix e o contato dele aparecem em "Meus pedidos", e o dinheiro vai direto para ele.',
-        to: '/meus-pedidos', cta: 'Meus pedidos',
+        a: 'Primeiro o abrigo confirma o pedido e você recebe um aviso. A chave Pix e o contato dele aparecem em "Minhas compras", e o dinheiro vai direto para ele.',
+        to: '/meus-pedidos', cta: 'Minhas compras',
       },
     ],
   },
@@ -128,8 +128,8 @@ export const HELP_SECTIONS = [
       },
       {
         q: 'Como baixo meus dados ou excluo a conta?',
-        a: 'Os dois botões ficam no fim do seu perfil. A exclusão não pode ser desfeita.',
-        to: '/perfil#excluir-conta', cta: 'Abrir',
+        a: 'Os dois botões ficam no fim de "Preferências e conta". A exclusão não pode ser desfeita.',
+        to: '/preferencias#excluir-conta', cta: 'Abrir',
       },
       {
         q: 'Vi maus-tratos, golpe ou um anúncio falso. Como aviso?',

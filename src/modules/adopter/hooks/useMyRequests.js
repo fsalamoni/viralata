@@ -1,14 +1,11 @@
-/**
- * Dados do "Meu painel" de quem adota: pedidos, próximos acompanhamentos,
- * favoritos e quanto do perfil está preenchido.
- */
+/** Dados de "Minhas adoções": pedidos a abrigos e a tutores, e os acompanhamentos que chegam. */
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@/core/lib/FirebaseAuthContext';
-import { useFavoritePets } from '@/modules/pets/hooks/useFavorites';
+import { usePetsById } from '@/modules/pets/hooks/useFavorites';
+import { useInterestsByUser } from '@/modules/pets/hooks/usePets';
 import { followUpSteps } from '@/modules/shelter/domain/operational/postAdoption';
-import { useAdopterProfile } from '@/modules/shelter/hooks/useAdopterProfile';
 import { useMyApplications } from '@/modules/shelter/hooks/useAdoptionApplications';
 import { getPostAdoption } from '@/modules/shelter/services/postAdoptionService';
+import { mergeRequests, requestState } from '../domain/requests';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -33,33 +30,27 @@ async function getUpcomingFollowUps(adopted) {
     .slice(0, 5);
 }
 
-export function useAdopterDashboard() {
-  const uid = useAuth().user?.uid;
-  const { data: profile, isLoading: profileLoading } = useAdopterProfile(uid);
-  const { data: applications = [], isLoading: applicationsLoading } = useMyApplications(uid);
-  const { pets: favorites, isLoading: favoritesLoading } = useFavoritePets();
+export function useMyRequests(uid) {
+  const applications = useMyApplications(uid);
+  const interests = useInterestsByUser(uid);
+  const merged = mergeRequests(applications.data, interests.data);
+  const { petOf } = usePetsById(merged.map((r) => r.pet_id));
+  return {
+    requests: merged.map((request) => {
+      const pet = petOf(request.pet_id);
+      return { ...request, pet, state: requestState(request, pet) };
+    }),
+    queries: [applications, interests],
+  };
+}
 
-  const count = (...statuses) => applications.filter((a) => statuses.includes(a.status)).length;
+export function useFollowUps(uid) {
+  const { data: applications = [] } = useMyApplications(uid);
   const adopted = applications.filter((a) => a.status === 'adoption_completed');
-  const { data: followUps = [], isLoading: followUpsLoading } = useQuery({
+  return useQuery({
     queryKey: ['post-adoption', 'mine', uid, adopted.map((a) => a.id).join()],
     queryFn: () => getUpcomingFollowUps(adopted),
     enabled: adopted.length > 0,
     staleTime: 30_000,
   });
-
-  return {
-    isLoading: profileLoading || applicationsLoading,
-    profileCompleteness: profile?.profile_completeness ?? 0,
-    adoptions: {
-      total: applications.length,
-      concluded: adopted.length,
-      approved: count('approved'),
-      waiting: count('applied', 'under_review'),
-    },
-    followUps,
-    followUpsLoading,
-    favorites,
-    favoritesLoading,
-  };
 }

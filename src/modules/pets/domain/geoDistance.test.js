@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  lookupCityCoords, lookupCityCoordsByName, haversineKm, filterPetsByRadius, hasKnownCoords,
+  lookupCityCoords, lookupCityCoordsByName, haversineKm, filterByRadius, hasKnownCoords,
 } from './geoDistance.js';
 
 describe('pets/geoDistance domain', () => {
@@ -62,7 +62,7 @@ describe('pets/geoDistance domain', () => {
     });
   });
 
-  describe('filterPetsByRadius', () => {
+  describe('filterByRadius', () => {
     const pets = [
       { id: '1', city: 'São Paulo', state: 'SP' },
       { id: '2', city: 'Campinas', state: 'SP' }, // ~95km de SP
@@ -71,18 +71,18 @@ describe('pets/geoDistance domain', () => {
     ];
 
     it('returns null when there is no origin coordinate', () => {
-      expect(filterPetsByRadius(pets, null, 50)).toBeNull();
+      expect(filterByRadius(pets, null, 50)).toBeNull();
     });
 
     it('keeps only pets within the radius, excluding ones without known coordinates', () => {
       const origin = lookupCityCoordsByName('São Paulo');
-      const result = filterPetsByRadius(pets, origin, 100);
+      const result = filterByRadius(pets, origin, 100);
       expect(result.map((p) => p.id)).toEqual(['1', '2']);
     });
 
     it('widens correctly with a larger radius', () => {
       const origin = lookupCityCoordsByName('São Paulo');
-      const result = filterPetsByRadius(pets, origin, 400);
+      const result = filterByRadius(pets, origin, 400);
       expect(result.map((p) => p.id)).toEqual(['1', '2', '3']);
     });
   });

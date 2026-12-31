@@ -83,7 +83,7 @@ export async function listMyParticipations(uid) {
   if (!db || !uid) return [];
   const rosters = await listUserVolunteerRosters(uid);
   const lists = await Promise.all(
-    rosters.map((r) => listParticipations(r.shelter_club_id, { volunteerUid: uid })),
+    rosters.map((r) => listParticipations(r.shelter_club_id, { volunteerUid: uid, maxResults: 1000 })),
   );
   return lists.flat().sort((a, b) => b.event_date.localeCompare(a.event_date));
 }

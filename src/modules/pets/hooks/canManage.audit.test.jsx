@@ -11,8 +11,7 @@
  * 3. /meus-pets - lista SÓ pets do user
  * 4. /admin/pets - PetAdminRoute/AdminRoute bloqueia não-admin
  * 5. /abrigos/:id - PetCard leva para /pet/<id> (público)
- * 6. MyInterests - link leva para /pet/<id> (público)
- * 7. MyApplications - link leva para /pet/<id> (público)
+ * 6. /meu-painel - link leva para /pet/<id> (público)
  */
 import { describe, it, expect } from 'vitest';
 import { canCurrentUserEditPet } from './usePetPermissions';

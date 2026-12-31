@@ -29,7 +29,7 @@ const rows = (snap) => snap.docs.map((d) => ({ ...d.data(), id: d.id }));
 const nameOf = (user) => user?.displayName || 'Equipe do abrigo';
 
 function requireUser(user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
 }
 
 /** Valida e devolve a primeira mensagem em português, em vez do erro do zod. */

@@ -22,7 +22,7 @@ function FosterRow({ placement: p, onAccept, onDecline, busy }) {
   const pet = p.pet_name || 'este pet';
   return (
     <li
-      className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center ${p.status === 'pending' ? 'border-primary/40 bg-primary/5' : 'border-border'}`}
+      className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center ${p.status === 'pending' ? 'border-primary/40 bg-primary/5' : 'border-border bg-card'}`}
       data-testid={`foster-placement-${p.id}`}
     >
       {p.pet_photo_url
@@ -80,13 +80,9 @@ export function MyFostersSection({ userUid }) {
   };
 
   return (
-    <section className="arena-section-card" data-testid="my-fosters-section">
-      <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex items-center gap-2">
-          <Home className="h-5 w-5 text-primary" aria-hidden="true" /> Meus lares temporários
-        </h3>
-      </div>
-      <div className="arena-section-card-body">
+    <section className="space-y-3" data-testid="my-fosters-section">
+      <h2 className="text-lg font-bold text-foreground">Meus lares temporários</h2>
+      <div>
         {isLoading ? (
           <Skeleton className="h-20 w-full rounded-xl" />
         ) : isError ? (

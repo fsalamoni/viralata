@@ -24,7 +24,8 @@ const COMMANDS = [
   { id: 'comunidades', label: 'Comunidades', keywords: 'comunidades forum mural', to: '/comunidade', icon: Users },
   { id: 'eventos', label: 'Eventos e feiras de adoção', keywords: 'eventos feiras adocao vitrine agenda', to: '/eventos', icon: CalendarDays },
   { id: 'voluntarios', label: 'Seja voluntário', keywords: 'voluntarios voluntariado ajudar', to: '/voluntarios', icon: Heart },
-  { id: 'perfil', label: 'Meu perfil', keywords: 'perfil conta adocoes voluntariadas', to: '/perfil', icon: User },
+  { id: 'adocoes', label: 'Minhas adoções', keywords: 'pedidos favoritos interesses acompanhar painel', to: '/meu-painel', icon: Heart },
+  { id: 'perfil', label: 'Meu perfil', keywords: 'perfil conta', to: '/perfil', icon: User },
   { id: 'admin', label: 'Painel admin', keywords: 'admin dashboard flags', to: '/admin', icon: LayoutDashboard },
 ];
 

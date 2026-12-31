@@ -34,7 +34,7 @@ const CAPABILITIES = {
       { label: 'Comunidades', to: '/comunidade', icon: Users },
       { label: 'Eventos', to: '/eventos', icon: Calendar },
       { label: 'Chat', to: '/chat', icon: MessageCircle },
-      { label: 'Meu painel', to: '/meu-painel', icon: Heart },
+      { label: 'Minhas adoções', to: '/meu-painel', icon: Heart },
     ],
     headerCTAs: [],
     bottomNav: [

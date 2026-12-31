@@ -124,7 +124,7 @@ const { active, available, setActive, enablePersona, isLoading } = useActivePers
 
 ### §4.5. Dashboards
 
-- `/dashboard/doador` — DonorDashboard (stats + lista pets)
+- `/dashboard/doador` — leva a `/meus-pets`
 - `/voluntarios/pool` — VolunteerPool (Q26)
 
 ## §5. Ativação (Rollout Q30)
@@ -203,7 +203,6 @@ src/
 │   └── guards/PersonaGate.jsx
 ├── pages/
 │   ├── PersonaSelection.jsx        # /acesso
-│   ├── DonorDashboard.jsx          # /dashboard/doador
 │   ├── VolunteerPool.jsx           # /voluntarios/pool
 │   └── onboarding/
 │       ├── ShelterEntry.jsx

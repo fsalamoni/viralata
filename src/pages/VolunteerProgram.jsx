@@ -1,375 +1,97 @@
-/**
- * @fileoverview VolunteerProgram V3 — landing pública do programa de voluntariado.
- *
- * V3 (TASK-V3-VOLUNTEER): redesign do zero, sem aproveitar o JSX do V1.
- *
- * Rota: /voluntarios
- *
- * Funcionalidades:
- *  - Hero impactante com gradiente coral→amber
- *  - 4 steps "Como funciona" com ícones numerados
- *  - Grid de benefícios com ícones
- *  - FAQ com details/summary acessível
- *  - CTAs em 2 pontos da página
- *  - Reusar Seo (canonical)
- *  - A11y WCAG AA, dark mode, reduced motion
- *
- * @see docs/REGENCY_VOLUNTEER_V3.md
- * @see .harness/v3-redesign/DIRECTIVE.md
- */
-import React from 'react';
+/** /voluntarios: o que dá para fazer, como começar e as dúvidas mais comuns. */
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
-import {
-  HeartHandshake, ClipboardList, Building2, HelpCircle,
-  CalendarCheck, ShieldCheck, ScrollText, Award,
-  Sparkles, ArrowRight, Check, BookOpen,
-} from 'lucide-react';
+import { ArrowRight, ChevronDown, Home } from 'lucide-react';
 import { Seo } from '@/components/Seo';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
+import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
+import WaysToHelp from '@/modules/shelter/components/WaysToHelp';
+import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
+import { useUserVolunteerRosters } from '@/modules/shelter/hooks/useVolunteerProfile';
 
-// ============================================================================
-// DATA
-// ============================================================================
-
-const FAQ_ITEMS = [
-  {
-    q: 'Preciso ter experiência prévia com animais?',
-    a: 'Não. O programa aceita pessoas com qualquer nível de experiência. Os abrigos oferecem orientações iniciais de manejo, comportamento animal, primeiros socorros, zoonoses e LGPD.',
-  },
-  {
-    q: 'Posso ser voluntário em mais de um abrigo?',
-    a: 'Sim. Você pode entrar na equipe de quantos abrigos quiser, desde que aceite o termo de voluntariado uma única vez e mantenha sua disponibilidade atualizada.',
-  },
-  {
-    q: 'Existe custo ou contraprestação envolvida?',
-    a: 'Não. O voluntariado é gratuito, espontâneo e sem vínculo empregatício (Lei 9.608/1998). Você pode, a seu critério, arcar com deslocamento e alimentação — alguns abrigos ressarcem despesas mediante recibo.',
-  },
-  {
-    q: 'Quantas horas por semana preciso me comprometer?',
-    a: 'Você define a sua disponibilidade. Pode ser 1h por semana, um sábado por mês ou um turno em um evento pontual. O importante é avisar com 24h de antecedência quando não puder comparecer.',
-  },
-  {
-    q: 'Recebo certificado de horas?',
-    a: 'Sim. Sua declaração de horas fica disponível no seu perfil ao final de cada ano e pode ser exportada em PDF para usar em currículo, faculdade ou horas extracurriculares.',
-  },
-  {
-    q: 'O que acontece com meus dados pessoais?',
-    a: 'São tratados conforme a LGPD. A base legal é a execução do contrato de voluntariado (art. 7º, V). Você pode solicitar acesso, correção, portabilidade e eliminação a qualquer momento pelo e-mail dpo@viralata.org.',
-  },
+const STEPS = [
+  ['Leia e aceite o termo', 'Vale para todos os abrigos e você só aceita uma vez.'],
+  ['Conte como pode ajudar', 'O que gosta de fazer e em que dias. Leva poucos minutos.'],
+  ['Escolha o abrigo', 'Pode ser mais de um.'],
+  ['Marque uma escala', 'No dia, registre a chegada e a saída pelo celular.'],
 ];
 
-const HOW_IT_WORKS = [
-  {
-    icon: ScrollText,
-    title: 'Leia o termo',
-    description: 'Conheça seus direitos e deveres. O termo integral está disponível antes de qualquer cadastro, com registro eletrônico (Lei 14.063/2020).',
-    accent: 'from-rose-100 to-rose-50',
-  },
-  {
-    icon: ClipboardList,
-    title: 'Preencha seu perfil',
-    description: 'Habilidades, disponibilidade, raio de atuação e logística. Leva menos de 5 minutos — você pode editar depois.',
-    accent: 'from-amber-100 to-amber-50',
-  },
-  {
-    icon: Building2,
-    title: 'Escolha um abrigo',
-    description: 'Veja os abrigos parceiros na sua região e entre na equipe daquele que combina com você.',
-    accent: 'from-emerald-100 to-emerald-50',
-  },
-  {
-    icon: CalendarCheck,
-    title: 'Confirme presenças',
-    description: 'Receba convocações, faça check-in nos turnos e acumule horas. Tudo registrado na plataforma.',
-    accent: 'from-sky-100 to-sky-50',
-  },
+const faq = (hoursPdf) => [
+  ['Preciso ter experiência com animais?', 'Não. A equipe do abrigo orienta você antes de começar.'],
+  ['Posso ajudar mais de um abrigo?', 'Sim, quantos quiser. O termo é aceito uma única vez.'],
+  ['Tem algum custo?', 'Não. O voluntariado é gratuito, espontâneo e sem vínculo de emprego (Lei 9.608/1998). O deslocamento e a alimentação ficam por sua conta, mas alguns abrigos devolvem essas despesas com recibo.'],
+  ['Quanto tempo preciso dedicar?', 'Você decide: uma hora por semana, um sábado por mês ou só um evento. Se não puder ir, avise com 24 horas de antecedência.'],
+  ['Recebo uma declaração de horas?', hoursPdf
+    ? 'Sim. Na sua página de voluntário você baixa um PDF com as datas e as horas registradas, pronto para o abrigo assinar.'
+    : 'Suas horas ficam registradas na sua página de voluntário. Peça a declaração à equipe do abrigo.'],
+  ['O que acontece com meus dados pessoais?', 'São tratados conforme a LGPD. A base legal é a execução do contrato de voluntariado (art. 7º, V). Você pode solicitar acesso, correção, portabilidade e eliminação a qualquer momento pelo e-mail dpo@viralata.org.'],
 ];
 
-const BENEFITS = [
-  {
-    icon: HeartHandshake,
-    title: 'Impacto direto',
-    description: 'Seu turno vira passeio, banho, remédio na hora certa e mais tempo de convívio para os animais.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Segurança jurídica',
-    description: 'Termo formalizado, com clareza sobre a ausência de vínculo empregatício (Lei 9.608/98).',
-  },
-  {
-    icon: ClipboardList,
-    title: 'Tudo organizado',
-    description: 'Escalas, confirmações, entrada e saída e declaração de horas em um só lugar, sem caderno.',
-  },
-  {
-    icon: CalendarCheck,
-    title: 'Horário flexível',
-    description: 'Você define sua disponibilidade semanal e só recebe convocações compatíveis com ela.',
-  },
-  {
-    icon: Award,
-    title: 'Certificado de horas',
-    description: 'Declaração anual de horas disponível em PDF para currículo, faculdade ou horas extracurriculares.',
-  },
-  {
-    icon: BookOpen,
-    title: 'Capacitação',
-    description: 'O abrigo orienta sobre manejo, comportamento animal e segurança antes dos primeiros turnos.',
-  },
-];
-
-const ANIM = {
-  hidden: { opacity: 0, y: 12 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4 } },
-};
-
-// ============================================================================
-// SUB-COMPONENTS
-// ============================================================================
-
-function StepCard({ icon: Icon, title, description, accent, index }) {
-  return (
-    <motion.article
-      variants={ANIM}
-      className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 transition-shadow hover:shadow-md"
-    >
-      <div
-        className={`absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br ${accent} opacity-50 blur-2xl`}
-        aria-hidden="true"
-      />
-      <div className="relative">
-        <div className="flex items-center gap-3">
-          <span
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"
-            aria-hidden="true"
-          >
-            <Icon className="h-5 w-5" />
-          </span>
-          <span
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-xs font-bold text-background"
-            aria-hidden="true"
-          >
-            {index + 1}
-          </span>
-        </div>
-        <h3 className="mt-3 text-base font-semibold text-foreground">{title}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-      </div>
-    </motion.article>
-  );
-}
-
-function BenefitCard({ icon: Icon, title, description }) {
-  return (
-    <motion.li
-      variants={ANIM}
-      className="flex gap-3 rounded-xl border border-border bg-card/60 p-4"
-    >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </div>
-      <div>
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-        <p className="mt-1 text-sm text-foreground/75">{description}</p>
-      </div>
-    </motion.li>
-  );
-}
-
-function StatPill({ icon: Icon, value, label }) {
-  return (
-    <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur">
-      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      <span><span className="font-bold">{value}</span> {label}</span>
-    </div>
-  );
-}
-
-// ============================================================================
-// PAGE
-// ============================================================================
-
-export default function VolunteerProgramV3() {
-  const reduce = useReducedMotion();
+export default function VolunteerProgram() {
+  const page = useArenaPageClasses('arena-page mx-auto w-full max-w-3xl space-y-8 px-4 py-6 pb-12 sm:px-6');
+  const { user } = useAuth();
+  const { data: rosters = [] } = useUserVolunteerRosters(user?.uid);
+  const hoursPdf = useFeatureFlag(SHELTER_FEATURE_FLAG.VOLUNTEER_HOURS_PDF_V1);
+  const isVolunteer = rosters.some((r) => r.status !== 'left');
 
   return (
-    <div className="arena-page mx-auto max-w-6xl px-4 py-6 pb-12 sm:px-6" data-testid="volunteer-page">
+    <div className={page} data-testid="volunteer-page">
       <Seo
-        title="Seja voluntário — Viralata"
-        description="Programa de voluntariado da Viralata: cadastre-se, escolha um abrigo e comece a ajudar. Sem vínculo empregatício, com orientação do abrigo e certificado de horas."
+        title="Seja voluntário"
+        description="Ajude um abrigo de animais perto de você: passeios, transporte, eventos e cuidados, no dia que puder."
       />
-
-      {/* HERO */}
-      <motion.section
-        initial="hidden"
-        animate="show"
-        variants={reduce ? undefined : { show: { transition: { staggerChildren: 0.08 } } }}
-        className="arena-panel-strong relative overflow-hidden rounded-3xl p-5 sm:p-8"
-      >
-        <div className="relative">
-          <div>
-            <motion.div variants={ANIM}>
-              <Badge variant="secondary" className="border-0 bg-white/20 text-white backdrop-blur">
-                <Sparkles className="mr-1 h-3 w-3" aria-hidden="true" />
-                Programa de Voluntariado
-              </Badge>
-            </motion.div>
-            <motion.h1 variants={ANIM} className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
-              Transforme cuidado em horas que valem
-            </motion.h1>
-            <motion.p variants={ANIM} className="mt-3 max-w-2xl text-base text-white/90 sm:text-lg">
-              A Viralata conecta pessoas a abrigos parceiros. Cadastre-se, escolha um abrigo
-              e comece a ajudar — sem vínculo empregatício, com orientação do abrigo
-              e certificado de horas.
-            </motion.p>
-            <motion.div variants={ANIM} className="mt-5 flex flex-wrap items-center gap-2">
-              <Button asChild size="lg">
-                <Link to="/voluntarios/seja">
-                  Quero ser voluntário
-                  <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="ghost" className="text-white hover:bg-white/15">
-                <Link to="/voluntarios/termo">
-                  Ver termo completo
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="ghost" className="text-white hover:bg-white/15">
-                <Link to="/organizacoes">
-                  Encontrar abrigo
-                </Link>
-              </Button>
-            </motion.div>
-            <motion.ul
-              variants={ANIM}
-              className="mt-5 flex flex-wrap items-center gap-2"
-              aria-label="Benefícios do programa"
-            >
-              <li><StatPill icon={ScrollText} value="" label="Termo Lei 14.063/2020" /></li>
-              <li><StatPill icon={Award} value="" label="Certificado anual" /></li>
-            </motion.ul>
-          </div>
+      <header>
+        <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">Seja voluntário</h1>
+        <p className="mt-1 text-muted-foreground">Ajude um abrigo de animais perto de você, no dia e do jeito que puder.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button asChild size="lg">
+            <Link to={isVolunteer ? '/perfil/voluntario' : '/voluntarios/seja'}>
+              {isVolunteer ? 'Abrir minha agenda' : 'Quero ser voluntário'}
+              <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+          <Button asChild size="lg" variant="outline"><Link to="/organizacoes">Conhecer os abrigos</Link></Button>
         </div>
-      </motion.section>
+      </header>
 
-      {/* COMO FUNCIONA */}
-      <section aria-labelledby="how-it-works-title" className="mt-10 space-y-4">
-        <div className="space-y-1">
-          <h2 id="how-it-works-title" className="text-2xl font-extrabold text-foreground sm:text-3xl">
-            Como funciona
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Em quatro passos você sai do cadastro para o primeiro turno no abrigo.
-          </p>
-        </div>
-        <motion.div
-          initial="hidden"
-          animate="show"
-          variants={reduce ? undefined : { show: { transition: { staggerChildren: 0.08 } } }}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          {HOW_IT_WORKS.map((step, idx) => (
-            <StepCard key={step.title} {...step} index={idx} />
+      <section aria-labelledby="ways-title" className="space-y-3">
+        <h2 id="ways-title" className="text-lg font-bold text-foreground">Jeitos de ajudar</h2>
+        <WaysToHelp />
+        <Link to="/lares-temporarios" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/50">
+          <Home className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <span className="min-w-0 flex-1 text-sm text-foreground"><strong>Prefere ajudar em casa?</strong> Seja lar temporário de um animal.</span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Link>
+      </section>
+
+      <section aria-labelledby="steps-title" className="space-y-3">
+        <h2 id="steps-title" className="text-lg font-bold text-foreground">Como começar</h2>
+        <ol className="space-y-3">
+          {STEPS.map(([title, text], index) => (
+            <li key={title} className="flex gap-3">
+              <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">{index + 1}</span>
+              <p className="text-sm text-muted-foreground"><strong className="block text-foreground">{title}</strong>{text}</p>
+            </li>
           ))}
-        </motion.div>
+        </ol>
+        <Link to="/voluntarios/termo" className="inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:text-primary">Ler o termo de voluntariado</Link>
       </section>
 
-      {/* BENEFÍCIOS */}
-      <section aria-labelledby="benefits-title" className="mt-10 space-y-4">
-        <div className="space-y-1">
-          <h2 id="benefits-title" className="text-2xl font-extrabold text-foreground sm:text-3xl">
-            Por que ser voluntário pela Viralata?
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Você contribui com a causa animal e ainda recebe benefícios práticos.
-          </p>
-        </div>
-        <motion.ul
-          initial="hidden"
-          animate="show"
-          variants={reduce ? undefined : { show: { transition: { staggerChildren: 0.05 } } }}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-        >
-          {BENEFITS.map((b) => <BenefitCard key={b.title} {...b} />)}
-        </motion.ul>
-      </section>
-
-      {/* FAQ */}
-      <section aria-labelledby="faq-title" className="mt-10 space-y-4">
-        <div className="space-y-1">
-          <h2 id="faq-title" className="flex items-center gap-2 text-2xl font-extrabold text-foreground sm:text-3xl">
-            <HelpCircle className="h-6 w-6 text-primary" aria-hidden="true" />
-            Perguntas frequentes
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Se a sua dúvida não estiver aqui, pergunte ao abrigo pelo chat antes de se cadastrar.
-          </p>
-        </div>
-        <div className="space-y-2">
-          {FAQ_ITEMS.map((item) => (
-            <details
-              key={item.q}
-              className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30 sm:p-5"
-            >
-              <summary className="flex cursor-pointer list-none items-start justify-between gap-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                <span className="flex-1">{item.q}</span>
-                <span
-                  aria-hidden="true"
-                  className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm leading-none text-primary transition-transform group-open:rotate-45"
-                >
-                  +
-                </span>
+      <section aria-labelledby="faq-title" className="space-y-3">
+        <h2 id="faq-title" className="text-lg font-bold text-foreground">Dúvidas comuns</h2>
+        <div className="divide-y divide-border rounded-2xl border border-border bg-card">
+          {faq(hoursPdf).map(([question, answer]) => (
+            <details key={question} className="group px-4">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold text-foreground">
+                {question}
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
-              <p className="mt-3 text-sm leading-6 text-foreground/80">{item.a}</p>
+              <p className="pb-4 text-sm text-muted-foreground">{answer}</p>
             </details>
           ))}
         </div>
       </section>
-
-      {/* CTA FINAL */}
-      <motion.section
-        initial={{ opacity: 0, y: 16 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-100px' }}
-        transition={{ duration: 0.5 }}
-        className="mt-10 overflow-hidden rounded-3xl border border-border bg-muted/40 p-6 text-center sm:p-8"
-        aria-labelledby="cta-title"
-      >
-        <h2 id="cta-title" className="text-2xl font-extrabold text-foreground sm:text-3xl">
-          Pronto(a) para começar?
-        </h2>
-        <p className="mx-auto mt-2 max-w-xl text-sm text-foreground/80">
-          O cadastro leva menos de 5 minutos. Você vai ler o termo, preencher seu perfil
-          e escolher o abrigo onde quer contribuir.
-        </p>
-        <ul className="mx-auto mt-4 flex max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-foreground/70">
-          <li className="flex items-center gap-1.5">
-            <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-            Sem custo
-          </li>
-          <li className="flex items-center gap-1.5">
-            <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-            Sem vínculo
-          </li>
-          <li className="flex items-center gap-1.5">
-            <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-            Com certificado
-          </li>
-        </ul>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <Button asChild size="lg">
-            <Link to="/voluntarios/seja">
-              Quero ser voluntário
-              <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline">
-            <Link to="/voluntarios/termo">Ler o termo antes</Link>
-          </Button>
-        </div>
-      </motion.section>
     </div>
   );
 }

@@ -62,7 +62,7 @@ export async function listMyLikedPostIds(clubId, userId) {
 /** Curte / descurte um post (idempotente). Usa transação para manter
  *  `likes_count` consistente. */
 export async function toggleClubPostLike(post, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   if (!post) throw new Error('Post inválido.');
   if (!post.allow_likes) throw new Error('Este post não permite curtidas.');
 
@@ -107,7 +107,7 @@ export async function listClubPostComments(postId) {
 }
 
 export async function addClubPostComment(post, text, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   if (!post?.allow_comments) throw new Error('Este post não permite comentários.');
   const { text: clean } = normalizeCommentInput({ text });
   const ref = doc(collection(db, COL.postComments));
@@ -127,7 +127,7 @@ export async function addClubPostComment(post, text, user, profile) {
 }
 
 export async function deleteClubPostComment(postId, commentId, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   // Apaga o comentário e decrementa o contador do post.
   const postRef = doc(db, COL.posts, postId);
   const cmtRef = doc(db, COL.postComments, commentId);

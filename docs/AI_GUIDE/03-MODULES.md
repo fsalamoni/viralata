@@ -51,7 +51,7 @@ src/modules/<name>/
 | Detalhe admin de pet | pets | `PetDetail.jsx` |
 | CRUD de pet | pets | `CreatePet.jsx` |
 | Listar pets do user | pets | `MyPets.jsx` |
-| Listar interesses | pets | `MyInterests.jsx` |
+| Pedidos de quem adota e favoritos | adopter | `MyAdoptions.jsx` |
 | Radar de pets compatíveis | pets | `RadarSettings.jsx` |
 | Listar ONGs | organizations | `ClubsDirectory.jsx` |
 | Perfil público de ONG | organizations | `ClubDetail.v3.jsx` |

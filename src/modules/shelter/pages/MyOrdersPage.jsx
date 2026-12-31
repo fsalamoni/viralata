@@ -1,4 +1,4 @@
-/** Meus pedidos (`/meus-pedidos`): o que acontece agora em cada compra, como pagar, desistir e avaliar. */
+/** Minhas compras (`/meus-pedidos`): o que acontece agora em cada compra, como pagar, desistir e avaliar. */
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { ExternalLink, ShoppingBag } from 'lucide-react';
@@ -144,10 +144,10 @@ export default function MyOrdersPage() {
   return (
     <div className={wrapperClass}>
       <header>
-        <h1 className="text-2xl font-extrabold text-foreground">Meus pedidos</h1>
+        <h1 className="text-2xl font-extrabold text-foreground">Minhas compras</h1>
         <p className="text-sm text-muted-foreground">Suas compras nas lojas dos abrigos.</p>
       </header>
-      <QueryState queries={[orders]} what="seus pedidos">
+      <QueryState queries={[orders]} what="suas compras">
         {() => {
           if (!orders.data.length) {
             return (

@@ -83,7 +83,7 @@ export async function getConversation(id) {
  * Idempotente graças ao id determinístico.
  */
 export async function getOrCreateDirectConversation(user, profile, other, petContext = null) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const me = toMember({ uid: user.uid, name: personName(user, profile, 'Usuário'), photo_url: profile?.photo_url || user.photoURL });
   const target = toMember(other);
   if (!target) throw new Error('Selecione um participante válido.');
@@ -146,7 +146,7 @@ export async function openConversationAboutPet(user, profile, pet) {
  * Cria uma conversa em grupo com os participantes informados (inclui o autor).
  */
 export async function createGroupConversation(user, profile, people, title) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const me = toMember({ uid: user.uid, name: personName(user, profile, 'Usuário'), photo_url: profile?.photo_url || user.photoURL });
   const members = dedupeMembers([me, ...(people || [])]);
   if (members.length < 2) throw new Error('Selecione pelo menos uma pessoa.');
@@ -186,7 +186,7 @@ export async function createGroupConversation(user, profile, people, title) {
  * Retorna o id existente caso o grupo resultante seja idêntico.
  */
 export async function startGroupFromConversation(conversation, newPeople, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const currentMembers = (conversation?.members || []);
   const union = dedupeMembers([...currentMembers, ...(newPeople || [])]);
   if (union.length <= currentMembers.length) {
@@ -296,7 +296,7 @@ export function subscribeToMessages(conversationId, callback) {
  * notifica os demais participantes.
  */
 export async function sendMessage(conversation, { text, attachments } = {}, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   if (!conversation?.id) throw new Error('Conversa inválida.');
   const cleanText = trimmed(text, CHAT_LIMITS.MESSAGE_MAX_CHARS);
   const cleanAttachments = sanitizeAttachments(attachments);

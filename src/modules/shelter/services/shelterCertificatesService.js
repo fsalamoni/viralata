@@ -14,7 +14,7 @@ const col = (clubId) => collection(db, 'clubs', clubId, 'certificates');
 const audit = (action, actor, details) => createAuditLog({ action, actor, details }).catch(() => {});
 
 function requireUser(user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
 }
 
 export async function listCertificates(clubId) {

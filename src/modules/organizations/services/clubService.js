@@ -102,8 +102,8 @@ function memberPayload(clubId, user, profile, role) {
 /* --------------------------------- Clubs -------------------------------- */
 
 export async function createClub(creator, profile, data) {
-  if (!creator?.uid) throw new Error('Usuário não autenticado.');
-  if (!trimmed(data.name)) throw new Error('Informe o nome da organização.');
+  if (!creator?.uid) throw new Error('Entre na sua conta para continuar.');
+  if (!trimmed(data.name)) throw new Error('Diga o nome do abrigo.');
 
   const id = doc(collection(db, COL.clubs)).id;
   const payload = {
@@ -294,9 +294,9 @@ export async function getMembership(clubId, userId) {
 }
 
 export async function joinClubByCode(code, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const club = await getClubByInviteCode(code);
-  if (!club) throw new Error('Código de convite inválido.');
+  if (!club) throw new Error('Este código não vale. Confira com quem administra o abrigo.');
 
   const existing = await getMembership(club.id, user.uid);
   if (existing) return club;
@@ -340,13 +340,13 @@ export async function joinClubByCode(code, user, profile) {
 }
 
 export async function leaveClub(clubId, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const members = await listClubMembers(clubId);
   const me = members.find((m) => m.user_id === user.uid);
   if (!me) return;
   const admins = members.filter((m) => m.role === CLUB_ROLE.ADMIN);
   if (me.role === CLUB_ROLE.ADMIN && admins.length === 1 && members.length > 1) {
-    throw new Error('Você é o único administrador. Promova outro membro a administrador antes de sair.');
+    throw new Error('Só você administra este abrigo. Passe a administração a outra pessoa da equipe antes de sair.');
   }
 
   // Operação atômica: deleta o membership E decrementa o counter.
@@ -362,16 +362,16 @@ export async function leaveClub(clubId, user, profile) {
 }
 
 export async function setMemberRole(clubId, member, role, actor) {
-  if (!member?.user_id) throw new Error('Membro inválido.');
+  if (!member?.user_id) throw new Error('Pessoa não encontrada na equipe.');
   const club = await getClub(clubId);
   if (club?.created_by === member.user_id) {
-    throw new Error('O proprietário da organização não pode ter o papel alterado.');
+    throw new Error('Quem criou o abrigo é sempre da administração.');
   }
   if (role !== CLUB_ROLE.ADMIN && member.role === CLUB_ROLE.ADMIN) {
     // Impede remover o último administrador.
     const members = await listClubMembers(clubId);
     const admins = members.filter((m) => m.role === CLUB_ROLE.ADMIN);
-    if (admins.length <= 1) throw new Error('A organização precisa ter pelo menos um administrador.');
+    if (admins.length <= 1) throw new Error('O abrigo precisa de pelo menos uma pessoa na administração.');
   }
   const updates = { role, updated_at: serverTimestamp() };
   // Administrador sem `permissions` pode tudo; quem deixa de ser recomeça sem acesso.
@@ -392,10 +392,10 @@ export async function setMemberRole(clubId, member, role, actor) {
  * todas e não pode ser editado (ver `domain/permissions.js`).
  */
 export async function setMemberPermissions(clubId, member, permissions, actor) {
-  if (!member?.user_id) throw new Error('Membro inválido.');
+  if (!member?.user_id) throw new Error('Pessoa não encontrada na equipe.');
   const club = await getClub(clubId);
   if (club?.created_by === member.user_id) {
-    throw new Error('O proprietário da organização já tem todas as permissões.');
+    throw new Error('Quem criou o abrigo já pode fazer tudo.');
   }
   const sanitized = {};
   CLUB_PERMISSION_KEYS.forEach((key) => {
@@ -416,15 +416,15 @@ export async function setMemberPermissions(clubId, member, permissions, actor) {
 }
 
 export async function removeMember(clubId, member, actor) {
-  if (!member?.user_id) throw new Error('Membro inválido.');
+  if (!member?.user_id) throw new Error('Pessoa não encontrada na equipe.');
   const club = await getClub(clubId);
   if (club?.created_by === member.user_id) {
-    throw new Error('O proprietário da organização não pode ser removido.');
+    throw new Error('Quem criou o abrigo não pode ser removido da equipe.');
   }
   if (member.role === CLUB_ROLE.ADMIN) {
     const members = await listClubMembers(clubId);
     const admins = members.filter((m) => m.role === CLUB_ROLE.ADMIN);
-    if (admins.length <= 1) throw new Error('Não é possível remover o último administrador.');
+    if (admins.length <= 1) throw new Error('O abrigo precisa de pelo menos uma pessoa na administração.');
   }
   await deleteDoc(doc(db, COL.members, memberDocId(clubId, member.user_id)));
   await publishQuietly(clubId, member.user_id);
@@ -445,7 +445,7 @@ export async function removeMember(clubId, member, actor) {
  * também pode. Não altera role/permissions (esses têm APIs próprias).
  */
 export async function updateMemberProfile(clubId, member, input, actor) {
-  if (!member?.user_id) throw new Error('Membro inválido.');
+  if (!member?.user_id) throw new Error('Pessoa não encontrada na equipe.');
   // A regra de firestore já limita `affectedKeys` aos campos visuais. Aqui
   // no cliente só aplicamos trim + caps.
   const allowed = ['user_name', 'user_email', 'photo_url', 'title', 'bio', 'history', 'phone', 'whatsapp', 'address', 'privacy_map'];
@@ -478,8 +478,8 @@ export async function updateMemberProfile(clubId, member, input, actor) {
  * pendente e notifica os administradores. Id determinístico evita duplicidade.
  */
 export async function requestToJoinClub(club, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
-  if (!club?.id) throw new Error('Organização inválida.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
+  if (!club?.id) throw new Error('Abrigo não encontrado.');
   const existingMember = await getMembership(club.id, user.uid).catch(() => null);
   if (existingMember) return { alreadyMember: true };
 
@@ -502,7 +502,7 @@ export async function requestToJoinClub(club, user, profile) {
   const adminIds = await listClubStaffIds(club.id);
   notifyUsers(adminIds, {
     title: `${requesterName} pediu para entrar em "${trimmed(club.name).slice(0, 50)}"`,
-    message: 'Toque para aprovar ou recusar o pedido na administração da organização.',
+    message: 'Toque para aceitar ou recusar o pedido.',
     type: NOTIFICATION_TYPE.CLUB_JOIN_REQUEST,
     link: `/organizacoes/${club.id}/admin?tab=team`,
     actor: { uid: user.uid, displayName: requesterName },
@@ -553,8 +553,8 @@ export async function approveJoinRequest(request, actor) {
   await publishQuietly(request.club_id, request.user_id);
   await updateDoc(doc(db, COL.clubs, request.club_id), { member_count: increment(1), updated_at: serverTimestamp() }).catch(() => {});
   notifyUsers([request.user_id], {
-    title: `Pedido aprovado: você agora é membro de "${trimmed(request.club_name).slice(0, 50)}"`,
-    message: 'Toque para abrir a organização e ver eventos, mural e fórum.',
+    title: `Pedido aceito: você agora é da equipe de "${trimmed(request.club_name).slice(0, 50)}"`,
+    message: 'Toque para abrir o abrigo.',
     type: NOTIFICATION_TYPE.CLUB_JOIN_APPROVED,
     link: `/organizacoes/${request.club_id}`,
     actor,
@@ -571,8 +571,8 @@ export async function rejectJoinRequest(request, actor) {
     updated_at: serverTimestamp(),
   });
   notifyUsers([request.user_id], {
-    title: `Seu pedido para "${trimmed(request.club_name).slice(0, 50)}" não foi aprovado`,
-    message: 'Você pode falar com um administrador da organização para mais informações.',
+    title: `Seu pedido para "${trimmed(request.club_name).slice(0, 50)}" não foi aceito`,
+    message: 'Fale com o abrigo se quiser saber mais.',
     type: NOTIFICATION_TYPE.CLUB_JOIN_REJECTED,
     link: `/organizacoes/${request.club_id}`,
     actor,
@@ -586,13 +586,13 @@ export async function rejectJoinRequest(request, actor) {
  * user_email, photo_url }. O convidado recebe notificação e decide aceitar.
  */
 export async function inviteMemberToClub(club, target, inviter, profile) {
-  if (!inviter?.uid) throw new Error('Usuário não autenticado.');
-  if (!target?.user_id) throw new Error('Selecione um usuário para convidar.');
+  if (!inviter?.uid) throw new Error('Entre na sua conta para continuar.');
+  if (!target?.user_id) throw new Error('Escolha quem convidar.');
   const existingMember = await getMembership(club.id, target.user_id).catch(() => null);
-  if (existingMember) throw new Error('Este usuário já é membro da organização.');
+  if (existingMember) throw new Error('Essa pessoa já é da equipe.');
 
   const id = memberDocId(club.id, target.user_id);
-  const inviterName = personName(inviter, profile, 'Um administrador');
+  const inviterName = personName(inviter, profile, 'A equipe');
   await setDoc(doc(db, COL.memberInvites, id), {
     id,
     club_id: club.id,
@@ -609,7 +609,7 @@ export async function inviteMemberToClub(club, target, inviter, profile) {
     updated_at: serverTimestamp(),
   });
   notifyUsers([target.user_id], {
-    title: `${inviterName} convidou você para a organização "${trimmed(club.name).slice(0, 50)}"`,
+    title: `${inviterName} convidou você para a equipe de "${trimmed(club.name).slice(0, 50)}"`,
     message: 'Toque para aceitar ou recusar o convite.',
     type: NOTIFICATION_TYPE.CLUB_INVITE,
     link: `/organizacoes/${club.id}`,
@@ -652,7 +652,7 @@ export async function getMyClubInvite(clubId, userId) {
 }
 
 export async function acceptClubInvite(invite, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   if (!invite?.club_id) throw new Error('Convite inválido.');
   // O próprio convidado cria sua associação (regra permite user_id==uid && member).
   await setDoc(doc(db, COL.members, memberDocId(invite.club_id, user.uid)), memberPayload(invite.club_id, user, profile, CLUB_ROLE.MEMBER));
@@ -662,7 +662,7 @@ export async function acceptClubInvite(invite, user, profile) {
     updated_at: serverTimestamp(),
   }).catch(() => {});
   await updateDoc(doc(db, COL.clubs, invite.club_id), { member_count: increment(1), updated_at: serverTimestamp() }).catch(() => {});
-  const me = personName(user, profile, 'Um usuário');
+  const me = personName(user, profile, 'Alguém');
   if (invite.invited_by) {
     notifyUsers([invite.invited_by], {
       title: `${me} aceitou o convite e entrou em "${trimmed(invite.club_name).slice(0, 50)}"`,
@@ -676,7 +676,7 @@ export async function acceptClubInvite(invite, user, profile) {
 }
 
 export async function declineClubInvite(invite, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   await updateDoc(doc(db, COL.memberInvites, memberDocId(invite.club_id, user.uid)), {
     status: MEMBER_INVITE_STATUS.DECLINED,
     updated_at: serverTimestamp(),
@@ -744,7 +744,7 @@ export async function getClubEvent(eventId) {
 }
 
 export async function createClubEvent(clubId, data, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   if (!trimmed(data.title)) throw new Error('Informe o título do evento.');
   const id = doc(collection(db, COL.events)).id;
   const visibility = data.visibility === EVENT_VISIBILITY.PRIVATE ? EVENT_VISIBILITY.PRIVATE : EVENT_VISIBILITY.PUBLIC;
@@ -879,8 +879,8 @@ export async function listAvailableEvents(userId, clubIds = []) {
  * `target` = { user_id, user_name, user_photo, source }.
  */
 export async function inviteToEvent(event, target, inviter, profile) {
-  if (!inviter?.uid) throw new Error('Usuário não autenticado.');
-  if (!target?.user_id) throw new Error('Selecione um usuário para convidar.');
+  if (!inviter?.uid) throw new Error('Entre na sua conta para continuar.');
+  if (!target?.user_id) throw new Error('Escolha quem convidar.');
   const id = eventInviteId(event.id, target.user_id);
   // Verificação best-effort: se já existe, não sobrescreve a resposta atual.
   try {
@@ -906,7 +906,7 @@ export async function inviteToEvent(event, target, inviter, profile) {
   };
   await setDoc(doc(db, COL.eventInvites, id), payload);
 
-  const inviterName = personName(inviter, profile, 'Um usuário');
+  const inviterName = personName(inviter, profile, 'Alguém');
   notifyUsers([target.user_id], {
     title: `${inviterName} convidou você para "${trimmed(event.title).slice(0, 60)}"`,
     message: 'Toque para ver o evento e responder: Vou, Talvez ou Não vou.',
@@ -919,7 +919,7 @@ export async function inviteToEvent(event, target, inviter, profile) {
 
 /** Resposta do próprio usuário (Vou/Talvez/Não vou): cria ou atualiza o convite. */
 async function setMyEventResponse(event, status, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const id = eventInviteId(event.id, user.uid);
   await setDoc(
     doc(db, COL.eventInvites, id),
@@ -994,7 +994,7 @@ async function syncEventStart(eventId) {
 }
 
 export async function addEventDate(eventId, data, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const ref = doc(collection(db, COL.events, eventId, COL.eventDates));
   await setDoc(ref, {
     id: ref.id,
@@ -1035,7 +1035,7 @@ export async function listEventDateRsvps(eventId) {
 }
 
 export async function setEventDateRsvp(event, dateId, status, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const answers = collection(db, COL.events, event.id, COL.eventDateRsvps);
   await setDoc(doc(answers, `${dateId}_${user.uid}`), {
     event_id: event.id,
@@ -1062,7 +1062,7 @@ export async function listEventMessages(eventId) {
 }
 
 export async function sendEventMessage(eventId, text, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const body = trimmed(text, EVENT_CHAT_LIMITS.MESSAGE_MAX);
   if (!body) throw new Error('Escreva uma mensagem.');
   const ref = doc(collection(db, COL.events, eventId, COL.eventMessages));
@@ -1105,7 +1105,7 @@ export async function listClubCampaigns(clubId) {
 }
 
 export async function createClubCampaign(clubId, data, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
+  if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   if (!trimmed(data.title)) throw new Error('Informe o título do chamado.');
   const goal = Number(data.goal) || 0;
   if (goal <= 0) throw new Error('Informe uma meta de arrecadação maior que zero.');

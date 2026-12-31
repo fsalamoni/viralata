@@ -160,34 +160,9 @@ export function haversineKm([lat1, lng1], [lat2, lng2]) {
 }
 
 /**
- * Filtra `pets` para os que estão a até `radiusKm` de `originCoords`
- * (`[lat, lng]`, resolvido por `lookupCityCoords`/`lookupCityCoordsByName`).
- * Pets cuja cidade não está na tabela são excluídos (best effort — ver
- * limitação no topo do arquivo).
- */
-export function filterPetsByRadius(pets, originCoords, radiusKm) {
-  if (!originCoords) return null;
-  return pets.filter((pet) => {
-    const petCoords = lookupCityCoords(pet.city, pet.state);
-    if (!petCoords) return false;
-    return haversineKm(originCoords, petCoords) <= radiusKm;
-  });
-}
-
-/**
- * Variante "amigável" de `filterPetsByRadius`: além do cálculo de distância,
- * mantém sempre os pets cuja cidade normalizada bate com `originCityText`
- * (a cidade em que o usuário está buscando). Itens da própria cidade de
- * origem nunca são descartados, mesmo que sua UF esteja ausente da tabela.
- *
- * Retorna `null` se `originCoords` for nulo (semântica idêntica à versão
- * clássica).
- *
- * @param {Array<object>} items
- * @param {[number, number]|null} originCoords
- * @param {number} radiusKm
- * @param {string} [originCityText]
- * @returns {Array<object>|null}
+ * Itens com `city` a até `radiusKm` de `originCoords` (`[lat, lng]`). Os da
+ * própria cidade digitada (`originCityText`) ficam sempre, mesmo sem
+ * coordenada conhecida. Sem `originCoords`, devolve `null`.
  */
 export function filterByRadius(items, originCoords, radiusKm, originCityText = '') {
   if (!originCoords) return null;

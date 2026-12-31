@@ -97,7 +97,7 @@ export async function uploadImage(rawFile, { uid, folder = 'misc', onProgress } 
       return;
     }
     if (!uid) {
-      reject(new Error('Usuário não autenticado.'));
+      reject(new Error('Entre na sua conta para continuar.'));
       return;
     }
     const validationError = validateImageFile(file);
@@ -149,7 +149,7 @@ export async function uploadFile(rawFile, { uid, folder = 'attachments', root = 
   const file = await stripImageMetadata(rawFile);
   return new Promise((resolve, reject) => {
     if (!storage) { reject(new Error('Armazenamento indisponível neste ambiente.')); return; }
-    if (!uid) { reject(new Error('Usuário não autenticado.')); return; }
+    if (!uid) { reject(new Error('Entre na sua conta para continuar.')); return; }
     if (!file) { reject(new Error('Nenhum arquivo selecionado.')); return; }
     if (!ACCEPTED_ATTACHMENT_RE.test(file.type || '')) {
       reject(new Error('Envie uma imagem ou um PDF.'));
@@ -199,7 +199,7 @@ export async function uploadMedia(rawFile, { uid, folder = 'store', onProgress }
   const file = await stripImageMetadata(rawFile);
   return new Promise((resolve, reject) => {
     if (!storage) { reject(new Error('Armazenamento indisponível neste ambiente.')); return; }
-    if (!uid) { reject(new Error('Usuário não autenticado.')); return; }
+    if (!uid) { reject(new Error('Entre na sua conta para continuar.')); return; }
     if (!file) { reject(new Error('Nenhum arquivo selecionado.')); return; }
     if (!ACCEPTED_MEDIA_RE.test(file.type || '')) {
       reject(new Error('Envie uma imagem ou um vídeo.'));
@@ -320,7 +320,7 @@ export async function uploadAttachment(rawFile, { uid, folder = 'attachments', o
       return;
     }
     if (!uid) {
-      reject(new Error('Usuário não autenticado.'));
+      reject(new Error('Entre na sua conta para continuar.'));
       return;
     }
     const validationError = validateUploadFile(file);

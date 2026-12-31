@@ -46,6 +46,7 @@ import ClubTeamPublicTab from '../components/ClubTeamPublicTab';
 import ClubVolunteersPublicTab from '../components/ClubVolunteersPublicTab';
 import ClubCover from '../components/ClubCover';
 import ClubThemedScope from '../components/ClubThemedScope';
+import TeamInvite from '../components/TeamInvite';
 
 const TABS = [
   { key: 'general', label: 'Sobre', icon: Info },
@@ -152,7 +153,7 @@ export default function ClubDetail() {
   }
 
   const animals = pets.filter((p) => !p.status || p.status === 'available').length;
-  const isInvited = myInvites.some((i) => i.club_id === orgId);
+  const invite = !isMember && myInvites.find((i) => i.club_id === orgId);
   const isPending = myRequests.some(
     (r) => r.club_id === orgId && r.status === JOIN_REQUEST_STATUS.PENDING,
   );
@@ -180,7 +181,6 @@ export default function ClubDetail() {
       />
       <script
         type="application/ld+json"
-        // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: buildJsonLd(club) }}
       />
       <ClubCover
@@ -196,11 +196,9 @@ export default function ClubDetail() {
               <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" /> Todos os abrigos
             </Link>
           </Button>
-          {!isMember && (
-            isInvited || isPending ? (
-              <Button size="sm" variant="outline" disabled>
-                {isInvited ? 'Você foi convidado' : 'Pedido enviado'}
-              </Button>
+          {!isMember && !invite && (
+            isPending ? (
+              <Button size="sm" variant="outline" disabled>Pedido enviado</Button>
             ) : (
               <Button size="sm" variant="outline" onClick={handleRequest} disabled={requestToJoin.isPending}>
                 <UserPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -209,6 +207,7 @@ export default function ClubDetail() {
             )
           )}
         </div>
+        {invite && <TeamInvite invite={invite} />}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="mt-2 overflow-x-auto border-b border-border/60 pb-1">

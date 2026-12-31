@@ -121,7 +121,7 @@ export default function AdoptionDetail() {
 
   const back = (
     <Button asChild variant="ghost" size="sm" className="-ml-2 mb-3 text-muted-foreground">
-      <Link to="/perfil#adocoes"><ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />Minhas adoções</Link>
+      <Link to="/meu-painel"><ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />Minhas adoções</Link>
     </Button>
   );
 
@@ -143,7 +143,7 @@ export default function AdoptionDetail() {
           icon={FileText}
           title="Pedido não encontrado"
           description="Este pedido de adoção não existe ou você não tem acesso a ele."
-          action={<Button asChild variant="outline"><Link to="/perfil#adocoes">Minhas adoções</Link></Button>}
+          action={<Button asChild variant="outline"><Link to="/meu-painel">Minhas adoções</Link></Button>}
         />
       </div>
     );

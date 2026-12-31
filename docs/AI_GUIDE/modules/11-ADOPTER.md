@@ -1,50 +1,20 @@
-# Module 11 — Adopter (Público Adotante)
+# Módulo 11: Quem adota
 
-> Experiência pública para adotantes. Entry point de adoção.
+> `src/modules/adopter/`: a página "Minhas adoções" (`/meu-painel`).
 
-## §1. Visão Geral
+## O que a página mostra
+1. **Conte como seu pet está**: etapas do pós-adoção que já podem ser respondidas ou chegam em 30 dias.
+2. **Pedidos**: numa lista só, os feitos a abrigos (`clubs/{id}/adoption_workflow`) e os feitos a tutores (`adoption_interests`). Cada um diz em que pé está e qual o próximo passo. Os encerrados ficam recolhidos.
+3. **Favoritos** (`users/{uid}.favorites`).
 
-**Path**: `src/modules/adopter/`
-**Linhas**: ~800
-**Tests**: 2 (GAP)
+`/meus-interesses`, `/perfil#adocoes` e `/adoptions` redirecionam para ela.
 
-## §2. Funcionalidades
+## Onde está cada coisa
+| Arquivo | O que faz |
+|---|---|
+| `domain/requests.js` | Junta as duas origens (`mergeRequests`) e traduz a situação (`requestState`) |
+| `hooks/useMyRequests.js` | Pedidos com o pet de cada um, e acompanhamentos que chegam |
+| `components/MyRequests.jsx` | Lista de pedidos |
+| `pages/MyAdoptions.jsx` | A página |
 
-### §2.1. Landing (`/adote`)
-
-- Hero "Adote um amigo"
-- Cards: "Quero adotar", "Como funciona", "Dicas"
-- CTA para `/feed`
-
-### §2.2. Onboarding público
-
-- Questionário de compatibilidade
-- Salva em `users/{uid}.compatibility`
-
-## §3. Componentes
-
-| Componente | Descrição |
-|------------|-----------|
-| `PublicAdopterOnboarding.jsx` | Landing |
-| `CompatibilityQuiz.jsx` | Questionário |
-
-## §4. Services
-
-| Service | Responsabilidade |
-|---------|------------------|
-| `adopterService.js` | Operações de adotante |
-
-## §5. Hooks
-
-| Hook | O que faz |
-|------|-----------|
-| `useAdopterProfile` | Perfil de adotante |
-| `useSaveCompatibility` | Mutation |
-
-## §6. GAP
-
-**Recomendação**: Adicionar tests para `adopterService.js` (target: 60%).
-
----
-
-**Próximo módulo**: `modules/12-ADOPTION.md`
+O pedido em si é feito em `src/pages/AdoptionWizard.jsx` (`/quero-adotar/:petId`) e acompanhado em `src/pages/AdoptionDetail.jsx`. Perfil (`/perfil`) é a lista de atalhos da pessoa; avisos, aparência e exclusão de conta ficam em `/preferencias`.

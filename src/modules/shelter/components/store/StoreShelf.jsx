@@ -80,7 +80,7 @@ export default function StoreShelf({ products, market = false }) {
           </div>
         )}
         {market && products.length > 1 && <div className="w-40 max-sm:order-last"><Choice label="Ordenar" value={sort} onChange={setSort} options={SORTS} /></div>}
-        {user && <Button asChild variant="outline" className="max-sm:order-last"><Link to="/meus-pedidos">Meus pedidos</Link></Button>}
+        {user && <Button asChild variant="outline" className="max-sm:order-last"><Link to="/meus-pedidos">Minhas compras</Link></Button>}
         <CartButton />
       </div>
       {market && products.length > 1 && <PlaceFilter place={place} />}

@@ -22,7 +22,7 @@ export async function getMyRadar(uid) {
 
 /** Liga ou desliga o radar do usuário. */
 export async function setRadarActive(uid, active) {
-  if (!db || !uid) throw new Error('Usuário não autenticado.');
+  if (!db || !uid) throw new Error('Entre na sua conta para continuar.');
   await setDoc(
     doc(db, COLLECTION, uid),
     { user_id: uid, active: !!active, updated_at: serverTimestamp() },

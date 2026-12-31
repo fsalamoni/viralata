@@ -57,7 +57,7 @@ export default function MyPets() {
         description={
           <>
             Pets que você cadastrou.{' '}
-            <Link to="/meus-interesses" className="font-semibold text-primary hover:underline">Ver os que você quer adotar</Link>
+            <Link to="/meu-painel" className="font-semibold text-primary hover:underline">Ver os que você quer adotar</Link>
           </>
         }
         actions={

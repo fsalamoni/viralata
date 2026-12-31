@@ -366,7 +366,7 @@ export default function AdoptionWizardV3() {
     const formAnswers = hasQuestions(pet.adoption_form) ? validateAnswers(pet.adoption_form, answers).answers : undefined;
     if (!isShelterPet) {
       await createInterest.mutateAsync({ petId, formAnswers, applicantForm });
-      return '/meus-interesses';
+      return '/meu-painel';
     }
     const { id } = await submitApplication.mutateAsync({
       input: {

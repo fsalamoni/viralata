@@ -1,6 +1,5 @@
 /** Perfil › Próximos eventos: os que a pessoa marcou "vou" ou "talvez". */
 import { Link } from 'react-router-dom';
-import { Calendar } from 'lucide-react';
 import EventCard from '@/components/EventCard';
 import { QueryState } from '@/modules/shelter/components/operations/shared';
 import { useMyUpcomingCommunityEvents } from '../hooks/useCommunities';
@@ -8,8 +7,8 @@ import { useMyUpcomingCommunityEvents } from '../hooks/useCommunities';
 export function UpcomingEventsSection({ userUid }) {
   const query = useMyUpcomingCommunityEvents(userUid);
   return (
-    <section id="proximos-eventos" className="space-y-4 rounded-[24px] p-6 lg:p-7">
-      <h3 className="flex items-center gap-2 text-base font-bold text-foreground"><Calendar className="h-5 w-5 text-accent" aria-hidden="true" /> Próximos eventos</h3>
+    <section id="proximos-eventos" className="space-y-3">
+      <h2 className="text-lg font-bold text-foreground">Próximos eventos</h2>
       <QueryState queries={[query]} what="os eventos">
         {() => (query.data.length === 0 ? (
           <p className="text-sm text-muted-foreground">
