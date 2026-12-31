@@ -21,13 +21,13 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_REPORTS);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 61 | 32 | 29 |
+| 62 | 32 | 30 |
 
 As páginas redesenhadas (V3) deixaram de ter flag em 2026-12-31: só existe uma
 versão de cada tela. `V4_PERSONA_*` e `PLATFORM_MARKETPLACE_V1` seguem OFF por
 padrão; quem liga é o admin em `/admin/flags`.
 
-## Flags OFF por default (29)
+## Flags OFF por default (30)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -47,6 +47,7 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `SHELTER_OMBUD_V1` | `shelter_ombud_v1` | OFF | Abrigos: ouvidoria anônima | Página pública para reclamação, denúncia, sugestão ou elogio, sem registrar quem enviou, com resposta pelo protocolo; aba em Engajamento para a administração responder. | 1 |
 | `SHELTER_OPERATIONS_V1` | `shelter_operations_v1` | OFF | Abrigos: rotina e estoque | Aba no painel do abrigo com rotinas do dia (quem fez e quando), ordens de manutenção com local interditado, estoque com validade por lote e patrimônio com empréstimo a lares. | 1 |
 | `SHELTER_QR_CHECKIN_V1` | `shelter_qr_checkin_v1` | OFF | Abrigos: presença por QR | Cartaz com QR em Voluntários > Participações; o voluntário registra a chegada e a saída pelo celular, inclusive em visita sem escala. Depende de Voluntários. | 1 |
+| `SHELTER_SPONSORS_V1` | `shelter_sponsors_v1` | OFF | Abrigos · parceiros e patrocínios | Aba em Financeiro com quem apoia o abrigo, o combinado e o prazo, aviso na Visão Geral 30 dias antes de terminar, renovação em um toque e vitrine na página pública. Só para quem cuida do financeiro. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `SHELTER_VERIFIED_V1` | `shelter_verified_v1` | OFF | Abrigos: selo de verificado | O abrigo pede o selo em Configurações › Dados gerais, a administração da plataforma confere em Admin › Abrigos, e o selo aparece na página e no diretório. Sai sozinho se o nome ou o CNPJ mudar. | 1 |
 | `STANDARDIZED_PAGE_LAYOUT` | `standardized_page_layout` | OFF | Mesma largura em todas as páginas | Todas as páginas usam a mesma largura e os mesmos espaços. | 2 |
 | `V4_PERSONA_ADOPTER` | `v4_persona_adopter` | OFF | — | — | 1 |

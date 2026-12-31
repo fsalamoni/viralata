@@ -1436,3 +1436,13 @@ Atrás de `SHELTER_VERIFIED_V1` (OFF). O abrigo pede em Configurações, "Dados 
 - **Aviso para um grupo** cortava em 500 pessoas sem dizer e mostrava "enviado" mesmo quando falhava. Agora a tela mostra quantas pessoas vão receber antes de enviar e quantas receberam depois.
 - **Configurações** tinha 11 campos que nenhuma tela lia; ficaram os 5 que funcionam. O que já estava salvo continua no banco.
 - **Gráficos** contam por dia no fuso local, não em UTC.
+
+---
+
+## §37. Parceiros e patrocínios (2026-12-31)
+
+Portado dos contratos e patrocinadores das federações do pickleball, atrás de `SHELTER_SPONSORS_V1` (OFF). Financeiro, "Parceiros"; vitrine "Quem apoia este abrigo" na aba Sobre.
+
+- `clubs/{id}/sponsors/{id}`: acordo, contato e prazo, só para o financeiro.
+- `clubs/{id}/public_sponsors/{id}`: nome, logo, site e término de quem aceitou aparecer. Os dois mudam no mesmo lote.
+- Aviso na Visão Geral 30 dias antes do término; renovar soma um ano. Dinheiro recebido continua sendo lançado em Prestação.

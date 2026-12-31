@@ -86,6 +86,8 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_GODPARENTS_V1: 'shelter_godparents_v1',
   // Selo de abrigo verificado pela plataforma. Default OFF.
   SHELTER_VERIFIED_V1: 'shelter_verified_v1',
+  // Parceiros e patrocínios com aviso de renovação. Default OFF.
+  SHELTER_SPONSORS_V1: 'shelter_sponsors_v1',
   // Tabelas operacionais agregadas do abrigo (Operacional): Medicações,
   // Consultas veterinárias, Tratamentos, Vacinas e vermifugação, Cuidados,
   // Adoções e Devoluções — cada uma com tabela (passado + agendados),
@@ -302,6 +304,14 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   [SHELTER_FEATURE_FLAG.SHELTER_VERIFIED_V1]: {
     label: 'Abrigos: selo de verificado',
     description: 'O abrigo pede o selo em Configurações › Dados gerais, a administração da plataforma confere em Admin › Abrigos, e o selo aparece na página e no diretório. Sai sozinho se o nome ou o CNPJ mudar.',
+  },
+  [SHELTER_FEATURE_FLAG.SHELTER_SPONSORS_V1]: {
+    label: 'Abrigos · parceiros e patrocínios',
+    description:
+      'Aba em Financeiro com quem apoia o abrigo, o combinado e o prazo, aviso '
+      + 'na Visão Geral 30 dias antes de terminar, renovação em um toque e '
+      + 'vitrine na página pública. Só para quem cuida do financeiro. Requer '
+      + 'SHELTER_FOUNDATION. Default OFF.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_OPERATIONS_V1]: {
     label: 'Abrigos: rotina e estoque',
