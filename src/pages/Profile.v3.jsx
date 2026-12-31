@@ -229,8 +229,10 @@ function PrivacyTab({ user, reduce }) {
   const handleExport = async () => {
     setExporting(true);
     try {
-      const data = await exportMyData();
+      const data = await exportMyData(user.uid);
       downloadDataExport(data);
+      if (data.nao_incluido.length) toast.warning('Arquivo baixado, mas algumas partes não vieram. Tente de novo mais tarde.');
+      else toast.success('Arquivo baixado.');
     } catch (err) {
       console.error('Export falhou:', err);
       toast.error('Não foi possível exportar agora. Tente de novo em instantes.');
@@ -255,9 +257,10 @@ function PrivacyTab({ user, reduce }) {
       navigate('/');
     } catch (err) {
       console.error('Delete account failed:', err);
-      toast.error(err?.code === 'auth/requires-recent-login'
-        ? 'Por segurança, saia da conta, entre de novo e repita a exclusão em seguida. Nada foi apagado ainda.'
-        : 'Erro ao excluir conta. Tente novamente.');
+      toast.error({
+        'auth/requires-recent-login': 'Por segurança, saia da conta, entre de novo e repita a exclusão em seguida. Nada foi apagado ainda.',
+        'account/only-shelter-admin': `${err.message} Antes de excluir a conta, passe a administração a outra pessoa na equipe do abrigo ou exclua o abrigo nas configurações dele. Nada foi apagado ainda.`,
+      }[err?.code] || 'Não foi possível excluir a conta. Tente de novo.');
     } finally {
       setDeleting(false);
     }

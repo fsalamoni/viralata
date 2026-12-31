@@ -72,8 +72,8 @@ export default function EventDetail() {
           }
           action={
             <Button asChild>
-              <Link to={membership ? `/organizacoes/${clubId}?tab=events` : `/organizacoes/${clubId}`}>
-                {membership ? 'Voltar para eventos' : 'Ir para o abrigo'}
+              <Link to={`/organizacoes/${clubId}`}>
+                Ir para o abrigo
               </Link>
             </Button>
           }
@@ -88,7 +88,7 @@ export default function EventDetail() {
   return (
     <div className={successClass}>
       <Button asChild variant="ghost" size="sm">
-        <Link to={`/comunidade/${clubId}?tab=events`}><ArrowLeft className="mr-1.5 h-4 w-4" /> Voltar para eventos</Link>
+        <Link to={`/organizacoes/${clubId}`}><ArrowLeft className="mr-1.5 h-4 w-4" /> Voltar para o abrigo</Link>
       </Button>
 
       <section className="arena-panel-strong overflow-hidden rounded-[1.25rem] p-5 sm:rounded-[2rem] sm:p-8">

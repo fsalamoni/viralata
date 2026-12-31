@@ -7,7 +7,7 @@ import { getForumThreads } from '../../services/communityService';
 import { Skeleton } from '@/components/ui/skeleton';
 import { parseTimestamp } from '@/core/utils/timestamp';
 
-export default function ThreadList({ communityId, onSelectThread, onCreateThread }) {
+export default function ThreadList({ communityId, onSelectThread, onCreateThread, canPost }) {
   const [threads, setThreads] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -26,13 +26,13 @@ export default function ThreadList({ communityId, onSelectThread, onCreateThread
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center bg-card border border-border p-4 rounded-xl shadow-sm">
+      <div className="flex flex-wrap justify-between items-center gap-3 bg-card border border-border p-4 rounded-xl shadow-sm">
         <div>
-          <h2 className="text-xl font-bold">Fórum da Comunidade</h2>
-          <p className="text-sm text-muted-foreground">Participe das discussões com outros membros</p>
+          <h2 className="text-xl font-bold">Fórum</h2>
+          <p className="text-sm text-muted-foreground">Perguntas e conversas da comunidade</p>
         </div>
         <Button onClick={onCreateThread} size="sm">
-          <PlusCircle className="w-4 h-4 mr-2" /> Novo Tópico
+          <PlusCircle className="w-4 h-4 mr-2" /> {canPost ? 'Novo tópico' : 'Participar para postar'}
         </Button>
       </div>
 

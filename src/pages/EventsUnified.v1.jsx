@@ -83,7 +83,7 @@ function UnifiedCard({ item, type }) {
   const title = item.title || item.name || 'Evento';
   const link = type === 'exhibition'
     ? `/vitrines/${item.id}`
-    : `/comunidades/${item.community_id}/eventos/${item.id}`;
+    : `/comunidade/${item.community_id}/eventos/${item.id}`;
 
   return (
     <Link

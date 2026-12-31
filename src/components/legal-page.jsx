@@ -16,7 +16,7 @@ export function LegalPage({ eyebrow, title, description, meta, children }) {
         title={title}
         description={description}
       >
-        {meta ? <p className="text-xs text-muted-foreground">{meta}</p> : null}
+        {meta ? <p className="text-xs text-white/75">{meta}</p> : null}
       </PageHero>
       <div className="min-w-0 space-y-4">{children}</div>
     </div>

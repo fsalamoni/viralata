@@ -2091,6 +2091,9 @@ service cloud.firestore {
         (resource.data.author_id == request.auth.uid
           && (resource.data.likes_count == null || resource.data.likes_count == 0)
           && (resource.data.comments_count == null || resource.data.comments_count == 0))
+        // Excluir a conta tira o nome de quem publicou, mesmo com curtidas.
+        || (resource.data.author_id == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['author_name', 'author_photo']))
         || isClubOwnerOrAdmin(resource.data.club_id)
         || hasClubPermission(resource.data.club_id, 'feed')
         || isPlatformAdmin()
@@ -2130,7 +2133,7 @@ service cloud.firestore {
       // o autor, admin da ONG, ou alguém com permissão 'feed'.
       allow update: if isAuth() && (
         request.auth.uid == resource.data.author_id
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'updated_at'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'updated_at', 'author_name', 'author_photo'])
       );
       allow delete: if isAuth() && (
         request.auth.uid == resource.data.author_id
@@ -2231,7 +2234,8 @@ service cloud.firestore {
       allow update: if isAuth() && (
         (resource.data.user_id == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'status', 'updated_at', 'last_message', 'last_message_at', 'last_message_at_ms', 'last_message_sender_id'
+            'status', 'updated_at', 'last_message', 'last_message_at', 'last_message_at_ms', 'last_message_sender_id',
+            'user_name', 'user_email', 'user_photo'
           ]))
         || isClubOwnerOrAdmin(resource.data.club_id)
         || hasClubPermission(resource.data.club_id, 'feed')
@@ -2257,7 +2261,7 @@ service cloud.firestore {
           || isPlatformAdmin()
         );
         allow update: if isAuth() && request.auth.uid == resource.data.sender_id
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited', 'deleted', 'updated_at']);
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited', 'deleted', 'updated_at', 'sender_name', 'sender_photo']);
         allow delete: if isAuth() && (
           request.auth.uid == resource.data.sender_id
           || isClubOwnerOrAdmin(get(/databases/$(database)/documents/club_chat_threads/$(threadId)).data.club_id)

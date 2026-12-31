@@ -17,14 +17,10 @@ import {
   TERMS_TYPE_META,
   MANDATORY_TERMS_FOR_SIGNUP,
   getCurrentTermsVersion,
+  TERMS_PAGE_PATH,
 } from '@/modules/shelter/domain/legal/terms';
 
-/**
- * Rota REAL do Termo de Voluntariado no app. O `section_path` do meta é
- * `/termos-voluntario`, mas a rota registrada em `App.jsx` é `/voluntarios/termo`
- * — usamos a real para não gerar link quebrado (mesma cautela da Fase 1).
- */
-export const VOLUNTEER_TERM_ROUTE = '/voluntarios/termo';
+export const VOLUNTEER_TERM_ROUTE = TERMS_PAGE_PATH[TERMS_TYPE.VOLUNTEER];
 
 function safeVersion(type) {
   try {

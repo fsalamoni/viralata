@@ -31,7 +31,6 @@ const VolunteerTermPreview = lazy(() => import('@/pages/VolunteerTermPreview'));
 // Fase 19 (Legal Terms v1): visualizador único para todas as
 // 6 páginas legais integrais (rota /legal/:slug*).
 const LegalPageViewer = lazy(() => import('@/pages/legal/LegalPageViewer'));
-// TASK-082 (Fase 18): página pública /busca (flag shelter_smart_search).
 const SearchPage = lazy(() => import('@/pages/SearchPage'));
 const PublicExhibitions = lazy(() => import('@/pages/PublicExhibitions'));
 const EventsUnified = lazy(() => import('@/pages/EventsUnified'));
@@ -86,8 +85,6 @@ const OrganizationAdminPanel = lazy(() => import('@/modules/organizations/pages/
 const EventDetail = lazy(() => import('@/modules/organizations/pages/EventDetail'));
 
 // ─── Comunidades ──────────────────────────────────────────────────────────────
-const CommunityForumPublic = lazy(() => import('@/pages/CommunityForumPublic'));
-const CommunityPublic = lazy(() => import('@/pages/CommunityPublic'));
 const CommunitiesDirectory = lazy(() => import('@/modules/communities/pages/CommunitiesDirectory'));
 const CommunityDetail = lazy(() => import('@/modules/communities/pages/CommunityDetail'));
 const CommunityAdminPanel = lazy(() => import('@/modules/communities/pages/CommunityAdminPanel'));
@@ -235,6 +232,11 @@ function ShelterPanelRedirect() {
   return <Navigate to={`/organizacoes/${clubId}/admin`} replace />;
 }
 
+function OldCommunityLink({ tab }) {
+  const { slug } = useParams();
+  return <Navigate to={`/comunidade/${slug}${tab ? `?tab=${tab}` : ''}`} replace />;
+}
+
 function ShelterRedirect() {
   const { shelterId } = useParams();
   const { search, hash } = useLocation();
@@ -337,7 +339,7 @@ export default function App() {
                     Flag-gated — se OFF, o viewer redireciona para a rota
                     legada correspondente. */}
                 <Route path="/legal/:slug/*" element={withLayout('LegalPageViewer', LegalPageViewer)} />
-                <Route path="/busca" element={<AdopterGate>{withLayout('SearchPage', SearchPage)}</AdopterGate>} />
+                <Route path="/busca" element={withLayout('SearchPage', SearchPage)} />
                 <Route path="/vitrines" element={withLayout('PublicExhibitions', PublicExhibitions)} />
                 <Route path="/eventos" element={withLayout('EventsUnified', EventsUnified)} />
                 <Route path="/lares-temporarios/dashboard" element={<Navigate to="/perfil#lares-temporarios" replace />} />
@@ -424,19 +426,18 @@ export default function App() {
                 />
                 <Route
                   path="/comunidade/:communityId"
-                  element={<ProtectedRoute>{withLayout('CommunityDetail', CommunityDetail)}</ProtectedRoute>}
+                  element={withLayout('CommunityDetail', CommunityDetail)}
                 />
                 {/* TASK-334: detalhe público de evento de comunidade com RSVP. */}
                 <Route
                   path="/comunidade/:communityId/eventos/:eventId"
-                  element={<ProtectedRoute>{withLayout('CommunityEventDetail', CommunityEventDetail)}</ProtectedRoute>}
+                  element={withLayout('CommunityEventDetail', CommunityEventDetail)}
                 />
                 <Route path="/comunidade/:communityId/admin" element={<ProtectedRoute><CommunityAdminGate>{withLayout('CommunityAdminPanel', CommunityAdminPanel)}</CommunityAdminGate></ProtectedRoute>} />
-                {/* TASK-156: página pública de comunidade com mural read-only.
-                    Sem auth — anon consegue ver o mural, mas não postar. */}
-                <Route path="/comunidades/:slug" element={withLayout('CommunityPublic', CommunityPublic)} />
-                {/* TASK-159: feed público do fórum da comunidade (read-only). */}
-                <Route path="/comunidades/:slug/forum" element={withLayout('CommunityForumPublic', CommunityForumPublic)} />
+                {/* Links antigos: a página da comunidade é a mesma para quem entrou e para visitante. */}
+                <Route path="/comunidades" element={<Navigate to="/comunidade" replace />} />
+                <Route path="/comunidades/:slug" element={<OldCommunityLink />} />
+                <Route path="/comunidades/:slug/forum" element={<OldCommunityLink tab="forum" />} />
 
 
                 {/* ── Organizações (ONGs) ───────────────────────────────── */}

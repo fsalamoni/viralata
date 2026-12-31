@@ -62,15 +62,12 @@ const stagger = { show: { transition: { staggerChildren: 0.08 } } };
 // CONSTANTS
 // ============================================================================
 
-const TABS_PUBLIC = [
+const TABS = [
   { key: 'mural', label: 'Mural', icon: MessageSquare },
   { key: 'forum', label: 'Fórum', icon: MessageCircle },
   { key: 'eventos', label: 'Eventos', icon: Calendar },
   { key: 'sobre', label: 'Sobre', icon: Info },
-];
-
-const TABS_ADMIN = [
-  { key: 'equipe', label: 'Equipe', icon: Users },
+  { key: 'equipe', label: 'Equipe', icon: Users, adminOnly: true },
 ];
 
 // ============================================================================
@@ -145,23 +142,11 @@ export default function CommunityDetailV3() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Tab (2-layer)
-  const urlTab = searchParams.get('tab');
-  const tabParts = urlTab ? urlTab.split(':') : [];
-  const isLegacy = TABS_PUBLIC.some((t) => t.key === urlTab) || TABS_ADMIN.some((t) => t.key === urlTab);
-  const activeGroup = isLegacy ? 'content' : (tabParts[0] || 'content');
-  const activeSubKey = isLegacy ? urlTab : (tabParts[1] || 'mural');
-
-  const setActiveGroup = (group) => {
+  // Aceita também os links antigos no formato "content:mural".
+  const urlTab = (searchParams.get('tab') || '').split(':').pop();
+  const setActiveTab = (key) => {
     const next = new URLSearchParams(searchParams);
-    const defaultSub = group === 'content' ? 'mural' : 'equipe';
-    next.set('tab', `${group}:${defaultSub}`);
-    setSearchParams(next, { replace: true });
-  };
-
-  const setActiveSub = (subKey) => {
-    const next = new URLSearchParams(searchParams);
-    next.set('tab', `${activeGroup}:${subKey}`);
+    next.set('tab', key);
     setSearchParams(next, { replace: true });
   };
 
@@ -181,12 +166,11 @@ export default function CommunityDetailV3() {
         getCommunityPosts(communityId).catch(() => []),
         listCommunityEvents(communityId).catch(() => []),
       ]);
-      if (!comm) throw new Error('Comunidade não encontrada');
       setCommunity(comm);
       setPosts(commPosts || []);
       setEvents(commEvents || []);
-    } catch (err) {
-      setError(err.message || 'Erro ao carregar comunidade');
+    } catch {
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -202,12 +186,15 @@ export default function CommunityDetailV3() {
     [community, membership, user?.uid],
   );
 
+  const tabs = TABS.filter((t) => canAdmin || !t.adminOnly);
+  const activeTab = tabs.some((t) => t.key === urlTab) ? urlTab : 'mural';
+
   // Stats
   const stats = useMemo(() => {
     if (!community) return { members: 0, posts: 0, events: 0 };
     const upcomingEvents = (events || []).filter((e) => isFuture(e.starts_at));
     return {
-      members: community.member_count || 1,
+      members: Math.max(community.member_count || 0, 1),
       posts: (posts || []).length,
       events: upcomingEvents.length,
     };
@@ -270,7 +257,7 @@ export default function CommunityDetailV3() {
       name: community.name,
       description: community.description,
       image: community.cover_url,
-      url: `https://viralata.web.app/comunidades/${communityId}`,
+      url: `https://viralata.web.app/comunidade/${communityId}`,
       foundingDate: parseTimestamp(community.created_at)?.toISOString(),
       location: community.city ? {
         '@type': 'Place',
@@ -302,10 +289,10 @@ export default function CommunityDetailV3() {
         <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center">
           <AlertCircle className="mx-auto h-10 w-10 text-destructive" aria-hidden="true" />
           <h1 className="mt-3 text-lg font-semibold text-foreground">
-            Comunidade não encontrada
+            {error ? 'Não foi possível abrir a comunidade' : 'Comunidade não encontrada'}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {error || 'A comunidade que você procura não existe, foi removida ou você não tem permissão para visualizá-la.'}
+            {error ? 'Confira sua conexão e tente de novo.' : 'Ela pode ter sido removida ou o link está incompleto.'}
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button onClick={load} variant="outline">
@@ -329,13 +316,6 @@ export default function CommunityDetailV3() {
         title={`${community.name} — Comunidade Viralata`}
         description={community.description || `Comunidade ${community.name} no Viralata.`}
       />
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-      )}
 
       {/* HERO */}
       <motion.section
@@ -430,24 +410,6 @@ export default function CommunityDetailV3() {
                     {joining ? 'Entrando...' : 'Participar'}
                   </Button>
                 )}
-                {isMember && (
-                  <Button
-                    onClick={() => setActiveSub('mural')}
-                    size="lg"
-                  >
-                    <MessageSquare className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                    Acessar mural
-                  </Button>
-                )}
-                <Button
-                  onClick={() => setActiveSub('forum')}
-                  size="lg"
-                  variant="ghost"
-                  className="text-white hover:bg-white/15"
-                >
-                  <MessageCircle className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  Fórum
-                </Button>
                 {isMember && !canAdmin && (
                   <Button
                     onClick={handleLeave}
@@ -499,98 +461,37 @@ export default function CommunityDetailV3() {
         </div>
       </motion.section>
 
-      {/* TABS 2-LAYER */}
-      <div className="flex flex-nowrap items-end justify-between gap-3 overflow-x-auto border-b border-border/60 pb-1">
-        <div className="flex flex-wrap items-center gap-1">
+      <div className="flex gap-1.5 overflow-x-auto border-b border-border/60 pb-2" role="tablist" aria-label="Partes da comunidade">
+        {tabs.map(({ key, label, icon: Icon }) => (
           <button
+            key={key}
             type="button"
-            onClick={() => setActiveGroup('content')}
+            role="tab"
+            aria-selected={activeTab === key}
+            onClick={() => setActiveTab(key)}
             className={cn(
-              'rounded-md px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors',
-              activeGroup === 'content'
-                ? 'bg-primary/10 text-primary'
-                : 'text-muted-foreground hover:bg-muted',
+              'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors',
+              activeTab === key
+                ? 'border-primary bg-primary text-primary-foreground shadow'
+                : 'border-border bg-card text-muted-foreground hover:border-primary/50',
             )}
-            aria-pressed={activeGroup === 'content'}
           >
-            Conteúdo
+            <Icon className="h-4 w-4" aria-hidden="true" />
+            {label}
           </button>
-          <div className="flex flex-wrap items-center gap-1">
-            {TABS_PUBLIC.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeGroup === 'content' && activeSubKey === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActiveSub(tab.key)}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                    active
-                      ? 'border-primary bg-primary text-primary-foreground shadow'
-                      : 'border-border bg-card text-muted-foreground hover:border-primary/50',
-                  )}
-                  aria-pressed={active}
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        {canAdmin && (
-          <div className="flex flex-wrap items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setActiveGroup('management')}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors',
-                activeGroup === 'management'
-                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
-                  : 'text-muted-foreground hover:bg-muted',
-              )}
-              aria-pressed={activeGroup === 'management'}
-            >
-              Gestão
-            </button>
-            <div className="flex flex-wrap items-center gap-1">
-              {TABS_ADMIN.map((tab) => {
-                const Icon = tab.icon;
-                const active = activeGroup === 'management' && activeSubKey === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setActiveSub(tab.key)}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                      active
-                        ? 'border-amber-500 bg-amber-500 text-white shadow'
-                        : 'border-border bg-card text-muted-foreground hover:border-amber-500/50',
-                    )}
-                    aria-pressed={active}
-                  >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        ))}
       </div>
 
       {/* TAB CONTENT */}
       <motion.section
-        key={activeGroup + activeSubKey}
+        key={activeTab}
         initial={reduce ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
         className="space-y-4"
       >
         {/* MURAL — componente interativo real (post, curtir, comentar) */}
-        {activeGroup === 'content' && activeSubKey === 'mural' && (
+        {activeTab === 'mural' && (
           <MuralTab
             communityId={communityId}
             isMember={isMember}
@@ -601,12 +502,12 @@ export default function CommunityDetailV3() {
         )}
 
         {/* FÓRUM — tópicos e discussões */}
-        {activeGroup === 'content' && activeSubKey === 'forum' && (
-          <ForumTab communityId={communityId} />
+        {activeTab === 'forum' && (
+          <ForumTab communityId={communityId} canPost={isMember || canAdmin} onJoin={handleJoin} />
         )}
 
         {/* EVENTOS — agenda com RSVP */}
-        {activeGroup === 'content' && activeSubKey === 'eventos' && (
+        {activeTab === 'eventos' && (
           <EventsTab
             communityId={communityId}
             isAdmin={canAdmin}
@@ -616,7 +517,7 @@ export default function CommunityDetailV3() {
         )}
 
         {/* SOBRE */}
-        {activeGroup === 'content' && activeSubKey === 'sobre' && (
+        {activeTab === 'sobre' && (
           <div className="space-y-4">
             {/* Descrição completa */}
             <article className="rounded-2xl border border-border bg-card p-6">
@@ -692,7 +593,7 @@ export default function CommunityDetailV3() {
         )}
 
         {/* EQUIPE (admin only) — gestão real de membros e papéis */}
-        {activeGroup === 'management' && activeSubKey === 'equipe' && canAdmin && (
+        {activeTab === 'equipe' && (
           <CommunityTeamTab community={community} membership={membership} />
         )}
       </motion.section>
@@ -736,6 +637,13 @@ export default function CommunityDetailV3() {
             </Button>
           </div>
         </motion.section>
+      )}
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       )}
     </div>
   );

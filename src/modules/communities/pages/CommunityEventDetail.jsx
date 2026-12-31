@@ -1,29 +1,24 @@
-import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   CalendarDays,
   MapPin,
-  Info,
-  Users,
   Globe,
   Lock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/ui/empty-state';
 import EventActions from '@/components/EventActions';
 import { useMyCommunityMembership, useCommunityEvent } from '@/modules/communities/hooks/useCommunities';
+import { parseTimestamp } from '@/core/utils/timestamp';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import CommunityEventParticipantsPanel from '../components/CommunityEventParticipantsPanel';
 
 function formatDateTime(value) {
-  if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleString('pt-BR', {
+  const d = parseTimestamp(value);
+  return d && d.toLocaleString('pt-BR', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -36,7 +31,6 @@ export default function CommunityEventDetail() {
   const { communityId, eventId } = useParams();
   const { data: membership } = useMyCommunityMembership(communityId);
   const { data: event, isLoading, isError } = useCommunityEvent(communityId, eventId);
-  const [tab, setTab] = useState('detalhes');
 
   const loadingClass = useArenaPageClasses('arena-page mx-auto max-w-4xl space-y-6 px-5 py-6 pb-12');
   const errorClass = useArenaPageClasses('arena-page mx-auto max-w-2xl px-5 py-6 pb-12');
@@ -136,45 +130,7 @@ export default function CommunityEventDetail() {
         )}
       </section>
 
-      <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="arena-tab-bar">
-          <TabsTrigger value="detalhes" className="arena-tab-pill">
-            <Info className="mr-1.5 h-4 w-4" /> Detalhes
-          </TabsTrigger>
-          <TabsTrigger value="participantes" className="arena-tab-pill">
-            <Users className="mr-1.5 h-4 w-4" /> Participantes
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="detalhes" className="mt-12 px-1 sm:mt-14">
-          {event.description && (
-            <section className="arena-section-card mb-4 rounded-xl">
-              <div className="arena-section-card-body p-6 sm:p-7">
-                <h3 className="mb-1 text-sm font-semibold text-foreground">
-                  Sobre o evento
-                </h3>
-                <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
-                  {event.description}
-                </p>
-              </div>
-            </section>
-          )}
-          {event.starts_at && (
-            <section className="arena-section-card rounded-xl">
-              <div className="arena-section-card-body p-6 sm:p-7">
-                <h3 className="mb-1 text-sm font-semibold text-foreground">
-                  Data e horário
-                </h3>
-                <p className="text-sm text-muted-foreground">{when}</p>
-              </div>
-            </section>
-          )}
-        </TabsContent>
-
-        <TabsContent value="participantes" className="mt-12 px-1 sm:mt-14">
-          <CommunityEventParticipantsPanel event={event} communityId={communityId} />
-        </TabsContent>
-      </Tabs>
+      <CommunityEventParticipantsPanel event={event} communityId={communityId} />
     </div>
   );
 }
