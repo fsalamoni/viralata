@@ -97,23 +97,27 @@ async function medication(ctx) {
   return out;
 }
 
-/** Retorno ao veterinário, na véspera. */
+/** Consulta veterinária agendada, na véspera. Mesma regra de `recordStatus` no app. */
 async function health(ctx) {
   const tomorrow = dayOf(new Date(ctx.now.getTime() + DAY));
   // Sem `where`: filtro em grupo de coleção exigiria índice novo.
   // ponytail: lê todas as fichas uma vez por dia; filtrar no banco quando passar de alguns milhares.
-  const snap = await ctx.db.collectionGroup('medical').select('next_visit_date', 'shelter_club_id').get();
+  const snap = await ctx.db.collectionGroup('vet_visits')
+    .select('scheduled_for', 'visit_date', 'completed_at', 'shelter_club_id').get();
   const out = [];
   for (const doc of snap.docs) {
-    const { next_visit_date: next, shelter_club_id: clubId } = doc.data();
-    if (!clubId || !next || dueDay(next) !== tomorrow) continue;
+    const visit = doc.data();
+    if (visit.completed_at || dueDay(visit.scheduled_for || visit.visit_date) !== tomorrow) continue;
     const petId = doc.ref.path.split('/')[1];
     const pet = (await ctx.db.collection('pets').doc(petId).get()).data() || {};
+    // Consulta registrada na página do pet não leva o abrigo: vale o dono do pet.
+    const clubId = visit.shelter_club_id || (pet.owner_type === 'organization' && pet.owner_id);
+    if (!clubId) continue;
     out.push({
       id: `vet_${doc.id}_${tomorrow}`,
       uids: await ctx.staff(clubId, caresForAnimals),
-      title: 'Retorno ao veterinário amanhã',
-      message: `${pet.name || pet.title || 'Um animal'} tem retorno marcado para ${shortDay(tomorrow)}.`,
+      title: 'Consulta veterinária amanhã',
+      message: `${pet.name || pet.title || 'Um animal'} tem consulta marcada para ${shortDay(tomorrow)}.`,
       link: `/pets/${petId}`,
     });
   }

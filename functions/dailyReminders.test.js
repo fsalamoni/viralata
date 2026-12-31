@@ -41,15 +41,23 @@ describe('lembretes diários', () => {
     expect(sent[0]).toMatchObject({ message: '2 animais do abrigo têm remédio hoje.', type: 'reminder', read: false });
   });
 
-  it('retorno ao veterinário avisa na véspera', async () => {
+  it('consulta veterinária avisa na véspera, menos a já feita ou a de pet sem abrigo', async () => {
     const { sent } = await run({
       ...club, ...on('reminder_health'),
       'pets/p1': { name: 'Mel' },
-      'pets/p1/medical/r1': { shelter_club_id: 'c1', next_visit_date: '2026-03-11T00:00:00.000Z' },
-      'pets/p1/medical/r2': { shelter_club_id: 'c1', next_visit_date: '2026-03-12T00:00:00.000Z' },
+      'pets/p2': { name: 'Tom', owner_type: 'organization', owner_id: 'c1' },
+      'pets/p3': { name: 'Rex', owner_type: 'user', owner_id: 'rui' },
+      'pets/p1/vet_visits/r1': { shelter_club_id: 'c1', scheduled_for: '2026-03-11', visit_date: '2026-03-11', completed_at: null },
+      'pets/p1/vet_visits/r2': { shelter_club_id: 'c1', scheduled_for: '2026-03-12', visit_date: '2026-03-12' },
+      'pets/p1/vet_visits/r3': { shelter_club_id: 'c1', visit_date: '2026-03-11', completed_at: '2026-03-10T10:00:00.000Z' },
+      'pets/p2/vet_visits/r4': { visit_date: '2026-03-11' },
+      'pets/p3/vet_visits/r5': { visit_date: '2026-03-11' },
     });
-    expect(sent).toHaveLength(2);
-    expect(sent[0]).toMatchObject({ message: 'Mel tem retorno marcado para 11/03.', link: '/pets/p1' });
+    expect(sent.map((n) => n.message).sort()).toEqual([
+      'Mel tem consulta marcada para 11/03.', 'Mel tem consulta marcada para 11/03.',
+      'Tom tem consulta marcada para 11/03.', 'Tom tem consulta marcada para 11/03.',
+    ]);
+    expect(sent.find((n) => n.message.startsWith('Mel'))).toMatchObject({ link: '/pets/p1' });
   });
 
   it('conversa de adoção avisa a família e a equipe, menos se pediram outro horário', async () => {
