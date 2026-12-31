@@ -657,7 +657,8 @@ service cloud.firestore {
     // ─── TASK-V3-PET-DETAIL-FULL: Subcoleções de histórico do pet ───
     // Adicionadas pelo redesign V3 do PetDetail (4 tabs). Cada uma tem
     // a mesma lógica de permissão:
-    //  - read: PÚBLICO (transparência — adotantes podem ver o histórico)
+    //  - read: PÚBLICO na saúde e nos cuidados; `devolutions` e
+    //    `adopters_history` só para quem cuida do pet e para a própria pessoa
     //  - write: canManagePet (owner do pet ou membro do abrigo vinculado)
     //  - delete: platform_admin
     //
@@ -707,8 +708,13 @@ service cloud.firestore {
       allow create, update: if isAuth() && canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data);
       allow delete: if isAuth() && isPlatformAdmin();
     }
+    // Devoluções e adotantes têm nome, e-mail e telefone de pessoas.
     match /devolutions/{devolutionId} {
-      allow read: if true;
+      allow read: if isAuth() && (
+        canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data) ||
+        resource.data.returned_by_uid == request.auth.uid ||
+        isPlatformAdmin()
+      );
       // Quem pode CRIAR devolução: quem gerencia o pet. O ADOTANTE
       // que devolveu também pode (campo returned_by_uid == seu uid)
       // — facilita o registro pelo lado do adotante.
@@ -721,7 +727,11 @@ service cloud.firestore {
       allow delete: if isAuth() && isPlatformAdmin();
     }
     match /adopters_history/{historyId} {
-      allow read: if true;
+      allow read: if isAuth() && (
+        canManagePet(get(/databases/$(database)/documents/pets/$(petId)).data) ||
+        resource.data.adopter_uid == request.auth.uid ||
+        isPlatformAdmin()
+      );
       // Pode ser criado pelo sistema (completeAdoption), pelo owner
       // (registro manual de adotante anterior), ou pelo próprio adotante
       // (registro self-service).
