@@ -19,6 +19,9 @@ service cloud.firestore {
     function isCommunityMember(communityId) {
       return isAuth() && exists(/databases/$(database)/documents/community_members/$(communityId + '_' + request.auth.uid));
     }
+    function isCommunityMemberAfter(communityId) {
+      return isAuth() && existsAfter(/databases/$(database)/documents/community_members/$(communityId + '_' + request.auth.uid));
+    }
     function isCommunityAdmin(communityId) {
       return isCommunityMember(communityId)
         && get(/databases/$(database)/documents/community_members/$(communityId + '_' + request.auth.uid)).data.role == 'admin';
@@ -342,7 +345,7 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
           (!('terms_accepted_at' in request.resource.data) ||
             (request.resource.data.terms_accepted_at is string &&
-             request.resource.data.terms_accepted_at.matches('^\\d{4}-\\d{2}-\\d{2}T'))) &&
+             request.resource.data.terms_accepted_at.matches('^\\d{4}-\\d{2}-\\d{2}T.*'))) &&
           (!('signature_text' in request.resource.data) ||
             request.resource.data.signature_text.size() >= 2);
         allow update: if isOwner(userId);
@@ -1431,7 +1434,7 @@ service cloud.firestore {
           request.resource.data.volunteer_name is string &&
           request.resource.data.volunteer_name.size() >= 2 &&
           request.resource.data.terms_accepted_at is string &&
-          request.resource.data.terms_accepted_at.matches('^\\d{4}-\\d{2}-\\d{2}T') &&
+          request.resource.data.terms_accepted_at.matches('^\\d{4}-\\d{2}-\\d{2}T.*') &&
           (isPlatformAdmin() ||
            isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
@@ -1804,6 +1807,14 @@ service cloud.firestore {
         || (resource.data.owner_id == null
           && request.resource.data.owner_id == request.auth.uid)
         || isPlatformAdmin()
+        // Contador de membros: +1 só junto com a própria entrada; -1 só junto
+        // com a própria saída ou quando um admin da comunidade remove alguém.
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_count', 'updated_at']) && (
+          (request.resource.data.member_count == resource.data.get('member_count', 0) + 1
+            && !isCommunityMember(communityId) && isCommunityMemberAfter(communityId))
+          || (request.resource.data.member_count == resource.data.get('member_count', 0) - 1
+            && ((isCommunityMember(communityId) && !isCommunityMemberAfter(communityId)) || isCommunityAdmin(communityId)))
+        ))
       );
       allow delete: if isPlatformAdmin();
     }
@@ -1813,8 +1824,9 @@ service cloud.firestore {
       // Defeito de segurança: 'create, update, delete: if isAuth()' permitia
       // que QUALQUER usuário autenticado modificasse memberships (incluindo
       // se promover a admin ou remover o criador). Agora:
-      //  - create: o user_id do doc DEVE ser o próprio usuário OU um admin
-      //    da comunidade criando outro membro (convite).
+      //  - create: o próprio usuário entra só como 'member' (senão bastaria
+      //    criar o doc com role 'admin' para assumir a comunidade) OU um
+      //    admin da comunidade cria o membro.
       //  - update: só admin da comunidade OU o próprio user_id do doc
       //    (para auto-atualizações como 'last_seen'). O campo 'role' só
       //    pode ser alterado por admin.
@@ -1918,6 +1930,19 @@ service cloud.firestore {
         isPlatformAdmin()
         || request.auth.uid == resource.data.created_by
         || canManageCommunity(get(/databases/$(database)/documents/communities/$(resource.data.community_id)).data)
+      );
+    }
+
+    // Presença em evento: uma resposta por pessoa ({eventId}_{uid}).
+    match /community_event_rsvps/{rsvpId} {
+      allow read: if isAuth();
+      allow create, update: if isAuth()
+        && request.resource.data.user_id == request.auth.uid
+        && rsvpId == request.resource.data.event_id + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/community_events/$(request.resource.data.event_id))
+        && request.resource.data.status in ['going', 'maybe', 'not_going'];
+      allow delete: if isAuth() && (
+        resource.data.user_id == request.auth.uid || isPlatformAdmin()
       );
     }
 
@@ -2347,6 +2372,14 @@ service cloud.firestore {
     // regra aninhada partners/{id}/banners).
     match /{path=**}/banners/{bannerId} {
       allow read: if true;
+    }
+
+    // Mercado (/mercado) e "Meus pedidos": consultas que cruzam os abrigos.
+    match /{path=**}/store_products/{productId} {
+      allow read: if resource.data.status == 'active';
+    }
+    match /{path=**}/store_orders/{orderId} {
+      allow read: if isAuth() && resource.data.buyer_uid == request.auth.uid;
     }
 
     // volunteer_profile — broadcast do admin master (leitura agregada).

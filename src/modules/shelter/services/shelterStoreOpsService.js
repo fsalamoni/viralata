@@ -1,8 +1,8 @@
 /**
  * @fileoverview Serviço da Loja v2 (SHELTER_STORE_V2). Estende ADITIVAMENTE a
- * Loja v1 sem tocar em `firestore.rules`/`firestore.indexes.json`:
+ * Loja v1:
  *   - pedidos do comprador (acompanhamento): collectionGroup por `buyer_uid`,
- *     sem orderBy (índice de campo único é automático) + ordenação no cliente;
+ *     com índice próprio (buyer_uid, created_at) em firestore.indexes.json;
  *   - checkout a partir do carrinho: reusa `createOrder` da v1 (1 pedido por
  *     abrigo);
  *   - fulfillment: grava `fulfillment` no doc do pedido + log de atividade
@@ -13,7 +13,7 @@
  */
 import {
   collectionGroup, doc, getDoc, getDocs, updateDoc,
-  query, where, serverTimestamp,
+  orderBy, query, where, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
@@ -41,9 +41,13 @@ function stripUndefined(obj) {
  */
 export async function listMyOrders(uid) {
   if (!db || !uid) return [];
-  const q = query(collectionGroup(db, ORDERS), where('buyer_uid', '==', uid));
+  const q = query(
+    collectionGroup(db, ORDERS),
+    where('buyer_uid', '==', uid),
+    orderBy('created_at', 'desc'),
+  );
   const snap = await getDocs(q);
-  const rows = snap.docs.map((d) => {
+  return snap.docs.map((d) => {
     const data = d.data();
     return {
       id: d.id,
@@ -51,16 +55,6 @@ export async function listMyOrders(uid) {
       ...data,
     };
   });
-  rows.sort((a, b) => _ts(b.created_at) - _ts(a.created_at));
-  return rows;
-}
-
-function _ts(v) {
-  if (!v) return 0;
-  if (typeof v?.toMillis === 'function') return v.toMillis();
-  if (Number.isFinite(v?.seconds)) return v.seconds * 1000;
-  const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? 0 : d.getTime();
 }
 
 /** Um pedido específico (comprador dono ou gestor — controlado pelas rules). */

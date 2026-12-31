@@ -66,7 +66,6 @@ export async function createClubDonation(clubId, data, user) {
     club_id: clubId,
     ...norm,
     status: CAMPAIGN_STATUS.ACTIVE,
-    receipts_count: 0,
     created_by: user.uid,
     created_at_ms: Date.now(),
     created_at: serverTimestamp(),
@@ -104,22 +103,6 @@ export async function deleteClubDonation(donationId, actor) {
 }
 
 /* ============================== Comprovantes ============================== */
-
-export async function listDonationReceipts(donationId) {
-  if (!db || !donationId) return [];
-  try {
-    const snap = await getDocs(
-      query(collection(db, COL.donationReceipts), where('donation_id', '==', donationId), orderBy('created_at_ms', 'desc')),
-    );
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch (err) {
-    logger.info('listDonationReceipts: fallback sem orderBy', { donationId, err: err?.code });
-    const snap = await getDocs(query(collection(db, COL.donationReceipts), where('donation_id', '==', donationId)));
-    return snap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => (b.created_at_ms || 0) - (a.created_at_ms || 0));
-  }
-}
 
 export async function listAllDonationReceipts(clubId) {
   if (!db || !clubId) return [];
@@ -166,10 +149,6 @@ export async function createDonationReceipt(donationId, input, user, profile) {
     created_at_ms: Date.now(),
     created_at: serverTimestamp(),
   });
-  await updateDoc(doc(db, COL.donations, donationId), {
-    receipts_count: increment(1),
-    updated_at: serverTimestamp(),
-  });
   await createAuditLog({
     action: 'club_donation_receipt_submitted',
     actor: user,
@@ -196,18 +175,6 @@ export async function updateReceiptStatus(receiptId, status, adminNote, actor) {
 }
 
 export async function deleteDonationReceipt(receiptId, actor) {
-  // Decrementa o contador da doação e apaga o doc.
-  const ref = doc(db, COL.donationReceipts, receiptId);
-  const snap = await getDoc(ref);
-  if (snap.exists()) {
-    const data = snap.data();
-    await deleteDoc(ref);
-    if (data.donation_id) {
-      await updateDoc(doc(db, COL.donations, data.donation_id), {
-        receipts_count: increment(-1),
-        updated_at: serverTimestamp(),
-      }).catch(() => {});
-    }
-  }
+  await deleteDoc(doc(db, COL.donationReceipts, receiptId));
   await createAuditLog({ action: 'club_donation_receipt_deleted', actor, details: { receipt_id: receiptId } });
 }

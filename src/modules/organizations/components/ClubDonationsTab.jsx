@@ -28,7 +28,6 @@ import {
   useUpdateClubDonation,
   useAddDonationFunds,
   useDeleteClubDonation,
-  useDonationReceipts,
   useAllClubReceipts,
   useCreateReceipt,
   useUpdateReceiptStatus,
@@ -41,7 +40,7 @@ import {
   DONATION_TERMS_VERSION,
   DONATION_TERMS_SHORT_LABEL,
 } from '@/modules/shelter/domain/legal/donationTerms';
-import { uploadImage } from '@/core/services/storageService';
+import { uploadFile } from '@/core/services/storageService';
 import { CAMPAIGN_STATUS, RECEIPT_STATUS, RECEIPT_STATUS_LABELS, ORG_DONATION_LIMITS } from '../domain/constants';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 
@@ -481,7 +480,7 @@ function ReceiptDialog({ open, onOpenChange, donation }) {
     }
     setUploading(true);
     try {
-      const meta = await uploadImage(file, { uid: donation.club_id, folder: 'donation_receipts' });
+      const meta = await uploadFile(file, { uid: user?.uid, folder: 'donation_receipts' });
       setForm((p) => ({
         ...p,
         file_url: meta.url,

@@ -1,21 +1,18 @@
 /**
  * @fileoverview PetReportButton — reportar conteúdo impróprio (V3, TASK-V3-PET-DETAIL-6).
  *
- * Modal com radio de motivo + textarea. Submete para Cloud Function
- * `reportContent` (a ser criada) ou cria doc em `reports/{id}`.
- *
- * Tokens: `bg-card`, `text-foreground`, `border-border`. Sem cores hard-coded.
+ * Modal com motivo e detalhes. A denúncia vai para a fila do administrador.
  *
  * @see docs/REGENCY_PET_DETAIL_V3.md §"Reportar"
  */
 import { useState, useRef, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Flag, X } from 'lucide-react';
 import { cn } from '@/core/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { toast } from 'sonner';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/core/config/firebase';
+import { createPetReport } from '@/modules/reports/services/reportService';
 
 const REASONS = [
   { value: 'fake', label: 'Fotos ou informações falsas' },
@@ -27,6 +24,8 @@ const REASONS = [
 
 export function PetReportButton({ petId, petName, className }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
@@ -50,10 +49,6 @@ export function PetReportButton({ petId, petName, className }) {
   }, [open]);
 
   async function handleSubmit() {
-    if (!user?.uid) {
-      toast.info('Faça login para reportar.');
-      return;
-    }
     if (!reason) {
       toast.error('Selecione um motivo.');
       return;
@@ -64,21 +59,14 @@ export function PetReportButton({ petId, petName, className }) {
     }
     setSubmitting(true);
     try {
-      await addDoc(collection(db, 'reports'), {
-        type: 'pet',
-        target_id: petId,
-        target_name: petName || '',
-        reporter_uid: user.uid,
-        reason,
-        details: details.trim() || null,
-        status: 'pending',
-        created_at: serverTimestamp(),
-      });
+      await createPetReport({
+        petId, petName, details, reason: REASONS.find((r) => r.value === reason).label,
+      }, user);
       toast.success('Denúncia enviada. Obrigado por ajudar a manter a plataforma segura.');
       setOpen(false);
       setReason('');
       setDetails('');
-    } catch (err) {
+    } catch {
       toast.error('Não foi possível enviar. Tente novamente.');
     } finally {
       setSubmitting(false);
@@ -89,9 +77,9 @@ export function PetReportButton({ petId, petName, className }) {
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Reportar este pet"
-        title="Reportar"
+        onClick={() => (user?.uid ? setOpen(true) : navigate('/login', { state: { from: location } }))}
+        aria-label="Denunciar este anúncio"
+        title="Denunciar"
         className={cn(
           'inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card/90 text-muted-foreground backdrop-blur-sm transition-colors',
           'hover:border-destructive/40 hover:text-destructive',
@@ -118,7 +106,7 @@ export function PetReportButton({ petId, petName, className }) {
             <div className="mb-4 flex items-start justify-between">
               <div>
                 <h2 id="pet-report-title" className="text-[17px] font-bold text-foreground">
-                  Reportar pet
+                  Denunciar anúncio
                 </h2>
                 <p className="mt-0.5 text-[12px] text-muted-foreground">
                   {petName ? `Sobre ${petName}` : 'Conteúdo impróprio'}
@@ -158,7 +146,7 @@ export function PetReportButton({ petId, petName, className }) {
             </fieldset>
 
             <label className="mb-1 block text-[12.5px] font-semibold text-foreground" htmlFor="report-details">
-              Detalhes (opcional)
+              Detalhes {reason !== 'other' && '(opcional)'}
             </label>
             <textarea
               id="report-details"

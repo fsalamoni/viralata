@@ -143,8 +143,8 @@ export function mapOutcomeToDestination(outcome) {
 const venueSchema = z.object({
   address: z.string().min(3).max(300),       // Endereço legível
   place_id: z.string().max(300).optional(),  // Google Places ID
-  lat: z.number().min(-90).max(90),          // Latitude
-  lng: z.number().min(-180).max(180),        // Longitude
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
 }).strict();
 
 // ─── Schema: external_pets (pets de outros abrigos) ────────────────────

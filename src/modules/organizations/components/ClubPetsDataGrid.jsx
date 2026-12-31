@@ -57,7 +57,7 @@ function PhotoCell({ pet, clubId, uid, canManage }) {
     if (!file) return;
     setUploading(true);
     try {
-      const url = await uploadImage(file, { uid: uid || clubId, folder: 'pets' });
+      const { url } = await uploadImage(file, { uid, folder: 'pets' });
       await updatePet.mutateAsync({ petId: pet.id, updates: { photos: [url, ...(pet.photos || []).slice(1)] } });
     } catch {
       toast.error('Erro ao enviar foto.');
