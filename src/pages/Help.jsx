@@ -112,7 +112,7 @@ export const HELP_SECTIONS = [
       },
       {
         q: 'Comprei na loja de um abrigo. Como pago?',
-        a: 'O pagamento vai direto para o abrigo. A chave Pix e o contato dele ficam no seu pedido até a entrega.',
+        a: 'Primeiro o abrigo confirma o pedido e você recebe um aviso. A chave Pix e o contato dele aparecem em "Meus pedidos", e o dinheiro vai direto para ele.',
         to: '/meus-pedidos', cta: 'Meus pedidos',
       },
     ],

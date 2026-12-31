@@ -2678,8 +2678,14 @@ service cloud.firestore {
       allow write: if shelterCanManage(clubId);
     }
 
-    // Produtos (dados PÚBLICOS). Leitura: qualquer um vê os ATIVOS (vitrine +
-    // marketplace via collectionGroup); gestores veem todos (rascunho/pausado).
+    // Loja publicada pelo abrigo: só ela recebe pedidos e perguntas.
+    function storeIsOpen(clubId) {
+      let settings = get(/databases/$(database)/documents/clubs/$(clubId)/store_settings/main).data;
+      return settings.enabled == true && settings.public_visible == true;
+    }
+
+    // Produtos (dados PÚBLICOS). Leitura: qualquer um vê os que estão à venda
+    // (loja e Mercado, por collectionGroup); a equipe vê também os pausados.
     // Escrita: só gestão do abrigo.
     match /clubs/{clubId}/store_products/{productId} {
       allow read: if resource.data.status == 'active'
@@ -2691,37 +2697,82 @@ service cloud.firestore {
         allow read, write: if shelterCanManage(clubId);
       }
 
-      // Avaliações — leitura pública; cria autenticado (autor = próprio uid);
-      // apaga: autor ou gestão.
+      // Avaliações: leitura pública. Uma por pessoa (o id é o uid dela), e só
+      // de quem recebeu um pedido com este produto. Avaliar de novo troca a
+      // anterior. Apaga: quem escreveu ou a gestão.
       match /reviews/{reviewId} {
+        function receivedProduct(orderId) {
+          let order = get(/databases/$(database)/documents/clubs/$(clubId)/store_orders/$(orderId)).data;
+          return order.buyer_uid == request.auth.uid
+            && order.status == 'delivered'
+            && productId in order.product_ids;
+        }
         allow read: if true;
-        allow create: if isAuth() && request.resource.data.author_uid == request.auth.uid;
-        allow update: if false;
+        allow create, update: if isAuth()
+          && reviewId == request.auth.uid
+          && request.resource.data.author_uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['shelter_club_id', 'product_id', 'order_id', 'rating', 'comment', 'author_uid', 'author_name', 'created_at'])
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+          && request.resource.data.comment is string && request.resource.data.comment.size() <= 2000
+          && request.resource.data.order_id is string
+          && receivedProduct(request.resource.data.order_id);
         allow delete: if shelterCanManage(clubId)
                       || (isAuth() && resource.data.author_uid == request.auth.uid);
       }
 
-      // Perguntas e respostas — leitura pública; cria autenticado (autor =
-      // próprio uid); responde/edita: gestão; apaga: gestão ou autor.
+      // Perguntas e respostas: leitura pública. Pergunta quem entrou na conta,
+      // com a loja aberta e sem resposta pronta; a gestão só escreve a
+      // resposta. Apaga: gestão ou quem perguntou.
       match /questions/{questionId} {
         allow read: if true;
-        allow create: if isAuth() && request.resource.data.author_uid == request.auth.uid;
-        allow update: if shelterCanManage(clubId);
+        allow create: if isAuth()
+          && request.resource.data.author_uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['shelter_club_id', 'product_id', 'question', 'author_uid', 'author_name', 'answer', 'answered_by_uid', 'answered_by_name', 'answered_at', 'created_at'])
+          && request.resource.data.question is string
+          && request.resource.data.question.size() >= 3 && request.resource.data.question.size() <= 1000
+          && request.resource.data.answer == null
+          && request.resource.data.answered_by_uid == null
+          && request.resource.data.answered_by_name == null
+          && request.resource.data.answered_at == null
+          && storeIsOpen(clubId);
+        allow update: if shelterCanManage(clubId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answered_by_uid', 'answered_by_name', 'answered_at']);
         allow delete: if shelterCanManage(clubId)
                       || (isAuth() && resource.data.author_uid == request.auth.uid);
       }
     }
 
-    // Pedidos (intenção de compra — pagamento off-platform). Leitura: comprador
-    // (o próprio) ou gestão. Cria: autenticado, comprador = próprio uid.
-    // Atualiza/apaga: gestão.
+    // Pedidos (o pagamento é direto com o abrigo). Leitura: quem comprou ou a
+    // gestão. Nasce sempre esperando o abrigo, com a loja aberta. A gestão anda
+    // com o pedido e informa o frete, sem mexer no que a pessoa pediu; quem
+    // comprou só desiste, e só enquanto o abrigo não confirmou.
     match /clubs/{clubId}/store_orders/{orderId} {
+      function shippingOf(order) { return order.get('shipping_cents', 0); }
+
       allow read: if shelterCanManage(clubId)
                   || (isAuth() && resource.data.buyer_uid == request.auth.uid);
       allow create: if isAuth()
-                    && request.resource.data.buyer_uid == request.auth.uid
-                    && request.resource.data.shelter_club_id == clubId;
-      allow update, delete: if shelterCanManage(clubId);
+        && request.resource.data.buyer_uid == request.auth.uid
+        && request.resource.data.shelter_club_id == clubId
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['items', 'product_ids', 'buyer_uid', 'buyer_name', 'contact', 'message', 'payment_method', 'delivery_method', 'shipping_address', 'shipping_cents', 'total_cents', 'shelter_name', 'shelter_club_id', 'status', 'activity', 'created_at', 'updated_at'])
+        && request.resource.data.items is list
+        && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 60
+        && request.resource.data.total_cents is int && request.resource.data.total_cents >= 0
+        && storeIsOpen(clubId);
+      allow update: if (
+          resource.data.status == 'pending'
+          && request.resource.data.status == 'cancelled'
+          && isAuth() && resource.data.buyer_uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at'])
+        ) || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'activity', 'fulfillment', 'shipping_cents', 'total_cents', 'stock_applied', 'updated_at'])
+          && shippingOf(request.resource.data) >= 0
+          && request.resource.data.total_cents == resource.data.total_cents - shippingOf(resource.data) + shippingOf(request.resource.data)
+          && shelterCanManage(clubId)
+        );
+      allow delete: if shelterCanManage(clubId);
     }
 
     // ─── TASK-790: shelter_donations (campanhas de doação do abrigo) ────────

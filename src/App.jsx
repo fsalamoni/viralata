@@ -456,12 +456,9 @@ export default function App() {
                 {/* Pública: é o link que o abrigo compartilha. As ações pedem login. */}
                 <Route path="/organizacoes/:orgId" element={withLayout('OrganizationDetail', OrganizationDetail)} />
                 <Route path="/organizacoes/:orgId/ouvidoria" element={withLayout('ShelterOmbud', ShelterOmbud)} />
-                {/* Marketplace da plataforma (PLATFORM_MARKETPLACE_V1). A página
-                    self-gate (retorna null com a flag OFF). Aberta a visitantes:
-                    o login é pedido só ao comprar. */}
+                {/* Mercado (PLATFORM_MARKETPLACE_V1). Com a flag desligada, leva a
+                    /organizacoes. Aberto a visitantes: o login é pedido só ao comprar. */}
                 <Route path="/mercado" element={withLayout('Marketplace', MarketplacePage)} />
-                {/* Fase 7 (SHELTER_STORE_V2): acompanhamento de pedidos do comprador.
-                    Página self-gate (retorna null com a flag OFF). */}
                 <Route path="/meus-pedidos" element={<ProtectedRoute>{withLayout('MyOrders', MyOrdersPage)}</ProtectedRoute>} />
                 <Route path="/abrigos/:shelterId" element={<ShelterRedirect />} />
                 {/* Conversa e termo ficam em cada pedido de adoção do painel */}

@@ -5,30 +5,11 @@
  *   npx firebase emulators:exec --only firestore --project demo-viralata \
  *     "node tests/security/club-members.emulator.mjs"
  */
-import { initializeApp } from 'firebase/app';
 import {
-  initializeFirestore, connectFirestoreEmulator, setLogLevel, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
   collection, query, where, writeBatch, increment, serverTimestamp,
 } from 'firebase/firestore';
-
-setLogLevel('silent');
-const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
-const as = (uid) => {
-  const db = initializeFirestore(initializeApp({ projectId: 'demo-viralata', apiKey: 'x' }, uid), {}, 'viralata');
-  connectFirestoreEmulator(db, host, Number(port), { mockUserToken: uid === 'root' ? 'owner' : { sub: uid, user_id: uid } });
-  return db;
-};
-let bad = 0;
-const ok = async (name, fn) => {
-  try { await fn(); console.log('ok   ', name); } catch (e) { bad += 1; console.log('FALHA', name, e.code || e.message); }
-};
-const no = async (name, fn) => {
-  try { await fn(); } catch (e) {
-    if (e.code === 'permission-denied') { console.log('nega ', name); return; }
-    bad += 1; console.log('FALHA', name, e.code || e.message); return;
-  }
-  bad += 1; console.log('FALHA (deixou)', name);
-};
+import { as, finish, no, ok } from './emulator.mjs';
 
 const root = as('root');
 const dona = as('dona');
@@ -153,5 +134,4 @@ await no('quem administra exclui a comunidade', () => deleteDoc(doc(ana, 'commun
 await ok('quem administra apaga publicação de outra pessoa', () => deleteDoc(doc(ana, 'community_posts/p1')));
 await ok('quem criou exclui a comunidade', () => deleteDoc(doc(dona, 'communities/k1')));
 
-console.log(bad ? `${bad} FALHAS` : 'TUDO CERTO');
-process.exit(bad ? 1 : 0);
+finish();

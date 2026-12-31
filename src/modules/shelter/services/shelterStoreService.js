@@ -1,23 +1,20 @@
 /**
- * @fileoverview Serviço: Loja do Abrigo (produtos, configurações, pedidos,
- * perguntas e avaliações) + agregação para o marketplace da plataforma.
+ * @fileoverview Loja do abrigo: produtos, configurações, pedidos, perguntas,
+ * avaliações e o Mercado (todas as lojas juntas).
  *
- * Coleções (multi-tenant, `shelter_club_id` duplicado + validado):
- *   clubs/{clubId}/store_settings/main            — config da loja (1 doc)
- *   clubs/{clubId}/store_products/{id}            — produto (dados PÚBLICOS)
- *   clubs/{clubId}/store_products/{id}/private/main — custo/fornecedores (gestão)
- *   clubs/{clubId}/store_products/{id}/reviews/{id}   — avaliações (público)
- *   clubs/{clubId}/store_products/{id}/questions/{id} — perguntas + respostas
- *   clubs/{clubId}/store_orders/{id}              — pedidos (intenção de compra)
+ *   clubs/{clubId}/store_settings/main              configuração (público)
+ *   clubs/{clubId}/store_products/{id}              produto (público)
+ *   clubs/{clubId}/store_products/{id}/private/main custo e fornecedores (equipe)
+ *   clubs/{clubId}/store_products/{id}/reviews/{uid}  uma avaliação por pessoa que recebeu
+ *   clubs/{clubId}/store_products/{id}/questions/{id} pergunta e resposta
+ *   clubs/{clubId}/store_orders/{id}                pedido (quem comprou e a equipe)
  *
- * Privacidade: custo/fornecedor/notas ficam SÓ no doc `private/main` (rules
- * restringem leitura a gestores). A vitrine e o marketplace leem apenas o doc
- * público. Firestore sem ignoreUndefinedProperties → nunca persistir undefined.
+ * O Firestore recusa `undefined`: o que é opcional passa por `stripUndefined`.
  */
 import {
   collection, collectionGroup, doc, getDoc, getDocs, setDoc, addDoc,
   updateDoc, deleteDoc, query, where, orderBy, limit as fbLimit,
-  runTransaction, serverTimestamp, writeBatch,
+  runTransaction, serverTimestamp, writeBatch, deleteField,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
@@ -27,11 +24,12 @@ import { getClub } from '@/modules/organizations/services/clubService';
 import { listClubStaffIds } from '@/modules/organizations/services/clubStaffService';
 import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';
 import {
-  PRODUCT_STATUS, ORDER_STATUS, orderHoldsStock, stockAfterOrder,
-  productCreateSchema, productEditSchema, storeSettingsSchema,
+  DELIVERY_METHOD, PRODUCT_STATUS, ORDER_STATUS, orderHoldsStock, orderStatusLabel, stockAfterOrder,
+  productCreateSchema, productEditSchema, storeSettingsSchema, orderFulfillmentSchema,
   reviewSchema, questionSchema, answerSchema, orderCreateSchema,
-  splitProductData, slugify, genId,
+  splitProductData, genId,
 } from '@/modules/shelter/domain/store/products';
+import { cartToOrderPayloads, refreshCartItem } from '@/modules/shelter/domain/store/storeCart';
 
 const CLUBS = 'clubs';
 const SETTINGS = 'store_settings';
@@ -50,27 +48,23 @@ function questionsCol(clubId, id) { return collection(db, CLUBS, clubId, PRODUCT
 function ordersCol(clubId) { return collection(db, CLUBS, clubId, ORDERS); }
 function orderRef(clubId, id) { return doc(db, CLUBS, clubId, ORDERS, id); }
 
-/** Remove chaves com valor undefined (Firestore rejeita undefined). */
-function stripUndefined(obj) {
-  const out = {};
-  for (const [k, v] of Object.entries(obj || {})) {
-    if (v !== undefined) out[k] = v;
-  }
-  return out;
+/** Tira o que está `undefined`, também dentro de listas (opção sem preço próprio, fornecedor sem contato). */
+function stripUndefined(value) {
+  if (Array.isArray(value)) return value.map(stripUndefined);
+  if (value?.constructor !== Object) return value; // texto, número ou serverTimestamp()
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined).map(([k, v]) => [k, stripUndefined(v)]));
 }
 
-async function _verifyTenant(clubId, id) {
-  if (!clubId || !id) throw new Error('clubId e id são obrigatórios');
-  const snap = await getDoc(productRef(clubId, id));
-  if (!snap.exists()) throw new Error('Produto não encontrado nesta loja');
-  const data = snap.data();
-  if (data.shelter_club_id && data.shelter_club_id !== clubId) {
-    throw new Error('Acesso negado: produto pertence a outro abrigo');
-  }
-  return { id: snap.id, ...data };
+/** Valida e, se algo faltar, fala a primeira coisa a corrigir. */
+function parse(schema, payload) {
+  const result = schema.safeParse(payload);
+  if (!result.success) throw new Error(result.error.issues[0].message);
+  return result.data;
 }
 
-/** Avisa quem cuida da loja (a mesma permissão das rules: animais). */
+const actorName = (actor, fallback) => actor?.name || actor?.displayName || fallback;
+
+/** Avisa quem cuida da loja (a mesma permissão das regras: animais). */
 async function notifyStore(clubId, view, title, message, actor) {
   await notifyUsers(await listClubStaffIds(clubId, CLUB_PERMISSION.ANIMALS), {
     title, message, link: `/organizacoes/${clubId}/admin?tab=store&loja=${view}`, actor,
@@ -88,13 +82,13 @@ export async function getStoreSettings(clubId) {
 export async function saveStoreSettings(clubId, actor, payload) {
   if (!db) return null;
   if (!clubId) throw new Error('clubId é obrigatório');
-  const parsed = storeSettingsSchema.parse(payload);
+  const parsed = parse(storeSettingsSchema, payload);
   const data = stripUndefined({
     ...parsed,
     shelter_club_id: clubId,
     updated_at: serverTimestamp(),
     updated_by_uid: actor?.uid || null,
-    updated_by_name: actor?.name || actor?.displayName || 'Gestor',
+    updated_by_name: actorName(actor, 'Equipe do abrigo'),
   });
   await setDoc(settingsRef(clubId), data, { merge: true });
   createAuditLog({ action: 'store_settings_saved', clubId, uid: actor?.uid, metadata: { enabled: parsed.enabled, public_visible: parsed.public_visible } }).catch(() => {});
@@ -122,101 +116,66 @@ export async function listPublicProducts(clubId) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-export async function getProduct(clubId, id) {
-  if (!db) return null;
-  return _verifyTenant(clubId, id);
-}
-
-/** Lê os dados privados (custo/fornecedores) — só gestores (rules). */
-export async function getProductPrivate(clubId, id) {
-  if (!db || !clubId || !id) return null;
-  const snap = await getDoc(productPrivateRef(clubId, id));
-  return snap.exists() ? snap.data() : null;
-}
-
-/** Produto + dados privados combinados (para o formulário de edição). */
+/** Produto com custo e fornecedores, que só a equipe lê. */
 export async function getProductForEdit(clubId, id) {
-  const [product, priv] = await Promise.all([
-    getProduct(clubId, id),
-    getProductPrivate(clubId, id).catch(() => null),
-  ]);
-  return { ...(product || {}), ...(priv || {}) };
+  const [product, priv] = await Promise.all([getDoc(productRef(clubId, id)), getDoc(productPrivateRef(clubId, id))]);
+  if (!product.exists()) throw new Error('Este produto não existe mais.');
+  return { id: product.id, ...product.data(), ...priv.data() };
 }
 
 export async function createProduct(clubId, actor, payload) {
   if (!db) return { id: 'mock-product-id' };
-  if (!clubId) throw new Error('clubId é obrigatório');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
-  const parsed = productCreateSchema.parse(payload);
-  const { publicData, privateData } = splitProductData(parsed);
+  const { publicData, privateData } = splitProductData(parse(productCreateSchema, payload));
   const now = serverTimestamp();
-
-  const publicDoc = stripUndefined({
+  const ref = doc(productsCol(clubId));
+  const batch = writeBatch(db);
+  batch.set(ref, stripUndefined({
     ...publicData,
     shelter_club_id: clubId,
-    slug: slugify(parsed.name),
     created_by_uid: actor.uid,
-    created_by_name: actor.name || actor.displayName || 'Gestor',
+    created_by_name: actorName(actor, 'Equipe do abrigo'),
     created_at: now,
     updated_at: now,
-  });
-
-  const ref = await addDoc(productsCol(clubId), publicDoc);
-  await setDoc(productPrivateRef(clubId, ref.id), stripUndefined({
-    ...privateData,
-    shelter_club_id: clubId,
-    updated_at: now,
-  }), { merge: true });
-
-  createAuditLog({ action: 'store_product_created', clubId, uid: actor?.uid, metadata: { productId: ref.id, name: parsed.name } }).catch(() => {});
-  logger.info('[shelterStoreService] produto criado', { productId: ref.id, clubId });
+  }));
+  batch.set(productPrivateRef(clubId, ref.id), stripUndefined({ ...privateData, shelter_club_id: clubId, updated_at: now }));
+  await batch.commit();
+  createAuditLog({ action: 'store_product_created', clubId, uid: actor.uid, metadata: { productId: ref.id, name: publicData.name } }).catch(() => {});
   return { id: ref.id };
 }
 
+/** Campo que a pessoa esvaziou sai do documento, em vez de ficar com o valor antigo. */
+const clearEmpty = (data) => Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === undefined ? deleteField() : stripUndefined(v)]));
+
 export async function updateProduct(clubId, id, actor, updates) {
   if (!db) return;
-  await _verifyTenant(clubId, id);
-  const parsed = productEditSchema.parse(updates);
-  const { publicData, privateData } = splitProductData(parsed);
-
-  const patch = stripUndefined({ ...publicData, updated_at: serverTimestamp() });
-  if (publicData.name) patch.slug = slugify(publicData.name);
-  if (Object.keys(patch).length > 1) {
-    await updateDoc(productRef(clubId, id), patch);
-  }
-  if (Object.keys(privateData).length > 0) {
-    await setDoc(productPrivateRef(clubId, id), stripUndefined({
-      ...privateData, shelter_club_id: clubId, updated_at: serverTimestamp(),
-    }), { merge: true });
-  }
+  const { publicData, privateData } = splitProductData(parse(productEditSchema, updates));
+  const batch = writeBatch(db);
+  batch.update(productRef(clubId, id), { ...clearEmpty(publicData), updated_at: serverTimestamp() });
+  batch.set(productPrivateRef(clubId, id), {
+    ...clearEmpty(privateData), shelter_club_id: clubId, updated_at: serverTimestamp(),
+  }, { merge: true });
+  await batch.commit();
   createAuditLog({ action: 'store_product_updated', clubId, uid: actor?.uid, metadata: { productId: id } }).catch(() => {});
 }
 
-/** Atalho para mudar só o status (à venda / pausar / arquivar / esgotado). */
+/** Põe à venda ou tira da loja. */
 export async function setProductStatus(clubId, id, actor, status) {
   if (!db) return;
-  if (!Object.values(PRODUCT_STATUS).includes(status)) throw new Error('Status inválido');
-  await _verifyTenant(clubId, id);
+  if (!Object.values(PRODUCT_STATUS).includes(status)) throw new Error('Situação desconhecida.');
   await updateDoc(productRef(clubId, id), { status, updated_at: serverTimestamp() });
   createAuditLog({ action: 'store_product_status', clubId, uid: actor?.uid, metadata: { productId: id, status } }).catch(() => {});
 }
 
+/** Apaga o produto com as perguntas e avaliações. Pedidos antigos guardam o nome e o preço. */
 export async function deleteProduct(clubId, id, actor) {
   if (!db) return;
-  await _verifyTenant(clubId, id);
-  try {
-    const batch = writeBatch(db);
-    for (const sub of [REVIEWS, QUESTIONS]) {
-      const s = await getDocs(collection(db, CLUBS, clubId, PRODUCTS, id, sub));
-      s.docs.forEach((d) => batch.delete(d.ref));
-    }
-    batch.delete(productPrivateRef(clubId, id));
-    batch.delete(productRef(clubId, id));
-    await batch.commit();
-  } catch (err) {
-    logger.warn('[shelterStoreService] falha ao apagar subcoleções, apagando só o produto', err);
-    await deleteDoc(productRef(clubId, id));
+  const batch = writeBatch(db);
+  for (const col of [reviewsCol(clubId, id), questionsCol(clubId, id)]) {
+    (await getDocs(col)).docs.forEach((d) => batch.delete(d.ref));
   }
+  batch.delete(productPrivateRef(clubId, id));
+  batch.delete(productRef(clubId, id));
+  await batch.commit();
   createAuditLog({ action: 'store_product_deleted', clubId, uid: actor?.uid, metadata: { productId: id } }).catch(() => {});
 }
 
@@ -229,25 +188,27 @@ export async function listReviews(clubId, productId) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-export async function addReview(clubId, productId, actor, payload) {
-  if (!db) return { id: 'mock-review' };
-  if (!actor?.uid) throw new Error('É preciso estar autenticado para avaliar');
-  const parsed = reviewSchema.parse(payload);
-  const ref = await addDoc(reviewsCol(clubId, productId), stripUndefined({
-    shelter_club_id: clubId,
-    product_id: productId,
-    rating: parsed.rating,
-    comment: parsed.comment || '',
-    author_uid: actor.uid,
-    author_name: actor.name || actor.displayName || 'Usuário',
-    created_at: serverTimestamp(),
-  }));
-  return { id: ref.id };
+/** A avaliação que a pessoa já deu a este produto, para poder mudar. */
+export async function getMyReview(clubId, productId, uid) {
+  if (!db || !clubId || !productId || !uid) return null;
+  const snap = await getDoc(doc(reviewsCol(clubId, productId), uid));
+  return snap.exists() ? snap.data() : null;
 }
 
-export async function deleteReview(clubId, productId, reviewId) {
+/** Uma por pessoa, e só de quem recebeu o pedido (`orderId`). Avaliar de novo troca a anterior. */
+export async function saveReview(clubId, productId, orderId, actor, payload) {
   if (!db) return;
-  await deleteDoc(doc(db, CLUBS, clubId, PRODUCTS, productId, REVIEWS, reviewId));
+  const parsed = parse(reviewSchema, payload);
+  await setDoc(doc(reviewsCol(clubId, productId), actor.uid), {
+    shelter_club_id: clubId,
+    product_id: productId,
+    order_id: orderId,
+    rating: parsed.rating,
+    comment: parsed.comment,
+    author_uid: actor.uid,
+    author_name: actorName(actor, 'Participante'),
+    created_at: serverTimestamp(),
+  });
 }
 
 // ─── Perguntas e respostas ─────────────────────────────────────────────────
@@ -259,36 +220,55 @@ export async function listQuestions(clubId, productId) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
+/**
+ * Perguntas de todos os produtos, sem resposta primeiro.
+ * ponytail: uma leitura por produto; loja com centenas deles pede índice de grupo.
+ */
+export async function listStoreQuestions(clubId) {
+  const products = await listProducts(clubId);
+  const lists = await Promise.all(products.map(async (product) => (await listQuestions(clubId, product.id))
+    .map((q) => ({ ...q, product_id: product.id, product_name: product.name }))));
+  const at = (q) => q.created_at?.seconds || 0;
+  return lists.flat().sort((a, b) => Boolean(a.answer) - Boolean(b.answer) || at(b) - at(a));
+}
+
 export async function askQuestion(clubId, productId, actor, payload) {
   if (!db) return { id: 'mock-question' };
   if (!actor?.uid) throw new Error('É preciso estar autenticado para perguntar');
-  const parsed = questionSchema.parse(payload);
+  const parsed = parse(questionSchema, payload);
   const ref = await addDoc(questionsCol(clubId, productId), stripUndefined({
     shelter_club_id: clubId,
     product_id: productId,
     question: parsed.question,
     answer: null,
     author_uid: actor.uid,
-    author_name: actor.name || actor.displayName || 'Usuário',
+    author_name: actorName(actor, 'Participante'),
     answered_by_uid: null,
     answered_by_name: null,
     answered_at: null,
     created_at: serverTimestamp(),
   }));
-  notifyStore(clubId, 'products', 'Pergunta sobre um produto', parsed.question, actor)
+  notifyStore(clubId, 'questions', 'Pergunta sobre um produto', parsed.question, actor)
     .catch((err) => logger.warn('[shelterStoreService] aviso de pergunta', err));
   return { id: ref.id };
 }
 
-export async function answerQuestion(clubId, productId, questionId, actor, payload) {
+/** Responde e avisa quem perguntou. */
+export async function answerQuestion(clubId, question, actor, payload) {
   if (!db) return;
-  const parsed = answerSchema.parse(payload);
-  await updateDoc(doc(db, CLUBS, clubId, PRODUCTS, productId, QUESTIONS, questionId), stripUndefined({
+  const parsed = parse(answerSchema, payload);
+  await updateDoc(doc(questionsCol(clubId, question.product_id), question.id), {
     answer: parsed.answer,
     answered_by_uid: actor?.uid || null,
-    answered_by_name: actor?.name || actor?.displayName || 'Abrigo',
+    answered_by_name: actorName(actor, 'Equipe do abrigo'),
     answered_at: serverTimestamp(),
-  }));
+  });
+  if (question.author_uid) {
+    await createNotification({
+      userId: question.author_uid, title: 'O abrigo respondeu sua pergunta', message: parsed.answer,
+      link: `/organizacoes/${clubId}?tab=store&produto=${question.product_id}`, actor,
+    });
+  }
 }
 
 export async function deleteQuestion(clubId, productId, questionId) {
@@ -296,65 +276,116 @@ export async function deleteQuestion(clubId, productId, questionId) {
   await deleteDoc(doc(db, CLUBS, clubId, PRODUCTS, productId, QUESTIONS, questionId));
 }
 
-// ─── Pedidos (intenção de compra — pagamento off-platform) ──────────────────
+// ─── Pedidos (o pagamento é direto com o abrigo) ───────────────────────────
+
+const newestFirst = orderBy('created_at', 'desc');
 
 export async function listOrders(clubId) {
   if (!db || !clubId) return [];
-  const q = query(ordersCol(clubId), orderBy('created_at', 'desc'));
-  const snap = await getDocs(q);
+  const snap = await getDocs(query(ordersCol(clubId), newestFirst));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
+/** Tudo que a pessoa pediu, em qualquer abrigo. */
+export async function listMyOrders(uid) {
+  if (!db || !uid) return [];
+  const snap = await getDocs(query(collectionGroup(db, ORDERS), where('buyer_uid', '==', uid), newestFirst));
+  return snap.docs.map((d) => ({ id: d.id, club_id: d.ref.parent.parent.id, ...d.data() }));
+}
+
+const logEntry = (type, actor, fallback, message) => ({
+  id: genId('act'), type, at: new Date().toISOString(), by_name: actorName(actor, fallback), message,
+});
+
 export async function createOrder(clubId, actor, payload) {
   if (!db) return { id: 'mock-order' };
-  if (!clubId) throw new Error('clubId é obrigatório');
-  if (!actor?.uid) throw new Error('É preciso estar autenticado para comprar');
-  const parsed = orderCreateSchema.parse(payload);
-  const total = parsed.items.reduce((acc, it) => acc + (Number(it.price_cents) || 0) * (Number(it.qty) || 1), 0);
+  if (!actor?.uid) throw new Error('Entre na sua conta para comprar.');
+  const parsed = parse(orderCreateSchema, payload);
+  const total = parsed.items.reduce((sum, it) => sum + it.price_cents * it.qty, parsed.shipping_cents || 0);
   const now = serverTimestamp();
-  const activity = [{
-    id: genId('act'), type: 'created', at: new Date().toISOString(),
-    by_name: actor.name || actor.displayName || 'Comprador', message: 'Pedido registrado',
-  }];
   const ref = await addDoc(ordersCol(clubId), stripUndefined({
+    ...parsed,
     shelter_club_id: clubId,
-    shelter_name: parsed.shelter_name,
-    items: parsed.items,
+    product_ids: [...new Set(parsed.items.map((it) => it.product_id))],
     total_cents: total,
     status: ORDER_STATUS.PENDING,
     buyer_uid: actor.uid,
-    buyer_name: parsed.buyer_name,
-    contact: parsed.contact,
-    message: parsed.message || '',
-    payment_method: parsed.payment_method || null,
-    delivery_method: parsed.delivery_method || null,
-    shipping_address: parsed.shipping_address || '',
-    activity,
+    activity: [logEntry('created', actor, 'Quem comprou', 'Pedido enviado')],
     created_at: now,
     updated_at: now,
   }));
-  createAuditLog({ action: 'store_order_created', clubId, uid: actor?.uid, metadata: { orderId: ref.id, total_cents: total } }).catch(() => {});
+  createAuditLog({ action: 'store_order_created', clubId, uid: actor.uid, metadata: { orderId: ref.id, total_cents: total } }).catch(() => {});
   notifyStore(clubId, 'orders', 'Novo pedido na loja', `${parsed.buyer_name} pediu ${parsed.items.map((it) => `${it.qty}x ${it.name}`).join(', ')}.`, actor)
     .catch((err) => logger.warn('[shelterStoreService] aviso de pedido', err));
   return { id: ref.id };
 }
 
-/** Aviso a quem comprou, a cada passo do pedido. */
-const BUYER_NOTICE = {
-  [ORDER_STATUS.CONFIRMED]: ['Pedido confirmado', 'confirmou seu pedido. Veja como pagar e receber.'],
-  [ORDER_STATUS.PAID]: ['Pagamento recebido', 'recebeu o pagamento do seu pedido.'],
-  [ORDER_STATUS.SHIPPED]: ['Pedido enviado', 'enviou seu pedido.'],
-  [ORDER_STATUS.DELIVERED]: ['Pedido entregue', 'marcou seu pedido como entregue.'],
-  [ORDER_STATUS.CANCELLED]: ['Pedido cancelado', 'cancelou seu pedido.'],
-};
+/** Relê cada produto do carrinho: `{ cart, changes }`, com o que mudou desde que a pessoa escolheu. */
+export async function refreshCart(cart) {
+  const products = await Promise.all(cart.items.map(async (it) => {
+    try {
+      const snap = await getDoc(productRef(it.club_id, it.product_id));
+      return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+    } catch (err) {
+      if (err.code === 'permission-denied') return null; // pausado ou arquivado: só a equipe lê
+      throw err;
+    }
+  }));
+  const lines = cart.items.map((it, i) => refreshCartItem(it, products[i]));
+  return { cart: { items: lines.map((l) => l.item).filter(Boolean) }, changes: lines.map((l) => l.change).filter(Boolean) };
+}
 
 /**
- * Muda a situação do pedido. Ao sair de "aguardando", tira os itens do estoque;
- * ao cancelar (ou voltar), devolve o que tinha tirado (`stock_applied`).
+ * Um pedido por abrigo. Se algum preço, estoque ou entrega mudou, não envia
+ * nada: devolve o carrinho novo e as mudanças, para a pessoa conferir antes.
  */
-export async function setOrderStatus(clubId, orderId, actor, status) {
+export async function createOrdersFromCart(actor, cart, { buyer, choices }) {
+  const fresh = await refreshCart(cart);
+  if (fresh.changes.length) return { ...fresh, orders: [] };
+  const orders = [];
+  for (const { club_id, club_name, payload } of cartToOrderPayloads(fresh.cart, buyer, choices)) {
+    try {
+      const { id } = await createOrder(club_id, actor, payload);
+      orders.push({ club_id, club_name, id, payload });
+    } catch (err) {
+      logger.error('[shelterStoreService] pedido recusado', err);
+      orders.push({
+        club_id, club_name, payload,
+        error: err.code === 'permission-denied' ? 'Esta loja não está recebendo pedidos agora.' : err.message,
+      });
+    }
+  }
+  return { ...fresh, orders };
+}
+
+/** Quem comprou desiste enquanto o abrigo não confirmou. O estoque ainda não tinha saído. */
+export async function cancelMyOrder(order, actor) {
   if (!db) return;
-  if (!Object.values(ORDER_STATUS).includes(status)) throw new Error('Status inválido');
+  await updateDoc(orderRef(order.club_id, order.id), { status: ORDER_STATUS.CANCELLED, updated_at: serverTimestamp() });
+  notifyStore(order.club_id, 'orders', 'Pedido cancelado', `${order.buyer_name} desistiu do pedido.`, actor)
+    .catch((err) => logger.warn('[shelterStoreService] aviso de desistência', err));
+}
+
+/** Aviso a quem comprou, a cada passo: `[título, texto]`. */
+function buyerNotice(status, delivery) {
+  const pickup = delivery === DELIVERY_METHOD.PICKUP;
+  return {
+    [ORDER_STATUS.CONFIRMED]: ['Pedido confirmado', 'confirmou seu pedido. Veja como pagar.'],
+    [ORDER_STATUS.PAID]: ['Pagamento recebido', 'recebeu o pagamento do seu pedido.'],
+    [ORDER_STATUS.SHIPPED]: pickup ? ['Pedido pronto', 'separou seu pedido. Já pode buscar.'] : ['Pedido a caminho', 'enviou seu pedido.'],
+    [ORDER_STATUS.DELIVERED]: ['Pedido concluído', 'concluiu seu pedido. Conte o que achou.'],
+    [ORDER_STATUS.CANCELLED]: ['Pedido cancelado', 'cancelou seu pedido.'],
+  }[status];
+}
+
+/**
+ * Muda a situação do pedido. Ao confirmar, tira os itens do estoque; ao
+ * cancelar (ou voltar para "esperando"), devolve o que tirou (`stock_applied`).
+ * `shippingCents`: frete que faltava combinar, somado ao total.
+ */
+export async function setOrderStatus(clubId, orderId, actor, status, shippingCents) {
+  if (!db) return;
+  if (!Object.values(ORDER_STATUS).includes(status)) throw new Error('Situação desconhecida.');
   const order = await runTransaction(db, async (tx) => {
     const snap = await tx.get(orderRef(clubId, orderId));
     if (!snap.exists()) throw new Error('Pedido não encontrado.');
@@ -367,13 +398,13 @@ export async function setOrderStatus(clubId, orderId, actor, status) {
       updated_at: serverTimestamp(),
       activity: [
         ...(Array.isArray(current.activity) ? current.activity : []),
-        {
-          id: genId('act'), type: 'status', at: new Date().toISOString(),
-          by_name: actor?.name || actor?.displayName || 'Gestor',
-          message: `Status: ${status}`,
-        },
+        logEntry('status', actor, 'Equipe do abrigo', orderStatusLabel(status, current.delivery_method)),
       ],
     };
+    if (Number.isFinite(shippingCents)) {
+      patch.shipping_cents = shippingCents;
+      patch.total_cents = current.total_cents - (current.shipping_cents || 0) + shippingCents;
+    }
     if (take || giveBack) {
       const items = current.items || [];
       const ids = [...new Set(items.map((it) => it.product_id).filter(Boolean))];
@@ -389,7 +420,7 @@ export async function setOrderStatus(clubId, orderId, actor, status) {
     return current;
   });
   createAuditLog({ action: 'store_order_status', clubId, uid: actor?.uid, metadata: { orderId, status } }).catch(() => {});
-  const notice = BUYER_NOTICE[status];
+  const notice = buyerNotice(status, order.delivery_method);
   if (notice && order.status !== status && order.buyer_uid) {
     createNotification({
       userId: order.buyer_uid, title: notice[0], message: `${order.shelter_name || 'O abrigo'} ${notice[1]}`, link: '/meus-pedidos', actor,
@@ -397,69 +428,36 @@ export async function setOrderStatus(clubId, orderId, actor, status) {
   }
 }
 
-// ─── Marketplace da plataforma (agregação) ───────────────────────────────────
-
-/**
- * Produtos públicos de TODAS as lojas (marketplace). Usa collectionGroup em
- * `store_products` filtrando por status ativo. Os filtros por abrigo/cidade/
- * categoria são aplicados no cliente (a base já vem enxuta). `max` limita a
- * quantidade retornada.
- */
-export async function listMarketplaceProducts({ max = 200 } = {}) {
-  if (!db) return [];
-  const q = query(
-    collectionGroup(db, PRODUCTS),
-    where('status', '==', PRODUCT_STATUS.ACTIVE),
-    orderBy('created_at', 'desc'),
-    fbLimit(max),
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({
-    id: d.id,
-    club_id: d.ref.parent.parent?.id || d.data().shelter_club_id || null,
-    ...d.data(),
-  }));
+/** Transportadora, rastreio e previsão. Com `markShipped`, avança o pedido e avisa quem comprou. */
+export async function setOrderFulfillment(clubId, orderId, actor, fulfillment, { markShipped = false } = {}) {
+  if (!db) return;
+  await updateDoc(orderRef(clubId, orderId), {
+    fulfillment: parse(orderFulfillmentSchema, fulfillment),
+    updated_at: serverTimestamp(),
+  });
+  if (markShipped) await setOrderStatus(clubId, orderId, actor, ORDER_STATUS.SHIPPED);
 }
 
-/**
- * Marketplace enriquecido: agrega os produtos ativos, junta nome/cidade/UF do
- * abrigo e a config da loja, e mantém APENAS os produtos de lojas ativas +
- * públicas. Retorna `{ products, shelters }` onde `products[i]` traz
- * `shelter_name/shelter_city/shelter_state` e `shelters` é o mapa clubId→config.
- */
-export async function listMarketplaceEnriched({ max = 200 } = {}) {
-  const products = await listMarketplaceProducts({ max });
-  const clubIds = Array.from(new Set(products.map((p) => p.club_id).filter(Boolean)));
-  const [clubs, settingsList] = await Promise.all([
-    Promise.all(clubIds.map((id) => getClub(id).catch(() => null))),
-    Promise.all(clubIds.map((id) => getStoreSettings(id).catch(() => null))),
-  ]);
-  const meta = {};
-  clubIds.forEach((id, i) => {
-    meta[id] = { club: clubs[i] || null, settings: settingsList[i] || null };
-  });
-  const enriched = products
-    .filter((p) => {
-      const s = meta[p.club_id]?.settings;
-      return s && s.enabled && s.public_visible;
-    })
-    .map((p) => ({
-      ...p,
-      shelter_name: meta[p.club_id]?.club?.name || 'Abrigo',
-      shelter_city: meta[p.club_id]?.club?.city || p.ship_from_city || '',
-      shelter_state: meta[p.club_id]?.club?.state || p.ship_from_state || '',
+// ─── Mercado: todas as lojas publicadas ────────────────────────────────────
+
+/** Produtos à venda com `shelter_name`, `city`, `state` e a configuração da loja (`settings`). */
+export async function listMarket({ max = 200 } = {}) {
+  if (!db) return [];
+  const snap = await getDocs(query(
+    collectionGroup(db, PRODUCTS),
+    where('status', '==', PRODUCT_STATUS.ACTIVE),
+    newestFirst,
+    fbLimit(max),
+  ));
+  const products = snap.docs.map((d) => ({ id: d.id, club_id: d.ref.parent.parent.id, ...d.data() }));
+  const stores = new Map(await Promise.all([...new Set(products.map((p) => p.club_id))].map(async (id) => {
+    const [club, settings] = await Promise.all([getClub(id).catch(() => null), getStoreSettings(id).catch(() => null)]);
+    return [id, { club, settings }];
+  })));
+  return products
+    .map((p) => ({ product: p, ...stores.get(p.club_id) }))
+    .filter(({ club, settings }) => club && settings?.enabled && settings.public_visible)
+    .map(({ product, club, settings }) => ({
+      ...product, settings, shelter_name: club.name || 'Abrigo', city: club.city || '', state: club.state || '',
     }));
-  const shelters = {};
-  clubIds.forEach((id) => {
-    if (meta[id]?.settings?.enabled && meta[id]?.settings?.public_visible) {
-      shelters[id] = {
-        id,
-        name: meta[id]?.club?.name || 'Abrigo',
-        city: meta[id]?.club?.city || '',
-        state: meta[id]?.club?.state || '',
-        settings: meta[id]?.settings || null,
-      };
-    }
-  });
-  return { products: enriched, shelters };
 }

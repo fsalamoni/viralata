@@ -1,12 +1,12 @@
 /**
- * @fileoverview Domínio da Loja do Abrigo — produtos, configurações da loja,
+ * @fileoverview Loja do abrigo: produtos, configurações da loja,
  * pedidos, perguntas e avaliações. Puro (sem Firebase): enums, rótulos,
  * schemas zod, helpers de dinheiro/lucro e utilidades.
  *
  * Privacidade: custos, fornecedores e notas internas são dados de GESTÃO e
  * NÃO podem vazar para o público. Por isso o produto é dividido em:
  *   - doc público (`store_products/{id}`): nome, descrição, preço, mídias,
- *     entrega/frete, disponibilidade — o que a vitrine/marketplace mostram;
+ *     entrega/frete, disponibilidade — o que a loja e o Mercado mostram;
  *   - doc privado (`store_products/{id}/private/main`): custo, fornecedores,
  *     margem e notas internas — leitura só para gestores do abrigo (rules).
  * `PRODUCT_PRIVATE_FIELDS` marca quais campos o serviço move para o doc
@@ -16,38 +16,8 @@ import { z } from 'zod';
 
 // ─── Enums ────────────────────────────────────────────────────────────────
 
-/** Situação do produto na loja. */
-export const PRODUCT_STATUS = Object.freeze({
-  DRAFT: 'draft',
-  ACTIVE: 'active',
-  PAUSED: 'paused',
-  SOLD_OUT: 'sold_out',
-  ARCHIVED: 'archived',
-});
-
-export const PRODUCT_STATUS_ORDER = Object.freeze([
-  PRODUCT_STATUS.ACTIVE,
-  PRODUCT_STATUS.PAUSED,
-  PRODUCT_STATUS.SOLD_OUT,
-  PRODUCT_STATUS.DRAFT,
-  PRODUCT_STATUS.ARCHIVED,
-]);
-
-export const PRODUCT_STATUS_LABEL = Object.freeze({
-  [PRODUCT_STATUS.DRAFT]: 'Rascunho',
-  [PRODUCT_STATUS.ACTIVE]: 'À venda',
-  [PRODUCT_STATUS.PAUSED]: 'Pausado',
-  [PRODUCT_STATUS.SOLD_OUT]: 'Esgotado',
-  [PRODUCT_STATUS.ARCHIVED]: 'Arquivado',
-});
-
-export const PRODUCT_STATUS_COLOR = Object.freeze({
-  [PRODUCT_STATUS.DRAFT]: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  [PRODUCT_STATUS.ACTIVE]: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-  [PRODUCT_STATUS.PAUSED]: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  [PRODUCT_STATUS.SOLD_OUT]: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
-  [PRODUCT_STATUS.ARCHIVED]: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
-});
+/** Situação do produto na loja. Qualquer valor antigo (rascunho, esgotado, arquivado) conta como fora da loja. */
+export const PRODUCT_STATUS = Object.freeze({ ACTIVE: 'active', PAUSED: 'paused' });
 
 /** Categorias de produto (loja de abrigo: brechó pet, artesanato, ração etc.). */
 export const PRODUCT_CATEGORY = Object.freeze({
@@ -87,18 +57,18 @@ export const DELIVERY_METHOD = Object.freeze({
 });
 
 export const DELIVERY_METHOD_LABEL = Object.freeze({
-  [DELIVERY_METHOD.PICKUP]: 'Retirada no abrigo',
-  [DELIVERY_METHOD.LOCAL_DELIVERY]: 'Entrega local',
-  [DELIVERY_METHOD.SHIPPING]: 'Envio (Correios/transportadora)',
-  [DELIVERY_METHOD.TO_ARRANGE]: 'A combinar',
+  [DELIVERY_METHOD.PICKUP]: 'Retirar no abrigo',
+  [DELIVERY_METHOD.LOCAL_DELIVERY]: 'Entrega na região',
+  [DELIVERY_METHOD.SHIPPING]: 'Correios ou transportadora',
+  [DELIVERY_METHOD.TO_ARRANGE]: 'A combinar com o abrigo',
 });
 
 export const DELIVERY_METHOD_ORDER = Object.freeze(Object.values(DELIVERY_METHOD));
 
-/**
- * Formas de pagamento — deliberadamente OFF-PLATFORM (a plataforma não
- * processa dinheiro). Configuradas por abrigo. Ver o guia de opções no PR.
- */
+/** Só estas pedem endereço e podem ter frete. */
+export const needsAddress = (method) => method === DELIVERY_METHOD.SHIPPING || method === DELIVERY_METHOD.LOCAL_DELIVERY;
+
+/** Formas de pagamento: o dinheiro vai direto de quem compra para o abrigo. */
 export const PAYMENT_METHOD = Object.freeze({
   PIX: 'pix', // chave PIX do abrigo (QR/copia-e-cola exibido ao comprador)
   TO_ARRANGE: 'to_arrange', // combinar diretamente com o abrigo
@@ -107,38 +77,66 @@ export const PAYMENT_METHOD = Object.freeze({
 });
 
 export const PAYMENT_METHOD_LABEL = Object.freeze({
-  [PAYMENT_METHOD.PIX]: 'PIX',
+  [PAYMENT_METHOD.PIX]: 'Pix',
   [PAYMENT_METHOD.TO_ARRANGE]: 'A combinar com o abrigo',
   [PAYMENT_METHOD.EXTERNAL_LINK]: 'Link de pagamento do abrigo',
-  [PAYMENT_METHOD.CASH_ON_PICKUP]: 'Dinheiro/cartão na retirada',
+  [PAYMENT_METHOD.CASH_ON_PICKUP]: 'Dinheiro ou cartão na retirada',
 });
 
-/** Situação de um pedido (intenção de compra registrada). */
+/** Situação de um pedido. */
 export const ORDER_STATUS = Object.freeze({
-  PENDING: 'pending', // aguardando o abrigo confirmar/combinar
-  CONFIRMED: 'confirmed', // abrigo confirmou, aguardando pagamento
-  PAID: 'paid', // pagamento recebido (confirmado manualmente pelo abrigo)
-  SHIPPED: 'shipped', // enviado/entregue em trânsito
-  DELIVERED: 'delivered', // concluído
+  PENDING: 'pending', // esperando o abrigo confirmar
+  CONFIRMED: 'confirmed', // confirmado, esperando o pagamento
+  PAID: 'paid', // pagamento recebido (quem confirma é o abrigo)
+  SHIPPED: 'shipped', // a caminho, ou pronto para retirar
+  DELIVERED: 'delivered',
   CANCELLED: 'cancelled',
 });
 
-export const ORDER_STATUS_LABEL = Object.freeze({
-  [ORDER_STATUS.PENDING]: 'Aguardando confirmação',
+/** Na ordem em que o pedido anda. */
+export const ORDER_STATUS_ORDER = Object.freeze(Object.values(ORDER_STATUS));
+
+const ORDER_STATUS_LABEL = {
+  [ORDER_STATUS.PENDING]: 'Esperando o abrigo',
   [ORDER_STATUS.CONFIRMED]: 'Confirmado',
   [ORDER_STATUS.PAID]: 'Pago',
-  [ORDER_STATUS.SHIPPED]: 'Enviado',
+  [ORDER_STATUS.SHIPPED]: 'A caminho',
   [ORDER_STATUS.DELIVERED]: 'Entregue',
   [ORDER_STATUS.CANCELLED]: 'Cancelado',
+};
+const PICKUP_STATUS_LABEL = { [ORDER_STATUS.SHIPPED]: 'Pronto para retirar', [ORDER_STATUS.DELIVERED]: 'Retirado' };
+
+/** Nome da situação; quem vai buscar no abrigo não lê "a caminho". */
+export function orderStatusLabel(status, delivery) {
+  return (delivery === DELIVERY_METHOD.PICKUP && PICKUP_STATUS_LABEL[status]) || ORDER_STATUS_LABEL[status] || status;
+}
+
+/** Variante do `Badge` para cada situação do pedido. */
+export const ORDER_STATUS_TONE = Object.freeze({
+  [ORDER_STATUS.PENDING]: 'warning',
+  [ORDER_STATUS.CONFIRMED]: 'secondary',
+  [ORDER_STATUS.PAID]: 'secondary',
+  [ORDER_STATUS.SHIPPED]: 'default',
+  [ORDER_STATUS.DELIVERED]: 'success',
+  [ORDER_STATUS.CANCELLED]: 'outline',
 });
 
-/** Próximo passo de um pedido, na ordem em que o abrigo trabalha. */
-export const ORDER_NEXT_STEP = Object.freeze({
-  [ORDER_STATUS.PENDING]: { status: ORDER_STATUS.CONFIRMED, label: 'Confirmar pedido' },
-  [ORDER_STATUS.CONFIRMED]: { status: ORDER_STATUS.PAID, label: 'Pagamento recebido' },
-  [ORDER_STATUS.PAID]: { status: ORDER_STATUS.SHIPPED, label: 'Marcar como enviado' },
-  [ORDER_STATUS.SHIPPED]: { status: ORDER_STATUS.DELIVERED, label: 'Marcar como entregue' },
-});
+/** Entrega com frete que o abrigo ainda não informou: o total pode mudar. */
+export const shippingPending = (order) => needsAddress(order.delivery_method) && !Number.isFinite(order.shipping_cents);
+
+/** Pedido que ainda pede alguma coisa de alguém. */
+export const isOpenOrder = (order) => order.status !== ORDER_STATUS.DELIVERED && order.status !== ORDER_STATUS.CANCELLED;
+
+/** Próximo passo do pedido, na ordem em que o abrigo trabalha: `{ status, label }`. */
+export function orderNextStep(order) {
+  const pickup = order.delivery_method === DELIVERY_METHOD.PICKUP;
+  return {
+    [ORDER_STATUS.PENDING]: { status: ORDER_STATUS.CONFIRMED, label: 'Confirmar pedido' },
+    [ORDER_STATUS.CONFIRMED]: { status: ORDER_STATUS.PAID, label: 'Recebi o pagamento' },
+    [ORDER_STATUS.PAID]: { status: ORDER_STATUS.SHIPPED, label: pickup ? 'Está pronto para retirar' : 'Enviei o pedido' },
+    [ORDER_STATUS.SHIPPED]: { status: ORDER_STATUS.DELIVERED, label: pickup ? 'Já retirou' : 'Foi entregue' },
+  }[order.status];
+}
 
 /** Pedido confirmado reserva estoque; pendente e cancelado, não. */
 export function orderHoldsStock(status) {
@@ -164,11 +162,6 @@ export function stockAfterOrder(product, items, sign) {
   }
   return { ...(stock !== product.stock_quantity ? { stock_quantity: stock } : {}), ...(variantChanged ? { variants } : {}) };
 }
-
-export const ORDER_STATUS_ORDER = Object.freeze([
-  ORDER_STATUS.PENDING, ORDER_STATUS.CONFIRMED, ORDER_STATUS.PAID,
-  ORDER_STATUS.SHIPPED, ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED,
-]);
 
 /** Tipo de mídia de produto. */
 export const MEDIA_TYPE = Object.freeze({ IMAGE: 'image', VIDEO: 'video' });
@@ -219,25 +212,38 @@ export function profitMarginPct(priceCents, costCents) {
   return Math.round(((price - costCents) / price) * 100);
 }
 
-// ─── Disponibilidade / visibilidade ─────────────────────────────────────────
+// ─── Opções do produto (tamanho, cor), preço e estoque ─────────────────────
 
-/** O produto está com estoque disponível para venda? */
-export function isInStock(product) {
-  if (!product) return false;
-  if (!product.track_stock) return true;
-  return Number(product.stock_quantity) > 0;
+/** Opções com nome, cada uma com `id` (as gravadas sem id usam a posição). */
+export function productVariants(product) {
+  return (product?.variants || [])
+    .map((v, i) => ({ ...v, id: v.id || `v${i}`, label: String(v.label || '').trim() }))
+    .filter((v) => v.label);
 }
 
-/**
- * O produto pode ser exposto ao público? Precisa: loja habilitada + pública,
- * produto ativo e (se controla estoque) com estoque. Fonte única usada pela
- * vitrine e pelo marketplace. `settings` pode ser omitido (checa só o produto).
- */
-export function isProductPublic(product, settings) {
-  if (!product) return false;
-  if (product.status !== PRODUCT_STATUS.ACTIVE) return false;
-  if (settings && !(settings.enabled && settings.public_visible)) return false;
-  return true;
+/** Preço da opção escolhida, ou o do produto. */
+export function priceOf(product, variant) {
+  return Number.isFinite(variant?.price_cents) ? variant.price_cents : product?.price_cents || 0;
+}
+
+/** Quantos dá para vender. `Infinity` quando o abrigo não conta o estoque. */
+export function stockOf(product, variant) {
+  if (!product?.track_stock) return Infinity;
+  if (variant) return Number.isFinite(variant.stock_quantity) ? variant.stock_quantity : product.stock_quantity || 0;
+  const variants = productVariants(product);
+  if (!variants.length) return product.stock_quantity || 0;
+  const own = variants.filter((v) => Number.isFinite(v.stock_quantity));
+  return own.reduce((sum, v) => sum + v.stock_quantity, own.length < variants.length ? product.stock_quantity || 0 : 0);
+}
+
+export const isInStock = (product, variant) => Boolean(product) && stockOf(product, variant) > 0;
+
+/** "R$ 30,00", ou "A partir de R$ 30,00" quando as opções têm preços diferentes. */
+export function priceLabel(product) {
+  const prices = productVariants(product).map((v) => priceOf(product, v));
+  if (!prices.length) return formatBRL(priceOf(product));
+  const min = Math.min(...prices);
+  return min === Math.max(...prices) ? formatBRL(min) : `A partir de ${formatBRL(min)}`;
 }
 
 /** Nota média de avaliações e contagem. */
@@ -248,44 +254,6 @@ export function ratingSummary(reviews = []) {
   return { average: Math.round((sum / list.length) * 10) / 10, count: list.length };
 }
 
-/** Agregados da loja para o dashboard admin. */
-export function computeStoreStats(products = []) {
-  const list = Array.isArray(products) ? products : [];
-  const stats = {
-    total: list.length,
-    active: 0,
-    draft: 0,
-    paused: 0,
-    soldOut: 0,
-    archived: 0,
-    outOfStock: 0,
-    inventoryUnits: 0,
-    inventoryValueCents: 0, // valor de venda do estoque
-    inventoryCostCents: 0, // custo do estoque (quando conhecido)
-    potentialProfitCents: 0,
-  };
-  for (const p of list) {
-    if (p.status === PRODUCT_STATUS.ACTIVE) stats.active += 1;
-    else if (p.status === PRODUCT_STATUS.DRAFT) stats.draft += 1;
-    else if (p.status === PRODUCT_STATUS.PAUSED) stats.paused += 1;
-    else if (p.status === PRODUCT_STATUS.SOLD_OUT) stats.soldOut += 1;
-    else if (p.status === PRODUCT_STATUS.ARCHIVED) stats.archived += 1;
-
-    if (p.status !== PRODUCT_STATUS.ARCHIVED && !isInStock(p)) stats.outOfStock += 1;
-
-    const qty = p.track_stock ? Math.max(0, Number(p.stock_quantity) || 0) : 0;
-    const price = Number(p.price_cents) || 0;
-    const cost = Number(p.cost_cents) || 0;
-    stats.inventoryUnits += qty;
-    stats.inventoryValueCents += qty * price;
-    if (cost > 0) {
-      stats.inventoryCostCents += qty * cost;
-      stats.potentialProfitCents += qty * (price - cost);
-    }
-  }
-  return stats;
-}
-
 // ─── Utilidades ──────────────────────────────────────────────────────────
 
 let _seq = 0;
@@ -293,16 +261,6 @@ let _seq = 0;
 export function genId(prefix = 'id') {
   _seq = (_seq + 1) % 100000;
   return `${prefix}_${Date.now().toString(36)}_${_seq.toString(36)}`;
-}
-
-/** Slug amigável a partir do nome do produto. */
-export function slugify(text) {
-  return String(text || '')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase().trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80);
 }
 
 // ─── Schemas (zod) ─────────────────────────────────────────────────────────
@@ -325,54 +283,39 @@ export const supplierSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
-/**
- * Variação de um produto (Loja v2 — SHELTER_STORE_V2). Ex.: tamanho P/M/G ou
- * cor. Campo ADITIVO e opcional em `productBase.variants` — quando ausente, o
- * produto se comporta exatamente como na Loja v1 (preço/estoque únicos). Se
- * `price_cents` for definido, sobrepõe o preço do produto para aquela variação;
- * `stock_quantity` (quando o produto controla estoque) é o estoque próprio da
- * variação.
- */
+/** Opção do produto (tamanho, cor). Preço e estoque próprios são opcionais: sem eles, valem os do produto. */
 export const variantSchema = z.object({
   id: z.string().trim().max(60).optional(),
-  label: z.string().trim().min(1, 'Rótulo da variação é obrigatório').max(80),
+  label: z.string().trim().min(1, 'Dê um nome a cada opção').max(80),
   price_cents: centsSchema.optional(),
   stock_quantity: z.number().int().min(0).max(1_000_000).optional(),
-  sku: z.string().trim().max(80).optional(),
 });
 
 /** Campos comuns de produto (create/edit compartilham). */
 const productBase = {
-  name: z.string().trim().min(2, 'Nome é obrigatório').max(160),
+  name: z.string().trim().min(2, 'Dê um nome ao produto').max(160),
   description: z.string().trim().max(4000).optional().default(''),
   details: z.string().trim().max(4000).optional().default(''),
   material: z.string().trim().max(300).optional().default(''),
   category: z.enum(PRODUCT_CATEGORY_ORDER).default(PRODUCT_CATEGORY.OTHER),
-  tags: z.array(z.string().trim().max(40)).max(20).optional().default([]),
-  price_cents: centsSchema,
+  price_cents: centsSchema.min(1, 'Informe o preço'),
   compare_at_price_cents: centsSchema.optional(),
   // Gestão (privado):
   cost_cents: centsSchema.optional(),
   suppliers: z.array(supplierSchema).max(30).optional().default([]),
   internal_notes: z.string().trim().max(2000).optional().default(''),
   // Estoque:
-  sku: z.string().trim().max(80).optional().default(''),
   track_stock: z.boolean().optional().default(true),
   stock_quantity: z.number().int().min(0).max(1_000_000).optional().default(0),
   // Entrega / frete:
   delivery_methods: z.array(z.enum(DELIVERY_METHOD_ORDER)).max(4).optional().default([]),
   shipping_cost_cents: centsSchema.optional(),
   lead_time_days: z.number().int().min(0).max(3650).optional(),
-  ship_from_city: z.string().trim().max(120).optional().default(''),
-  ship_from_state: z.string().trim().max(2).optional().default(''),
-  weight_grams: z.number().int().min(0).max(1_000_000).optional(),
-  dimensions_cm: z.string().trim().max(60).optional().default(''),
   // Mídia:
-  images: z.array(mediaItemSchema).max(12).optional().default([]),
-  videos: z.array(mediaItemSchema).max(4).optional().default([]),
-  // Variações (Loja v2 — aditivo/opcional; vazio = produto simples da v1):
+  images: z.array(mediaItemSchema).max(12, 'Até 12 fotos por produto').optional().default([]),
+  videos: z.array(mediaItemSchema).max(4, 'Até 4 vídeos por produto').optional().default([]),
   variants: z.array(variantSchema).max(30).optional().default([]),
-  status: z.enum(Object.values(PRODUCT_STATUS)).optional().default(PRODUCT_STATUS.DRAFT),
+  status: z.enum(Object.values(PRODUCT_STATUS)).optional().default(PRODUCT_STATUS.ACTIVE),
 };
 
 export const productCreateSchema = z.object(productBase);
@@ -389,7 +332,7 @@ export const storeSettingsSchema = z.object({
   pix_key: z.string().trim().max(200).optional().default(''),
   pix_name: z.string().trim().max(160).optional().default(''),
   accepts_to_arrange: z.boolean().optional().default(true),
-  external_checkout_url: z.string().trim().url('URL inválida').max(500).optional().or(z.literal('')),
+  external_checkout_url: z.string().trim().url('O link de pagamento precisa começar com https://').max(500).optional().or(z.literal('')),
   accepts_cash_on_pickup: z.boolean().optional().default(false),
   // Políticas / contato:
   shipping_policy: z.string().trim().max(2000).optional().default(''),
@@ -417,34 +360,28 @@ export const orderItemSchema = z.object({
   price_cents: centsSchema,
   qty: z.number().int().min(1).max(999).default(1),
   image_url: z.string().url().optional(),
-  // Variação escolhida (Loja v2 — aditivo/opcional):
   variant_id: z.string().max(60).optional(),
   variant_label: z.string().max(120).optional(),
 });
 
 export const orderCreateSchema = z.object({
-  items: z.array(orderItemSchema).min(1, 'Adicione ao menos um produto'),
+  items: z.array(orderItemSchema).min(1, 'Adicione ao menos um produto').max(60, 'Até 60 produtos por pedido'),
   buyer_name: z.string().trim().min(2, 'Informe seu nome').max(160),
-  contact: z.string().trim().min(3, 'Informe um contato (WhatsApp/e-mail)').max(200),
+  contact: z.string().trim().min(3, 'Informe um WhatsApp ou e-mail').max(200),
   message: z.string().trim().max(1000).optional().default(''),
   payment_method: z.enum(Object.values(PAYMENT_METHOD)).optional(),
   delivery_method: z.enum(DELIVERY_METHOD_ORDER).optional(),
   shipping_address: z.string().trim().max(500).optional().default(''),
-  // Nome do abrigo no momento da compra — snapshot para exibição em "Meus
-  // Pedidos" (o pedido não guarda o nome de outra forma). Opcional/aditivo.
+  shipping_cents: centsSchema.optional(), // sem valor: o abrigo diz ao confirmar
+  // Como estava na hora da compra: a lista de pedidos não relê o abrigo.
   shelter_name: z.string().trim().max(160).optional(),
-});
+}).refine((o) => !needsAddress(o.delivery_method) || o.shipping_address, 'Informe o endereço de entrega');
 
-/**
- * Dados de fulfillment/envio de um pedido (Loja v2 — SHELTER_STORE_V2). Campo
- * ADITIVO gravado em `fulfillment` no doc do pedido; opcional e sem efeito na
- * Loja v1. Usado pelo admin ao marcar um pedido como enviado.
- */
+/** Dados do envio, em `fulfillment` no pedido. */
 export const orderFulfillmentSchema = z.object({
   carrier: z.string().trim().max(120).optional().default(''),
   tracking_code: z.string().trim().max(120).optional().default(''),
-  tracking_url: z.union([z.string().trim().url('URL inválida').max(500), z.literal('')]).optional().default(''),
-  shipped_at: z.string().trim().max(40).optional().default(''),
+  tracking_url: z.union([z.string().trim().url('O link de rastreio precisa começar com https://').max(500), z.literal('')]).optional().default(''),
   estimated_delivery: z.string().trim().max(40).optional().default(''),
   notes: z.string().trim().max(1000).optional().default(''),
 });

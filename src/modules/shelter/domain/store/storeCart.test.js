@@ -4,8 +4,7 @@ import {
   emptyCart, normalizeCart, addToCart, setCartQty, removeFromCart,
   clearShelterFromCart, cartCount, cartSubtotalCents, isCartEmpty,
   groupCartByShelter, cartToOrderPayloads, cartLineKey, maxQtyFor,
-  listAvailablePaymentProviders, resolvePaymentInstructions,
-  registerPaymentProvider, getPaymentProvider, PAYMENT_PROVIDER_KIND,
+  deliveryOptions, shippingCents, paymentOptions, paymentInstructions, refreshCartItem, toCartItem,
   CART_LIMITS,
 } from './storeCart';
 
@@ -82,23 +81,19 @@ describe('store/storeCart — carrinho', () => {
     expect(g1.count).toBe(2);
   });
 
-  it('converte carrinho em um payload de pedido por abrigo (formato Loja v1)', () => {
-    let cart = emptyCart();
-    cart = addToCart(cart, { ...itemA, variant_id: 'v1', variant_label: 'P' }, 1);
+  it('vira um pedido por abrigo, com frete e endereço só para quem recebe em casa', () => {
+    let cart = addToCart(emptyCart(), { ...itemA, variant_id: 'v1', variant_label: 'P', delivery_methods: ['pickup', 'shipping'], shipping_cost_cents: 1500 }, 2);
     cart = addToCart(cart, itemB, 1);
-    const payloads = cartToOrderPayloads(
-      cart,
-      { buyer_name: 'Ana', contact: 'ana@x.com', message: 'oi' },
-      { c1: { payment_method: PAYMENT_METHOD.PIX, shipping_address: 'Rua 1' } },
-    );
-    expect(payloads).toHaveLength(2);
-    const p1 = payloads.find((p) => p.club_id === 'c1');
-    expect(p1.payload.buyer_name).toBe('Ana');
-    expect(p1.payload.shelter_name).toBe('Abrigo 1'); // snapshot do nome p/ "Meus Pedidos"
-    expect(p1.payload.payment_method).toBe(PAYMENT_METHOD.PIX);
-    expect(p1.payload.shipping_address).toBe('Rua 1');
-    expect(p1.payload.items[0].name).toContain('— P'); // rótulo da variação embutido
-    expect(p1.payload.items[0].variant_id).toBe('v1');
+    const buyer = { name: 'Ana', contact: 'ana@x.com', message: 'oi', address: 'Rua 1' };
+    const [first, second] = cartToOrderPayloads(cart, buyer, { c1: { payment_method: PAYMENT_METHOD.PIX, delivery_method: 'shipping' } });
+    expect(first).toMatchObject({
+      club_id: 'c1',
+      payload: {
+        buyer_name: 'Ana', shelter_name: 'Abrigo 1', payment_method: 'pix', delivery_method: 'shipping', shipping_address: 'Rua 1', shipping_cents: 1500,
+        items: [{ product_id: 'p1', name: 'Coleira', qty: 2, variant_id: 'v1', variant_label: 'P' }],
+      },
+    });
+    expect(second).toMatchObject({ club_id: 'c2', payload: { delivery_method: 'to_arrange', shipping_address: '', shipping_cents: 0 } });
   });
 
   it('limita o número de linhas do carrinho', () => {
@@ -110,31 +105,44 @@ describe('store/storeCart — carrinho', () => {
   });
 });
 
-describe('store/storeCart — ponto de extensão de pagamento', () => {
-  it('lista provedores off-platform disponíveis conforme settings', () => {
-    const providers = listAvailablePaymentProviders({ accepts_pix: true, pix_key: 'x@y', accepts_cash_on_pickup: true });
-    const ids = providers.map((p) => p.id);
-    expect(ids).toContain(PAYMENT_METHOD.PIX);
-    expect(ids).toContain(PAYMENT_METHOD.CASH_ON_PICKUP);
+describe('como receber e como pagar', () => {
+  it('oferece o que serve para todos os itens', () => {
+    expect(deliveryOptions([{ delivery_methods: ['pickup', 'shipping'] }, { delivery_methods: ['shipping'] }, {}])).toEqual(['shipping']);
+    expect(deliveryOptions([{ delivery_methods: ['pickup'] }, { delivery_methods: ['shipping'] }])).toEqual(['to_arrange']);
   });
 
-  it('cai em "a combinar" quando nada está configurado', () => {
-    const providers = listAvailablePaymentProviders({ accepts_to_arrange: false, accepts_pix: false });
-    expect(providers).toHaveLength(1);
-    expect(providers[0].id).toBe(PAYMENT_METHOD.TO_ARRANGE);
+  it('cobra o maior frete uma vez, e sem valor fica a combinar', () => {
+    expect(shippingCents([{ shipping_cost_cents: 1000 }, { shipping_cost_cents: 1500 }], 'shipping')).toBe(1500);
+    expect(shippingCents([{ shipping_cost_cents: null }], 'shipping')).toBeNull();
+    expect(shippingCents([{ shipping_cost_cents: 1000 }], 'pickup')).toBe(0);
   });
 
-  it('resolve instruções de PIX quando disponível', () => {
-    const instr = resolvePaymentInstructions({ accepts_pix: true, pix_key: 'chave@pix', pix_name: 'Abrigo' }, PAYMENT_METHOD.PIX);
-    expect(instr.type).toBe(PAYMENT_METHOD.PIX);
-    expect(instr.pix_key).toBe('chave@pix');
-    expect(instr.title).toContain('Abrigo');
+  it('pagar na retirada só aparece para quem retira', () => {
+    const settings = { accepts_pix: true, pix_key: 'x@y', accepts_cash_on_pickup: true, accepts_to_arrange: false };
+    expect(paymentOptions(settings, 'pickup').map(([id]) => id)).toEqual(['pix', 'cash_on_pickup']);
+    expect(paymentOptions(settings, 'shipping').map(([id]) => id)).toEqual(['pix']);
+    expect(paymentOptions({ accepts_to_arrange: false }).map(([id]) => id)).toEqual(['to_arrange']);
   });
 
-  it('permite registrar um provedor (gateway) e recuperá-lo', () => {
-    const p = registerPaymentProvider({ id: 'demo_gateway', kind: PAYMENT_PROVIDER_KIND.GATEWAY, label: 'Gateway Demo', isAvailable: () => true });
-    expect(getPaymentProvider('demo_gateway')).toBe(p);
-    const providers = listAvailablePaymentProviders({ accepts_to_arrange: true });
-    expect(providers.map((x) => x.id)).toContain('demo_gateway');
+  it('mostra a chave Pix, ou "a combinar" se o abrigo tirou o Pix', () => {
+    expect(paymentInstructions({ accepts_pix: true, pix_key: 'chave@pix' }, 'pix').pix_key).toBe('chave@pix');
+    expect(paymentInstructions({}, 'pix')).toMatchObject({ title: 'A combinar com o abrigo' });
+  });
+});
+
+describe('refreshCartItem', () => {
+  const product = { id: 'p1', name: 'Coleira', status: 'active', price_cents: 1000, track_stock: true, stock_quantity: 3 };
+  const line = toCartItem(product, null, { id: 'c1', name: 'Abrigo 1' }, 2);
+
+  it('não avisa nada quando está igual', () => {
+    expect(refreshCartItem(line, product)).toEqual({ item: line, change: null });
+  });
+
+  it('avisa preço novo, falta de estoque e produto que saiu', () => {
+    expect(refreshCartItem(line, { ...product, price_cents: 1200 })).toMatchObject({ item: { price_cents: 1200 }, change: expect.stringMatching(/agora custa .*12,00/) });
+    expect(refreshCartItem(line, { ...product, stock_quantity: 1 })).toMatchObject({ item: { qty: 1 }, change: 'Coleira: só há 1 em estoque.' });
+    for (const gone of [null, { ...product, status: 'paused' }, { ...product, stock_quantity: 0 }]) {
+      expect(refreshCartItem(line, gone)).toEqual({ item: null, change: 'Coleira não está mais à venda.' });
+    }
   });
 });

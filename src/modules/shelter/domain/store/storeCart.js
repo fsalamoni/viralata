@@ -1,26 +1,16 @@
 /**
- * @fileoverview Domínio do CARRINHO da Loja do Abrigo (Fase 7 · Loja v2).
- * Puro (sem Firebase/React). Modela um carrinho multi-abrigo (o comprador pode
- * juntar produtos de lojas diferentes) e transforma o carrinho em um payload de
- * pedido POR abrigo — cada loja recebe um pedido próprio (as coleções de pedido
- * são por clube). Também define o PONTO DE EXTENSÃO de pagamento: hoje só
- * provedores off-platform (PIX, combinar, link externo, dinheiro na retirada),
- * mas com um registro extensível para plugar um processador (gateway) no
- * futuro sem tocar no fluxo de checkout.
- *
- * Aditivo e não-breaking: o carrinho vive no cliente (localStorage) e o checkout
- * reutiliza `createOrder` da Loja v1 (um por abrigo). Nada aqui muda o schema de
- * produtos/pedidos existente.
+ * @fileoverview Carrinho da loja. Vive no aparelho da pessoa (localStorage),
+ * junta produtos de vários abrigos e vira um pedido por abrigo.
  */
 import {
-  PAYMENT_METHOD, PAYMENT_METHOD_LABEL, DELIVERY_METHOD_ORDER,
+  DELIVERY_METHOD, DELIVERY_METHOD_ORDER, PAYMENT_METHOD, PAYMENT_METHOD_LABEL, PRODUCT_STATUS,
+  formatBRL, needsAddress, priceOf, productVariants, stockOf,
 } from './products';
 
 /** Teto de segurança para itens/quantidades (evita payloads absurdos). */
 export const CART_LIMITS = Object.freeze({
   MAX_LINES: 60, // linhas distintas no carrinho
   MAX_QTY_PER_LINE: 99, // unidades por linha
-  MAX_SHELTERS: 20, // abrigos distintos por checkout
 });
 
 // ─── Identidade / normalização de item ──────────────────────────────────────
@@ -62,10 +52,48 @@ export function normalizeCartItem(raw = {}) {
     variant_label: raw.variant_label ? String(raw.variant_label) : null,
     track_stock: Boolean(raw.track_stock),
     stock_quantity: Number.isFinite(Number(raw.stock_quantity)) ? Math.max(0, Math.trunc(Number(raw.stock_quantity))) : null,
+    delivery_methods: Array.isArray(raw.delivery_methods) ? raw.delivery_methods : [],
+    shipping_cost_cents: Number.isFinite(raw.shipping_cost_cents) ? raw.shipping_cost_cents : null,
     qty: clampInt(raw.qty ?? 1, 1, CART_LIMITS.MAX_QTY_PER_LINE),
   };
   item.key = cartLineKey(item);
   return item;
+}
+
+/** Linha do carrinho a partir do produto e da opção escolhida. */
+export function toCartItem(product, variant, club, qty = 1) {
+  return normalizeCartItem({
+    club_id: club.id,
+    club_name: club.name,
+    product_id: product.id,
+    name: product.name,
+    price_cents: priceOf(product, variant),
+    image_url: product.images?.[0]?.url,
+    variant_id: variant?.id,
+    variant_label: variant?.label,
+    track_stock: product.track_stock,
+    stock_quantity: product.track_stock ? stockOf(product, variant) : 0,
+    delivery_methods: product.delivery_methods,
+    shipping_cost_cents: product.shipping_cost_cents,
+    qty,
+  });
+}
+
+/** Compara a linha com o produto de agora: `{ item, change }`. `item` nulo quando não dá mais para comprar. */
+export function refreshCartItem(item, product) {
+  const name = item.variant_label ? `${item.name} (${item.variant_label})` : item.name;
+  const variant = item.variant_id ? productVariants(product).find((v) => v.id === item.variant_id) : null;
+  const forSale = product?.status === PRODUCT_STATUS.ACTIVE && (variant || !item.variant_id);
+  const left = forSale ? stockOf(product, variant) : 0;
+  if (left <= 0) return { item: null, change: `${name} não está mais à venda.` };
+
+  const fresh = toCartItem(product, variant, { id: item.club_id, name: item.club_name }, Math.min(item.qty, left));
+  const delivery = (it) => JSON.stringify([it.delivery_methods, it.shipping_cost_cents]);
+  let change = null;
+  if (fresh.price_cents !== item.price_cents) change = `${name} agora custa ${formatBRL(fresh.price_cents)}.`;
+  else if (fresh.qty < item.qty) change = `${name}: só há ${fresh.qty} em estoque.`;
+  else if (delivery(fresh) !== delivery(item)) change = `Mudou a entrega de ${name}.`;
+  return { item: fresh, change };
 }
 
 // ─── Estado do carrinho ─────────────────────────────────────────────────────
@@ -181,151 +209,76 @@ export function groupCartByShelter(cart) {
 }
 
 /**
- * Converte cada grupo de abrigo em um payload aceito por `orderCreateSchema`
- * (Loja v1). `perShelter[clubId]` pode trazer { payment_method, delivery_method,
- * shipping_address } específico daquele abrigo.
+ * Formas de receber que servem para todos os itens. Produto sem forma marcada
+ * aceita qualquer uma; sem nenhuma em comum, combina com o abrigo.
  */
-export function cartToOrderPayloads(cart, buyer = {}, perShelter = {}) {
-  const groups = groupCartByShelter(cart).slice(0, CART_LIMITS.MAX_SHELTERS);
-  return groups.map((g) => {
-    const extra = perShelter[g.club_id] || {};
-    const payload = {
-      items: g.items.map((it) => {
-        const item = {
+export function deliveryOptions(items) {
+  const lists = items.map((it) => it.delivery_methods).filter((list) => list?.length);
+  const common = DELIVERY_METHOD_ORDER.filter((m) => lists.length && lists.every((list) => list.includes(m)));
+  return common.length ? common : [DELIVERY_METHOD.TO_ARRANGE];
+}
+
+/** Frete do pedido: o maior entre os itens, uma vez só. `null` quando falta combinar. */
+export function shippingCents(items, method) {
+  if (!needsAddress(method)) return 0;
+  const costs = items.map((it) => it.shipping_cost_cents).filter(Number.isFinite);
+  return costs.length ? Math.max(...costs) : null;
+}
+
+/**
+ * Um pedido por abrigo, no formato de `orderCreateSchema`. `choices[clubId]`
+ * traz a forma de pagar e de receber daquele abrigo.
+ */
+export function cartToOrderPayloads(cart, buyer, choices = {}) {
+  return groupCartByShelter(cart).map((g) => {
+    const { payment_method, delivery_method = deliveryOptions(g.items)[0] } = choices[g.club_id] || {};
+    return {
+      club_id: g.club_id,
+      club_name: g.club_name,
+      payload: {
+        items: g.items.map((it) => ({
           product_id: it.product_id,
-          name: it.variant_label ? `${it.name} — ${it.variant_label}` : it.name,
+          name: it.name,
           price_cents: it.price_cents,
           qty: it.qty,
-        };
-        if (it.image_url) item.image_url = it.image_url;
-        if (it.variant_id) item.variant_id = it.variant_id;
-        if (it.variant_label) item.variant_label = it.variant_label;
-        return item;
-      }),
-      buyer_name: String(buyer.buyer_name || buyer.name || '').trim(),
-      contact: String(buyer.contact || '').trim(),
-      message: String(buyer.message || '').trim(),
-      shelter_name: g.club_name,
+          ...(it.image_url ? { image_url: it.image_url } : {}),
+          ...(it.variant_id ? { variant_id: it.variant_id, variant_label: it.variant_label } : {}),
+        })),
+        buyer_name: buyer.name,
+        contact: buyer.contact,
+        message: buyer.message,
+        shelter_name: g.club_name,
+        payment_method,
+        delivery_method,
+        shipping_address: needsAddress(delivery_method) ? buyer.address : '',
+        shipping_cents: shippingCents(g.items, delivery_method) ?? undefined,
+      },
     };
-    if (extra.payment_method) payload.payment_method = extra.payment_method;
-    if (extra.delivery_method && DELIVERY_METHOD_ORDER.includes(extra.delivery_method)) {
-      payload.delivery_method = extra.delivery_method;
-    }
-    if (extra.shipping_address) payload.shipping_address = String(extra.shipping_address).trim();
-    return { club_id: g.club_id, club_name: g.club_name, subtotal_cents: g.subtotal_cents, payload };
   });
 }
 
-// ─── Ponto de extensão de pagamento (off-platform + seam p/ gateway) ─────────
+/** Formas de pagar que o abrigo aceita, na ordem em que aparecem: `[[id, nome], ...]`. Na retirada, só para quem retira. */
+export function paymentOptions(settings, delivery) {
+  const s = settings || {};
+  const list = [
+    s.accepts_pix && s.pix_key && PAYMENT_METHOD.PIX,
+    s.external_checkout_url && PAYMENT_METHOD.EXTERNAL_LINK,
+    s.accepts_cash_on_pickup && !needsAddress(delivery) && PAYMENT_METHOD.CASH_ON_PICKUP,
+    s.accepts_to_arrange !== false && PAYMENT_METHOD.TO_ARRANGE,
+  ].filter(Boolean);
+  return (list.length ? list : [PAYMENT_METHOD.TO_ARRANGE]).map((id) => [id, PAYMENT_METHOD_LABEL[id]]);
+}
 
-export const PAYMENT_PROVIDER_KIND = Object.freeze({
-  OFFLINE: 'offline', // combinado fora da plataforma (a plataforma NÃO processa)
-  GATEWAY: 'gateway', // processador externo (extensão futura)
-});
-
-/**
- * Provedores off-platform embutidos. Cada provedor sabe se está disponível para
- * uma loja (com base nas `settings`) e como montar as instruções que o
- * comprador vê na confirmação. `buildCheckoutSession` fica reservado para um
- * gateway futuro (retorna null aqui).
- */
-const BUILTIN_PROVIDERS = [
-  {
-    id: PAYMENT_METHOD.PIX,
-    kind: PAYMENT_PROVIDER_KIND.OFFLINE,
-    label: PAYMENT_METHOD_LABEL[PAYMENT_METHOD.PIX],
-    isAvailable: (s) => Boolean(s?.accepts_pix && s?.pix_key),
-    buildInstructions: (s) => ({
-      type: PAYMENT_METHOD.PIX,
-      title: `Pix${s?.pix_name ? ` · ${s.pix_name}` : ''}`,
-      pix_key: s?.pix_key || '',
-      copyable: s?.pix_key || '',
-      note: 'Envie o comprovante ao abrigo pelo contato informado.',
-    }),
-  },
-  {
-    id: PAYMENT_METHOD.EXTERNAL_LINK,
-    kind: PAYMENT_PROVIDER_KIND.OFFLINE,
-    label: PAYMENT_METHOD_LABEL[PAYMENT_METHOD.EXTERNAL_LINK],
-    isAvailable: (s) => Boolean(s?.external_checkout_url),
-    buildInstructions: (s) => ({
-      type: PAYMENT_METHOD.EXTERNAL_LINK,
-      title: 'Pagamento no link do abrigo',
-      url: s?.external_checkout_url || '',
-      note: 'Você será direcionado ao checkout externo do abrigo.',
-    }),
-  },
-  {
-    id: PAYMENT_METHOD.CASH_ON_PICKUP,
-    kind: PAYMENT_PROVIDER_KIND.OFFLINE,
-    label: PAYMENT_METHOD_LABEL[PAYMENT_METHOD.CASH_ON_PICKUP],
-    isAvailable: (s) => Boolean(s?.accepts_cash_on_pickup),
-    buildInstructions: () => ({
-      type: PAYMENT_METHOD.CASH_ON_PICKUP,
-      title: 'Dinheiro/cartão na retirada',
-      note: 'Combine a retirada com o abrigo e pague na entrega.',
-    }),
-  },
-  {
-    id: PAYMENT_METHOD.TO_ARRANGE,
-    kind: PAYMENT_PROVIDER_KIND.OFFLINE,
-    label: PAYMENT_METHOD_LABEL[PAYMENT_METHOD.TO_ARRANGE],
-    isAvailable: (s) => s == null || s.accepts_to_arrange !== false,
-    buildInstructions: () => ({
-      type: PAYMENT_METHOD.TO_ARRANGE,
-      title: 'A combinar com o abrigo',
-      note: 'O abrigo entrará em contato para combinar o pagamento e a entrega.',
-    }),
-  },
-];
-
-const _providerRegistry = new Map(BUILTIN_PROVIDERS.map((p) => [p.id, p]));
-
-/**
- * Registra/pluga um provedor de pagamento (ex.: gateway futuro). Idempotente por
- * `id`. Retorna o provedor efetivo. Esta é a "porta" de extensão — o restante do
- * checkout não muda ao adicionar um novo provedor.
- */
-export function registerPaymentProvider(provider) {
-  if (!provider?.id) throw new Error('Provider precisa de um id');
-  const normalized = {
-    kind: PAYMENT_PROVIDER_KIND.OFFLINE,
-    label: provider.id,
-    isAvailable: () => true,
-    buildInstructions: () => ({ type: provider.id, title: provider.label || provider.id }),
-    buildCheckoutSession: null,
-    ...provider,
+/** O que mostrar a quem vai pagar. Forma que o abrigo não aceita mais vira "a combinar". */
+export function paymentInstructions(settings, methodId) {
+  const id = paymentOptions(settings).some(([key]) => key === methodId) ? methodId : PAYMENT_METHOD.TO_ARRANGE;
+  return {
+    title: PAYMENT_METHOD_LABEL[id],
+    ...{
+      [PAYMENT_METHOD.PIX]: { pix_key: settings?.pix_key, note: 'Depois de pagar, mande o comprovante ao abrigo.' },
+      [PAYMENT_METHOD.EXTERNAL_LINK]: { url: settings?.external_checkout_url, note: 'O pagamento abre na página que o abrigo usa.' },
+      [PAYMENT_METHOD.CASH_ON_PICKUP]: { note: 'Combine a retirada com o abrigo e pague na hora.' },
+      [PAYMENT_METHOD.TO_ARRANGE]: { note: 'O abrigo fala com você para combinar o pagamento e a entrega.' },
+    }[id],
   };
-  _providerRegistry.set(provider.id, normalized);
-  return normalized;
-}
-
-export function getPaymentProvider(id) {
-  return _providerRegistry.get(id) || null;
-}
-
-/** Provedores disponíveis para uma loja, na ordem canônica de exibição. */
-export function listAvailablePaymentProviders(settings) {
-  const order = [
-    PAYMENT_METHOD.PIX, PAYMENT_METHOD.EXTERNAL_LINK,
-    PAYMENT_METHOD.CASH_ON_PICKUP, PAYMENT_METHOD.TO_ARRANGE,
-  ];
-  const known = order
-    .map((id) => _providerRegistry.get(id))
-    .filter((p) => p && p.isAvailable(settings));
-  // Provedores extras (gateways registrados) entram depois.
-  const extras = Array.from(_providerRegistry.values())
-    .filter((p) => !order.includes(p.id) && p.isAvailable(settings));
-  const all = [...known, ...extras];
-  return all.length ? all : [_providerRegistry.get(PAYMENT_METHOD.TO_ARRANGE)];
-}
-
-/**
- * Instruções de pagamento para a tela de confirmação, dado o método escolhido.
- * Cai no "a combinar" quando o método é desconhecido/indisponível.
- */
-export function resolvePaymentInstructions(settings, methodId) {
-  const provider = _providerRegistry.get(methodId);
-  if (provider && provider.isAvailable(settings)) return provider.buildInstructions(settings);
-  return _providerRegistry.get(PAYMENT_METHOD.TO_ARRANGE).buildInstructions(settings);
 }

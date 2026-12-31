@@ -179,6 +179,7 @@
 | 13 | `modules/13-CONTRACTS.md` | Contratos (termos) | ~3KB |
 | 14 | `modules/14-INTERVIEW.md` | Entrevistas (shelter) | ~2KB |
 | 15 | `modules/15-ONBOARDING.md` | Onboarding (novo user) | ~2KB |
+| 16 | `modules/16-STORE.md` | Loja do abrigo, Mercado e pedidos | ~3KB |
 
 ### §3.3. Documentos Legados (em `docs/`)
 

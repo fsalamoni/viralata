@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { StarsField } from '@/components/ui/stars';
 import { Textarea } from '@/components/ui/textarea';
 
 /**
@@ -10,7 +10,6 @@ import { Textarea } from '@/components/ui/textarea';
  */
 export default function RatingForm({ ratedUid, ratedLabel, onSubmit, submitting }) {
   const [stars, setStars] = useState(0);
-  const [hoverStars, setHoverStars] = useState(0);
   const [comment, setComment] = useState('');
 
   async function handleSubmit(e) {
@@ -29,25 +28,7 @@ export default function RatingForm({ ratedUid, ratedLabel, onSubmit, submitting 
       </div>
       <div className="arena-section-card-body">
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="flex gap-1">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setStars(n)}
-                onMouseEnter={() => setHoverStars(n)}
-                onMouseLeave={() => setHoverStars(0)}
-                aria-label={`${n} estrela${n > 1 ? 's' : ''}`}
-                className="p-0.5"
-              >
-                <Star
-                  className={`w-6 h-6 ${
-                    n <= (hoverStars || stars) ? 'fill-highlight text-highlight' : 'text-muted-foreground/40'
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
+          <StarsField value={stars} onChange={setStars} />
           <Textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}

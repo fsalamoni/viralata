@@ -11,7 +11,7 @@ import { createAuditLog } from '@/core/services/auditService';
 import { getPublicProfile } from '@/core/services/publicProfileService';
 import { listMyApplications } from '@/modules/shelter/services/adoptionService';
 import { listMyFosterPlacements } from '@/modules/shelter/services/fosterService';
-import { listMyOrders } from '@/modules/shelter/services/shelterStoreOpsService';
+import { listMyOrders } from '@/modules/shelter/services/shelterStoreService';
 import { queryByField, queryAuditLogs } from './dataExportService.internal';
 
 /** Nome no arquivo: [coleção, campo que guarda o uid]. */

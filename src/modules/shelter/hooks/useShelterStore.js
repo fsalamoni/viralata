@@ -1,159 +1,99 @@
-/**
- * @fileoverview Hooks React Query para a Loja do Abrigo (produtos, config,
- * pedidos, avaliações, perguntas) e para o marketplace da plataforma.
- */
+/** Loja do abrigo: configuração, produtos, pedidos, perguntas, avaliações e o Mercado. */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as svc from '../services/shelterStoreService';
 
-// ─── Configurações ───────────────────────────────────────────────────────
-export function useStoreSettings(clubId) {
-  return useQuery({
-    queryKey: ['store-settings', clubId],
-    queryFn: () => svc.getStoreSettings(clubId),
-    enabled: Boolean(clubId),
-    staleTime: 30_000,
+const key = {
+  settings: (clubId) => ['store-settings', clubId],
+  products: (clubId) => ['store-products', clubId],
+  orders: (clubId) => ['store-orders', clubId],
+  allQuestions: (clubId) => ['store-all-questions', clubId],
+  questions: (clubId, productId) => ['store-questions', clubId, productId],
+  reviews: (clubId, productId) => ['store-reviews', clubId, productId],
+};
+
+export const storeSettingsQuery = (clubId) => ({
+  queryKey: key.settings(clubId),
+  queryFn: () => svc.getStoreSettings(clubId),
+  enabled: Boolean(clubId),
+  staleTime: 30_000,
+});
+export const useStoreSettings = (clubId) => useQuery(storeSettingsQuery(clubId));
+
+/** Todos, inclusive rascunhos e pausados: só para a equipe. */
+export const useStoreProducts = (clubId) => useQuery({
+  queryKey: key.products(clubId), queryFn: () => svc.listProducts(clubId), enabled: Boolean(clubId), staleTime: 15_000,
+});
+
+/** Só os que estão à venda. */
+export const usePublicStoreProducts = (clubId) => useQuery({
+  queryKey: [...key.products(clubId), 'public'], queryFn: () => svc.listPublicProducts(clubId), enabled: Boolean(clubId), staleTime: 30_000,
+});
+
+/** Produto com custo e fornecedores. */
+export const useProductForEdit = (clubId, productId) => useQuery({
+  queryKey: [...key.products(clubId), 'edit', productId], queryFn: () => svc.getProductForEdit(clubId, productId), enabled: Boolean(productId), staleTime: 0,
+});
+
+export const useStoreOrders = (clubId) => useQuery({
+  queryKey: key.orders(clubId), queryFn: () => svc.listOrders(clubId), enabled: Boolean(clubId), staleTime: 15_000,
+});
+
+export const useStoreQuestions = (clubId) => useQuery({
+  queryKey: key.allQuestions(clubId), queryFn: () => svc.listStoreQuestions(clubId), enabled: Boolean(clubId), staleTime: 60_000,
+});
+
+export const useProductQuestions = (clubId, productId) => useQuery({
+  queryKey: key.questions(clubId, productId), queryFn: () => svc.listQuestions(clubId, productId), enabled: Boolean(clubId && productId),
+});
+
+export const useProductReviews = (clubId, productId) => useQuery({
+  queryKey: key.reviews(clubId, productId), queryFn: () => svc.listReviews(clubId, productId), enabled: Boolean(clubId && productId),
+});
+
+export const useMyReview = (clubId, productId, uid) => useQuery({
+  queryKey: [...key.reviews(clubId, productId), uid], queryFn: () => svc.getMyReview(clubId, productId, uid), enabled: Boolean(uid),
+});
+
+export const useMyOrders = (uid) => useQuery({
+  queryKey: ['my-orders', uid], queryFn: () => svc.listMyOrders(uid), enabled: Boolean(uid), staleTime: 15_000,
+});
+
+export const useMarket = (enabled) => useQuery({
+  queryKey: ['store-market'], queryFn: () => svc.listMarket(), enabled, staleTime: 60_000,
+});
+
+function useStoreMutation(mutationFn, ...queryKeys) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryKeys.forEach((queryKey) => qc.invalidateQueries({ queryKey })),
   });
 }
 
-// ─── Produtos (gestão) ─────────────────────────────────────────────────────
-export function useStoreProducts(clubId) {
-  return useQuery({
-    queryKey: ['store-products', clubId],
-    queryFn: () => svc.listProducts(clubId),
-    enabled: Boolean(clubId),
-    staleTime: 15_000,
-  });
-}
-
-// ─── Produtos públicos (vitrine de um abrigo) ───────────────────────────────
-export function usePublicStoreProducts(clubId, enabled = true) {
-  return useQuery({
-    queryKey: ['store-products-public', clubId],
-    queryFn: () => svc.listPublicProducts(clubId),
-    enabled: Boolean(clubId) && Boolean(enabled),
-    staleTime: 30_000,
-  });
-}
-
-export function useProductForEdit(clubId, productId, enabled = true) {
-  return useQuery({
-    queryKey: ['store-product-edit', clubId, productId],
-    queryFn: () => svc.getProductForEdit(clubId, productId),
-    enabled: Boolean(clubId) && Boolean(productId) && Boolean(enabled),
-  });
-}
-
-// ─── Pedidos ──────────────────────────────────────────────────────────────
-export function useStoreOrders(clubId, enabled = true) {
-  return useQuery({
-    queryKey: ['store-orders', clubId],
-    queryFn: () => svc.listOrders(clubId),
-    enabled: Boolean(clubId) && Boolean(enabled),
-    staleTime: 15_000,
-  });
-}
-
-// ─── Avaliações / perguntas de um produto ───────────────────────────────────
-export function useProductReviews(clubId, productId, enabled = true) {
-  return useQuery({
-    queryKey: ['store-reviews', clubId, productId],
-    queryFn: () => svc.listReviews(clubId, productId),
-    enabled: Boolean(clubId) && Boolean(productId) && Boolean(enabled),
-  });
-}
-
-export function useProductQuestions(clubId, productId, enabled = true) {
-  return useQuery({
-    queryKey: ['store-questions', clubId, productId],
-    queryFn: () => svc.listQuestions(clubId, productId),
-    enabled: Boolean(clubId) && Boolean(productId) && Boolean(enabled),
-  });
-}
-
-// ─── Marketplace da plataforma (agregado) ───────────────────────────────────
-export function useMarketplaceProducts(enabled = true, { max = 200 } = {}) {
-  return useQuery({
-    queryKey: ['marketplace-products', max],
-    queryFn: () => svc.listMarketplaceProducts({ max }),
-    enabled: Boolean(enabled),
-    staleTime: 60_000,
-  });
-}
-
-/** Marketplace enriquecido (produtos + metadados dos abrigos, só lojas públicas). */
-export function useMarketplaceEnriched(enabled = true, { max = 200 } = {}) {
-  return useQuery({
-    queryKey: ['marketplace-enriched', max],
-    queryFn: () => svc.listMarketplaceEnriched({ max }),
-    enabled: Boolean(enabled),
-    staleTime: 60_000,
-  });
-}
-
-// ─── Mutations ──────────────────────────────────────────────────────────
+/** O que a equipe faz na loja. */
 export function useStoreMutations(clubId) {
-  const qc = useQueryClient();
-  const invProducts = () => qc.invalidateQueries({ queryKey: ['store-products', clubId] });
-  const invSettings = () => qc.invalidateQueries({ queryKey: ['store-settings', clubId] });
-  const invOrders = () => qc.invalidateQueries({ queryKey: ['store-orders', clubId] });
-
-  const saveSettings = useMutation({
-    mutationFn: ({ actor, payload }) => svc.saveStoreSettings(clubId, actor, payload),
-    onSuccess: invSettings,
-  });
-  const createProduct = useMutation({
-    mutationFn: ({ actor, payload }) => svc.createProduct(clubId, actor, payload),
-    onSuccess: invProducts,
-  });
-  const updateProduct = useMutation({
-    mutationFn: ({ productId, actor, updates }) => svc.updateProduct(clubId, productId, actor, updates),
-    onSuccess: (_d, vars) => {
-      invProducts();
-      qc.invalidateQueries({ queryKey: ['store-product-edit', clubId, vars?.productId] });
-    },
-  });
-  const setProductStatus = useMutation({
-    mutationFn: ({ productId, actor, status }) => svc.setProductStatus(clubId, productId, actor, status),
-    onSuccess: invProducts,
-  });
-  const deleteProduct = useMutation({
-    mutationFn: ({ productId, actor }) => svc.deleteProduct(clubId, productId, actor),
-    onSuccess: invProducts,
-  });
-  const setOrderStatus = useMutation({
-    mutationFn: ({ orderId, actor, status }) => svc.setOrderStatus(clubId, orderId, actor, status),
-    onSuccess: invOrders,
-  });
-
-  return { saveSettings, createProduct, updateProduct, setProductStatus, deleteProduct, setOrderStatus };
+  return {
+    saveSettings: useStoreMutation(({ actor, payload }) => svc.saveStoreSettings(clubId, actor, payload), key.settings(clubId)),
+    saveProduct: useStoreMutation(({ id, actor, payload }) => (id
+      ? svc.updateProduct(clubId, id, actor, payload)
+      : svc.createProduct(clubId, actor, payload)), key.products(clubId)),
+    setProductStatus: useStoreMutation(({ id, actor, status }) => svc.setProductStatus(clubId, id, actor, status), key.products(clubId)),
+    deleteProduct: useStoreMutation(({ id, actor }) => svc.deleteProduct(clubId, id, actor), key.products(clubId)),
+    // Confirmar ou cancelar um pedido mexe no estoque.
+    setOrderStatus: useStoreMutation(({ id, actor, status, shippingCents }) => svc.setOrderStatus(clubId, id, actor, status, shippingCents), key.orders(clubId), key.products(clubId)),
+    setFulfillment: useStoreMutation(({ id, actor, fulfillment, markShipped }) => (
+      svc.setOrderFulfillment(clubId, id, actor, fulfillment, { markShipped })), key.orders(clubId)),
+    answerQuestion: useStoreMutation(({ question, actor, answer }) => svc.answerQuestion(clubId, question, actor, { answer }), key.allQuestions(clubId)),
+    deleteQuestion: useStoreMutation(({ question }) => svc.deleteQuestion(clubId, question.product_id, question.id), key.allQuestions(clubId)),
+  };
 }
 
-/** Mutations de avaliação/pergunta (comprador + gestão). */
-export function useProductInteractions(clubId, productId) {
-  const qc = useQueryClient();
-  const invReviews = () => qc.invalidateQueries({ queryKey: ['store-reviews', clubId, productId] });
-  const invQuestions = () => qc.invalidateQueries({ queryKey: ['store-questions', clubId, productId] });
+export const useAskQuestion = (clubId, productId) => useStoreMutation(
+  ({ actor, question }) => svc.askQuestion(clubId, productId, actor, { question }), key.questions(clubId, productId),
+);
 
-  const addReview = useMutation({
-    mutationFn: ({ actor, payload }) => svc.addReview(clubId, productId, actor, payload),
-    onSuccess: invReviews,
-  });
-  const deleteReview = useMutation({
-    mutationFn: ({ reviewId }) => svc.deleteReview(clubId, productId, reviewId),
-    onSuccess: invReviews,
-  });
-  const askQuestion = useMutation({
-    mutationFn: ({ actor, payload }) => svc.askQuestion(clubId, productId, actor, payload),
-    onSuccess: invQuestions,
-  });
-  const answerQuestion = useMutation({
-    mutationFn: ({ questionId, actor, payload }) => svc.answerQuestion(clubId, productId, questionId, actor, payload),
-    onSuccess: invQuestions,
-  });
-  const deleteQuestion = useMutation({
-    mutationFn: ({ questionId }) => svc.deleteQuestion(clubId, productId, questionId),
-    onSuccess: invQuestions,
-  });
+export const useSaveReview = (clubId, productId) => useStoreMutation(
+  ({ orderId, actor, payload }) => svc.saveReview(clubId, productId, orderId, actor, payload), key.reviews(clubId, productId),
+);
 
-  return { addReview, deleteReview, askQuestion, answerQuestion, deleteQuestion };
-}
+export const useCancelMyOrder = () => useStoreMutation(({ order, actor }) => svc.cancelMyOrder(order, actor), ['my-orders']);
