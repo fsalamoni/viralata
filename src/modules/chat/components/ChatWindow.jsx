@@ -1,26 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { toast } from 'sonner';
-import {
-  ArrowLeft,
-  Info,
-  LogOut,
-  MessagesSquare,
-  MoreVertical,
-  Pencil,
-  Trash2,
-  UserPlus,
-  Users,
-} from 'lucide-react';
+import { LogOut, MoreVertical, Pencil, Trash2, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { UserAvatar } from '@/components/ui/user-avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import {
   Dialog,
@@ -30,233 +17,133 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { CONVERSATION_TYPE } from '@/modules/chat/domain/constants';
-import { conversationTitle, directCounterpart } from '@/modules/chat/domain/conversations';
-import { useMessages, useChatActions } from '@/modules/chat/hooks/useChat';
-import MessageBubble from './MessageBubble';
-import ChatComposer from './ChatComposer';
+import { confirmDialog } from '@/components/ui/confirm-provider';
+import { CONVERSATION_TYPE, CHAT_LIMITS } from '@/modules/chat/domain/constants';
+import { conversationTitle, participantNames } from '@/modules/chat/domain/conversations';
+import { useMessages, useChatActions, useMarkRead } from '@/modules/chat/hooks/useChat';
+import { deleteMessage, editMessage, markConversationRead } from '@/modules/chat/services/chatService';
+import { ConversationAvatar } from './ConversationList';
+import ConversationView from './ConversationView';
 import NewChatDialog from './NewChatDialog';
-import { parseTimestamp } from '@/core/utils/timestamp';
 
-function dayLabel(ms) {
-  if (!ms) return '';
-  const d = new Date(ms);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  const sameDay = (a, b) => a.toDateString() === b.toDateString();
-  if (sameDay(d, today)) return 'Hoje';
-  if (sameDay(d, yesterday)) return 'Ontem';
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
-}
-
-export default function ChatWindow({ conversation, currentUserId, onBack, onClose, onOpenConversation }) {
-  const { messages, isLoading } = useMessages(conversation?.id);
+/** Conversa com uma pessoa ou com um grupo. */
+export default function ChatWindow({ conversation, currentUserId, onClose, onOpenConversation }) {
+  const messages = useMessages(conversation.id);
   const actions = useChatActions();
-  const scrollRef = useRef(null);
-  const [addOpen, setAddOpen] = useState(false);
-  const [renameOpen, setRenameOpen] = useState(false);
-  const [renameValue, setRenameValue] = useState('');
-  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [newTitle, setNewTitle] = useState(null);
   const [busy, setBusy] = useState(false);
+  useMarkRead(conversation, `/chat?c=${conversation.id}`, markConversationRead);
 
-  const isGroup = conversation?.type === CONVERSATION_TYPE.GROUP;
-  const title = conversation ? conversationTitle(conversation, currentUserId) : '';
-  const counterpart = conversation ? directCounterpart(conversation, currentUserId) : null;
-  const memberCount = conversation?.member_ids?.length || 0;
+  const isGroup = conversation.type === CONVERSATION_TYPE.GROUP;
 
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [messages.length, conversation?.id]);
-
-  // Agrupa mensagens com separadores de dia e mostra autor quando muda o remetente.
-  const rendered = useMemo(() => {
-    const out = [];
-    let lastDay = null;
-    let lastSender = null;
-    messages.forEach((m) => {
-      const day = dayLabel(m.created_at_ms);
-      if (day !== lastDay) {
-        out.push({ type: 'day', id: `day-${m.id}`, label: day });
-        lastDay = day;
-        lastSender = null;
-      }
-      out.push({ type: 'message', id: m.id, message: m, showAuthor: isGroup && m.sender_id !== lastSender });
-      lastSender = m.sender_id;
-    });
-    return out;
-  }, [messages, isGroup]);
-
-  const handleSend = (payload) => actions.send(conversation, payload);
-
-  const handleAddPeople = async (people) => {
+  const run = async (action, success, failure) => {
     setBusy(true);
     try {
-      const newId = await actions.startGroupFrom(conversation, people);
-      toast.success('Novo grupo criado.');
-      setAddOpen(false);
-      if (newId && newId !== conversation.id) onOpenConversation?.(newId);
+      const result = await action();
+      toast.success(success);
+      return result ?? true;
+    } catch {
+      toast.error(failure);
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
-  const handleRename = async () => {
-    setBusy(true);
-    try {
-      await actions.rename(conversation.id, renameValue);
-      toast.success('Grupo renomeado.');
-      setRenameOpen(false);
-    } catch (err) {
-      toast.error(err.message || 'Não foi possível renomear.');
-    } finally {
-      setBusy(false);
+  const addPeople = async (people, title) => {
+    const id = await run(
+      () => actions.startGroupFrom(conversation, people, title),
+      'Grupo criado.',
+      'Não foi possível criar o grupo. Tente de novo.',
+    );
+    if (id) {
+      setAdding(false);
+      onOpenConversation(id);
     }
   };
 
-  const handleLeaveOrDelete = async () => {
-    setBusy(true);
-    try {
-      if (isGroup) {
-        await actions.leave(conversation);
-        toast.success('Você saiu do grupo.');
-      } else {
-        await actions.hide(conversation);
-        toast.success('Conversa excluída.');
-      }
-      setConfirmLeave(false);
-      onClose?.();
-    } catch (err) {
-      toast.error(err.message || 'Não foi possível concluir a ação.');
-    } finally {
-      setBusy(false);
-    }
+  const rename = async (e) => {
+    e.preventDefault();
+    const ok = await run(() => actions.rename(conversation.id, newTitle), 'Nome do grupo salvo.', 'Não foi possível salvar o nome. Tente de novo.');
+    if (ok) setNewTitle(null);
   };
 
-  if (!conversation) return null;
+  const leave = async () => {
+    const confirmed = await confirmDialog(isGroup
+      ? { title: 'Sair do grupo?', description: 'Você deixa de ver e de receber as mensagens. Para voltar, alguém precisa criar um grupo com você.', confirmLabel: 'Sair' }
+      : { title: 'Tirar da sua lista?', description: 'A conversa some só para você e volta se a outra pessoa escrever.', confirmLabel: 'Tirar da lista' });
+    if (!confirmed) return;
+    const ok = isGroup
+      ? await run(() => actions.leave(conversation), 'Você saiu do grupo.', 'Não foi possível sair do grupo. Tente de novo.')
+      : await run(() => actions.hide(conversation), 'Conversa tirada da sua lista.', 'Não foi possível tirar a conversa da lista. Tente de novo.');
+    if (ok) onClose();
+  };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* Header */}
-      <div className="flex items-center gap-3 border-b border-primary/10 bg-card/90 px-3 py-2.5">
-        {onBack && (
-          <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 lg:hidden" onClick={onBack} aria-label="Voltar">
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-        )}
-        {isGroup ? (
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Users className="h-5 w-5" />
-          </span>
-        ) : (
-          <UserAvatar name={counterpart?.name || title} photoUrl={counterpart?.photo_url} size="md" />
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold text-foreground">{title}</div>
-          <div className="truncate text-xs text-muted-foreground">
-            {isGroup ? `${memberCount} participantes` : 'Conversa direta'}
-          </div>
-        </div>
-
-        <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => setAddOpen(true)}>
-          <UserPlus className="mr-1.5 h-4 w-4" /> Chamar pessoas
-        </Button>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0">
-              <MoreVertical className="h-5 w-5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem onClick={() => setAddOpen(true)}>
-              <UserPlus className="mr-2 h-4 w-4" /> Chamar pessoas
-            </DropdownMenuItem>
-            {isGroup && (
-              <DropdownMenuItem onClick={() => { setRenameValue(conversation.title || ''); setRenameOpen(true); }}>
-                <Pencil className="mr-2 h-4 w-4" /> Renomear grupo
+    <>
+      <ConversationView
+        key={conversation.id}
+        title={conversationTitle(conversation, currentUserId)}
+        subtitle={isGroup ? participantNames(conversation, currentUserId) : conversation.pet_title && `Sobre ${conversation.pet_title}`}
+        avatar={<ConversationAvatar conversation={conversation} currentUserId={currentUserId} />}
+        messages={messages}
+        currentUserId={currentUserId}
+        isOurs={(m) => m.sender_id === currentUserId}
+        showAuthors={isGroup}
+        onBack={onClose}
+        onSend={(payload) => actions.send(conversation, payload)}
+        onEdit={(message, text) => editMessage(conversation, message, text)}
+        onDelete={(message) => deleteMessage(conversation, message, messages.data)}
+        actions={(
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0" aria-label="Opções da conversa" disabled={busy}>
+                <MoreVertical className="h-5 w-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setAdding(true)}>
+                <UserPlus className="mr-2 h-4 w-4" /> {isGroup ? 'Criar grupo com mais gente' : 'Criar grupo com esta pessoa'}
               </DropdownMenuItem>
-            )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmLeave(true)}>
-              {isGroup ? <><LogOut className="mr-2 h-4 w-4" /> Sair do grupo</> : <><Trash2 className="mr-2 h-4 w-4" /> Excluir conversa</>}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      {/* Messages */}
-      <div ref={scrollRef} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto bg-[radial-gradient(circle_at_top,_hsl(var(--primary)/0.05),transparent_45%)] px-3 py-4">
-        {isLoading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => <Skeleton key={i} className={`h-12 max-w-[60%] rounded-2xl ${i % 2 ? '' : 'ml-auto'}`} />)}
-          </div>
-        ) : rendered.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center text-center text-muted-foreground">
-            <MessagesSquare className="mb-3 h-10 w-10 text-primary/40" />
-            <p className="text-sm">Nenhuma mensagem ainda. Diga olá!</p>
-          </div>
-        ) : (
-          rendered.map((item) =>
-            item.type === 'day' ? (
-              <div key={item.id} className="my-3 flex justify-center">
-                <span className="rounded-full bg-card/85 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-sm">{item.label}</span>
-              </div>
-            ) : (
-              <MessageBubble
-                key={item.id}
-                message={item.message}
-                isOwn={item.message.sender_id === currentUserId}
-                showAuthor={item.showAuthor}
-                onEdit={actions.edit}
-                onDelete={actions.remove}
-              />
-            ),
-          )
+              {isGroup && (
+                <DropdownMenuItem onClick={() => setNewTitle(conversation.title || '')}>
+                  <Pencil className="mr-2 h-4 w-4" /> Mudar o nome do grupo
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={leave}>
+                {isGroup ? <><LogOut className="mr-2 h-4 w-4" /> Sair do grupo</> : <><Trash2 className="mr-2 h-4 w-4" /> Tirar da lista</>}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
-      </div>
-
-      <ChatComposer onSend={handleSend} />
-
-      {/* Chamar pessoas → novo grupo */}
-      <NewChatDialog
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        mode="add"
-        excludeIds={conversation.member_ids || []}
-        busy={busy}
-        onConfirm={handleAddPeople}
       />
 
-      {/* Renomear grupo */}
-      <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+      {adding && (
+        <NewChatDialog
+          groupOnly
+          excludeIds={conversation.member_ids}
+          busy={busy}
+          onClose={() => setAdding(false)}
+          onConfirm={addPeople}
+        />
+      )}
+
+      <Dialog open={newTitle !== null} onOpenChange={(open) => !open && setNewTitle(null)}>
         <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Info className="h-5 w-5 text-primary" /> Renomear grupo</DialogTitle>
-            <DialogDescription>Escolha um nome para identificar o grupo.</DialogDescription>
-          </DialogHeader>
-          <Input value={renameValue} onChange={(e) => setRenameValue(e.target.value)} maxLength={80} placeholder="Nome do grupo" />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRenameOpen(false)} disabled={busy}>Cancelar</Button>
-            <Button onClick={handleRename} disabled={busy}>Salvar</Button>
-          </DialogFooter>
+          <form onSubmit={rename} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Nome do grupo</DialogTitle>
+              <DialogDescription>Todas as pessoas do grupo veem este nome.</DialogDescription>
+            </DialogHeader>
+            <Input value={newTitle || ''} onChange={(e) => setNewTitle(e.target.value)} maxLength={CHAT_LIMITS.GROUP_TITLE_MAX} aria-label="Nome do grupo" placeholder="Voluntários do mutirão" />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setNewTitle(null)}>Cancelar</Button>
+              <Button type="submit" disabled={busy}>Salvar</Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
-
-      <ConfirmDialog
-        open={confirmLeave}
-        onOpenChange={setConfirmLeave}
-        title={isGroup ? 'Sair do grupo' : 'Excluir conversa'}
-        description={isGroup
-          ? 'Você deixará de receber as mensagens deste grupo. Esta ação pode ser desfeita apenas sendo chamado novamente.'
-          : 'A conversa será removida da sua lista. Ela reaparece se você receber uma nova mensagem.'}
-        confirmLabel={isGroup ? 'Sair' : 'Excluir'}
-        destructive
-        loading={busy}
-        onConfirm={handleLeaveOrDelete}
-      />
-    </div>
+    </>
   );
 }

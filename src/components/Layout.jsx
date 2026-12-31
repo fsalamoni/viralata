@@ -45,7 +45,7 @@ const NAV_ITEMS = [
   { label: 'Voluntários', icon: HeartHandshake, to: '/voluntarios' },
   { label: 'Comunidade', icon: Users, to: '/comunidade' },
   { label: 'Eventos', icon: CalendarDays, to: '/eventos' },
-  { label: 'Chat', icon: MessageCircle, to: '/chat', auth: true },
+  { label: 'Conversas', icon: MessageCircle, to: '/chat', auth: true },
 ];
 
 // Menu mobile (hambúrguer) reaproveita o pill nav e soma os atalhos que no

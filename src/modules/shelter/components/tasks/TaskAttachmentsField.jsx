@@ -25,7 +25,7 @@ export function TaskAttachmentsList({ items = [], className }) {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground transition-colors hover:border-primary/50"
           >
-            {isPdf(att) ? <FileText className="h-3.5 w-3.5 text-rose-600" /> : <ImageIcon className="h-3.5 w-3.5 text-sky-600" />}
+            {isPdf(att) ? <FileText className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}
             <span className="max-w-[180px] truncate">{att.name || 'anexo'}</span>
             <ExternalLink className="h-3 w-3 text-muted-foreground" />
           </a>
@@ -43,7 +43,7 @@ export default function TaskAttachmentsField({ value = [], onChange, uid, folder
     const files = Array.from(e.target.files || []);
     e.target.value = '';
     if (!files.length) return;
-    if (!uid) { toast.error('Faça login para enviar anexos.'); return; }
+    if (!uid) { toast.error('Entre na sua conta para continuar.'); return; }
     setBusy(true);
     try {
       const uploaded = [];
@@ -69,7 +69,7 @@ export default function TaskAttachmentsField({ value = [], onChange, uid, folder
       <div className="flex flex-wrap gap-2">
         {value.map((att, i) => (
           <span key={att.url || i} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 text-xs">
-            {isPdf(att) ? <FileText className="h-3.5 w-3.5 text-rose-600" /> : <ImageIcon className="h-3.5 w-3.5 text-sky-600" />}
+            {isPdf(att) ? <FileText className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}
             <a href={att.url} target="_blank" rel="noopener noreferrer" className="max-w-[160px] truncate hover:underline">
               {att.name || 'anexo'}
             </a>
@@ -80,11 +80,11 @@ export default function TaskAttachmentsField({ value = [], onChange, uid, folder
         ))}
       </div>
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
-        {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Paperclip className="mr-1.5 h-4 w-4" />}
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
         {busy ? 'Enviando…' : 'Anexar documento ou imagem'}
       </Button>
       <input ref={inputRef} type="file" accept="image/*,application/pdf" multiple className="hidden" onChange={handleFiles} />
-      <p className="text-[10.5px] text-muted-foreground">Imagens ou PDF, até 20 MB cada. Visíveis a todos os membros do abrigo.</p>
+      <p className="text-xs text-muted-foreground">Imagens ou PDF, até 20 MB cada. A equipe toda vê.</p>
     </div>
   );
 }

@@ -7,6 +7,11 @@ import {
   conversationTitle,
   directCounterpart,
   lastMessagePreview,
+  isUnread,
+  mergeConversations,
+  messageSummary,
+  participantNames,
+  withDayMarks,
 } from './conversations.js';
 import { CONVERSATION_TYPE } from './constants.js';
 
@@ -126,14 +131,67 @@ describe('chat/conversations domain', () => {
   });
 
   describe('lastMessagePreview', () => {
-    it('shows the text when present', () => {
-      expect(lastMessagePreview({ last_message: { text: 'Oi' } })).toBe('Oi');
+    it('mostra o texto, o anexo ou que ainda não há mensagem', () => {
+      expect(lastMessagePreview({ last_message: { text: 'Oi' } }, 'eu')).toBe('Oi');
+      expect(lastMessagePreview({ last_message: { has_attachments: true } }, 'eu')).toBe('Anexo');
+      expect(lastMessagePreview({}, 'eu')).toBe('Nenhuma mensagem ainda');
     });
-    it('indicates an attachment when there is no text', () => {
-      expect(lastMessagePreview({ last_message: { has_attachments: true } })).toBe('Anexo');
+    it('diz quem escreveu quando fui eu ou quando é grupo', () => {
+      const last_message = { text: 'Oi', sender_id: 'ana', sender_name: 'Ana Lima' };
+      expect(lastMessagePreview({ last_message }, 'ana')).toBe('Você: Oi');
+      expect(lastMessagePreview({ type: CONVERSATION_TYPE.GROUP, last_message }, 'eu')).toBe('Ana: Oi');
     });
-    it('handles a brand-new conversation', () => {
-      expect(lastMessagePreview({})).toBe('Conversa iniciada');
+  });
+
+  it('participantNames inclui quem está vendo', () => {
+    const members = [{ uid: 'eu', name: 'Eu' }, { uid: 'ana', name: 'Ana Lima' }];
+    expect(participantNames({ members }, 'eu')).toBe('Ana e você');
+    expect(participantNames({ members: [members[0]] }, 'eu')).toBe('Só você');
+  });
+
+  it('messageSummary resume texto e anexo, e some quando não sobra mensagem', () => {
+    expect(messageSummary({ text: ' Oi ', sender_id: 'ana', sender_name: 'Ana', created_at_ms: 7 }))
+      .toEqual({ text: 'Oi', sender_id: 'ana', sender_name: 'Ana', at_ms: 7, has_attachments: false });
+    expect(messageSummary({ text: '', attachments: [{}] }).text).toBe('Anexo');
+    expect(messageSummary(undefined)).toBeNull();
+  });
+
+  describe('isUnread', () => {
+    const last_message = { sender_id: 'ana', at_ms: 10 };
+    it('só quando outra pessoa escreveu depois da última leitura', () => {
+      expect(isUnread({ last_message, read_at_ms: { ana: 10 } }, 'eu')).toBe(true);
+      expect(isUnread({ last_message, read_at_ms: { ana: 10, eu: 9 } }, 'eu')).toBe(true);
+      expect(isUnread({ last_message, read_at_ms: { ana: 10, eu: 12 } }, 'eu')).toBe(false);
+      expect(isUnread({ last_message, read_at_ms: {} }, 'ana')).toBe(false);
     });
+    it('conversa antiga, sem registro de leitura, conta como lida', () => {
+      expect(isUnread({ last_message }, 'eu')).toBe(false);
+      expect(isUnread(undefined, 'eu')).toBe(false);
+    });
+  });
+
+  it('mergeConversations junta os abrigos com quem já houve mensagem, da mais nova para a mais antiga', () => {
+    const list = mergeConversations(
+      [{ id: 'a', last_message_at_ms: 1 }, { id: 'b', last_message_at_ms: 9 }],
+      [
+        { id: 's1_eu', club_id: 's1', club_name: 'Patinhas', last_message: 'Oi', last_message_sender_id: 'dona', last_message_at_ms: 5, read_at_ms: { eu: 2 } },
+        { id: 's2_eu', club_id: 's2', last_message: '', last_message_at_ms: 99 },
+      ],
+    );
+    expect(list.map((c) => c.id)).toEqual(['b', 's1_eu', 'a']);
+    expect(conversationTitle(list[1], 'eu')).toBe('Patinhas');
+    expect(isUnread(list[1], 'eu')).toBe(true);
+  });
+
+  it('withDayMarks marca a troca de dia e a primeira mensagem seguida de cada pessoa', () => {
+    const today = Date.now();
+    const rows = withDayMarks([
+      { id: 1, sender_id: 'ana', created_at_ms: new Date(2020, 2, 5).getTime() },
+      { id: 2, sender_id: 'ana', created_at_ms: today },
+      { id: 3, sender_id: 'ana', created_at_ms: today },
+      { id: 4, sender_id: 'eu', created_at_ms: today },
+    ]);
+    expect(rows.map((r) => r.day)).toEqual(['5 de março de 2020', 'Hoje', null, null]);
+    expect(rows.map((r) => r.isFirst)).toEqual([true, true, false, true]);
   });
 });

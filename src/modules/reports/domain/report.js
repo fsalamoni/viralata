@@ -1,5 +1,5 @@
 /** Denúncias: textos que quem denuncia e a administração veem iguais. */
-const CONTENT_LABEL = { pet: 'Anúncio de', post: 'Publicação de', topic: 'Tópico de', comment: 'Comentário de' };
+const CONTENT_LABEL = { pet: 'Anúncio de', post: 'Publicação de', topic: 'Tópico de', comment: 'Comentário de', message: 'Mensagem de' };
 
 export const MAX_REPORT_PHOTOS = 5;
 

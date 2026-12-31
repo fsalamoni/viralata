@@ -20,6 +20,8 @@ export const CHAT_COLLECTIONS = Object.freeze({
 export const CONVERSATION_TYPE = Object.freeze({
   DIRECT: 'direct',
   GROUP: 'group',
+  /** Só na tela: a conversa mora em `club_chat_threads`. */
+  SHELTER: 'shelter',
 });
 
 /** Limites de robustez. */

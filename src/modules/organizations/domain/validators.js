@@ -176,6 +176,6 @@ export function normalizeClubInput(input = {}) {
 
 export function normalizeChatMessageInput(input = {}) {
   const text = cap(trimOrEmpty(input.text), ORG_CHAT_LIMITS.MESSAGE_MAX);
-  assert(text, 'Escreva uma mensagem.');
+  assert(text || input.attachments?.length, 'Escreva uma mensagem.');
   return { text };
 }

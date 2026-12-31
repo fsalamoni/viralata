@@ -94,6 +94,7 @@ const Profile = lazy(() => import('@/pages/Profile'));
 const Preferences = lazy(() => import('@/pages/Preferences'));
 // TASK-266: página dedicada /perfil/voluntario
 const ShelterOmbud = lazy(() => import('@/pages/ShelterOmbud'));
+const ShelterDocument = lazy(() => import('@/pages/ShelterDocument'));
 const VolunteerPresence = lazy(() => import('@/pages/VolunteerPresence'));
 const VolunteerProfile = lazy(() => import('@/pages/VolunteerProfile'));
 // TASK-130: página individual do pedido de adoção (timeline).
@@ -442,6 +443,7 @@ export default function App() {
                 {/* Pública: é o link que o abrigo compartilha. As ações pedem login. */}
                 <Route path="/organizacoes/:orgId" element={withLayout('OrganizationDetail', OrganizationDetail)} />
                 <Route path="/organizacoes/:orgId/ouvidoria" element={withLayout('ShelterOmbud', ShelterOmbud)} />
+                <Route path="/organizacoes/:orgId/documentos/:docId" element={withLayout('ShelterDocument', ShelterDocument)} />
                 {/* Mercado (PLATFORM_MARKETPLACE_V1). Com a flag desligada, leva a
                     /organizacoes. Aberto a visitantes: o login é pedido só ao comprar. */}
                 <Route path="/mercado" element={withLayout('Marketplace', MarketplacePage)} />
@@ -462,11 +464,11 @@ export default function App() {
                 {/* ── Chat ─────────────────────────────────────────────── */}
                 <Route
                   path="/chat"
-                  element={<ProtectedRoute>{withLayout('Chat', ChatPage)}</ProtectedRoute>}
+                  element={<ProtectedRoute>{withLayout('Conversas', ChatPage)}</ProtectedRoute>}
                 />
                 <Route
                   path="/chat/:conversationId"
-                  element={<ProtectedRoute>{withLayout('Chat', ChatPage)}</ProtectedRoute>}
+                  element={<ProtectedRoute>{withLayout('Conversas', ChatPage)}</ProtectedRoute>}
                 />
 
                 {/* ── Denúncias ─────────────────────────────────────────── */}

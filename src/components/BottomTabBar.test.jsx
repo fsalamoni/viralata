@@ -72,12 +72,12 @@ describe('BottomTabBar — modo FIXED', () => {
     expect(html).toContain('md:hidden');
   });
 
-  it('renderiza os 6 itens (Pets, Abrigos, Comunidade, +, Chat, Perfil)', () => {
+  it('renderiza os 6 itens (Pets, Abrigos, Comunidade, +, Conversas, Perfil)', () => {
     const html = renderInRouter(React.createElement(BottomTabBar));
     expect(html).toContain('Pets');
     expect(html).toContain('Abrigos');
     expect(html).toContain('Comunidade');
-    expect(html).toContain('Chat');
+    expect(html).toContain('Conversas');
     expect(html).toContain('Perfil');
   });
 });

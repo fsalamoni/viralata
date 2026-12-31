@@ -1,3 +1,4 @@
+import { parseTimestamp } from '@/core/utils/timestamp';
 import { CONVERSATION_TYPE } from './constants.js';
 
 /**
@@ -68,15 +69,88 @@ export function directCounterpart(conversation, viewerId) {
   return (conversation.members || []).find((m) => m.uid !== viewerId) || null;
 }
 
+/** Quem está no grupo, além de quem vê: "Ana, Bia e você". */
+export function participantNames(conversation, viewerId) {
+  const names = (conversation.members || []).filter((m) => m.uid !== viewerId).map((m) => firstName(m.name));
+  return names.length ? `${names.join(', ')} e você` : 'Só você';
+}
+
 function firstName(name) {
   return String(name || '').trim().split(/\s+/)[0] || '';
 }
 
 /** Resumo curto da última mensagem para a lista de conversas. */
-export function lastMessagePreview(conversation) {
+export function lastMessagePreview(conversation, viewerId) {
   const last = conversation?.last_message;
-  if (!last) return 'Conversa iniciada';
-  if (last.text && last.text.trim()) return last.text.trim();
-  if (last.has_attachments) return 'Anexo';
-  return 'Mensagem';
+  if (!last) return 'Nenhuma mensagem ainda';
+  const text = last.text?.trim() || 'Anexo';
+  if (last.sender_id === viewerId) return `Você: ${text}`;
+  return conversation.type === CONVERSATION_TYPE.GROUP ? `${firstName(last.sender_name)}: ${text}` : text;
+}
+
+/** Resumo guardado na conversa a partir da mensagem mais recente que sobrou. */
+export function messageSummary(message) {
+  if (!message) return null;
+  return {
+    text: message.text?.trim().slice(0, 140) || (message.attachments?.length ? 'Anexo' : ''),
+    sender_id: message.sender_id,
+    sender_name: message.sender_name || '',
+    at_ms: message.created_at_ms,
+    has_attachments: Boolean(message.attachments?.length),
+  };
+}
+
+/**
+ * Tem mensagem de outra pessoa depois da última leitura? Conversa antiga, sem
+ * registro de leitura, conta como lida.
+ */
+export function isUnread(conversation, viewerId) {
+  const last = conversation?.last_message;
+  if (!last || !conversation.read_at_ms || last.sender_id === viewerId) return false;
+  return (last.at_ms || 0) > (conversation.read_at_ms[viewerId] || 0);
+}
+
+/** Conversa com abrigo (`club_chat_threads`) no formato da lista de conversas. */
+export function fromShelterThread(thread) {
+  return {
+    ...thread,
+    type: CONVERSATION_TYPE.SHELTER,
+    title: thread.club_name || 'Abrigo',
+    last_message: thread.last_message
+      ? { text: thread.last_message, sender_id: thread.last_message_sender_id, at_ms: thread.last_message_at_ms }
+      : null,
+  };
+}
+
+/** Pessoas, grupos e abrigos numa lista só, da mais recente para a mais antiga. */
+export function mergeConversations(conversations, shelterThreads) {
+  return [
+    ...conversations,
+    ...shelterThreads.filter((t) => t.last_message).map(fromShelterThread),
+  ].sort((a, b) => (b.last_message_at_ms || 0) - (a.last_message_at_ms || 0));
+}
+
+function dayLabel(date) {
+  const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toDateString(); };
+  if (date.toDateString() === daysAgo(0)) return 'Hoje';
+  if (date.toDateString() === daysAgo(1)) return 'Ontem';
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: sameYear ? undefined : 'numeric' });
+}
+
+/**
+ * Mensagens com o que a tela precisa: `day` quando começa outro dia e
+ * `isFirst` quando é a primeira seguida da mesma pessoa.
+ */
+export function withDayMarks(messages) {
+  let lastDay = null;
+  let lastSender = null;
+  return messages.map((message) => {
+    const label = dayLabel(parseTimestamp(message.created_at_ms) || new Date());
+    const day = label === lastDay ? null : label;
+    const isFirst = Boolean(day) || message.sender_id !== lastSender;
+    lastDay = label;
+    lastSender = message.sender_id;
+    return { message, day, isFirst };
+  });
 }

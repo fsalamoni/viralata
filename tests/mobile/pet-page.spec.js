@@ -23,7 +23,7 @@ test('favoritar e conversar pela página do pet', async ({ browser }) => {
   await leo.goto('/pet/mel');
   await leo.getByRole('button', { name: 'Conversar com quem cuida' }).click();
   await leo.getByRole('textbox', { name: 'Mensagem' }).fill('Oi! A Mel gosta de crianças?');
-  await leo.getByRole('button', { name: 'Enviar mensagem' }).click();
+  await leo.getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect(leo.getByRole('textbox', { name: 'Mensagem' })).toHaveValue('');
 
   const rui = await browser.newPage();

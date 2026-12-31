@@ -1640,3 +1640,20 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 - Declaração de horas em PDF na agenda do voluntário, com a flag `VOLUNTEER_HOURS_PDF_V1` (desligada).
 - `/organizacoes/hub`, `/meus-interesses` e `/dashboard/doador` redirecionam.
 - Pedidos da loja chamam-se **Minhas compras**, para não confundir com pedidos de adoção. A rota continua `/meus-pedidos`.
+
+---
+
+## §50. Tarefas da equipe, conversas e documentos do abrigo (2026-12-31)
+
+### O que não funcionava
+- **Tarefas**: concluir pedia quatro passos e um texto obrigatório. "Quem faz" lia um campo que não existe, então nunca sugeria a equipe e "Minhas tarefas" ficava sempre vazia. Quem recebia uma tarefa não era avisado.
+- **Conversas**: "Sair do grupo" e "Excluir mensagem" falhavam sempre, porque as regras proibiam. "Não lidas", "Grupos", a hora e as fixadas liam campos inexistentes. Não havia marca de mensagem nova.
+- **Conversa com o abrigo**: relia todas as mensagens a cada 8 a 10 segundos, e abrir a tela já criava um registro vazio.
+- **Documentos do abrigo**: "Publicar" não mostrava a ninguém, "Exigir aceite" não valia em lugar nenhum e os rascunhos eram legíveis por qualquer pessoa em `clubs/{id}.documents`.
+
+### Como ficou
+- `clubs/{id}/tasks`: concluir é um toque. A lista vem por prazo, "Quem faz" é a equipe do abrigo (`club_members.user_name`) e quem recebe a tarefa é avisado.
+- **Conversas**: ver `modules/08-CHAT.md`.
+- **Documentos**: texto simples em `clubs/{id}/documents/{docId}`, com três modelos. O publicado aparece na página do abrigo, tem endereço próprio (`/organizacoes/:orgId/documentos/:docId`), pode ser impresso e, se o abrigo quiser, é lido no pedido de adoção. O campo antigo `clubs/{id}.documents` não é mais usado (nenhum abrigo tinha documentos).
+- Trecho `[preencha: ...]` de um modelo impede a publicação até ser completado.
+- Regras novas: grupo e mensagens em `conversations`, `read_at_ms` e anexos em `club_chat_threads`, e `clubs/{id}/documents`. Sem índice novo.

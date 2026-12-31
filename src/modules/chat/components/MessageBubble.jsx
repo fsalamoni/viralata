@@ -1,165 +1,122 @@
 import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { Check, MoreVertical, Pencil, Trash2, X } from 'lucide-react';
+import { ChevronDown, Flag, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { UserAvatar } from '@/components/ui/user-avatar';
+import { Textarea } from '@/components/ui/textarea';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { confirmDialog } from '@/components/ui/confirm-provider';
 import { AttachmentGallery } from '@/components/ui/attachments';
+import { ReportDialog } from '@/modules/reports/components/ReportButton';
 import { cn } from '@/core/lib/utils';
+import { parseTimestamp } from '@/core/utils/timestamp';
 
-function formatTime(ms) {
-  if (!ms) return '';
-  const d = new Date(ms);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-}
+const timeOf = (ms) => parseTimestamp(ms)?.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) || '';
 
 /**
- * Bolha de mensagem do chat. Mostra avatar/nome em grupos, anexos, marcação de
- * editado e ações (editar/excluir) para mensagens do próprio usuário.
+ * Uma mensagem. `isOurs` decide o lado e a cor; `isMine` libera editar e
+ * apagar (no abrigo, a equipe toda fica do mesmo lado, mas cada pessoa só mexe
+ * no que escreveu).
  */
-export default function MessageBubble({ message, isOwn, showAuthor, onEdit, onDelete }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(message.text || '');
-  const [confirmDelete, setConfirmDelete] = useState(false);
+export default function MessageBubble({ message, isOurs, isMine, author, onEdit, onDelete }) {
+  const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const text = message.text?.trim();
 
-  const startEdit = () => {
-    setDraft(message.text || '');
-    setEditing(true);
-  };
-
-  const saveEdit = async () => {
-    const next = draft.trim();
-    if (!next) {
-      toast.error('A mensagem não pode ficar vazia. Para remover, exclua a mensagem.');
-      return;
-    }
-    if (next === (message.text || '').trim()) {
-      setEditing(false);
-      return;
-    }
+  const run = async (action, failure) => {
     setBusy(true);
     try {
-      await onEdit?.(message, next);
-      setEditing(false);
-    } catch (err) {
-      toast.error(err.message || 'Não foi possível editar a mensagem.');
+      await action();
+      setDraft(null);
+    } catch {
+      toast.error(failure);
     } finally {
       setBusy(false);
     }
   };
 
-  const handleDelete = async () => {
-    setBusy(true);
-    try {
-      await onDelete?.(message);
-      setConfirmDelete(false);
-    } catch (err) {
-      toast.error(err.message || 'Não foi possível excluir a mensagem.');
-    } finally {
-      setBusy(false);
-    }
+  const remove = async () => {
+    const ok = await confirmDialog({
+      title: 'Apagar esta mensagem?',
+      description: 'Ela some para todas as pessoas da conversa e não dá para desfazer.',
+      confirmLabel: 'Apagar',
+    });
+    if (ok) await run(() => onDelete(message), 'Não foi possível apagar a mensagem. Tente de novo.');
   };
 
-  const hasText = !!(message.text && message.text.trim());
-  const hasAttachments = (message.attachments || []).length > 0;
+  if (draft !== null) {
+    return (
+      <form
+        className="ml-auto w-full max-w-md space-y-2 rounded-2xl border border-border bg-card p-3"
+        onSubmit={(e) => { e.preventDefault(); run(() => onEdit(message, draft), 'Não foi possível salvar a mensagem. Tente de novo.'); }}
+      >
+        <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} autoFocus aria-label="Editar mensagem" />
+        <div className="flex justify-end gap-2">
+          <Button type="button" size="sm" variant="ghost" onClick={() => setDraft(null)} disabled={busy}>Cancelar</Button>
+          <Button type="submit" size="sm" disabled={busy || !draft.trim()}>Salvar</Button>
+        </div>
+      </form>
+    );
+  }
 
   return (
-    <div className={cn('flex w-full gap-2', isOwn ? 'flex-row-reverse' : 'flex-row')}>
-      {!isOwn && (
-        <div className="w-8 shrink-0 self-end">
-          {showAuthor && <UserAvatar name={message.sender_name} photoUrl={message.sender_photo} size="sm" />}
-        </div>
-      )}
-
-      <div className={cn('group relative max-w-[78%] sm:max-w-[70%]', isOwn ? 'items-end' : 'items-start')}>
-        {showAuthor && !isOwn && (
-          <div className="mb-0.5 pl-1 text-xs font-medium text-primary">{message.sender_name}</div>
+    <div className={cn('flex w-full', isOurs && 'justify-end')}>
+      <div
+        className={cn(
+          'max-w-[85%] rounded-2xl px-3 py-2 text-sm sm:max-w-[70%]',
+          isOurs ? 'rounded-br-sm bg-primary text-primary-foreground' : 'rounded-bl-sm border border-border bg-secondary text-secondary-foreground',
         )}
-
-        <div
-          className={cn(
-            'rounded-2xl px-3 py-2 text-sm shadow-sm',
-            isOwn
-              ? 'rounded-br-sm bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-primary-foreground'
-              : 'rounded-bl-sm bg-secondary text-secondary-foreground border border-border',
-          )}
-        >
-          {editing ? (
-            <div className="space-y-2">
-              <textarea
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                rows={2}
-                autoFocus
-                className="w-full resize-y rounded-md border border-border bg-card/95 px-2 py-1.5 text-sm text-foreground outline-none"
-              />
-              <div className="flex justify-end gap-1.5">
-                <Button size="sm" variant="ghost" className={cn('h-7', isOwn && 'text-primary-foreground hover:bg-white/15 hover:text-primary-foreground')} onClick={() => setEditing(false)} disabled={busy}>
-                  <X className="mr-1 h-3.5 w-3.5" /> Cancelar
-                </Button>
-                <Button size="sm" className="h-7 bg-card text-primary hover:bg-primary/10" onClick={saveEdit} disabled={busy}>
-                  <Check className="mr-1 h-3.5 w-3.5" /> Salvar
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
-              {hasText && <p className="whitespace-pre-wrap break-words">{message.text}</p>}
-              {hasAttachments && (
-                <AttachmentGallery
-                  attachments={message.attachments}
-                  className={cn(hasText && 'mt-2', isOwn && '[&_a]:text-primary-foreground')}
-                />
-              )}
-              <div className={cn('mt-1 flex items-center justify-end gap-1 text-[10px]', isOwn ? 'text-primary-foreground/80' : 'text-muted-foreground/80')}>
-                {message.edited && <span>editada</span>}
-                <span>{formatTime(message.created_at_ms)}</span>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {isOwn && !editing && (
-        <div className="self-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      >
+        {author && <p className={cn('mb-0.5 text-xs font-semibold', !isOurs && 'text-primary')}>{author}</p>}
+        {message.deleted ? (
+          <p className="italic opacity-80">Mensagem apagada</p>
+        ) : (
+          <>
+            {text && <p className="whitespace-pre-wrap break-words">{text}</p>}
+            <AttachmentGallery attachments={message.attachments} className={cn(text && 'mt-2')} />
+          </>
+        )}
+        {message.deleted ? (
+          <p className="mt-0.5 text-right text-[11px] opacity-80">{timeOf(message.created_at_ms)}</p>
+        ) : (
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground/80">
-                <MoreVertical className="h-4 w-4" />
-              </Button>
+            <DropdownMenuTrigger
+              className="-mb-1 -mr-1 ml-auto flex min-h-6 items-center gap-0.5 rounded px-1 text-[11px] opacity-90 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              disabled={busy}
+            >
+              <span className="sr-only">Opções da mensagem das </span>
+              {message.edited && 'editada · '}
+              {timeOf(message.created_at_ms)}
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {hasText && (
-                <DropdownMenuItem onClick={startEdit}>
-                  <Pencil className="mr-2 h-4 w-4" /> Editar
-                </DropdownMenuItem>
+              {isMine ? (
+                <>
+                  {text && <DropdownMenuItem onClick={() => setDraft(message.text)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>}
+                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={remove}><Trash2 className="mr-2 h-4 w-4" /> Apagar</DropdownMenuItem>
+                </>
+              ) : (
+                <DropdownMenuItem onClick={() => setReporting(true)}><Flag className="mr-2 h-4 w-4" /> Denunciar</DropdownMenuItem>
               )}
-              <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setConfirmDelete(true)}>
-                <Trash2 className="mr-2 h-4 w-4" /> Excluir
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        )}
+      </div>
+      {reporting && (
+        <ReportDialog
+          open
+          onOpenChange={setReporting}
+          type="message"
+          targetId={message.id}
+          targetName={message.sender_name}
+          excerpt={text || 'Anexo'}
+        />
       )}
-
-      <ConfirmDialog
-        open={confirmDelete}
-        onOpenChange={setConfirmDelete}
-        title="Excluir mensagem"
-        description="A mensagem será removida para todos os participantes. Esta ação não pode ser desfeita."
-        confirmLabel="Excluir"
-        destructive
-        loading={busy}
-        onConfirm={handleDelete}
-      />
     </div>
   );
 }

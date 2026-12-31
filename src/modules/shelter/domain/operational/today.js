@@ -10,7 +10,7 @@ import { plural } from '@/core/utils/plural';
 import { isTerminal } from './adoption';
 import { isFosterNearEnd, isFosterOverdue } from './foster';
 import { followUpSteps } from './postAdoption';
-import { isTaskOverdue, taskHasOverdueThirdParty, TASK_PHASE } from './tasks';
+import { isOpenTask, isTaskOverdue, isWaitOverdue } from './tasks';
 import { routineState, runId } from './routines';
 import { stockPosition } from './stock';
 import { assetState } from './assets';
@@ -69,12 +69,12 @@ export function todayItems(data = {}, now = new Date()) {
   const names = Object.fromEntries(list('pets').map((p) => [p.id, p.name]));
   const treated = [...new Set(list('medications').filter((m) => isOngoing(m, now)).map((m) => m.pet_id))];
   add('medications', treated, 'pet toma remédio hoje', 'pets tomam remédio hoje', 'ops_medications', { hint: firstNames(treated, (id) => names[id]) });
-  const tasks = list('tasks').filter((t) => ![TASK_PHASE.DONE, TASK_PHASE.ARCHIVED].includes(t.phase));
+  const tasks = list('tasks').filter(isOpenTask);
   const dueToday = tasks.filter((t) => isToday(t.due_at));
   add('tasks_late', tasks.filter((t) => isTaskOverdue(t, now.getTime()) && !dueToday.includes(t)),
     'tarefa atrasada', 'tarefas atrasadas', 'tasks', { urgent: true });
   add('tasks_today', dueToday, 'tarefa para hoje', 'tarefas para hoje', 'tasks', { hint: firstNames(dueToday, (t) => t.title) });
-  add('tasks_waiting', tasks.filter((t) => t.phase === TASK_PHASE.AWAITING_THIRD_PARTY && taskHasOverdueThirdParty(t, now.getTime())),
+  add('tasks_waiting', tasks.filter((t) => isWaitOverdue(t, now.getTime())),
     'tarefa espera alguém de fora além do prazo', 'tarefas esperam alguém de fora além do prazo', 'tasks');
   const runs = Object.fromEntries(list('routineRuns').map((r) => [r.id, r]));
   const routines = list('routines').filter((r) => !routineState(r, runs[runId(r.id, today)]).complete);

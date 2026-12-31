@@ -17,7 +17,6 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -39,6 +38,7 @@ import {
   directConversationId,
   conversationTypeFor,
   conversationTitle,
+  messageSummary,
 } from '../domain/conversations.js';
 
 const COL = CHAT_COLLECTIONS;
@@ -50,7 +50,7 @@ function trimmed(value, max) {
   return max ? text.slice(0, max) : text;
 }
 
-function sanitizeAttachments(attachments) {
+export function sanitizeAttachments(attachments) {
   return (Array.isArray(attachments) ? attachments : [])
     .filter((a) => a && a.url)
     .slice(0, CHAT_LIMITS.MAX_ATTACHMENTS)
@@ -62,12 +62,6 @@ function sanitizeAttachments(attachments) {
       size: a.size || 0,
       kind: a.kind || (String(a.content_type || a.contentType || '').startsWith('image/') ? 'image' : 'file'),
     }));
-}
-
-function messagePreview(text, attachments) {
-  if (text && text.trim()) return trimmed(text, 140);
-  if (attachments && attachments.length > 0) return 'Anexo';
-  return '';
 }
 
 /* ----------------------------- Conversations ---------------------------- */
@@ -185,7 +179,7 @@ export async function createGroupConversation(user, profile, people, title) {
  * outras pessoas inicia um novo chat com todos os selecionados").
  * Retorna o id existente caso o grupo resultante seja idêntico.
  */
-export async function startGroupFromConversation(conversation, newPeople, user, profile) {
+export async function startGroupFromConversation(conversation, newPeople, title, user, profile) {
   if (!user?.uid) throw new Error('Entre na sua conta para continuar.');
   const currentMembers = (conversation?.members || []);
   const union = dedupeMembers([...currentMembers, ...(newPeople || [])]);
@@ -195,7 +189,7 @@ export async function startGroupFromConversation(conversation, newPeople, user, 
   }
   // Remove o autor da lista de "people" porque createGroupConversation já o inclui.
   const others = union.filter((m) => m.uid !== user.uid);
-  return createGroupConversation(user, profile, others, conversation?.type === CONVERSATION_TYPE.GROUP ? conversation.title : '');
+  return createGroupConversation(user, profile, others, title);
 }
 
 /** Renomeia um grupo (qualquer membro pode ajustar o título). */
@@ -236,11 +230,18 @@ export async function hideConversation(conversation, user) {
   });
 }
 
+/** Registra até onde a pessoa leu (`read_at_ms.<uid>`). */
+export async function markConversationRead(conversation, userId) {
+  await updateDoc(doc(db, COL.conversations, conversation.id), {
+    [`read_at_ms.${userId}`]: Math.max(Date.now(), conversation.last_message?.at_ms || 0),
+  });
+}
+
 /**
  * Assina a lista de conversas do usuário em tempo real. Ordena no cliente e
  * oculta conversas marcadas como excluídas pelo próprio usuário.
  */
-export function subscribeToConversations(userId, callback) {
+export function subscribeToConversations(userId, callback, onError) {
   if (!db || !userId) {
     callback?.([]);
     return noop;
@@ -257,7 +258,7 @@ export function subscribeToConversations(userId, callback) {
     },
     (err) => {
       logger.error('Falha ao assinar conversas:', err);
-      callback?.([]);
+      onError?.(err);
     },
   );
 }
@@ -270,7 +271,7 @@ function messagesCol(conversationId) {
 }
 
 /** Assina as mensagens de uma conversa em tempo real (ordem crescente). */
-export function subscribeToMessages(conversationId, callback) {
+export function subscribeToMessages(conversationId, callback, onError) {
   if (!db || !conversationId) {
     callback?.([]);
     return noop;
@@ -286,7 +287,7 @@ export function subscribeToMessages(conversationId, callback) {
     },
     (err) => {
       logger.error('Falha ao assinar mensagens:', err);
-      callback?.([]);
+      onError?.(err);
     },
   );
 }
@@ -308,7 +309,7 @@ export async function sendMessage(conversation, { text, attachments } = {}, user
   const nowMs = Date.now();
 
   const ref = doc(messagesCol(conversation.id));
-  await setDoc(ref, {
+  const message = {
     id: ref.id,
     conversation_id: conversation.id,
     sender_id: user.uid,
@@ -320,18 +321,15 @@ export async function sendMessage(conversation, { text, attachments } = {}, user
     edited_at: null,
     created_at: serverTimestamp(),
     created_at_ms: nowMs,
-  });
+  };
+  const summary = messageSummary(message);
+  await setDoc(ref, message);
 
   // Atualiza o resumo e reexibe a conversa para quem a havia ocultado.
   await updateDoc(doc(db, COL.conversations, conversation.id), {
-    last_message: {
-      text: messagePreview(cleanText, cleanAttachments),
-      sender_id: user.uid,
-      sender_name: senderName,
-      at_ms: nowMs,
-      has_attachments: cleanAttachments.length > 0,
-    },
+    last_message: summary,
     last_message_at_ms: nowMs,
+    [`read_at_ms.${user.uid}`]: nowMs,
     hidden_for: [],
     updated_at: serverTimestamp(),
   }).catch((err) => logger.error('Falha ao atualizar resumo da conversa:', err));
@@ -342,7 +340,7 @@ export async function sendMessage(conversation, { text, attachments } = {}, user
     : senderName;
   notifyUsers(memberIds, {
     title,
-    message: messagePreview(cleanText, cleanAttachments) || 'Nova mensagem',
+    message: summary.text,
     type: NOTIFICATION_TYPE.CHAT_MESSAGE,
     link: `/chat?c=${conversation.id}`,
     actor: { uid: user.uid, displayName: senderName },
@@ -351,28 +349,26 @@ export async function sendMessage(conversation, { text, attachments } = {}, user
   return ref.id;
 }
 
+/** Se a mensagem mudada era a última, a lista de conversas precisa mostrar a nova. */
+async function refreshSummary(conversation, message, latest) {
+  if (conversation.last_message?.at_ms !== message.created_at_ms) return;
+  await updateDoc(doc(db, COL.conversations, conversation.id), { last_message: messageSummary(latest) });
+}
+
 /** Edita o texto de uma mensagem própria. */
-export async function editMessage(conversationId, messageId, newText, user) {
-  if (!user?.uid || !conversationId || !messageId) return;
-  await updateDoc(doc(db, COL.conversations, conversationId, COL.messages, messageId), {
-    text: trimmed(newText, CHAT_LIMITS.MESSAGE_MAX_CHARS),
+export async function editMessage(conversation, message, newText) {
+  const text = trimmed(newText, CHAT_LIMITS.MESSAGE_MAX_CHARS);
+  await updateDoc(doc(messagesCol(conversation.id), message.id), {
+    text,
     edited: true,
     edited_at: serverTimestamp(),
   });
+  await refreshSummary(conversation, message, { ...message, text });
 }
 
-/** Exclui uma mensagem própria e seus anexos (best-effort no Storage). */
-export async function deleteMessage(message, user) {
-  if (!user?.uid || !message?.id || !message?.conversation_id) return;
-  await deleteDoc(doc(db, COL.conversations, message.conversation_id, COL.messages, message.id));
+/** Exclui uma mensagem própria e seus anexos. `messages`: as da conversa aberta. */
+export async function deleteMessage(conversation, message, messages) {
+  await deleteDoc(doc(messagesCol(conversation.id), message.id));
+  await refreshSummary(conversation, message, messages.filter((m) => m.id !== message.id).at(-1));
   (message.attachments || []).forEach((a) => a.path && deleteAttachment(a.path));
-}
-
-export async function listConversationsOnce(userId) {
-  if (!db || !userId) return [];
-  const snap = await getDocs(query(collection(db, COL.conversations), where('member_ids', 'array-contains', userId)));
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .filter((c) => !(c.hidden_for || []).includes(userId))
-    .sort((a, b) => (b.last_message_at_ms || 0) - (a.last_message_at_ms || 0));
 }

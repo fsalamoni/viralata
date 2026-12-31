@@ -227,7 +227,7 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   },
   [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: {
     label: 'Abrigos: documentos',
-    description: 'Formulários, termos e contratos com versões e quem já aceitou.',
+    description: 'Regras e orientações que o abrigo escreve e o público lê na página dele.',
   },
 });
 

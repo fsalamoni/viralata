@@ -57,7 +57,7 @@ export default async function setup() {
   await put(`club_members/abrigo-sol_${dona}`, {
     club_id: 'abrigo-sol', user_id: dona, user_name: PEOPLE.dona.name, role: 'admin', joined_at: now,
   });
-  for (const who of ['caio', 'rui', 'gabi', 'nara']) {
+  for (const who of ['caio', 'rui', 'gabi', 'nara', 'lena']) {
     const uid = PEOPLE[who].session.localId;
     await put(`club_members/abrigo-sol_${uid}`, {
       club_id: 'abrigo-sol', user_id: uid, user_name: PEOPLE[who].name, role: 'admin', joined_at: now,
@@ -67,7 +67,7 @@ export default async function setup() {
   await put(`club_members/abrigo-sol_${iva}`, {
     club_id: 'abrigo-sol', user_id: iva, user_name: PEOPLE.iva.name, role: 'member', permissions: { finance: true }, joined_at: now,
   });
-  for (const [who, permissions] of [['duda', { feed: true }], ['noa', {}], ['bel', {}], ['mia', { animals: true }], ['pia', { animals: true }]]) {
+  for (const [who, permissions] of [['duda', { feed: true }], ['noa', {}], ['bel', {}], ['mia', { animals: true }], ['pia', { animals: true }], ['hugo', { team: true }], ['otto', {}]]) {
     const uid = PEOPLE[who].session.localId;
     await put(`club_members/abrigo-sol_${uid}`, {
       club_id: 'abrigo-sol', user_id: uid, user_name: PEOPLE[who].name, role: 'member', permissions, joined_at: now,

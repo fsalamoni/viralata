@@ -54,7 +54,7 @@ const ShelterGodparentsTab = lazy(() => import('@/modules/shelter/components/She
 const ShelterFinanceTab = lazy(() => import('@/modules/shelter/components/ShelterFinanceTab'));
 const ShelterSponsorsTab = lazy(() => import('@/modules/shelter/components/ShelterSponsorsTab'));
 const ShelterCertificatesTab = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab'));
-const ShelterDocumentsCentral = lazy(() => import('@/modules/shelter/components/ShelterDocumentsCentral'));
+const ShelterDocumentsTab = lazy(() => import('@/modules/shelter/components/ShelterDocumentsTab'));
 
 const PAGE = 'arena-page mx-auto max-w-6xl px-4 pb-24 pt-3 sm:px-6 sm:pt-6';
 
@@ -148,7 +148,7 @@ export default function OrganizationAdminPanel() {
   const { group, tab, view } = resolveTab(searchParams.get('tab'), menu);
   const has = (key) => menu.some((g) => g.tabs.some((t) => t.key === key));
 
-  const actor = { uid: user?.uid, name: user?.displayName || membership?.display_name };
+  const actor = { uid: user?.uid, name: user?.displayName || membership?.user_name };
   const person = { uid: user?.uid, displayName: user?.displayName, email: user?.email };
 
   const content = {
@@ -190,7 +190,7 @@ export default function OrganizationAdminPanel() {
         <ClubAdminTab club={club} />
       </div>
     ),
-    documents: () => <ShelterDocumentsCentral shelterClubId={orgId} actor={person} />,
+    documents: () => <ShelterDocumentsTab clubId={orgId} />,
     certificates: () => <ShelterCertificatesTab clubId={orgId} isAdmin={isAdmin} />,
   };
 
