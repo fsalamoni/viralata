@@ -129,7 +129,7 @@ export default function CommunitiesDirectory() {
       <section className="space-y-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Catálogo</div>
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Catálogo</div>
             <h3 className="mt-2 text-2xl font-semibold text-foreground">Todas as Comunidades</h3>
           </div>
           <div className="relative max-w-xs flex-1 sm:ml-auto sm:max-w-[360px]">

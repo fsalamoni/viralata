@@ -157,7 +157,7 @@ export default function Layout({ children, currentPageName }) {
         >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 safe-px sm:px-6">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 flex-shrink-0 group">
+          <Link to="/" aria-label="Viralata, início" className="flex items-center gap-2 flex-shrink-0 group">
             <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-white shadow-[0_10px_24px_-12px_rgba(64,34,18,0.6)] transition-transform group-hover:-rotate-6">
               <PawPrint className="w-5 h-5" />
             </span>

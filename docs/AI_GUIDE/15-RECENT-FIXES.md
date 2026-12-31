@@ -1286,3 +1286,13 @@ Portado do cofre de certidões das federações do pickleball, atrás de
 - **E-mail aberto**: `sendEmailOnCall` deixava qualquer conta mandar e-mail a qualquer endereço. Desativada.
 - **Código morto**: cinco rotinas agendadas que nunca foram publicadas saíram; os lembretes ficam em `dailyReminders.js`, cada um com sua chave (`09-DEPLOY` §7.1).
 - **Testes de `functions/` verdes e bloqueando o deploy** (TASK-979).
+
+---
+
+## §24. Prévia, busca e teste no celular (2026-12-31)
+
+- **Link de pet ou abrigo sem foto no WhatsApp**: `/pet/*`, `/organizacoes/*` e `/sitemap-pets.xml` passam pela função `pageMeta`, que devolve o mesmo `index.html` com título, descrição e foto. A função precisa estar publicada antes do rewrite.
+- **Google apontado para outro endereço**: `robots.txt` e o sitemap citavam `viralata.app`, que não é nosso. Agora `https://viralata.web.app`.
+- **Pets sumiam do feed a partir do 100º**: o limite da consulta subiu para 500. Passando disso, paginar no banco (TASK-969).
+- **Contraste abaixo do mínimo** na página do pet e nas listas de abrigos e comunidades.
+- **Teste no celular a cada PR**: `npm run test:mobile` (workflow `mobile.yml`) sobe Auth e Firestore de teste com as `firestore.rules` reais e percorre as páginas públicas (sem rolagem lateral, axe sem falha séria) e o pedido de adoção até o abrigo recebê-lo. Local: Java 21 ou superior.

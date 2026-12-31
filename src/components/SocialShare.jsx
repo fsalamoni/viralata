@@ -6,9 +6,8 @@
  * 1. Web Share API (mobile) — abre sheet nativo do SO
  * 2. Fallback desktop — modal com botões (WhatsApp, Facebook, Twitter, copiar link)
  *
- * **Open Graph**: o `Seo` da página já injeta og:title/og:image/og:url. Quando
- * alguém compartilha o link, o preview do WhatsApp/Twitter/Slack já mostra
- * a imagem + título automaticamente (via Open Graph do nosso HTML).
+ * **Open Graph**: a função `pageMeta` entrega nome, descrição e foto de `/pet/{id}`
+ * e `/organizacoes/{id}` para a prévia do WhatsApp e das redes.
  *
  * **LGPD**: só compartilha info pública. O botão "Copiar link" copia a URL
  * canônica, sem expor tokens ou auth.
@@ -169,8 +168,7 @@ function ShareDialog({ open, onOpenChange, title, url, targets, copied, onCopy }
         <DialogHeader>
           <DialogTitle>Compartilhar {title}</DialogTitle>
           <DialogDescription>
-            Escolha como compartilhar. O link inclui preview automático
-            (imagem + descrição via Open Graph).
+            O link já vai com foto e descrição.
           </DialogDescription>
         </DialogHeader>
 

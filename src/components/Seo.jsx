@@ -3,9 +3,9 @@ import { useEffect } from 'react';
 /**
  * Helper de SEO por rota (TASK-183).
  *
- * SPA sem SSR: atualizamos `document.title` e as meta tags no client.
- * Crawlers modernos (Googlebot) executam JS; para og:* em share de
- * rede social o fallback é o index.html estático. Cada página pública
+ * Atualiza `document.title` e as meta tags no navegador. O WhatsApp não
+ * executa o app: para ele, a função `pageMeta` (functions/) entrega as
+ * etiquetas de pets e abrigos, e o index.html as das demais. Cada página pública
  * monta `<Seo title=... description=... image=... />`.
  *
  * As tags são criadas on-demand (se não existirem no index.html) e
@@ -17,7 +17,7 @@ const DEFAULTS = {
   description:
     'Viralata — plataforma gratuita de adoção responsável de pets no Brasil. ' +
     'Encontre pets para adoção, converse com abrigos e responsáveis, e cadastre pets com segurança.',
-  image: '/favicon.svg',
+  image: '/pwa-512.png',
 };
 
 function upsertMeta(attr, key, content) {
@@ -47,7 +47,7 @@ function applySeo({ title, description, image, url }) {
 
 export function Seo({ title, description, image }) {
   useEffect(() => {
-    const fullTitle = title ? `${title} · Viralata` : DEFAULTS.title;
+    const fullTitle = title ? `${title.replace(/\s+[—·]\s+Viralata$/, '')} · Viralata` : DEFAULTS.title;
     applySeo({
       title: fullTitle,
       description: description || DEFAULTS.description,
