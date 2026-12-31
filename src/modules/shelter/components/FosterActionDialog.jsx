@@ -301,11 +301,7 @@ export function FosterActionDialog({
       await onSubmit(result);
       onOpenChange(false);
     } catch (err) {
-      toast({
-        title: 'Erro',
-        description: String(err?.message || err),
-        variant: 'destructive',
-      });
+      toast.error(String(err?.message || err));
     }
   };
 

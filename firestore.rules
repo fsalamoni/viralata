@@ -1725,8 +1725,11 @@ service cloud.firestore {
       //    (para auto-atualizações como 'last_seen'). O campo 'role' só
       //    pode ser alterado por admin.
       //  - delete: admin OU o próprio user_id (sair da comunidade).
-      allow create: if isAuth() && (
-        request.resource.data.user_id == request.auth.uid ||
+      allow create: if isAuth()
+        && memberId == request.resource.data.community_id + '_' + request.resource.data.user_id && (
+        (request.resource.data.user_id == request.auth.uid
+          && request.resource.data.keys().hasOnly(['community_id', 'user_id', 'role', 'joined_at'])
+          && request.resource.data.role == 'member') ||
         canManageCommunity(get(/databases/$(database)/documents/communities/$(request.resource.data.community_id)).data)
       );
       allow update: if isAuth() && (
