@@ -36,7 +36,7 @@ describe('migrateLegacyFlags — detecção de estado legado', () => {
     partial[FEATURE_FLAG.AD_SLOTS] = false; // única OFF — admin toggle
     const migrated = migrateLegacyFlagsForTest(partial);
     expect(migrated).toEqual(partial);
-    expect(migrated[FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]).toBe(true);
+    expect(migrated[FEATURE_FLAG.MOCK_DATA_PANEL]).toBe(true);
     expect(migrated[FEATURE_FLAG.AD_SLOTS]).toBe(false);
   });
 
@@ -48,7 +48,7 @@ describe('migrateLegacyFlags — detecção de estado legado', () => {
   it('NÃO migra quando há mistura ON/OFF sem padrão legado', () => {
     const mixed = {
       ...DEFAULT_FEATURE_FLAGS,
-      [FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]: false,
+      [FEATURE_FLAG.MOCK_DATA_PANEL]: false,
       [FEATURE_FLAG.PUBLIC_PARTNER_BANNERS_V1]: false,
     };
     const migrated = migrateLegacyFlagsForTest(mixed);
@@ -60,7 +60,7 @@ describe('migrateLegacyFlags — detecção de estado legado', () => {
     const withExtra = { ...allFalse, custom_key: 'something' };
     const migrated = migrateLegacyFlagsForTest(withExtra);
     expect(migrated.custom_key).toBe('something');
-    expect(migrated[FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]).toBe(DEFAULT_FEATURE_FLAGS[FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]);
+    expect(migrated[FEATURE_FLAG.MOCK_DATA_PANEL]).toBe(DEFAULT_FEATURE_FLAGS[FEATURE_FLAG.MOCK_DATA_PANEL]);
   });
 });
 
@@ -99,10 +99,10 @@ describe('migrateLegacyFlags — migração v3 (SHELTER_* parciais)', () => {
   it('NÃO toca em flags não-SHELTER (preserva controle explícito)', () => {
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
-      [FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]: false,
+      [FEATURE_FLAG.MOCK_DATA_PANEL]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored);
-    expect(migrated[FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]).toBe(false);
+    expect(migrated[FEATURE_FLAG.MOCK_DATA_PANEL]).toBe(false);
   });
 
   it('retorna a mesma estrutura se não há SHELTER_* para migrar', () => {

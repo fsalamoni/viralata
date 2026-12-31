@@ -91,9 +91,6 @@ vi.mock('@/modules/shelter/components/VolunteerProfileForm', () => ({
   VolunteerProfileForm: () => <div data-testid="volunteer-profile-form" />,
 }));
 
-vi.mock('@/modules/shelter/components/VolunteerSignupCaptcha', () => ({
-  default: () => <div data-testid="captcha" />,
-}));
 
 import VolunteerSignup from './VolunteerSignup';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

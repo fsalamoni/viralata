@@ -6,7 +6,7 @@
  *   1. Ler e aceitar o termo (clickwrap)
  *   2. Preencher perfil de voluntário (habilidades, disponibilidade…)
  *   3. Escolher um abrigo
- *   4. Confirmar + submit (com captcha) → useJoinShelterAsVolunteer
+ *   4. Confirmar + submit → useJoinShelterAsVolunteer
  *
  * Auth obrigatória (anônimo é redirecionado para /login com `from`).
  * Com a flag `shelter_volunteer_profile_v1` desligada, só avisa que a
@@ -44,7 +44,6 @@ import {
   useJoinShelterAsVolunteer,
 } from '@/modules/shelter/hooks/useVolunteerProfile';
 import { VolunteerProfileForm } from '@/modules/shelter/components/VolunteerProfileForm';
-import VolunteerSignupCaptcha from '@/modules/shelter/components/VolunteerSignupCaptcha';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { useScrollEnd } from '@/core/hooks/useScrollEnd';
 import { cn } from '@/core/lib/utils';
@@ -256,7 +255,6 @@ export default function VolunteerSignup() {
   const [selectedShelter, setSelectedShelter] = useState(preselectedShelter || null);
   // ?lar=1: veio para ser lar temporário; a atividade já chega marcada.
   const wantsFoster = searchParams.get('lar') === '1';
-  const [captchaToken, setCaptchaToken] = useState(null);
 
   const { data: profile, isLoading: isProfileLoading } = useVolunteerProfile(
     flagEnabled && user?.uid ? user.uid : null,
@@ -342,10 +340,6 @@ export default function VolunteerSignup() {
   const handleSubmitJoin = async () => {
     if (!selectedShelter) {
       toast.error('Selecione um abrigo.');
-      return;
-    }
-    if (!captchaToken && import.meta.env.VITE_HCAPTCHA_SITE_KEY) {
-      toast.error('Conclua a verificação de segurança.');
       return;
     }
     const club = clubs.find((c) => c.id === selectedShelter);
@@ -577,20 +571,13 @@ export default function VolunteerSignup() {
                 </dd>
               </div>
             </dl>
-            <VolunteerSignupCaptcha
-              onVerify={(token) => setCaptchaToken(token)}
-              onError={() => setCaptchaToken(null)}
-            />
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
               <Button variant="ghost" size="sm" onClick={() => setStep('shelter')}>
                 <ChevronLeft className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Voltar
               </Button>
               <Button
                 onClick={handleSubmitJoin}
-                disabled={
-                  joinMutation.isPending
-                  || (Boolean(import.meta.env.VITE_HCAPTCHA_SITE_KEY) && !captchaToken)
-                }
+                disabled={joinMutation.isPending}
               >
                 {joinMutation.isPending ? (
                   <>

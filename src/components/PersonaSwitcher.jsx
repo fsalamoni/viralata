@@ -19,6 +19,7 @@ import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { PERSONA_TYPE, PERSONA_LABEL } from '@/core/domain/personas';
 import { canUsePlatformAdminPersona } from '@/core/services/personaService';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/core/lib/utils';
 
 const PERSONA_ICON = {
@@ -128,13 +129,10 @@ export function PersonaSwitcher({ onSelectPersona, onAddPersona }) {
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="flex-1 truncate">{label}</span>
                     {!p.hasOnboarding && (
-                      <span
-                        className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
-                        title="Falta terminar o cadastro deste acesso"
-                      >
+                      <Badge variant="warning" className="gap-1 px-2" title="Falta terminar o cadastro deste acesso">
                         <AlertCircle className="h-3 w-3" aria-hidden="true" />
                         Incompleto
-                      </span>
+                      </Badge>
                     )}
                     {isActive && (
                       <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />

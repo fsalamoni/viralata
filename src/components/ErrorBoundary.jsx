@@ -59,8 +59,8 @@ export default class ErrorBoundary extends React.Component {
             </div>
             {(import.meta.env.DEV || isDebug) && (
               <div className="mt-4 space-y-3">
-                <div className="p-3 bg-red-50 border border-red-300 rounded text-xs">
-                  <p className="font-bold text-red-700 mb-1">{errorText}</p>
+                <div className="p-3 bg-destructive/10 border border-destructive/30 rounded text-xs">
+                  <p className="font-bold text-destructive mb-1">{errorText}</p>
                 </div>
                 {stackText && (
                   <details open>

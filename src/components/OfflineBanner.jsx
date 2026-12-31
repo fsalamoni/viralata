@@ -14,7 +14,7 @@ export default function OfflineBanner() {
   return (
     <div role="status" aria-live="polite">
       {enabled && isOffline && (
-        <p className="flex items-center justify-center gap-2 bg-amber-100 px-4 py-2 text-center text-xs font-semibold text-amber-900">
+        <p className="flex items-center justify-center gap-2 bg-highlight/25 px-4 py-2 text-center text-xs font-semibold text-highlight-foreground dark:text-highlight">
           <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Você está sem conexão. O que aparece aqui pode estar desatualizado.
         </p>
