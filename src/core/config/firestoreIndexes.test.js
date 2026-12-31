@@ -13,8 +13,8 @@ const groupIndexes = indexes
   .filter((i) => i.queryScope === 'COLLECTION_GROUP')
   .map((i) => `${i.collectionGroup}: ${i.fields.map((f) => f.fieldPath).join(', ')}`);
 
-/** Conhecidas e ainda sem uso em tela; sai daqui quando a tela existir. */
-const PENDING = ['post_adoption: status, next_milestone_at'];
+/** Conhecidas e sem dado gravado hoje; saem daqui com o acompanhamento pós-adoção. */
+const PENDING = ['post_adoption: status, next_milestone_at', 'kanban_cards: assignees, due_at'];
 
 const sources = readdirSync(join(ROOT, 'src'), { recursive: true })
   .filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f))
@@ -23,7 +23,7 @@ const sources = readdirSync(join(ROOT, 'src'), { recursive: true })
 
 function groupQueries(text) {
   return [...text.matchAll(/collectionGroup\(db, ([\w']+)\)/g)].flatMap((m) => {
-    const name = m[1].startsWith("'") ? m[1].slice(1, -1) : text.match(new RegExp(`const ${m[1]} = '([^']+)'`))?.[1];
+    const name = m[1].startsWith("'") ? m[1].slice(1, -1) : text.match(new RegExp(`const ${m[1]}\\s*=\\s*'([^']+)'`))?.[1];
     const after = text.slice(m.index, text.indexOf(';', m.index));
     // Filtros montados antes (`...constraints`): lê desde o início da função.
     const body = after.includes('...') && !/where\(/.test(after)

@@ -2368,6 +2368,11 @@ service cloud.firestore {
       );
     }
 
+    // tasks — "Minhas tarefas": a pessoa lê as que estão sob sua responsabilidade.
+    match /{path=**}/tasks/{taskId} {
+      allow read: if isAuth() && resource.data.responsible_uid == request.auth.uid;
+    }
+
     // banners — vitrine pública de parceiros (leitura liberada, igual à
     // regra aninhada partners/{id}/banners).
     match /{path=**}/banners/{bannerId} {

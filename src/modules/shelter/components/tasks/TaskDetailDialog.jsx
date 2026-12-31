@@ -20,19 +20,12 @@ import {
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { cn } from '@/core/lib/utils';
 import {
-  TASK_PHASE, TASK_PHASE_LABEL, isThirdPartyOverdue, isTaskOverdue,
+  TASK_PHASE, TASK_PHASE_LABEL, TASK_PHASE_ORDER, isThirdPartyOverdue, isTaskOverdue, formatTaskDate as fmtDate,
 } from '@/modules/shelter/domain/operational/tasks';
 import { useTaskMutations, useTaskLogs } from '@/modules/shelter/hooks/useShelterTasks';
 import { TaskAttachmentsList } from './TaskAttachmentsField';
 import { TaskTransitionDialog } from './TaskDialogs';
 
-function fmtDate(value) {
-  if (!value) return null;
-  try {
-    const d = value?.seconds ? new Date(value.seconds * 1000) : new Date(value);
-    return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('pt-BR');
-  } catch { return null; }
-}
 function fmtDateTime(value) {
   if (!value) return null;
   try {
@@ -64,7 +57,7 @@ function InfoRow({ icon: Icon, label, children }) {
   );
 }
 
-export default function TaskDetailDialog({ open, onOpenChange, task, clubId, actor, canManage }) {
+export default function TaskDetailDialog({ open, onOpenChange, task, clubId, actor, canManage, onMove }) {
   const { editTask, deleteTask, addThirdParty } = useTaskMutations(clubId);
   const [editing, setEditing] = useState(false);
   const [showLog, setShowLog] = useState(false);
@@ -133,6 +126,14 @@ export default function TaskDetailDialog({ open, onOpenChange, task, clubId, act
             </div>
             <DialogTitle className="mt-1 pr-6">{task.title}</DialogTitle>
           </DialogHeader>
+
+          {/* Mover sem arrastar: no celular a coluna rola junto com o dedo. */}
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Mover tarefa">
+            <span className="text-sm text-muted-foreground">Mover para</span>
+            {TASK_PHASE_ORDER.filter((p) => p !== task.phase).map((p) => (
+              <Button key={p} size="sm" variant="secondary" onClick={() => onMove?.(task, p)}>{TASK_PHASE_LABEL[p]}</Button>
+            ))}
+          </div>
 
           {/* Ações */}
           <div className="flex flex-wrap gap-2">
