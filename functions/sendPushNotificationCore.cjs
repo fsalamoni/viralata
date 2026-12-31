@@ -67,6 +67,8 @@ const NOTIFICATION_TYPE_META = Object.freeze({
   },
 });
 
+const SITE_URL = 'https://viralata.web.app';
+
 // ─── Input validation ─────────────────────────────────────────────────────────
 
 const ALLOWED_TYPES = Object.freeeze
@@ -112,6 +114,52 @@ function validateInput(data) {
   return { ok: true };
 }
 
+// ─── Avisos de adoção ─────────────────────────────────────────────────────────
+
+/** Equipe que cuida dos pedidos: mesma regra de `listClubStaffIds` no app. */
+function adoptionStaffUids(members) {
+  return members
+    .filter((m) => m.user_id && (['admin', 'owner'].includes(m.role)
+      || m.permissions?.animals === true || m.permissions?.edit_pets === true))
+    .map((m) => m.user_id);
+}
+
+/** Push de pedido novo, para a equipe do abrigo. */
+function newApplicationPush(clubId, applicationId, application) {
+  const who = String(application.applicant_form?.full_name || 'Uma pessoa').slice(0, 80);
+  const pet = String(application.pet_name || 'um pet do abrigo').slice(0, 80);
+  return {
+    type: 'adoption_workflow_created',
+    title: 'Novo pedido de adoção',
+    body: `${who} quer adotar ${pet}.`,
+    link: `/organizacoes/${clubId}/admin?tab=operational:applications`,
+    data: { clubId, applicationId, petId: application.pet_id || '' },
+  };
+}
+
+// Mesmos textos de APPLICANT_NOTICE em src/modules/shelter/services/adoptionService.js.
+const APPLICANT_PUSH = Object.freeze({
+  under_review: ['Seu pedido está em análise', (pet) => `O abrigo começou a analisar seu pedido para adotar ${pet}.`],
+  approved: ['Pedido de adoção aprovado', (pet) => `O abrigo aprovou seu pedido para adotar ${pet}. Combine a entrega com a equipe.`],
+  rejected: ['Pedido de adoção não aprovado', (pet) => `Desta vez seu pedido para adotar ${pet} não foi aprovado.`],
+  adoption_completed: ['Adoção concluída', (pet) => `A adoção de ${pet} foi concluída. Boas-vindas à nova família!`],
+  cancelled: ['Pedido de adoção cancelado', (pet) => `O abrigo cancelou seu pedido para adotar ${pet}.`],
+});
+
+/** Push de mudança de status, para quem fez o pedido. `null` quando não há o que avisar. */
+function applicationStatusPush(clubId, applicationId, before, after) {
+  const notice = before.status === after.status ? null : APPLICANT_PUSH[after.status];
+  if (!notice) return null;
+  const [title, body] = notice;
+  return {
+    type: 'adoption_workflow_status',
+    title,
+    body: body(String(after.pet_name || 'o pet').slice(0, 80)),
+    link: `/adocoes/${clubId}/${applicationId}`,
+    data: { clubId, applicationId, newStatus: after.status, petId: after.pet_id || '' },
+  };
+}
+
 // ─── Core send logic ───────────────────────────────────────────────────────────
 
 /**
@@ -124,9 +172,10 @@ function validateInput(data) {
  * @param {object} deps.data          - Validated input data
  * @param {string} deps.actorUid      - UID of the caller (for audit)
  * @param {boolean} [deps.dryRun]     - If true, log but don't actually send
+ * @param {boolean} [deps.inApp]      - false quando o app já gravou o aviso no sino
  * @returns {Promise<{ok: boolean, sent: number, failed: number, skipped: number, errors?: string[]}>}
  */
-async function sendPushCore({ db, messaging, logger, data, actorUid, dryRun = false }) {
+async function sendPushCore({ db, messaging, logger, data, actorUid, dryRun = false, inApp = true }) {
   const { recipientUid, type, title, body, link, data: extraData } = data;
 
   const meta = NOTIFICATION_TYPE_META[type];
@@ -154,7 +203,7 @@ async function sendPushCore({ db, messaging, logger, data, actorUid, dryRun = fa
     .map((t) => t.token);
 
   if (validTokens.length === 0) {
-    return { ok: false, sent: 0, failed: 0, skipped: validTokens.length, errors: ['no_valid_tokens'] };
+    return { ok: false, sent: 0, failed: 0, skipped: tokens.length, errors: ['no_valid_tokens'] };
   }
 
   // ── 2. Build notification payload ────────────────────────────────────────
@@ -188,7 +237,8 @@ async function sendPushCore({ db, messaging, logger, data, actorUid, dryRun = fa
         Urgency: 'high',
       },
       fcmOptions: {
-        link: link || undefined,
+        // O FCM só aceita endereço https completo aqui.
+        link: link ? new URL(link, SITE_URL).href : undefined,
       },
     },
   };
@@ -233,21 +283,23 @@ async function sendPushCore({ db, messaging, logger, data, actorUid, dryRun = fa
   }
 
   // ── 4. Write to notifications collection (in-app notification center) ──
-  const notificationsCol = db.collection('notifications');
-  const notifDoc = notificationsCol.doc();
-  await notifDoc.set({
-    user_id: recipientUid,
-    title: resolvedTitle,
-    message: resolvedBody,
-    type: String(type),
-    link: link || null,
-    actor_id: actorUid || null,
-    actor_name: null, // resolved by caller if needed
-    read: false,
-    read_at: null,
-    created_at: require('firebase-admin').firestore.FieldValue.serverTimestamp(),
-    created_at_ms: Date.now(),
-  });
+  if (inApp && !dryRun) {
+    const notificationsCol = db.collection('notifications');
+    const notifDoc = notificationsCol.doc();
+    await notifDoc.set({
+      user_id: recipientUid,
+      title: resolvedTitle,
+      message: resolvedBody,
+      type: String(type),
+      link: link || null,
+      actor_id: actorUid || null,
+      actor_name: null, // resolved by caller if needed
+      read: false,
+      read_at: null,
+      created_at: require('firebase-admin').firestore.FieldValue.serverTimestamp(),
+      created_at_ms: Date.now(),
+    });
+  }
 
   logger.info(`[sendPush] ${type} → ${recipientUid}: sent=${sent}, failed=${failed}, skipped=${validTokens.length - sent - failed}`);
 
@@ -261,4 +313,7 @@ module.exports = {
   ALLOWED_TYPES,
   validateInput,
   sendPushCore,
+  adoptionStaffUids,
+  newApplicationPush,
+  applicationStatusPush,
 };

@@ -18531,7 +18531,7 @@
     {
       "type": "infra",
       "category": "infra",
-      "status": "in_review",
+      "status": "done",
       "priority": "high",
       "owner": "claude-code-session_01BTZs9DMV62kPsqFscGK84z",
       "branch": "ccr-227b9899-iv0bcc",
@@ -18542,7 +18542,7 @@
       "relatedTasks": [],
       "evidence": "docs/AI_GUIDE/29-PROJETO-CONTINUIDADE-2026-Q4.md",
       "createdAt": "2026-10-11",
-      "updatedAt": "2026-10-11T20:09:01",
+      "updatedAt": "2026-12-31",
       "id": "TASK-952",
       "tags": [
         "projeto-2026-q4",
@@ -19255,7 +19255,7 @@
     {
       "type": "bug",
       "category": "infra",
-      "status": "ready",
+      "status": "done",
       "owner": "human",
       "branch": null,
       "flag": null,
@@ -19263,7 +19263,7 @@
       "pr": null,
       "blockedBy": [],
       "createdAt": "2026-12-30",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
       "tags": [
         "projeto-2026-q4",
         "E3",
