@@ -1427,7 +1427,19 @@ Atrás de `SHELTER_VERIFIED_V1` (OFF). O abrigo pede em Configurações, "Dados 
 
 ---
 
-## §36. Parceiros e patrocínios (2026-12-31)
+## §36. Telas da administração (2026-12-31)
+
+- **Um jeito só de montar a tela**: `AdminPage.jsx` para o topo e `hooks/useAdmin.js` para os dados. O mapa de rotas e arquivos está em `modules/05-ADMIN.md`.
+- **Saíram Saúde, Alertas e Alertas de segurança**: nada gravava os dados que mostravam. As rotas antigas levam ao painel. `functions/` e as regras dessas coleções não mudaram.
+- **Administradores e Personas viraram Usuários**: uma lista, com suspender, liberar, tornar administrador e histórico no mesmo menu.
+- **Histórico de ações** lia a coleção inteira em tempo real. Agora vem de 200 em 200. O histórico de uma pessoa inclui o que a administração fez com ela (`target_user_id`). Ação nova precisa de rótulo em `AUDIT_ACTION_LABELS`.
+- **Aviso para um grupo** cortava em 500 pessoas sem dizer e mostrava "enviado" mesmo quando falhava. Agora a tela mostra quantas pessoas vão receber antes de enviar e quantas receberam depois.
+- **Configurações** tinha 11 campos que nenhuma tela lia; ficaram os 5 que funcionam. O que já estava salvo continua no banco.
+- **Gráficos** contam por dia no fuso local, não em UTC.
+
+---
+
+## §37. Parceiros e patrocínios (2026-12-31)
 
 Portado dos contratos e patrocinadores das federações do pickleball, atrás de `SHELTER_SPONSORS_V1` (OFF). Financeiro, "Parceiros"; vitrine "Quem apoia este abrigo" na aba Sobre.
 

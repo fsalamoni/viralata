@@ -50,7 +50,6 @@ const AUTH_ROUTES = [
 /** Rotas admin. */
 const ADMIN_ROUTES = [
   '/admin',
-  '/admin/saude',
   '/admin/pets',
   '/admin/denuncias',
   '/admin/usuarios',

@@ -98,7 +98,7 @@ gcloud firestore operations list
 ### 2.5 Verificação pós-restore
 Rode em ordem (cada check incrementa o `audit_log` com `category: operational`):
 
-1. **Contagens** — `/admin/saude` mostra contagens por collection; comparar com snapshot pré-incidente.
+1. **Contagens** — o console do Firebase mostra as coleções; comparar com o backup anterior ao incidente.
 2. **Animais** — `/admin/animais?status=available` — confirmar 0 desaparecidos.
 3. **Adoções** — `/admin/adocoes?status=approved` — workflow íntegro.
 4. **Voluntários** — `/admin/voluntarios` — rosters preservados.
@@ -137,7 +137,10 @@ Após restore validado, enviar notificação no canal `#viralata-platform`:
 
 ## 5. Monitoring & alerting
 
-### 5.1 Métricas expostas em `/admin/saude`
+### 5.1 Métricas de backup
+
+A tela `/admin/saude` foi retirada em 2026-12-31. Conferir com `gcloud firestore backups list --project=viralata-4cf0b`.
+
 - `last_backup_date` — ISO date do último backup bem-sucedido
 - `last_backup_status` — `in_progress` | `failed` | `missing`
 - `last_backup_operation` — nome da operation
@@ -212,7 +215,7 @@ Se o export é parcialmente gravado (ex: backup de domingo anterior com
 
 1. Não faça restore parcial — escolha o backup ANTERIOR completo.
 2. Documente em `backup_log/{autoId}` com `status=incomplete` para
-   que o painel `/admin/saude` sinalize o problema.
+   que o problema fique registrado.
 3. Acione security lead — investigar se houve race condition ou
    permissão revogada durante o export.
 

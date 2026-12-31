@@ -210,205 +210,100 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
  */
 export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   [SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION]: {
-    label: 'Abrigos · fundação',
-    description:
-      'Renomeia "Organizações" para "Abrigos" e prepara o módulo shelter/. '
-      + 'Habilita a estrutura-base para as próximas 21 fases do Sistema de '
-      + 'Gestão do Abrigo. Sem isso, as outras flags SHELTER_* não têm '
-      + 'onde rodar.',
+    label: 'Abrigos: painel do abrigo',
+    description: 'A base de tudo que é de abrigo. Desligado, os demais recursos de abrigo somem.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_PET_TIMELINE]: {
-    label: 'Abrigos · linha do tempo do animal',
-    description:
-      'Histórico cronológico completo de cada animal (resgate, intake, '
-      + 'vacinas, adoções, devoluções, etc.). Auto-preenchido pelas '
-      + 'features do abrigo.',
+    label: 'Abrigos: linha do tempo do pet',
+    description: 'Histórico do pet: resgate, vacinas, adoções e devoluções.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ADOPTION_WORKFLOW]: {
-    label: 'Abrigos · workflow de adoção',
-    description:
-      'Pipeline formal de adoção: aplicação → review → entrevista → '
-      + 'home check → aprovação → trial → finalização. Com devolução '
-      + 'rastreável. Substitui adoption_interests (convive via alias).',
+    label: 'Abrigos: etapas da adoção',
+    description: 'Do pedido à entrega: conversa, visita, aprovação, adaptação e devolução.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_FOSTER]: {
-    label: 'Abrigos · lares temporários',
-    description:
-      'Cadastro de LTs com histórico de animais. Indicador de adoção '
-      + 'direta pelo LT sem passar pelo workflow completo.',
+    label: 'Abrigos: lares temporários',
+    description: 'Cadastro de quem acolhe e o histórico de pets de cada lar.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_HEALTH_RECORDS]: {
-    label: 'Abrigos · prontuário de saúde',
-    description:
-      'Registros médicos por animal: consultas, cirurgias, internações, '
-      + 'exames, vacinas, vermifugos, antipulgas, tratamentos. '
-      + 'Vinculado a eventos da timeline.',
+    label: 'Abrigos: prontuário',
+    description: 'Consultas, cirurgias, exames, vacinas e tratamentos de cada pet.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_MEDICATION]: {
-    label: 'Abrigos · controle de medicamentos',
-    description:
-      'Prescrição individual com doses administradas (cada dose tem '
-      + 'check). Notificações 30min antes. Dashboard mostra pendentes.',
+    label: 'Abrigos: remédios',
+    description: 'Doses de cada pet, com o que já foi dado e o que falta.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_EXHIBITIONS]: {
-    label: 'Abrigos · vitrines e eventos',
-    description:
-      'Eventos de exposição onde abrigos levam animais. Coalizão entre '
-      + 'múltiplos abrigos + pets externos. Registro do destino de cada '
-      + 'animal pós-evento.',
+    label: 'Abrigos: vitrines',
+    description: 'Eventos de adoção com um ou mais abrigos, e o destino de cada pet.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS]: {
-    label: 'Abrigos · gestão de voluntários (guarda-chuva)',
-    description:
-      'Placeholder guarda-chuva da fase de voluntários. NÃO liga a '
-      + 'nada por si só. Use `shelter_volunteer_profile_v1` (ou a flag '
-      + 'específica do sub-PR) para ligar a UI/service de cada '
-      + 'incremento desta fase.',
+    label: 'Abrigos: aba de voluntários',
+    description: 'Mostra a aba no painel do abrigo. Depende de Voluntários.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEER_PROFILE_V1]: {
-    label: 'Abrigos · voluntários v1 (perfil + roster + participation)',
-    description:
-      'Liga a Gestão de Voluntários v1: perfil global do voluntário '
-      + '(skills, availability, radius, transporte) em '
-      + '`users/{uid}/volunteer_profile/main`; rostagem per-shelter em '
-      + '`clubs/{clubId}/volunteers/{uid}` com background check '
-      + 'per-shelter; e participations (turnos em eventos) em '
-      + '`clubs/{clubId}/volunteer_participations/{id}` com '
-      + 'check-in/out. Inclui aceite do termo de voluntariado (LGPD, '
-      + 'snapshot versionado). `exhibition_id` na participation é FK '
-      + 'opcional para a Fase 11 (vitrines).',
+    label: 'Abrigos: voluntários',
+    description: 'Perfil, equipe de cada abrigo e turnos com chegada e saída.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD]: {
-    label: 'Abrigos · para resolver hoje',
-    description:
-      'Lista no início do painel do abrigo com o que espera pela equipe: '
-      + 'pedidos de adoção, conversas do dia, remédios, tarefas, rotina, '
-      + 'estoque, lares temporários, comprovantes e pedidos da loja. Cada '
-      + 'linha abre a aba onde se resolve.',
+    label: 'Abrigos: para resolver hoje',
+    description: 'Lista no início do painel do abrigo com o que espera pela equipe: pedidos de adoção, conversas do dia, remédios, tarefas, rotina, estoque, lares temporários, comprovantes e pedidos da loja. Cada linha abre a aba onde se resolve.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_REPORTS]: {
-    label: 'Abrigos · relatórios',
-    description:
-      'Relatórios automáticos com gráficos: resgates/adoções por '
-      + 'mês/ano, comparativos, saldo mensal, devoluções, tempo médio '
-      + 'até adoção, castrados/não. Export CSV/PDF.',
+    label: 'Abrigos: relatórios',
+    description: 'Resgates, adoções, devoluções e tempo até a adoção, em gráficos e planilha.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_INDICATORS]: {
-    label: 'Abrigos · indicadores de vitrines e voluntários',
-    description:
-      'Taxa de adoção por evento, número de participantes, '
-      + 'transportes, frequência de voluntários, horas totais.',
+    label: 'Abrigos: indicadores',
+    description: 'Resultado das vitrines e horas de voluntariado.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_SMART_SEARCH]: {
-    label: 'Abrigos · busca inteligente',
-    description:
-      'Busca global multi-filtro em todas as entidades (animais, '
-      + 'adotantes, abrigos, lares temporários, vitrines). Filtros '
-      + 'combinados, por período, por responsável, por LT. CommandPalette '
-      + 'Cmd+K. Backend Meilisearch self-hosted.',
+    label: 'Abrigos: busca geral',
+    description: 'Uma busca só para pets, pessoas, lares e vitrines do abrigo.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_LEGAL_TERMS_V1]: {
-    label: 'Abrigos · termos e políticas legais v1',
-    description:
-      'Liga a entrega da Fase 19 (Legal Terms v1): termo de voluntariado '
-      + 'integral v2 com LGPD e Lei 14.063/2020; termo de adoção com '
-      + 'aceite + signature_text no submit da application; termo de '
-      + 'adesão (DPA, operadora=Viralata / controlador=Abrigo) aceito '
-      + 'no cadastro do abrigo e gravado em '
-      + '`clubs/{clubId}/onboarding/terms_accepted`; banner de cookies '
-      + 'com persistência em localStorage (consent_version=2026-07-10); '
-      + '5 páginas legais estáticas em /legal/* (termos-de-uso, '
-      + 'politica-de-privacidade, avisos-legais, codigo-de-conduta, '
-      + 'legislacao-animal). Todos os aceites registram '
-      + '`terms_accepted_at` + `terms_version` para auditoria LGPD.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_SECURITY_HARDENING]: {
-    label: 'Abrigos · segurança avançada',
-    description:
-      'Firebase App Check, rate limiting, regras reforçadas, alertas '
-      + 'de segurança no admin panel, audit log expandido.',
+    label: 'Termos e políticas',
+    description: 'Páginas legais, aceite dos termos de adoção, voluntariado e abrigo, e o aviso de cookies.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_FCM_V1]: {
-    label: 'Abrigos · push notifications (FCM v1)',
-    description:
-      'Firebase Cloud Messaging: service worker registra FCM token em '
-      + '`users/{uid}.fcm_tokens[]`; Cloud Function sendPushNotification '
-      + 'onCall com type + link. Triggers: onCreate adoption_workflow '
-      + '(→ abrigo), onUpdate adoption_workflow.status (→ adotante), '
-      + 'onCreate kanban_tasks (→ assignee). Permissão pedida após 1ª '
-      + 'ação relevante (não no signup). Respeita opt-out via token '
-      + 'removal. LGPD Art.7 VI — consentimento legítimo.',
+    label: 'Avisos no celular',
+    description: 'Notificações no aparelho, mesmo com o app fechado, para quem permitir.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_DONATIONS]: {
-    label: 'Abrigos · chamados de doação (campanhas)',
-    description:
-      'CRUD completo de campanhas de doação no painel do abrigo: '
-      + 'criar/editar/listar/deletar campanha com itens '
-      + '(ração/veterinário/medicamento), meta de valor, prazo, '
-      + 'status, e comprovantes. Coleção '
-      + '`clubs/{clubId}/shelter_donations` + '
-      + '`clubs/{clubId}/shelter_donation_receipts`.',
+    label: 'Abrigos: campanhas de doação',
+    description: 'Pedidos de ração, remédio ou dinheiro, com meta, prazo e comprovantes.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_FINANCE]: {
-    label: 'Abrigos · prestação de contas',
-    description:
-      'Lançamentos de entrada/saída do abrigo, saldo agregado por '
-      + 'período, gráfico de evolução temporal e exportação CSV '
-      + 'pública (LGPD Art. 18 V — transparência financeira). '
-      + 'Coleção `clubs/{clubId}/shelter_ledger`.',
+    label: 'Abrigos: prestação de contas',
+    description: 'Entradas, saídas, saldo e planilha para o público.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ACCOUNTABILITY_V1]: {
-    label: 'Abrigos · prestação de contas completa',
-    description:
-      'Acrescenta à prestação de contas: comprovante por lançamento (privado), '
-      + 'estorno no lugar da exclusão, orçamento anual, importação de extrato '
-      + 'OFX/CSV e relatório anual fechado com parecer. Requer '
-      + 'SHELTER_FINANCE. Default OFF.',
+    label: 'Abrigos: prestação de contas completa',
+    description: 'Acrescenta à prestação de contas: comprovante por lançamento (privado), estorno no lugar da exclusão, orçamento anual, importação de extrato OFX/CSV e relatório anual fechado com parecer. Depende de Prestação de contas.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_CERTIFICATES_V1]: {
-    label: 'Abrigos · certidões e licenças',
-    description:
-      'Aba em Configurações com certidões, licenças e mandato da diretoria, '
-      + 'arquivo privado, histórico e aviso na Visão Geral 30 dias antes de '
-      + 'vencer. Só para quem cuida do financeiro. Requer SHELTER_FOUNDATION. '
-      + 'Default OFF.',
+    label: 'Abrigos: certidões e licenças',
+    description: 'Aba em Configurações com certidões, licenças e mandato da diretoria, arquivo privado, histórico e aviso na Visão Geral 30 dias antes de vencer. Só para quem cuida do financeiro.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_OMBUD_V1]: {
-    label: 'Abrigos · ouvidoria anônima',
-    description:
-      'Página pública para reclamação, denúncia, sugestão ou elogio, sem '
-      + 'registrar quem enviou, com resposta pelo protocolo; aba em Engajamento '
-      + 'para a administração responder. Requer SHELTER_FOUNDATION. Default OFF.',
+    label: 'Abrigos: ouvidoria anônima',
+    description: 'Página pública para reclamação, denúncia, sugestão ou elogio, sem registrar quem enviou, com resposta pelo protocolo; aba em Engajamento para a administração responder.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ANNOUNCEMENTS_V1]: {
-    label: 'Abrigos · comunicados por público',
-    description:
-      'Aba em Engajamento para a administração do abrigo avisar membros, '
-      + 'voluntários, lares temporários, adotantes ou padrinhos pelo sino do app. '
-      + 'Não envia e-mail nem push. Requer SHELTER_FOUNDATION. Default OFF.',
+    label: 'Abrigos: comunicados por público',
+    description: 'Aba em Engajamento para a administração do abrigo avisar membros, voluntários, lares temporários, adotantes ou padrinhos pelo sino do app. Não envia e-mail nem push.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_QR_CHECKIN_V1]: {
-    label: 'Abrigos · presença por QR',
-    description:
-      'Cartaz com QR em Voluntários > Participações; o voluntário registra a '
-      + 'chegada e a saída pelo celular, inclusive em visita sem escala. Requer '
-      + 'SHELTER_VOLUNTEER_PROFILE_V1. Default OFF.',
+    label: 'Abrigos: presença por QR',
+    description: 'Cartaz com QR em Voluntários > Participações; o voluntário registra a chegada e a saída pelo celular, inclusive em visita sem escala. Depende de Voluntários.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_GODPARENTS_V1]: {
-    label: 'Abrigos · padrinhos mensais',
-    description:
-      'Aba em Financeiro com quem contribui todo mês, confirmação que já lança '
-      + 'a receita e lembrete; convite na aba Doações da página pública. O PIX '
-      + 'vai direto para o abrigo, sem cobrança automática. Requer '
-      + 'SHELTER_FOUNDATION. Default OFF.',
+    label: 'Abrigos: padrinhos mensais',
+    description: 'Aba em Financeiro com quem contribui todo mês, confirmação que já lança a receita e lembrete; convite na aba Doações da página pública. O PIX vai direto para o abrigo, sem cobrança automática.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_VERIFIED_V1]: {
-    label: 'Abrigos · selo de verificado',
-    description:
-      'O abrigo pede o selo em Configurações › Dados gerais, a administração da '
-      + 'plataforma confere em Admin › Abrigos, e o selo aparece na página e no '
-      + 'diretório. Sai sozinho se o nome ou o CNPJ mudar. Requer '
-      + 'SHELTER_FOUNDATION. Default OFF.',
+    label: 'Abrigos: selo de verificado',
+    description: 'O abrigo pede o selo em Configurações › Dados gerais, a administração da plataforma confere em Admin › Abrigos, e o selo aparece na página e no diretório. Sai sozinho se o nome ou o CNPJ mudar.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_SPONSORS_V1]: {
     label: 'Abrigos · parceiros e patrocínios',
@@ -419,158 +314,52 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'SHELTER_FOUNDATION. Default OFF.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_OPERATIONS_V1]: {
-    label: 'Abrigos · rotina e estoque',
-    description:
-      'Aba no painel do abrigo com rotinas do dia (quem fez e quando), ordens '
-      + 'de manutenção com local interditado, estoque com validade por lote e '
-      + 'patrimônio com empréstimo a lares. '
-      + 'Requer SHELTER_FOUNDATION. Default OFF.',
+    label: 'Abrigos: rotina e estoque',
+    description: 'Aba no painel do abrigo com rotinas do dia (quem fez e quando), ordens de manutenção com local interditado, estoque com validade por lote e patrimônio com empréstimo a lares.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_PET_OPS_TABLES_V1]: {
-    label: 'Abrigos · tabelas operacionais',
-    description:
-      'Substitui as abas "Prontuário" e "Timeline" (Operacional) por 7 '
-      + 'tabelas agregadas do abrigo: Medicações, Consultas veterinárias, '
-      + 'Tratamentos, Vacinas e vermifugação, Cuidados, Adoções e Devoluções. '
-      + 'Cada tabela agrega as subcoleções de cada pet do abrigo '
-      + '(pets/{petId}/...), com passado + agendados, filtros, ordenação, '
-      + 'agendamento no modal de registro e alertas de proximidade. '
-      + 'Default OFF — com a flag desligada o painel mantém as abas legadas.',
+    label: 'Abrigos: tabelas de cuidados',
+    description: 'Remédios, consultas, tratamentos, vacinas, adoções e devoluções de todos os pets em tabelas. Substitui as abas Prontuário e Linha do tempo.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_STORE_V1]: {
-    label: 'Abrigos · Loja do Abrigo (marketplace próprio)',
-    description:
-      'Habilita a aba principal "Loja" no painel do abrigo: cadastro de '
-      + 'produtos com todas as informações (fornecedores, custos, lucro, '
-      + 'estoque, prazo/forma de entrega, frete, descrição, material, fotos '
-      + 'e vídeos), gestão de pedidos, perguntas e avaliações. Cada abrigo '
-      + 'liga (ou não) a sua loja e a visibilidade pública nas Configurações '
-      + 'da loja; quando pública, a vitrine aparece na página do abrigo para '
-      + 'os demais usuários comprarem, perguntarem e avaliarem — sem nenhum '
-      + 'controle administrativo. Coleções: `clubs/{clubId}/store_settings`, '
-      + '`store_products` (+`reviews`/`questions`) e `store_orders`. '
-      + 'Default OFF.',
+    label: 'Abrigos: loja',
+    description: 'Produtos, pedidos, perguntas e avaliações. Cada abrigo decide se abre a sua ao público.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ACTIONABLE_NOTIFICATIONS_V1]: {
-    label: 'Abrigos · notificações acionáveis (aceitar/recusar convite)',
-    description:
-      'Liga os botões "Aceitar" e "Recusar" direto no sino de notificações '
-      + 'para convites (membro da equipe agora; voluntário e lar temporário '
-      + 'nas próximas fases). Sem sair da tela, o usuário responde ao convite '
-      + 'e o estado (pendente/aceito/recusado) fica registrado na própria '
-      + 'notificação. Os campos de ação são gravados de forma aditiva e '
-      + 'retrocompatível; com a flag OFF o comportamento é idêntico ao atual '
-      + '(a notificação apenas leva ao link). Fundação das fases de Pessoas '
-      + '(Equipe/Voluntários/Lares). Default OFF.',
+    label: 'Responder convite pelo sino',
+    description: 'Aceitar ou recusar um convite sem sair da tela.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_TEAM_V2]: {
-    label: 'Abrigos · Equipe v2 (membros, permissões e documentos)',
-    description:
-      'Enriquece a aba "Equipe" do painel do abrigo: deixa explícito que a '
-      + 'equipe é formada por MEMBROS permanentes (com ao menos uma atribuição, '
-      + 'e decisão/administração opcional), distintos de voluntários e lares '
-      + '(transitórios). Adiciona convite por notificação com aceitar/recusar '
-      + 'inline (usa a Fase 0), blocos de permissão por escopo com rótulos e '
-      + 'descrições, uma tabela rica de membros (nível de acesso, telefone, '
-      + 'e-mail, endereço) e o status/vínculo dos documentos e termos do abrigo. '
-      + 'Com a flag OFF, a aba Equipe atual é mantida sem qualquer alteração. '
-      + 'Depende da Fase 0. Default OFF.',
+    label: 'Abrigos: equipe com permissões',
+    description: 'Convites, o que cada pessoa pode fazer, contatos e termos assinados.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS_V2]: {
-    label: 'Abrigos · Voluntários v2 (transitório, promoção e disponibilidade)',
-    description:
-      'Enriquece a aba "Voluntários" do painel do abrigo: deixa explícito que o '
-      + 'voluntário é um "membro" TRANSITÓRIO (não permanente), que faz parte da '
-      + 'equipe de modo temporário e pode ser PROMOVIDO a membro permanente por '
-      + 'quem tem atribuição. Adiciona promoção/convite por notificação com '
-      + 'aceitar/recusar inline (usa a Fase 0), uma tabela rica (atividades a que '
-      + 'o voluntário se dispõe, "disponível hoje", período de disponibilidade, '
-      + 'telefone, e-mail, endereço), a referência dos blocos de permissão que '
-      + 'podem ser concedidos e o status/vínculo do termo de voluntariado. Com a '
-      + 'flag OFF, a rostagem de voluntários atual é mantida sem qualquer '
-      + 'alteração. Depende das Fases 0 e 1. Default OFF.',
+    label: 'Abrigos: voluntários com agenda',
+    description: 'Quem está disponível hoje, contatos e convite para virar equipe. Depende de Voluntários.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_FOSTER_V2]: {
-    label: 'Abrigos · Lares Temporários v2 (lista própria, disponibilidade e documentos)',
-    description:
-      'Enriquece a aba "Lares" do painel do abrigo: deixa explícito que o lar '
-      + 'temporário é uma ESPÉCIE de voluntário (membro transitório) que fica em '
-      + 'uma LISTA PRÓPRIA à disposição dos membros com atribuição para acolher '
-      + 'pets. Adiciona disponibilidade (datas à disposição, quantidade e tipos '
-      + 'de pets aceitos), vínculo/promoção por notificação com aceitar/recusar '
-      + 'inline (usa a Fase 0), uma tabela rica (disponível hoje, período de '
-      + 'disponibilidade, capacidade, tipos de pet, telefone, e-mail, endereço), '
-      + 'a referência dos blocos de permissão que podem ser concedidos e o '
-      + 'status/vínculo do termo de lar temporário. Mantém a gestão de placements '
-      + '(propor/aceitar/prorrogar/finalizar) intacta. Com a flag OFF, a lista de '
-      + 'lares atual é mantida sem qualquer alteração. Depende das Fases 0 e 2. '
-      + 'Default OFF.',
+    label: 'Abrigos: lares com disponibilidade',
+    description: 'Datas, quantidade e tipo de pet que cada lar aceita, com convite. Depende de Lares temporários.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_MURAL_V2]: {
-    label: 'Abrigos · Mural v2 (composer avançado, moderação, analytics, view pública)',
-    description:
-      'Enriquece a aba "Mural" do painel do abrigo: composer avançado com '
-      + 'agendamento de publicação, rascunhos, categorias/tags e menções a '
-      + 'membros; gestão com fixar/destacar, arquivar e busca/filtro/ordenação; '
-      + 'moderação das interações do público (ocultar/reexibir comentários); e '
-      + 'um painel de analytics (alcance, curtidas e comentários por post). '
-      + 'Adiciona uma view pública do mural na página do abrigo. Usa campos '
-      + 'ADITIVOS em `club_posts` (status, scheduled_for, pinned, tags, mentions, '
-      + 'moderation). Com a flag OFF, o mural atual é renderizado sem qualquer '
-      + 'alteração. Depende da Fase 0. Default OFF.',
+    label: 'Abrigos: mural completo',
+    description: 'Rascunho, publicação agendada, destaque, moderação de comentários e números de cada publicação.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_EXHIBITION_OPS_V1]: {
-    label: 'Abrigos · Vitrines v1 (gerenciador integral de evento)',
-    description:
-      'Transforma a Vitrine num gerenciador integral de evento no painel do '
-      + 'abrigo: torna a lista funcional (selecionar → detalhes) e adiciona '
-      + 'planejamento (checklist, local/venue, estrutura física, orçamento), '
-      + 'logística (transporte, alimentação, água, energia, internet — itens, '
-      + 'responsáveis e custos), mutirão de saúde (vacinas/cirurgias/consultas '
-      + 'por pet, com agenda e status) e fila de tratativas de adoção/doação '
-      + '(funil com etapas e reuniões com adotantes). Reaproveita a escala de '
-      + 'voluntários (shifts) e o log pós-evento existentes. Usa um campo '
-      + 'ADITIVO `ops` no MESMO doc `clubs/{clubId}/exhibitions/{id}` (sem '
-      + 'subcoleção nova e sem mudança nas firestore.rules). Com a flag OFF, a '
-      + 'lista de vitrines atual é mantida sem qualquer alteração. Default OFF.',
+    label: 'Abrigos: organização das vitrines',
+    description: 'Lista de tarefas, transporte, custos, mutirão de saúde e fila de adoção de cada vitrine. Depende de Vitrines.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: {
-    label: 'Abrigos · Documentos v1 (central + editor + versionamento + analytics de aceite)',
-    description:
-      'Adiciona uma central de documentos (sub-aba em Configurações) que unifica '
-      + 'formulários, termos e contratos do abrigo com status, versão e vínculos; '
-      + 'editor interno com construtor de formulário de adoção in-app e editor de '
-      + 'termos/contratos em Markdown, com versionamento append-only e content_hash '
-      + '(imutabilidade de termos aceitos, LGPD/Lei 14.063/2020); vínculos ao '
-      + 'catálogo legal versionado da plataforma e aos fluxos (adoção, voluntário, '
-      + 'lar temporário, membro); e analytics de aceite derivadas dos dados já '
-      + 'legíveis pelo abrigo (contratos, entrevistas, adoção). Usa um campo '
-      + 'ADITIVO `documents` no MESMO doc `clubs/{clubId}` (sem subcoleção nova e '
-      + 'sem mudança nas firestore.rules). Sanitização sem HTML cru (Markdown + '
-      + 'skipHtml). Com a flag OFF, o painel atual permanece inalterado. Default OFF.',
+    label: 'Abrigos: documentos',
+    description: 'Formulários, termos e contratos com versões e quem já aceitou.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]: {
-    label: 'Abrigos · Loja v2 (carrinho, checkout, pedidos, fulfillment, analytics)',
-    description:
-      'Aprimora a Loja do Abrigo de forma aditiva (depende de SHELTER_STORE_V1). '
-      + 'Público: carrinho multi-abrigo, checkout que registra um pedido por '
-      + 'abrigo e acompanhamento de pedido em /meus-pedidos. Admin: painel de '
-      + 'analytics de vendas (receita realizada vs. pipeline, ticket médio, mais '
-      + 'vendidos, conversão), controles de fulfillment (transportadora/rastreio) '
-      + 'nos pedidos e editor de variações do produto (preço/estoque por variação). '
-      + 'Pagamentos off-platform com ponto de extensão para processadores externos. '
-      + 'Campos novos (`variants`, `fulfillment`) são opcionais/aditivos; sem '
-      + 'subcoleção nova e sem mudança nas firestore.rules. Com a flag OFF, a loja '
-      + 'atual permanece inalterada (compra unitária). Default OFF.',
+    label: 'Abrigos: loja com carrinho',
+    description: 'Carrinho, pedidos, entrega, variações de produto e números de venda. Depende da Loja.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ADOPTER_DASHBOARD_V1]: {
-    label: 'Adotante · dashboard unificado (Meu Painel)',
-    description:
-      'Dashboard unificado do adotante (rota /meu-painel). Reúne adoções '
-      + 'concluídas e em andamento, pets favoritos, percentual de perfil '
-      + 'completo, próximas milestones de acompanhamento pós-adoção e '
-      + 'notificações não lidas. Com a flag OFF, a rota exibe o aviso "Painel '
-      + 'do adotante em breve". Default OFF.',
+    label: 'Painel de quem adota',
+    description: 'Reúne adoções, favoritos, perfil e avisos em uma página.',
   },
 });
 

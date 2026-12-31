@@ -31,10 +31,6 @@ const ROUTES = [
   '/meus-pedidos', // Fase 7 — acompanhamento de pedidos (protegida → redirect→/login)
   '/page-not-found',
   '/admin',
-  '/admin/saude',
-  '/admin/security-alerts',
-  '/admin/alertas',
-  '/admin/admins',
   '/admin/pets',
   '/admin/denuncias',
   '/admin/usuarios',

@@ -7,15 +7,6 @@ import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { parseTimestamp } from '@/core/utils/timestamp';
 
-function toDate(value) {
-  if (!value) return null;
-  if (value instanceof Date) return value;
-  if (typeof value.seconds === 'number') return new Date(value.seconds * 1000);
-  if (typeof value.toDate === 'function') return value.toDate();
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 function monthKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
@@ -29,7 +20,7 @@ export function groupByMonth(docs, dateField, months = 6, now = new Date()) {
   }
   const byKey = Object.fromEntries(buckets.map((b) => [b.month, b]));
   (docs || []).forEach((entry) => {
-    const date = toDate(entry?.[dateField]);
+    const date = parseTimestamp(entry?.[dateField]);
     if (!date) return;
     const bucket = byKey[monthKey(date)];
     if (bucket) bucket.count += 1;
@@ -43,7 +34,8 @@ export function groupByMonth(docs, dateField, months = 6, now = new Date()) {
  */
 export function groupByDay(docs, dateField, days = 30, now = new Date()) {
   const buckets = [];
-  const dayKey = (d) => d.toISOString().slice(0, 10);
+  // Dia local: em UTC, o que aconteceu depois das 21h caía no dia seguinte.
+  const dayKey = (d) => `${monthKey(d)}-${String(d.getDate()).padStart(2, '0')}`;
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
     buckets.push({
@@ -54,7 +46,7 @@ export function groupByDay(docs, dateField, days = 30, now = new Date()) {
   }
   const byKey = Object.fromEntries(buckets.map((b) => [b.day, b]));
   (docs || []).forEach((entry) => {
-    const date = toDate(entry?.[dateField]);
+    const date = parseTimestamp(entry?.[dateField]);
     if (!date) return;
     const bucket = byKey[dayKey(date)];
     if (bucket) bucket.count += 1;

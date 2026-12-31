@@ -1,4 +1,6 @@
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import {
+  addDoc, collection, getDocs, limit, or, orderBy, query, serverTimestamp, startAfter, where,
+} from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { captureError } from '@/core/services/errorTracker';
@@ -6,8 +8,8 @@ import { parseTimestamp } from '@/core/utils/timestamp';
 
 export const AUDIT_ACTION_LABELS = {
   user_profile_updated: 'Perfil atualizado',
-  user_banned: 'Usuário banido',
-  user_unbanned: 'Banimento removido',
+  user_banned: 'Conta suspensa',
+  user_unbanned: 'Conta liberada',
   user_account_deleted: 'Conta excluída (LGPD)',
   club_created: 'Abrigo criado',
   club_updated: 'Abrigo atualizado',
@@ -19,8 +21,8 @@ export const AUDIT_ACTION_LABELS = {
   club_member_removed: 'Membro removido do abrigo',
   club_member_invited: 'Membro convidado para o abrigo',
   club_member_permissions_updated: 'Permissões de administrador alteradas',
-  club_admin_added: 'Admin de abrigo adicionado',
-  club_admin_removed: 'Admin de abrigo removido',
+  club_admin_added: 'Administrador de abrigo adicionado',
+  club_admin_removed: 'Administrador de abrigo removido',
   club_join_requested: 'Pedido de ingresso no abrigo',
   club_join_approved: 'Pedido de ingresso aprovado',
   club_join_rejected: 'Pedido de ingresso recusado',
@@ -82,13 +84,13 @@ export const AUDIT_ACTION_LABELS = {
   interest_status_updated: 'Status de interesse atualizado',
   adoption_rating_created: 'Avaliação pós-adoção registrada',
   abuse_report_created: 'Denúncia de maus-tratos registrada',
-  platform_feature_flag_changed: 'Feature flag alterada (admin)',
-  platform_settings_updated: 'Configurações globais alteradas',
+  platform_feature_flag_changed: 'Recurso ligado ou desligado',
+  platform_settings_updated: 'Configurações da plataforma alteradas',
   community_created: 'Comunidade criada',
   community_updated: 'Comunidade atualizada',
   community_deleted: 'Comunidade excluída',
-  community_post_created: 'Post publicado na comunidade',
-  community_post_deleted: 'Post removido da comunidade',
+  community_post_created: 'Publicação feita na comunidade',
+  community_post_deleted: 'Publicação removida da comunidade',
   // ─── Fase 19: Termos legais (Guia de Implementação Legal v2) ─────
   // Cada aceite é gravado com `document_version` + `signature_text`
   // + `ip_address` (best-effort via header CF) + `user_agent`. Esses
@@ -101,15 +103,15 @@ export const AUDIT_ACTION_LABELS = {
   donation_terms_accepted: 'Política de Doações aceita',
   volunteer_terms_accepted: 'Termo de Voluntariado aceito',
   foster_terms_accepted: 'Termo de Lar Temporário aceito',
-  shelter_terms_accepted: 'Termo de Adesão de Abrigo aceito (com DPA)',
+  shelter_terms_accepted: 'Termo de adesão do abrigo aceito',
   // ─── Fase 21: Platform health (admin master) ─────────────────────
-  platform_admin_promoted: 'Platform admin promovido',
-  platform_admin_demoted: 'Platform admin rebaixado',
+  platform_admin_promoted: 'Pessoa virou administradora da plataforma',
+  platform_admin_demoted: 'Pessoa saiu da administração da plataforma',
   platform_alert_config_created: 'Configuração de alerta criada',
   platform_alert_config_updated: 'Configuração de alerta atualizada',
   platform_alert_config_deleted: 'Configuração de alerta removida',
   platform_alert_triggered: 'Alerta da plataforma disparado',
-  platform_billing_summary_updated: 'Resumo de billing da plataforma atualizado',
+  platform_billing_summary_updated: 'Resumo de custos atualizado',
   // ─── LGPD Art. 18 VI: cascade-anonymize de dados de voluntário ────
   // Disparado por deleteAccountService ao excluir conta. Mantém
   // terms_accepted_at/terms_version (Lei 14.063/2020) e remove demais PII.
@@ -125,24 +127,139 @@ export const AUDIT_ACTION_LABELS = {
   volunteer_participation_created: 'Participação de voluntário criada',
   volunteer_participation_updated: 'Participação de voluntário atualizada',
   volunteer_participation_deleted: 'Participação de voluntário removida',
-  volunteer_check_in: 'Check-in de voluntário em turno',
-  volunteer_check_out: 'Check-out de voluntário de turno',
+  volunteer_check_in: 'Voluntário chegou ao turno',
+  volunteer_check_out: 'Voluntário saiu do turno',
   volunteer_consent_withdrawn: 'Consentimento de voluntariado revogado (LGPD)',
   cookie_consent_recorded: 'Consentimento de cookies registrado',
-  admin_broadcast_sent: 'Notificação segmentada enviada (admin)',
+  admin_broadcast_sent: 'Aviso enviado pela administração',
   // ─── TASK-350: Community engagement (curtidas, comentários, RSVP, eventos) ───
   community_post_liked: 'Post da comunidade curtido',
   community_post_unliked: 'Curtida em post da comunidade removida',
   community_post_commented: 'Comentário em post da comunidade criado',
   community_comment_deleted: 'Comentário em post da comunidade removido',
-  community_event_rsvp_created: 'RSVP em evento de comunidade registrado',
-  community_event_rsvp_cancelled: 'RSVP em evento de comunidade cancelado',
+  community_event_rsvp_created: 'Presença confirmada em evento da comunidade',
+  community_event_rsvp_cancelled: 'Presença cancelada em evento da comunidade',
   community_event_created: 'Evento de comunidade criado',
   community_event_updated: 'Evento de comunidade atualizado',
   community_event_deleted: 'Evento de comunidade removido',
   community_forum_thread_created: 'Tópico de fórum de comunidade criado',
   community_forum_thread_updated: 'Tópico de fórum de comunidade atualizado',
   community_forum_thread_deleted: 'Tópico de fórum de comunidade removido',
+  community_invite_code_generated: 'Código de convite da comunidade criado',
+  community_member_joined: 'Pessoa entrou na comunidade',
+  community_member_role_updated: 'Papel na comunidade alterado',
+  community_member_permissions_updated: 'Permissões na comunidade alteradas',
+  community_member_removed: 'Pessoa removida da comunidade',
+  adoption_application_submitted: 'Pedido de adoção enviado',
+  adoption_application_decided: 'Pedido de adoção respondido',
+  adoption_application_cancelled: 'Pedido de adoção cancelado',
+  adoption_interest_deleted: 'Interesse em adoção removido',
+  adopter_profile_created: 'Perfil de adotante criado',
+  adopter_profile_updated: 'Perfil de adotante atualizado',
+  adopter_consent_recorded: 'Consentimento de adotante registrado',
+  post_adoption_returned: 'Pet devolvido após a adoção',
+  pet_transferred_to_shelter: 'Pet passou para o abrigo',
+  pet_photo_uploaded: 'Foto de pet enviada',
+  pet_photo_updated: 'Foto de pet alterada',
+  pet_photo_soft_deleted: 'Foto de pet removida',
+  pet_photo_restored: 'Foto de pet recuperada',
+  shelter_animal_profile_updated: 'Ficha do pet atualizada',
+  shelter_animal_rescue_number_assigned: 'Número de resgate definido',
+  timeline_event_added: 'Registro incluído no histórico do pet',
+  timeline_event_updated: 'Registro do histórico do pet alterado',
+  timeline_event_deleted: 'Registro do histórico do pet excluído',
+  medical_record_created: 'Registro de saúde criado',
+  medical_record_updated: 'Registro de saúde alterado',
+  medical_record_deleted: 'Registro de saúde excluído',
+  medication_created: 'Remédio cadastrado',
+  medication_updated: 'Remédio alterado',
+  medication_cancelled: 'Remédio cancelado',
+  medication_completed: 'Tratamento com remédio concluído',
+  foster_placement_proposed: 'Lar temporário proposto',
+  foster_placement_accepted: 'Lar temporário aceito',
+  foster_placement_extended: 'Lar temporário prorrogado',
+  foster_placement_ended: 'Lar temporário encerrado',
+  foster_placement_cancelled: 'Lar temporário cancelado',
+  foster_availability_updated: 'Disponibilidade de lar atualizada',
+  exhibition_created: 'Vitrine criada',
+  exhibition_updated: 'Vitrine atualizada',
+  exhibition_started: 'Vitrine iniciada',
+  exhibition_completed: 'Vitrine concluída',
+  exhibition_cancelled: 'Vitrine cancelada',
+  exhibition_pet_added: 'Pet incluído na vitrine',
+  exhibition_pet_removed: 'Pet retirado da vitrine',
+  exhibition_shift_created: 'Turno de vitrine criado',
+  exhibition_shift_updated: 'Turno de vitrine alterado',
+  exhibition_shift_deleted: 'Turno de vitrine excluído',
+  exhibition_post_event_logged: 'Resultado da vitrine registrado',
+  exhibition_ops_planning_updated: 'Planejamento da vitrine atualizado',
+  exhibition_ops_checklist_added: 'Tarefa da vitrine criada',
+  exhibition_ops_checklist_toggled: 'Tarefa da vitrine marcada',
+  exhibition_ops_checklist_removed: 'Tarefa da vitrine excluída',
+  exhibition_ops_logistics_added: 'Item de logística da vitrine criado',
+  exhibition_ops_logistics_updated: 'Item de logística da vitrine alterado',
+  exhibition_ops_logistics_removed: 'Item de logística da vitrine excluído',
+  exhibition_ops_health_added: 'Atendimento de saúde da vitrine criado',
+  exhibition_ops_health_updated: 'Atendimento de saúde da vitrine alterado',
+  exhibition_ops_health_removed: 'Atendimento de saúde da vitrine excluído',
+  exhibition_ops_adoption_added: 'Adoção em andamento na vitrine criada',
+  exhibition_ops_adoption_updated: 'Adoção em andamento na vitrine alterada',
+  exhibition_ops_adoption_removed: 'Adoção em andamento na vitrine excluída',
+  club_mural_post_created: 'Publicação feita no mural',
+  club_mural_post_updated: 'Publicação do mural alterada',
+  club_mural_post_status_changed: 'Situação da publicação do mural alterada',
+  club_mural_comment_hidden: 'Comentário do mural escondido',
+  club_mural_comment_unhidden: 'Comentário do mural mostrado de novo',
+  club_post_created: 'Publicação feita pelo abrigo',
+  club_post_updated: 'Publicação do abrigo alterada',
+  club_chat_thread_opened: 'Conversa com o abrigo aberta',
+  club_ledger_category_created: 'Categoria financeira criada',
+  club_ledger_category_updated: 'Categoria financeira alterada',
+  club_ledger_category_deleted: 'Categoria financeira excluída',
+  club_donation_created: 'Doação registrada',
+  club_donation_updated: 'Doação alterada',
+  club_donation_funds_added: 'Valor somado à doação',
+  club_donation_deleted: 'Doação excluída',
+  club_donation_receipt_submitted: 'Comprovante de doação enviado',
+  club_donation_receipt_status_updated: 'Comprovante de doação conferido',
+  club_donation_receipt_deleted: 'Comprovante de doação excluído',
+  club_member_profile_updated: 'Dados de membro do abrigo atualizados',
+  club_campaign_funds_added: 'Valor somado à campanha',
+  shelter_donation_created: 'Campanha de doação criada',
+  shelter_donation_updated: 'Campanha de doação alterada',
+  shelter_donation_funds_added: 'Valor somado à campanha de doação',
+  shelter_donation_deleted: 'Campanha de doação excluída',
+  shelter_receipt_status_updated: 'Comprovante de campanha conferido',
+  shelter_receipt_deleted: 'Comprovante de campanha excluído',
+  shelter_document_created: 'Documento do abrigo criado',
+  shelter_document_meta_updated: 'Dados do documento alterados',
+  shelter_document_body_saved: 'Texto do documento salvo',
+  shelter_document_form_saved: 'Formulário do abrigo salvo',
+  shelter_document_published: 'Documento do abrigo publicado',
+  shelter_document_archived: 'Documento do abrigo arquivado',
+  shelter_document_restored: 'Documento do abrigo recuperado',
+  shelter_document_deleted: 'Documento do abrigo excluído',
+  store_settings_saved: 'Configurações da loja salvas',
+  store_product_created: 'Produto criado',
+  store_product_updated: 'Produto alterado',
+  store_product_status: 'Situação do produto alterada',
+  store_product_deleted: 'Produto excluído',
+  store_order_created: 'Pedido feito na loja',
+  store_order_status: 'Situação do pedido alterada',
+  store_order_fulfillment: 'Entrega do pedido atualizada',
+  terms_acceptance_recorded: 'Aceite de termo registrado',
+  pet_report_created: 'Anúncio denunciado',
+  post_report_created: 'Publicação denunciada',
+  topic_report_created: 'Tópico denunciado',
+  comment_report_created: 'Comentário denunciado',
+  abuse_report_status_changed: 'Situação da denúncia alterada',
+  data_export_requested: 'Cópia dos próprios dados baixada',
+  user_account_deleted_partial: 'Conta excluída em parte',
+  platform_flags_migration_acknowledged: 'Lista de recursos atualizada',
+  volunteer_soft_deleted: 'Dados de voluntário excluídos',
+  volunteer_data_erased_self_service: 'Voluntário apagou os próprios dados',
+  volunteer_document_hard_deleted: 'Documento de voluntário apagado',
+  audit_retention_purged: 'Registros antigos apagados',
 };
 
 // ─── TASK-217: Categorias de retenção (auditLogPurgeCron) ──────────────
@@ -368,6 +485,29 @@ function randomNumericSuffix() {
     return String(values[0]).padStart(5, '0');
   }
   return String(performance.now()).replace(/\D/g, '').slice(-5).padStart(5, '0');
+}
+
+export const AUDIT_PAGE_SIZE = 200;
+
+/** Registros do mais novo ao mais antigo, em páginas: a coleção só cresce. `before` é o `created_at_ms` do último já lido. */
+export async function listAuditLogs({ startMs, endMs, before } = {}) {
+  if (!db) return [];
+  const rules = [orderBy('created_at_ms', 'desc'), limit(AUDIT_PAGE_SIZE)];
+  if (startMs) rules.unshift(where('created_at_ms', '>=', startMs));
+  if (endMs) rules.unshift(where('created_at_ms', '<=', endMs));
+  if (before) rules.push(startAfter(before));
+  const snap = await getDocs(query(collection(db, 'audit_logs'), ...rules));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/** Tudo o que uma pessoa fez ou que fizeram com a conta dela. Ordena aqui para não exigir índice. */
+export async function listUserAuditLogs(userId) {
+  if (!db || !userId) return [];
+  const snap = await getDocs(query(
+    collection(db, 'audit_logs'),
+    or(...['user_id', 'actor_id', 'target_user_id'].map((field) => where(field, '==', userId))),
+  ));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.created_at_ms || 0) - (a.created_at_ms || 0));
 }
 
 export function formatAuditDate(value, fallbackMs) {

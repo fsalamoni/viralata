@@ -17,7 +17,7 @@
 import {
   Heart,
   PawPrint, User, Plus, MessageCircle, Building2, Users, Home,
-  ClipboardList, Calendar, Shield, Stethoscope, Search,
+  ClipboardList, Calendar, Shield, AlertTriangle, Search,
 } from 'lucide-react';
 import { PERSONA_TYPE, parsePersonaKey } from '@/core/domain/personas';
 
@@ -127,7 +127,7 @@ const CAPABILITIES = {
       { label: 'Pets', icon: PawPrint, to: '/feed' },
       { label: 'Abrigos', icon: Building2, to: '/organizacoes' },
       { label: 'Comunidades', icon: Users, to: '/comunidade' },
-      { label: 'Saúde', icon: Stethoscope, to: '/admin/saude', center: true },
+      { label: 'Denúncias', icon: AlertTriangle, to: '/admin/denuncias', center: true },
       { label: 'Perfil', icon: User, to: '/perfil' },
     ],
   },

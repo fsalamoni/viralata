@@ -41,7 +41,6 @@ const {
   assertIsPlatformOwner,
   promoteToAdmin,
   demoteFromAdmin,
-  listPlatformAdmins,
   PLATFORM_OWNER_EMAIL,
 } = await import('./adminUsersService.js');
 
@@ -159,19 +158,5 @@ describe('demoteFromAdmin', () => {
     const result = await demoteFromAdmin('user-1', OWNER);
     expect(result).toEqual({ ok: true, already: true });
     expect(mockUpdateDoc).not.toHaveBeenCalled();
-  });
-});
-
-describe('listPlatformAdmins', () => {
-  it('lista e ordena por nome/e-mail', async () => {
-    mockGetDocs.mockResolvedValue({
-      docs: [
-        { id: 'u2', data: () => ({ email: 'b@example.com', full_name: 'Bruno' }) },
-        { id: 'u1', data: () => ({ email: 'a@example.com', full_name: 'Alice' }) },
-        { id: 'u3', data: () => ({ email: 'c@example.com', full_name: '' }) },
-      ],
-    });
-    const list = await listPlatformAdmins();
-    expect(list.map((u) => u.id)).toEqual(['u1', 'u2', 'u3']);
   });
 });

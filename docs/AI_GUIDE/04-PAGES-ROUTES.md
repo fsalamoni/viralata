@@ -94,23 +94,22 @@
 
 | Path | Componente | Módulo | Description |
 |------|-----------|--------|-------------|
-| `/admin` | AdminDashboardV3 | admin | Dashboard |
-| `/admin/usuarios` | AdminUsers | admin | Usuários |
-| `/admin/organizacoes` | AdminOrgs | admin | Organizações |
+| `/admin` | AdminDashboard | admin | Para resolver e atalhos |
+| `/admin/denuncias` | AdminReports | admin | Denúncias |
+| `/admin/usuarios` | AdminUsers | admin | Usuários e administradores |
 | `/admin/pets` | AdminPets | admin | Pets |
-| `/admin/contratos` | AdminContracts | admin | Contratos |
-| `/admin/auditoria` | AdminAudits | admin | Auditoria |
-| `/admin/alertas` | AdminAlerts | admin | Alertas |
-| `/admin/metricas` | AdminMetrics | admin | Métricas |
-| `/admin/flags` | AdminFlags | admin | Feature flags |
+| `/admin/organizacoes` | AdminOrganizations | admin | Abrigos |
+| `/admin/comunidades` | AdminCommunities | admin | Comunidades |
+| `/admin/notificacoes` | AdminNotifications | admin | Avisos |
+| `/admin/metricas` | AdminMetrics | admin | Números |
+| `/admin/auditoria` | AdminAuditLog | admin | Histórico de ações |
+| `/admin/flags` | AdminFlags | admin | Recursos (flags) |
+| `/admin/configuracoes` | AdminPlatformSettings | admin | Configurações |
+| `/admin/mock-data` | AdminMockData | admin | Dados de demonstração |
 | `/admin/parceiros` | AdminPartners | partners | Parceiros |
-| `/admin/denuncias` | AdminReports | reports | Denúncias |
-| `/admin/parcerias` | AdminPartnerships | partners | Parcerias |
-| `/admin/permissoes` | AdminPermissions | admin | Permissões |
-| `/admin/notificacoes` | AdminBroadcasts | notifications | Broadcasts |
-| `/admin/whitelist` | AdminWhitelist | admin | Whitelist |
-| `/admin/usuarios-plataforma` | AdminPlatformUsers | admin | Users plataforma |
-| `/admin/seguranca` | AdminSecurity | admin | Segurança |
+| `/admin/parceiros/novo` | AdminPartnerNew | partners | Novo parceiro |
+| `/admin/parceiros/relatorios` | AdminPartnerReports | partners | Relatórios |
+| `/admin/parceiros/:partnerId` | AdminPartnerDetail | partners | Parceiro e banners |
 
 ## §6. Rotas de Abrigo (`ShelterAdminRoute`)
 

@@ -368,7 +368,6 @@ em `users/{uid}.active_persona`, troca instantânea
 | Tela /acesso | `src/pages/PersonaSelection.jsx` |
 | Dashboards | `src/pages/{DonorDashboard,VolunteerPool}.jsx` |
 | Onboarding flows | `src/pages/onboarding/*.jsx` |
-| Admin view | `src/modules/admin/pages/AdminPersonaView.jsx` |
 | Pet transfer (Q20) | `src/modules/pets/components/PetTransferDialog.jsx` |
 | Hook multi-club | `src/modules/organizations/hooks/useUserClubMemberships.js` |
 
