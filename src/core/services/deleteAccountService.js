@@ -43,6 +43,13 @@ export async function deleteMyAccount(user) {
   if (!db || !auth?.currentUser || !user?.uid) throw new Error('Usuário não autenticado.');
   const uid = user.uid;
 
+  // O Firebase só exclui a conta com login feito há menos de 5 minutos. Conferir
+  // ANTES: senão o perfil era apagado e a conta continuava existindo.
+  const lastLogin = Date.parse(auth.currentUser.metadata?.lastSignInTime || '');
+  if (lastLogin && Date.now() - lastLogin > 4 * 60 * 1000) {
+    throw Object.assign(new Error('Entre novamente para excluir a conta.'), { code: 'auth/requires-recent-login' });
+  }
+
   await createAuditLog({ action: 'user_account_deleted', actor: user, details: { uid } });
 
   await setDoc(doc(db, 'users', uid), {
@@ -87,8 +94,6 @@ export async function deleteMyAccount(user) {
     });
   }
 
-  // Requer login recente; se falhar, o perfil já foi anonimizado — o
-  // usuário pode tentar novamente após relogar para remover a autenticação.
   await deleteUser(auth.currentUser);
 }
 

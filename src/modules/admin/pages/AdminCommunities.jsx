@@ -52,7 +52,7 @@ export default function AdminCommunities() {
   }
 
   async function handleDeleteCommunity(community) {
-    if (!(await confirmDialog({ title: `Excluir a comunidade "${community.name}"? As organizações vinculadas ficarão sem comunidade.` }))) return;
+    if (!(await confirmDialog({ title: `Excluir a comunidade "${community.name}"? Os abrigos vinculados ficarão sem comunidade.` }))) return;
     try {
       await deleteCommunity.mutateAsync(community.id);
       toast.success('Comunidade removida.');
@@ -98,7 +98,7 @@ export default function AdminCommunities() {
         <section className="arena-section-card">
           <div className="arena-section-card-header">
             <h3 className="arena-section-card-title">Nova comunidade</h3>
-            <p className="arena-section-card-description">Crie editorias ou agrupadores próprios para organizar ONGs, protetores e frentes locais.</p>
+            <p className="arena-section-card-description">Crie editorias ou agrupadores próprios para organizar abrigos, protetores e frentes locais.</p>
           </div>
           <div className="arena-section-card-body">
             <form className="space-y-4" onSubmit={handleCommunityCreate}>

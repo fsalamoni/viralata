@@ -84,13 +84,13 @@ export default function PetCard({ pet, showFavorite = true }) {
 
           <CardContent size="pet" className="flex items-center justify-between gap-2 pt-0">
             {(pet.city || pet.state) && (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <MapPin className="w-3 h-3" />
-                <span>{[pet.city, pet.state].filter(Boolean).join(', ')}</span>
+              <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                <MapPin className="h-3 w-3 shrink-0" />
+                <span className="truncate">{[pet.city, pet.state].filter(Boolean).join(', ')}</span>
               </div>
             )}
-            <span className="ml-auto inline-flex items-center gap-1 text-[12.5px] font-bold text-primary">
-              Ver perfil
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[12.5px] font-bold text-primary">
+              <span className="hidden sm:inline">Ver perfil</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </CardContent>

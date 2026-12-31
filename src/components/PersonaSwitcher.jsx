@@ -85,7 +85,7 @@ export function PersonaSwitcher({ onSelectPersona, onAddPersona }) {
         data-testid="persona-switcher-button"
       >
         <ActiveIcon className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden sm:inline">{activeLabel}</span>
+        <span className="hidden whitespace-nowrap sm:inline">{activeLabel}</span>
         <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} aria-hidden="true" />
       </button>
 

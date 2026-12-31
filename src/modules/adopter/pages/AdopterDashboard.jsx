@@ -14,18 +14,18 @@ import { useAdopterDashboard } from '@/modules/adopter/hooks/useAdopterDashboard
 import PetCard from '@/modules/pets/components/PetCard';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 
-const TILE = 'flex items-center gap-4 rounded-2xl border border-border bg-card p-5';
+const TILE = 'flex items-center gap-3 rounded-2xl border border-border bg-card p-4 sm:gap-4 sm:p-5';
 
 function MetricCard({ icon: Icon, label, value, sublabel, href }) {
   return (
     <Link to={href} className={`${TILE} transition-colors hover:border-primary/50`}>
-      <span className="shrink-0 rounded-full bg-primary/10 p-3 text-primary"><Icon className="h-6 w-6" aria-hidden="true" /></span>
+      <span className="hidden shrink-0 rounded-full bg-primary/10 p-3 text-primary sm:inline"><Icon className="h-6 w-6" aria-hidden="true" /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-2xl font-bold tracking-tight">{value}</span>
         <span className="block text-sm font-medium text-muted-foreground">{label}</span>
         {sublabel && <span className="block text-xs text-muted-foreground">{sublabel}</span>}
       </span>
-      <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <ArrowRight className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
     </Link>
   );
 }
@@ -83,11 +83,11 @@ export function AdopterDashboard() {
       {followUps.length > 0 && <FollowUps items={followUps} />}
 
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <MetricCard
             icon={Clock}
             label="Pedidos em andamento"
@@ -98,7 +98,7 @@ export function AdopterDashboard() {
           <MetricCard icon={CheckCircle2} label="Adoções concluídas" value={adoptions.concluded} href="/perfil#adocoes" />
           <MetricCard icon={Star} label="Pets favoritos" value={favoritesLoading ? '…' : favorites.length} href="#favoritos" />
           <Link to="/perfil" className={`${TILE} transition-colors hover:border-primary/50`}>
-            <span className="shrink-0 rounded-full bg-primary/10 p-3 text-primary"><UserCheck className="h-6 w-6" aria-hidden="true" /></span>
+            <span className="hidden shrink-0 rounded-full bg-primary/10 p-3 text-primary sm:inline"><UserCheck className="h-6 w-6" aria-hidden="true" /></span>
             <span className="min-w-0 flex-1 space-y-2">
               <span className="flex justify-between text-sm font-medium">
                 <span className="text-muted-foreground">{pct < 100 ? 'Completar perfil' : 'Perfil completo'}</span><span>{pct}%</span>

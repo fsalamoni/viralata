@@ -29,7 +29,7 @@ export function ClubJoinRequests({ club }) {
           Pedidos de ingresso
           {requests.length > 0 && <Badge variant="warning" className="rounded-full">{requests.length}</Badge>}
         </h3>
-        <p className="arena-section-card-description">Pessoas que pediram para entrar na organização.</p>
+        <p className="arena-section-card-description">Pessoas que pediram para entrar no abrigo.</p>
       </div>
       <div className="arena-section-card-body space-y-2 p-6 pt-0 sm:p-7 sm:pt-0">
         {isLoading ? (

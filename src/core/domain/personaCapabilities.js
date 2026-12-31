@@ -29,7 +29,7 @@ const CAPABILITIES = {
   // ── Adotante: o Feed é EXCLUSIVO desta persona (D-PERSONA-FEED-EXCLUSIVE) ──
   [PERSONA_TYPE.ADOPTER]: {
     topbarNav: [
-      { label: 'Feed', to: '/feed', icon: PawPrint },
+      { label: 'Pets', to: '/feed', icon: PawPrint },
       { label: 'Abrigos', to: '/organizacoes', icon: Building2 },
       { label: 'Comunidades', to: '/comunidade', icon: Users },
       { label: 'Chat', to: '/chat', icon: MessageCircle },
@@ -37,8 +37,8 @@ const CAPABILITIES = {
     ],
     headerCTAs: [],
     bottomNav: [
-      { label: 'Feed', icon: PawPrint, to: '/feed' },
-      { label: 'ONGs', icon: Building2, to: '/organizacoes' },
+      { label: 'Pets', icon: PawPrint, to: '/feed' },
+      { label: 'Abrigos', icon: Building2, to: '/organizacoes' },
       { label: 'Comunidade', icon: Users, to: '/comunidade' },
       { label: 'Buscar', icon: Search, to: '/busca', center: true },
       { label: 'Chat', icon: MessageCircle, to: '/chat' },
@@ -117,15 +117,15 @@ const CAPABILITIES = {
   [PERSONA_TYPE.PLATFORM_ADMIN]: {
     topbarNav: [
       { label: 'Admin', to: '/admin', icon: Shield },
-      { label: 'Feed', to: '/feed', icon: PawPrint },
+      { label: 'Pets', to: '/feed', icon: PawPrint },
       { label: 'Abrigos', to: '/organizacoes', icon: Building2 },
       { label: 'Comunidades', to: '/comunidade', icon: Users },
     ],
     headerCTAs: [],
     bottomNav: [
       { label: 'Admin', icon: Shield, to: '/admin' },
-      { label: 'Feed', icon: PawPrint, to: '/feed' },
-      { label: 'ONGs', icon: Building2, to: '/organizacoes' },
+      { label: 'Pets', icon: PawPrint, to: '/feed' },
+      { label: 'Abrigos', icon: Building2, to: '/organizacoes' },
       { label: 'Comunidades', icon: Users, to: '/comunidade' },
       { label: 'Saúde', icon: Stethoscope, to: '/admin/saude', center: true },
       { label: 'Perfil', icon: User, to: '/perfil' },
@@ -148,3 +148,25 @@ export function getPersonaCapabilities(persona) {
 
 export { CAPABILITIES as PERSONA_CAPABILITIES };
 export default getPersonaCapabilities;
+
+/**
+ * Qual item do menu corresponde à página aberta: no máximo um, o mais
+ * específico. Itens com `?tab=` ou `#` só acendem na aba certa, senão
+ * "Painel", "Pets" e "Candidatos" acendiam juntos.
+ * @returns {number} índice em `items` ou -1
+ */
+export function activeNavIndex(items, { pathname = '', search = '', hash = '' } = {}) {
+  const current = new URLSearchParams(search);
+  let best = -1;
+  let bestScore = -1;
+  items.forEach(({ to }, index) => {
+    const url = new URL(to, 'https://viralata.web.app');
+    const params = [...url.searchParams];
+    const specific = params.length > 0 || Boolean(url.hash);
+    const samePath = pathname === url.pathname || (!specific && pathname.startsWith(`${url.pathname}/`));
+    if (!samePath || params.some(([k, v]) => current.get(k) !== v) || (url.hash && url.hash !== hash)) return;
+    const score = url.pathname.length + (specific ? 1000 : 0);
+    if (score > bestScore) { best = index; bestScore = score; }
+  });
+  return best;
+}

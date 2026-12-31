@@ -711,9 +711,8 @@ export default function CommunityAdminPanelV3() {
         initial="hidden"
         animate="show"
         variants={reduce ? undefined : stagger}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500 via-pink-600 to-fuchsia-600 p-6 text-white shadow-2xl sm:p-10"
+        className="arena-panel-strong relative overflow-hidden rounded-3xl p-5 sm:p-8"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.15),_transparent_60%)]" aria-hidden="true" />
         <div className="relative">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <Badge variant="secondary" className="border-0 bg-white/20 text-white backdrop-blur">
@@ -739,7 +738,7 @@ export default function CommunityAdminPanelV3() {
               {initials || <Building2 className="h-7 w-7" />}
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl lg:text-4xl">
+              <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
                 {community.name || 'Comunidade'}
               </h1>
               <p className="mt-1 text-sm text-white/90 sm:text-base">

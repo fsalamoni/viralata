@@ -63,7 +63,7 @@ export default function Terms() {
           Bem-vindo(a) à <strong>Viralata</strong>. Ao criar conta, acessar ou utilizar qualquer funcionalidade da
           plataforma, você declara ter lido, compreendido e aceito integralmente estes Termos de Uso e Condições
           Gerais, nossa <a href="/politica-privacidade">Política de Privacidade</a> e o{' '}
-          <a href="/codigo-conduta">Código de Conduta</a>. Se você não concordar com qualquer disposição, não
+          <a href="/legal/codigo-de-conduta">Código de Conduta</a>. Se você não concordar com qualquer disposição, não
           utilize a plataforma.
         </p>
         <p>
@@ -131,10 +131,10 @@ export default function Terms() {
           “Pro”) podem ser oferecidas a abrigo, conforme termos específicos.</p>
         <LegalList>
           <LegalListItem><strong>Questionário de perfilamento</strong>: obrigatório para acesso ao catálogo. Suas respostas alimentam o algoritmo de compatibilidade e o snapshot do aplicante.</LegalListItem>
-          <LegalListItem><strong>Adoção</strong>: somente após aprovação do abrigo responsável. Toda adoção gera um Termo de Adoção registrado (vide <a href="/termos-adocao">/termos-adocao</a>).</LegalListItem>
+          <LegalListItem><strong>Adoção</strong>: somente após aprovação do abrigo responsável. Toda adoção gera um Termo de Adoção registrado (vide <a href="/legal/termo-de-adocao">Termo de Adoção</a>).</LegalListItem>
           <LegalListItem><strong>Chat</strong>: apenas o responsável pelo pet pode iniciar conversa. Proibido assédio, spam, venda disfarçada.</LegalListItem>
-          <LegalListItem><strong>Doações</strong>: arrecadação para abrigo segue o <a href="/termos-doador">Termo de Doação</a> e a legislação tributária aplicável (ITCMD).</LegalListItem>
-          <LegalListItem><strong>Eventos</strong>: vitrines, feiras e exposições têm regras próprias em <a href="/termos-voluntario">/termos-voluntario</a>.</LegalListItem>
+          <LegalListItem><strong>Doações</strong>: arrecadação para abrigo segue o <a href="/legal/politica-de-doacoes">Termo de Doação</a> e a legislação tributária aplicável (ITCMD).</LegalListItem>
+          <LegalListItem><strong>Eventos</strong>: vitrines, feiras e exposições têm regras próprias em <a href="/legal/termo-voluntariado">Termo de Voluntariado</a>.</LegalListItem>
         </LegalList>
       </LegalSection>
 
@@ -258,7 +258,7 @@ export default function Terms() {
         <LegalList>
           <LegalListItem><strong>Legislação aplicável</strong>: estes Termos são regidos pela legislação brasileira, especialmente LGPD (Lei 13.709/2018), Marco Civil da Internet (Lei 12.965/2014), CDC (Lei 8.078/90) e CC/02.</LegalListItem>
           <LegalListItem><strong>LGPD</strong>: o tratamento de dados pessoais é regido pela <a href="/politica-privacidade">Política de Privacidade</a> e pelo nosso Encarregado/DPO (canal no rodapé).</LegalListItem>
-          <LegalListItem><strong>Cookies</strong>: a plataforma utiliza cookies conforme a <a href="/politica-cookies">Política de Cookies</a> (LGPD Art. 9º).</LegalListItem>
+          <LegalListItem><strong>Cookies</strong>: a plataforma utiliza cookies conforme a <a href="/legal/cookies">Política de Cookies</a> (LGPD Art. 9º).</LegalListItem>
           <LegalListItem><strong>Foro</strong>: fica eleito o foro da Comarca de São Paulo/SP como competente para dirimir quaisquer controvérsias, com renúncia expressa a qualquer outro, por mais privilegiado que seja.</LegalListItem>
           <LegalListItem><strong>Alterações</strong>: a Viralata pode alterar estes Termos a qualquer tempo, mediante aviso prévio de 30 (trinta) dias por e-mail e banner na plataforma. A continuação de uso após o prazo implica aceitação.</LegalListItem>
           <LegalListItem><strong>Versão</strong>: estes Termos estão na <strong>{VERSION}</strong>. O histórico de versões está disponível mediante solicitação ao DPO.</LegalListItem>

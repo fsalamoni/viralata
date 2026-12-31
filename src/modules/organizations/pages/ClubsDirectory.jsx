@@ -116,7 +116,7 @@ export default function ClubsDirectory() {
   const handleRequest = async (club) => {
     try {
       const res = await requestToJoin.mutateAsync(club);
-      if (res?.alreadyMember) toast.success('Você já é membro desta organização.');
+      if (res?.alreadyMember) toast.success('Você já é membro deste abrigo.');
       else toast.success(`Pedido enviado para ${club.name}.`);
     } catch (err) {
       toast.error(err.message || 'Não foi possível enviar o pedido.');
@@ -158,25 +158,25 @@ export default function ClubsDirectory() {
     if (!trimmed) return;
     try {
       const club = await joinClub.mutateAsync(trimmed);
-      toast.success(`Você entrou na organização ${club.name}.`);
+      toast.success(`Você entrou no abrigo ${club.name}.`);
       setCode('');
     } catch (err) {
-      toast.error(err.message || 'Não foi possível ingressar na organização.');
+      toast.error(err.message || 'Não foi possível ingressar no abrigo.');
     }
   };
 
   return (
     <div className={useArenaPageClasses('arena-page mx-auto max-w-6xl space-y-8 px-5 py-6 pb-12')}>
-      <Seo title="ONGs e abrigos" description="Diretório de ONGs, abrigos e protetores de animais parceiros do Viralata." />
+      <Seo title="Abrigos" description="Diretório de abrigos e protetores de animais parceiros do Viralata." />
       {pageHeroEnabled ? (
         <>
           <PageHero
-            eyebrow="ONGs Parceiras"
-            title="Encontre uma organização ou cadastre a sua."
+            eyebrow="Abrigos parceiros"
+            title="Encontre um abrigo ou cadastre o seu"
             description="Gerencie pets para adoção, organize mutirões e mantenha sua equipe conectada em um só lugar."
             actions={
-              <Button asChild className="bg-white text-foreground hover:bg-secondary">
-                <Link to="/organizacoes/criar"><Plus className="mr-1.5 h-4 w-4" /> Cadastrar organização</Link>
+              <Button asChild>
+                <Link to="/organizacoes/criar"><Plus className="mr-1.5 h-4 w-4" /> Cadastrar abrigo</Link>
               </Button>
             }
           />
@@ -187,7 +187,7 @@ export default function ClubsDirectory() {
                 <span className="arena-chip">Ingressar com código</span>
                 <h3 className="mt-4 text-2xl font-semibold text-foreground">Tem um convite?</h3>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Digite o código compartilhado por um administrador para entrar na organização.
+                  Digite o código compartilhado por um administrador para entrar no abrigo.
                 </p>
                 <form onSubmit={handleJoin} className="mt-5 flex flex-col gap-3 sm:flex-row">
                   <div className="relative flex-1">
@@ -214,18 +214,18 @@ export default function ClubsDirectory() {
             <div className="arena-section-card-body relative p-5 sm:p-8 lg:p-10">
               <div className="relative max-w-2xl">
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-orange-50/80">
-                  <Building2 className="h-3.5 w-3.5" /> ONGs Parceiras
+                  <Building2 className="h-3.5 w-3.5" /> Abrigos parceiros
                 </span>
                 <h2 className="mt-5 text-2xl font-semibold leading-tight text-white sm:text-3xl lg:text-4xl">
-                  Encontre uma organização ou cadastre a sua.
+                  Encontre um abrigo ou cadastre o seu
                 </h2>
                 <p className="mt-4 max-w-xl text-sm leading-7 text-orange-50/75 sm:text-base">
                   Gerencie pets para adoção, organize mutirões e mantenha sua equipe conectada
                   em um só lugar.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Button asChild className="bg-white text-foreground hover:bg-secondary">
-                    <Link to="/organizacoes/criar"><Plus className="mr-1.5 h-4 w-4" /> Cadastrar organização</Link>
+                  <Button asChild>
+                    <Link to="/organizacoes/criar"><Plus className="mr-1.5 h-4 w-4" /> Cadastrar abrigo</Link>
                   </Button>
                 </div>
               </div>
@@ -238,7 +238,7 @@ export default function ClubsDirectory() {
                 <span className="arena-chip">Ingressar com código</span>
                 <h3 className="mt-4 text-2xl font-semibold text-foreground">Tem um convite?</h3>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Digite o código compartilhado por um administrador para entrar na organização.
+                  Digite o código compartilhado por um administrador para entrar no abrigo.
                 </p>
                 <form onSubmit={handleJoin} className="mt-5 flex flex-col gap-3 sm:flex-row">
                   <div className="relative flex-1">
@@ -264,49 +264,12 @@ export default function ClubsDirectory() {
       {myClubs.length > 0 && (
         <section className="space-y-4">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Minhas organizações</div>
-            <h3 className="mt-2 text-2xl font-semibold text-foreground">Organizações em que você participa</h3>
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Meus abrigos</div>
+            <h3 className="mt-2 text-2xl font-semibold text-foreground">Abrigos em que você participa</h3>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {myClubs.map((club) => (
               <ClubCard key={club.id} club={club} myRole={club.my_role} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {visibleCommunities.length > 0 && (
-        <section className="space-y-4">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Comunidades</div>
-            <h3 className="mt-2 text-2xl font-semibold text-foreground">Frentes e redes em destaque</h3>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {visibleCommunities.slice(0, 6).map((community) => (
-              <section key={community.id} className="overflow-hidden rounded-[1.75rem] border-white/80 bg-white/88">
-                {community.cover_url && (
-                  <img src={community.cover_url} alt="" className="h-32 w-full object-cover" />
-                )}
-                <div className="arena-section-card-body space-y-3 p-5">
-                  <div className="flex items-center gap-2">
-                    <Badge variant={community.featured ? 'warning' : 'secondary'}>
-                      {community.featured ? 'Destaque' : 'Comunidade'}
-                    </Badge>
-                    {[community.city, community.state].filter(Boolean).join(' / ') && (
-                      <Badge variant="outline">{[community.city, community.state].filter(Boolean).join(' / ')}</Badge>
-                    )}
-                  </div>
-                  <div>
-                    <h4 className="text-lg font-semibold text-foreground">{community.name}</h4>
-                    {community.description && (
-                      <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">{community.description}</p>
-                    )}
-                  </div>
-                  <Button type="button" variant="outline" size="sm" onClick={() => setCommunityId(community.id)}>
-                    Ver organizações desta comunidade
-                  </Button>
-                </div>
-              </section>
             ))}
           </div>
         </section>
@@ -319,7 +282,7 @@ export default function ClubsDirectory() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar organização por nome, cidade ou descrição"
+              placeholder="Buscar abrigo por nome, cidade ou descrição"
               className="h-12 rounded-full border-white/80 bg-white/80 pl-11 pr-11"
             />
             {search && (
@@ -364,17 +327,19 @@ export default function ClubsDirectory() {
                 </button>
               )}
             </div>
-            <div className="flex gap-1.5 overflow-x-auto">
-              {RADIUS_OPTIONS.map((km) => (
-                <RadiusChip key={km} active={radius === km} onClick={() => setRadius((prev) => (prev === km ? null : km))}>
-                  {km} km
-                </RadiusChip>
-              ))}
-            </div>
+            {trimmedCity && (
+              <div className="flex gap-1.5 overflow-x-auto">
+                {RADIUS_OPTIONS.map((km) => (
+                  <RadiusChip key={km} active={radius === km} onClick={() => setRadius((prev) => (prev === km ? null : km))}>
+                    {km} km
+                  </RadiusChip>
+                ))}
+              </div>
+            )}
           </div>
           <p className="mt-2 text-[11.5px] text-muted-foreground/90">
             {!trimmedCity
-              ? 'Sem cidade definida — mostrando todos os abrigos da plataforma'
+              ? 'Mostrando abrigos de todas as cidades'
               : radiusActive
                 ? `Abrigos até ${radius} km de ${trimmedCity} (distância aproximada pelo centro da cidade)`
                 : radius
@@ -384,14 +349,14 @@ export default function ClubsDirectory() {
               <>
                 {' · '}
                 {communityId === 'none'
-                  ? 'apenas organizações sem comunidade'
+                  ? 'apenas abrigos sem comunidade'
                   : `comunidade ${visibleCommunityMap[communityId]?.name || 'selecionada'}`}
               </>
             )}
           </p>
 
           <div className="mt-4 border-t border-foreground/10 pt-4 text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground">{filtered.length}</span> organização(ões) encontrada(s).
+            <span className="font-semibold text-foreground">{filtered.length}</span> abrigo(s) encontrado(s).
           </div>
         </div>
       </section>
@@ -399,7 +364,7 @@ export default function ClubsDirectory() {
       {isPreviewMode && (
         <section className="arena-section-card rounded-[2rem] border-amber-300/70 bg-amber-50/85">
           <div className="arena-section-card-body p-5 text-sm leading-6 text-amber-950">
-            Prévia local sem Firebase: as organizações não são carregadas neste ambiente.
+            Prévia local sem Firebase: os abrigos não são carregados neste ambiente.
             {authUnavailableReason ? ` ${authUnavailableReason}` : ''}
           </div>
         </section>
@@ -417,11 +382,11 @@ export default function ClubsDirectory() {
             <div className="flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-primary/10 text-primary">
               <Building2 className="h-8 w-8" />
             </div>
-            <h3 className="mt-5 text-2xl font-semibold text-foreground">Nenhuma organização encontrada</h3>
+            <h3 className="mt-5 text-2xl font-semibold text-foreground">Nenhum abrigo encontrado</h3>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
               {clubs.length === 0
-                ? 'Ainda não há organizações na plataforma. Crie a primeira e convide sua turma!'
-                : 'Ajuste a busca para ver mais organizações.'}
+                ? 'Ainda não há abrigos na plataforma. Crie o primeiro e convide sua equipe.'
+                : 'Ajuste a busca para ver mais abrigos.'}
             </p>
             <div className="mt-6">
               <Button asChild>
@@ -434,7 +399,7 @@ export default function ClubsDirectory() {
         <section className="space-y-4">
           <div>
             <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Catálogo</div>
-            <h3 className="mt-2 text-2xl font-semibold text-foreground">Todas as organizações</h3>
+            <h3 className="mt-2 text-2xl font-semibold text-foreground">Todos os abrigos</h3>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((club) => (
@@ -451,6 +416,43 @@ export default function ClubsDirectory() {
           </div>
         </section>
       )}
+
+      {visibleCommunities.length > 0 && (
+        <section className="space-y-4">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/75">Comunidades</div>
+            <h3 className="mt-2 text-2xl font-semibold text-foreground">Frentes e redes em destaque</h3>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {visibleCommunities.slice(0, 6).map((community) => (
+              <section key={community.id} className="overflow-hidden rounded-[1.75rem] border-white/80 bg-white/88">
+                {community.cover_url && (
+                  <img src={community.cover_url} alt="" className="h-32 w-full object-cover" />
+                )}
+                <div className="arena-section-card-body space-y-3 p-5">
+                  <div className="flex items-center gap-2">
+                    <Badge variant={community.featured ? 'warning' : 'secondary'}>
+                      {community.featured ? 'Destaque' : 'Comunidade'}
+                    </Badge>
+                    {[community.city, community.state].filter(Boolean).join(' / ') && (
+                      <Badge variant="outline">{[community.city, community.state].filter(Boolean).join(' / ')}</Badge>
+                    )}
+                  </div>
+                  <div>
+                    <h4 className="text-lg font-semibold text-foreground">{community.name}</h4>
+                    {community.description && (
+                      <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">{community.description}</p>
+                    )}
+                  </div>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setCommunityId(community.id)}>
+                    Ver abrigos desta comunidade
+                  </Button>
+                </div>
+              </section>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -463,7 +465,7 @@ function ClubCard({ club, community, myRole, joinState = null, onRequest, reques
     onRequest?.(club);
   };
   return (
-    <Link to={`/organizacoes/${club.id}`} className="block h-full">
+    <Link to={`/organizacoes/${club.id}`} className="block h-full min-w-0">
       <section className="arena-section-card match-surface h-full rounded-[1.75rem] border-white/80 bg-white/85">
         <div className="arena-section-card-body flex h-full flex-col p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
@@ -507,7 +509,7 @@ function ClubCard({ club, community, myRole, joinState = null, onRequest, reques
           <div className="mt-auto pt-6">
             {myRole || !joinState || joinState === 'none' ? (
               <div className="flex items-center justify-between text-sm font-medium text-primary">
-                <span>Abrir organização</span>
+                <span>Abrir abrigo</span>
                 <ArrowRight className="h-4 w-4" />
               </div>
             ) : null}

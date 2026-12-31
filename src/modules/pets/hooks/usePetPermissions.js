@@ -81,7 +81,7 @@ export function usePetPermissions(pet) {
     return {
       canEdit: false,
       canDelete: false,
-      reason: 'Você faz parte da organização, mas não tem permissão para gerenciar os animais dela.',
+      reason: 'Você faz parte do abrigo, mas não tem permissão para gerenciar os animais dele.',
     };
   }
 
@@ -97,7 +97,7 @@ export function usePetPermissions(pet) {
     canEdit: false,
     canDelete: false,
     reason: isOrgPet
-      ? 'Apenas membros da organização responsável podem gerenciar este pet.'
+      ? 'Apenas membros do abrigo responsável podem gerenciar este pet.'
       : 'Você não é o responsável por este pet.',
   };
 }
@@ -161,7 +161,7 @@ export function canCurrentUserEditPet({ pet, user, userProfile, orgMembership, o
     return {
       canEdit: false,
       canDelete: false,
-      reason: 'Você faz parte da organização, mas não tem permissão para gerenciar os animais dela.',
+      reason: 'Você faz parte do abrigo, mas não tem permissão para gerenciar os animais dele.',
     };
   }
 
@@ -174,6 +174,6 @@ export function canCurrentUserEditPet({ pet, user, userProfile, orgMembership, o
   return {
     canEdit: false,
     canDelete: false,
-    reason: 'Apenas membros da organização responsável podem gerenciar este pet.',
+    reason: 'Apenas membros do abrigo responsável podem gerenciar este pet.',
   };
 }

@@ -57,7 +57,7 @@ export default function ClubEventsTab({ clubId, isAdmin }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Mutirões de adoção, confraternizações e reuniões da organização.</p>
+        <p className="text-sm text-muted-foreground">Mutirões de adoção, confraternizações e reuniões do abrigo.</p>
         <Button size="sm" onClick={() => setCreateOpen(true)}>
           <Plus className="mr-1.5 h-4 w-4" /> Novo evento
         </Button>
@@ -69,7 +69,7 @@ export default function ClubEventsTab({ clubId, isAdmin }) {
         <EmptyState
           icon={CalendarDays}
           title="Nenhum evento planejado"
-          description="Crie o primeiro evento da organização e convide os membros."
+          description="Crie o primeiro evento do abrigo e convide os membros."
           action={<Button size="sm" onClick={() => setCreateOpen(true)}><Plus className="mr-1.5 h-4 w-4" /> Criar evento</Button>}
         />
       ) : (
@@ -292,7 +292,7 @@ export function EventFormDialog({ clubId, event, open, onClose }) {
             <p className="text-xs text-muted-foreground">
               {form.visibility === EVENT_VISIBILITY.PRIVATE
                 ? 'Apenas convidados verão e participarão do evento.'
-                : 'Todos os membros da organização poderão ver e participar.'}
+                : 'Todos os membros do abrigo poderão ver e participar.'}
             </p>
           </div>
           <div className="space-y-2">

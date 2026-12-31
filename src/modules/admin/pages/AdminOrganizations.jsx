@@ -69,7 +69,7 @@ export default function AdminOrganizations() {
       await updateClubMutation.mutateAsync({ clubId: club.id, updates });
       toast.success(successMessage);
     } catch (err) {
-      toast.error(err.message || 'Não foi possível atualizar a organização.');
+      toast.error(err.message || 'Não foi possível atualizar o abrigo.');
     }
   }
 
@@ -102,7 +102,7 @@ export default function AdminOrganizations() {
       <PageHero
         eyebrow="Admin"
         title="Abrigos"
-        description="Controle editorial do diretório, vínculos entre comunidades e organizações, publicação e destaques globais."
+        description="Controle editorial do diretório, vínculos entre comunidades e abrigos, publicação e destaques globais."
         actions={(
           <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-orange-50/85">
             <ShieldCheck className="h-3.5 w-3.5" /> Curadoria global
@@ -119,12 +119,12 @@ export default function AdminOrganizations() {
       <section className="arena-section-card">
         <div className="arena-section-card-header">
           <h3 className="arena-section-card-title">Moderação do diretório</h3>
-          <p className="arena-section-card-description">Defina publicação, destaque e vínculo comunitário de cada organização.</p>
+          <p className="arena-section-card-description">Defina publicação, destaque e vínculo comunitário de cada abrigo.</p>
         </div>
         <div className="arena-section-card-body space-y-4">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1.6fr)_220px_220px]">
             <Input
-              placeholder="Buscar organização, cidade ou comunidade"
+              placeholder="Buscar abrigo, cidade ou comunidade"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -152,7 +152,7 @@ export default function AdminOrganizations() {
           </div>
 
           {loadingClubs ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Carregando organizações...</p>
+            <p className="py-8 text-center text-sm text-muted-foreground">Carregando abrigos...</p>
           ) : (
             <div className="space-y-3">
               {filteredClubs.map((club) => (
@@ -232,8 +232,8 @@ export default function AdminOrganizations() {
               {filteredClubs.length === 0 && (
                 <EmptyState
                   icon={Building2}
-                  title="Nenhuma organização encontrada"
-                  description="Tente ajustar os filtros de busca ou crie uma nova organização."
+                  title="Nenhum abrigo encontrado"
+                  description="Tente ajustar os filtros de busca ou crie um novo abrigo."
                 />
               )}
             </div>

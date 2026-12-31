@@ -1,5 +1,23 @@
 import animate from 'tailwindcss-animate';
 
+// As cores do Tailwind (`emerald-600`, `sky-100`...) saem nos tons da marca:
+// ~1.900 usos antigos entram na paleta sem tocar em cada tela. Código novo usa
+// os tokens (`primary`, `accent`, `success`, `highlight`, `muted`).
+const LIGHTNESS = { 50: 96, 100: 91, 200: 83, 300: 73, 400: 60, 500: 46, 600: 38, 700: 31, 800: 25, 900: 19, 950: 12 };
+const ramp = (hue, saturation) => Object.fromEntries(
+  Object.entries(LIGHTNESS).map(([step, l]) => [step, `hsl(${hue} ${saturation}% ${l}% / <alpha-value>)`]),
+);
+const family = (names, scale) => Object.fromEntries(names.map((name) => [name, scale]));
+const BRAND_PALETTE = {
+  ...family(['red', 'rose', 'pink'], ramp(6, 62)), // alerta
+  orange: ramp(17, 72), // terracota
+  ...family(['amber', 'yellow'], ramp(38, 82)), // mostarda
+  ...family(['green', 'emerald', 'teal', 'lime'], ramp(150, 36)), // mata
+  ...family(['sky', 'blue', 'cyan'], ramp(86, 27)), // oliva
+  ...family(['indigo', 'violet', 'purple', 'fuchsia'], ramp(20, 28)), // cacau
+  ...family(['slate', 'gray', 'zinc', 'neutral', 'stone'], ramp(28, 10)), // cinza quente
+};
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ['class'],
@@ -12,6 +30,7 @@ export default {
         sm: 'calc(var(--radius) - 4px)',
       },
       colors: {
+        ...BRAND_PALETTE,
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

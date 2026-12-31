@@ -106,7 +106,7 @@ const STATUS = {
     gradient: 'from-amber-500 to-orange-600',
   },
   adopted: {
-    label: 'Já foi adotado ❤️',
+    label: 'Já foi adotado',
     shortLabel: 'Adotado',
     color: 'bg-slate-500 text-white border-slate-600',
     dot: 'bg-slate-300',
@@ -647,31 +647,16 @@ function PetHero({
 
   return (
     <section
-      className={cn(
-        'relative isolate overflow-hidden',
-        'bg-gradient-to-br from-rose-500 via-orange-500 to-amber-500',
-        'dark:from-rose-950 dark:via-orange-950 dark:to-amber-500',
-      )}
+      className="relative isolate overflow-hidden border-b border-border bg-secondary/60"
       data-testid="pet-detail-hero"
     >
-      {/* Radial gradient decorativo */}
-      <div
-        className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.18),_transparent_60%)]"
-        aria-hidden="true"
-      />
-      <div
-        className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,_rgba(0,0,0,0.10),_transparent_60%)]"
-        aria-hidden="true"
-      />
-
-      <div className="relative mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <div className="relative mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-8">
         {/* Top bar (voltar + share) */}
         <div className="mb-4 flex items-center justify-between gap-2 sm:mb-6">
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={onBack}
-            className="rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/30"
             aria-label="Voltar"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -684,7 +669,7 @@ function PetHero({
               title={heroTitle}
               description={pet.description?.slice(0, 140)}
               variant="icon"
-              className="rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/30"
+              className="rounded-full bg-card hover:bg-muted"
             />
           </div>
         </div>
@@ -701,7 +686,7 @@ function PetHero({
             <button
               type="button"
               onClick={onOpenLightbox}
-              className="group relative block w-full overflow-hidden rounded-3xl bg-white/10 shadow-2xl ring-1 ring-white/20 focus:outline-none focus:ring-4 focus:ring-white/40"
+              className="group relative block w-full overflow-hidden rounded-3xl bg-muted shadow-md ring-1 ring-border focus:outline-none focus-visible:ring-4 focus-visible:ring-ring"
               aria-label={`Ampliar foto de ${heroTitle}`}
             >
               {currentPhotoUrl ? (
@@ -712,8 +697,8 @@ function PetHero({
                   loading="eager"
                 />
               ) : (
-                <div className="flex aspect-[4/3] w-full items-center justify-center bg-gradient-to-br from-rose-100 to-amber-100 sm:aspect-[16/10]">
-                  <PawPrint className="h-24 w-24 text-rose-700/40" aria-hidden="true" />
+                <div className="flex aspect-[4/3] w-full items-center justify-center bg-muted sm:aspect-[16/10]">
+                  <PawPrint className="h-24 w-24 text-primary/40" aria-hidden="true" />
                 </div>
               )}
               <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
@@ -732,8 +717,8 @@ function PetHero({
                     className={cn(
                       'flex h-14 w-14 shrink-0 items-center overflow-hidden rounded-xl border-2 transition-all sm:h-16 sm:w-16',
                       i === currentPhoto
-                        ? 'border-white shadow-lg ring-2 ring-white/40'
-                        : 'border-white/30 opacity-70 hover:opacity-100',
+                        ? 'border-primary shadow-md'
+                        : 'border-border opacity-70 hover:opacity-100',
                     )}
                     aria-label={`Foto ${i + 1}`}
                   >
@@ -741,7 +726,7 @@ function PetHero({
                   </button>
                 ))}
                 {photos.length > 6 && (
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-white/30 bg-white/10 text-xs font-bold text-white backdrop-blur sm:h-16 sm:w-16">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-border bg-muted text-xs font-bold text-foreground sm:h-16 sm:w-16">
                     +{photos.length - 6}
                   </div>
                 )}
@@ -754,12 +739,12 @@ function PetHero({
             initial={reduceMotion ? false : { opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-white"
+            className="text-foreground"
           >
             {/* Status badge */}
             <Badge
               className={cn(
-                'mb-3 border backdrop-blur-md',
+                'mb-3 border',
                 statusInfo.color,
               )}
             >
@@ -767,29 +752,16 @@ function PetHero({
               {statusInfo.label}
             </Badge>
 
-            {/* Nome + badge da espécie (sem emoji) */}
-            <div className="flex items-center gap-3">
-              <span
-                className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur sm:h-16 sm:w-16"
-                aria-hidden="true"
-              >
-                <PawPrint className="h-7 w-7 text-white sm:h-8 sm:w-8" />
-              </span>
-              <div>
-                <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-                  {petName || heroTitle}
-                </h1>
-                {petName && heroTitle !== petName && (
-                  <p className="mt-1 text-2xl font-bold text-white/90 sm:text-3xl">
-                    {heroTitle}
-                  </p>
-                )}
-              </div>
-            </div>
+            <h1 className="break-words text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+              {petName || heroTitle}
+            </h1>
+            {petName && heroTitle !== petName && (
+              <p className="mt-1 text-lg font-semibold text-muted-foreground sm:text-xl">{heroTitle}</p>
+            )}
 
             {/* Description teaser */}
             {pet.description && (
-              <p className="mt-4 line-clamp-3 text-base text-white/90 sm:text-lg">
+              <p className="mt-4 line-clamp-3 text-base text-foreground/85">
                 {pet.description}
               </p>
             )}
@@ -797,16 +769,16 @@ function PetHero({
             {/* Tags */}
             {pet.breed && (
               <div className="mt-4 flex flex-wrap gap-2">
-                <Badge className="border-0 bg-white/20 text-white backdrop-blur">
+                <Badge variant="outline" className="bg-card">
                   {pet.breed}
                 </Badge>
                 {pet.color && (
-                  <Badge className="border-0 bg-white/20 text-white backdrop-blur">
+                  <Badge variant="outline" className="bg-card">
                     {pet.color}
                   </Badge>
                 )}
                 {pet.age_group && (
-                  <Badge className="border-0 bg-white/20 text-white backdrop-blur">
+                  <Badge variant="outline" className="bg-card">
                     {AGE_LABEL[pet.age_group] || pet.age_group}
                   </Badge>
                 )}
@@ -815,7 +787,7 @@ function PetHero({
 
             {/* Location inline */}
             {(pet.city || pet.state) && (
-              <div className="mt-4 flex items-center gap-2 text-white/90">
+              <div className="mt-4 flex items-center gap-2 text-muted-foreground">
                 <MapPin className="h-4 w-4" aria-hidden="true" />
                 <span className="text-sm font-medium">
                   {[pet.neighborhood, pet.city, pet.state].filter(Boolean).join(', ')}
@@ -829,7 +801,8 @@ function PetHero({
   );
 }
 
-// =====================================================================// SUB-COMPONENTS
+// =====================================================================
+// SUB-COMPONENTS
 // =====================================================================
 function StatCard({ icon: Icon, label, value, color = 'primary' }) {
   const colorMap = {
@@ -959,7 +932,7 @@ function ActionCard({ pet, isAdopted, isOrg, onAdopt, onChat, onShare, user }) {
         {/* PRIMARY: Quero adotar */}
         <Button
           size="lg"
-          className="w-full bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-md hover:from-rose-600 hover:to-amber-600"
+          className="w-full"
           onClick={onAdopt}
           disabled={isAdopted}
         >
@@ -1058,19 +1031,20 @@ function LocationCard({ pet }) {
   );
 }
 
-// =====================================================================// STICKY CTA (mobile)
+// =====================================================================
+// STICKY CTA (mobile)
 // =====================================================================
 function PetStickyCta({ pet, isAdopted, onAdopt, onChat, onShare }) {
   if (isAdopted) return null;
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-3 py-3 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.15)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-[var(--bottom-tab-bar-height,0px)] z-30 border-t border-border bg-background/95 px-3 py-3 md:bottom-[var(--legal-footer-height,0px)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.15)] backdrop-blur-xl lg:hidden"
       data-testid="pet-sticky-cta"
     >
       <div className="flex items-center gap-2">
         <Button
           size="lg"
-          className="flex-1 bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-md hover:from-rose-600 hover:to-amber-600"
+          className="flex-1"
           onClick={onAdopt}
         >
           <Heart className="mr-1.5 h-4 w-4 fill-white" aria-hidden="true" />
@@ -1087,28 +1061,29 @@ function PetStickyCta({ pet, isAdopted, onAdopt, onChat, onShare }) {
   );
 }
 
-// =====================================================================// SKELETON
+// =====================================================================
+// SKELETON
 // =====================================================================
 function PetDetailViewSkeleton() {
   return (
     <div className="min-h-screen bg-background" data-testid="pet-detail-view-skeleton">
       {/* Hero skeleton */}
-      <div className="bg-gradient-to-br from-rose-500 via-orange-500 to-amber-500 p-6 sm:p-10">
+      <div className="border-b border-border bg-secondary/60 px-4 py-4 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-6xl space-y-4">
           <div className="flex items-center justify-between">
-            <Skeleton className="h-9 w-24 rounded-full bg-white/20" />
+            <Skeleton className="h-9 w-24 rounded-full" />
             <div className="flex gap-2">
-              <Skeleton className="h-9 w-9 rounded-full bg-white/20" />
-              <Skeleton className="h-9 w-9 rounded-full bg-white/20" />
+              <Skeleton className="h-9 w-9 rounded-full" />
+              <Skeleton className="h-9 w-9 rounded-full" />
             </div>
           </div>
           <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-2">
-            <Skeleton className="aspect-[4/3] w-full rounded-3xl bg-white/20 sm:aspect-[16/10]" />
+            <Skeleton className="aspect-[4/3] w-full rounded-3xl sm:aspect-[16/10]" />
             <div className="space-y-3">
-              <Skeleton className="h-6 w-24 rounded-full bg-white/20" />
-              <Skeleton className="h-12 w-3/4 rounded-2xl bg-white/20" />
-              <Skeleton className="h-4 w-full rounded-lg bg-white/20" />
-              <Skeleton className="h-4 w-5/6 rounded-lg bg-white/20" />
+              <Skeleton className="h-6 w-24 rounded-full" />
+              <Skeleton className="h-12 w-3/4 rounded-2xl" />
+              <Skeleton className="h-4 w-full rounded-lg" />
+              <Skeleton className="h-4 w-5/6 rounded-lg" />
             </div>
           </div>
         </div>

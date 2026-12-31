@@ -17,7 +17,7 @@ export const PLATFORM_SETTINGS_DEFAULTS = Object.freeze({
     home_hero_description: 'O Viralata conecta pets que precisam de um lar com famílias que têm amor para dar — do primeiro match até o dia da adoção.',
     home_final_cta_title: 'Pronto para mudar uma vida?',
     home_final_cta_description: 'Cada adoção é uma história de amor que começa aqui.',
-    feed_hero_description: 'Deslize para curtir os destaques ou explore a lista completa abaixo com o mesmo padrão visual das demais áreas da plataforma.',
+    feed_hero_description: 'Conheça um pet de cada vez ou veja a lista completa logo abaixo.',
   },
   operational_limits: {
     notifications_dropdown_limit: 30,

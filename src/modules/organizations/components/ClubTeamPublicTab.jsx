@@ -63,7 +63,7 @@ export default function ClubTeamPublicTab({ clubId, club, viewerMembership }) {
       <EmptyState
         icon={Briefcase}
         title="Equipe ainda não divulgada"
-        description="Esta ONG ainda não disponibilizou informações de sua equipe para o público."
+        description="Este abrigo ainda não disponibilizou informações de sua equipe para o público."
       />
     );
   }
@@ -150,7 +150,7 @@ function MemberCard({ member, viewerContext, onStartChat }) {
         )}
         {member.history && (
           <details className="text-[11px] text-muted-foreground">
-            <summary className="cursor-pointer font-semibold">Histórico na ONG</summary>
+            <summary className="cursor-pointer font-semibold">Histórico no abrigo</summary>
             <p className="mt-1 whitespace-pre-wrap leading-5">{member.history}</p>
           </details>
         )}

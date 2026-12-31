@@ -111,7 +111,7 @@ export default function ClubGeneralAdminTab({ club }) {
       // Atualiza baseline para que dirty=false após salvar
       initialRef.current = { ...form };
       setLastSavedAt(new Date());
-      toast.success('Informações da ONG atualizadas.');
+      toast.success('Informações do abrigo atualizadas.');
     } catch (err) {
       toast.error(err?.message || 'Não foi possível salvar as alterações.');
     } finally {
@@ -130,7 +130,7 @@ export default function ClubGeneralAdminTab({ club }) {
             </span>
             <div>
               <h3 className="arena-section-card-title">Identidade</h3>
-              <p className="arena-section-card-description">Como a ONG aparece no diretório e para o público.</p>
+              <p className="arena-section-card-description">Como o abrigo aparece no diretório e para o público.</p>
             </div>
           </div>
         </header>
@@ -142,7 +142,7 @@ export default function ClubGeneralAdminTab({ club }) {
                 {form.logo_url ? (
                   <img
                     src={form.logo_url}
-                    alt={`Logo de ${form.name || 'organização'}`}
+                    alt={`Logo de ${form.name || 'abrigo'}`}
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -156,17 +156,17 @@ export default function ClubGeneralAdminTab({ club }) {
             </div>
             {/* Upload + nome + descrição */}
             <div className="flex-1 space-y-4">
-              <Field label="Logo / imagem da organização" hint="Foto exibida no diretório e na página da ONG.">
+              <Field label="Logo / imagem do abrigo" hint="Foto exibida no diretório e na página do abrigo.">
                 <ImageUpload
                   value={form.logo_url}
                   onChange={(url) => setField('logo_url')({ target: { value: url } })}
                   folder="clubs"
                   shape="square"
                   label="Enviar logo"
-                  hint="Logo ou foto da organização"
+                  hint="Logo ou foto do abrigo"
                 />
               </Field>
-              <Field label="Nome da organização" required>
+              <Field label="Nome do abrigo" required>
                 <Input
                   value={form.name}
                   onChange={setField('name')}
@@ -174,12 +174,12 @@ export default function ClubGeneralAdminTab({ club }) {
                   required
                 />
               </Field>
-              <Field label="Descrição (missão)" hint="Texto curto exibido na home da ONG.">
+              <Field label="Descrição (missão)" hint="Texto curto exibido na página do abrigo.">
                 <Textarea
                   value={form.description}
                   onChange={setField('description')}
                   rows={3}
-                  placeholder="Missão da ONG em poucas palavras."
+                  placeholder="Missão do abrigo em poucas palavras."
                   className="resize-none"
                 />
               </Field>
@@ -197,7 +197,7 @@ export default function ClubGeneralAdminTab({ club }) {
             </span>
             <div>
               <h3 className="arena-section-card-title">Localização</h3>
-              <p className="arena-section-card-description">Onde a ONG atua e recebe visitas.</p>
+              <p className="arena-section-card-description">Onde o abrigo atua e recebe visitas.</p>
             </div>
           </div>
         </header>
@@ -297,7 +297,7 @@ export default function ClubGeneralAdminTab({ club }) {
               value={form.history}
               onChange={setField('history')}
               rows={5}
-              placeholder="Conte a história da ONG, marco de fundação, missão."
+              placeholder="Conte a história do abrigo, marco de fundação, missão."
               className="resize-none"
             />
           </Field>
@@ -328,7 +328,7 @@ export default function ClubGeneralAdminTab({ club }) {
             </span>
             <div>
               <h3 className="arena-section-card-title">Chat com visitantes</h3>
-              <p className="arena-section-card-description">Permitir que visitantes abram conversa com a ONG.</p>
+              <p className="arena-section-card-description">Permitir que visitantes abram conversa com o abrigo.</p>
             </div>
           </div>
         </header>
@@ -340,7 +340,7 @@ export default function ClubGeneralAdminTab({ club }) {
                 Chat habilitado
               </Label>
               <p className="text-[12px] text-muted-foreground">
-                Quando ativo, visitantes podem abrir uma thread de chat com a ONG.
+                Quando ativo, visitantes podem abrir uma conversa com o abrigo.
               </p>
             </div>
           </div>

@@ -46,7 +46,7 @@ export default function ClubReportsPanel({ clubId }) {
         ))}
       </div>
       {pets.length === 0 && (
-        <p className="text-sm text-muted-foreground">Nenhum pet cadastrado pela organização ainda.</p>
+        <p className="text-sm text-muted-foreground">Nenhum pet cadastrado pelo abrigo ainda.</p>
       )}
     </div>
   );

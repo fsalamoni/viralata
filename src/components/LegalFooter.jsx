@@ -163,7 +163,7 @@ export default function LegalFooter() {
         // o rodapé flutue no bottom da viewport (igual BottomTabBar no mobile).
         // Em MOBILE, fica `relative` (no fluxo) para não brigar com a
         // BottomTabBar que também é fixed bottom.
-        isFixed && 'relative md:fixed md:inset-x-0 md:bottom-0 md:z-30 md:bg-card/95 md:backdrop-blur-xl md:border-t md:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.12)]',
+        isFixed && 'relative md:py-3 md:fixed md:inset-x-0 md:bottom-0 md:z-30 md:bg-card/95 md:backdrop-blur-xl md:border-t md:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.12)]',
         // Autohide: fixed no bottom, com transição de opacidade/transform
         isAutohide && cn(
           'fixed inset-x-0 bottom-0 z-30 transition-all duration-200 ease-out',
@@ -173,8 +173,8 @@ export default function LegalFooter() {
       )}
     >
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 sm:flex-row sm:justify-between sm:gap-6">
-        <p className="text-center sm:text-left">
-          © {new Date().getFullYear()} Viralata · Plataforma filantrópica de gestão da causa animal
+        <p className="whitespace-nowrap text-center sm:text-left">
+          © {new Date().getFullYear()} Viralata
         </p>
         <nav
           aria-label="Links para documentos legais"

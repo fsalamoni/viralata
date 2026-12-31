@@ -69,7 +69,7 @@ const CATEGORIES = [
 const SECTIONS = [
   // CONTEÚDO
   { id: 'pets', category: 'conteudo', icon: PawPrint, title: 'Gerenciar Pets', desc: 'Moderar anúncios, aprovar ou remover pets', link: '/admin/pets', tone: 'bg-primary/10 text-primary' },
-  { id: 'orgs', category: 'conteudo', icon: Building2, title: 'Abrigos', desc: 'Moderar diretório de abrigos e organizações parceiras', link: '/admin/organizacoes', tone: 'bg-accent/10 text-accent' },
+  { id: 'orgs', category: 'conteudo', icon: Building2, title: 'Abrigos', desc: 'Moderar diretório de abrigos parceiros', link: '/admin/organizacoes', tone: 'bg-accent/10 text-accent' },
   { id: 'comms', category: 'conteudo', icon: Users2, title: 'Comunidades', desc: 'Gerenciar grupos, fóruns e espaços sociais de usuários', link: '/admin/comunidades', tone: 'bg-primary/10 text-primary' },
   { id: 'partners', category: 'conteudo', icon: Megaphone, title: 'Espaço de Parceiros', desc: 'Gerenciar parceiros publicitários, banners e relatórios', link: '/admin/parceiros', tone: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' },
   // MODERAÇÃO
@@ -279,9 +279,8 @@ export default function AdminDashboardV3() {
         initial="hidden"
         animate="show"
         variants={reduce ? undefined : stagger}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-950 p-6 text-white shadow-2xl sm:p-10"
+        className="arena-panel-strong relative overflow-hidden rounded-3xl p-5 sm:p-8"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.15),_transparent_60%)]" aria-hidden="true" />
         <div className="relative">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <Badge variant="secondary" className="border-0 bg-white/20 text-white backdrop-blur">
@@ -292,7 +291,7 @@ export default function AdminDashboardV3() {
 
           <motion.h1
             variants={ANIM}
-            className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl"
+            className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl"
           >
             Painel Administrativo
           </motion.h1>

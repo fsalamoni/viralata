@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import {
-  getAvailablePets, getPetById, getPetsByOwner,
+  getAvailablePets, countAvailablePets, getPetById, getPetsByOwner,
   createPet, updatePet, deletePet, completePetAdoption, normalizePetPhotoUrls,
 } from '../services/petService';
 import {
@@ -23,6 +23,14 @@ export function useAvailablePets(filters = {}) {
     queryKey: ['pets', 'available', filters],
     queryFn: () => getAvailablePets(filters),
     staleTime: 1000 * 60 * 2,
+  });
+}
+
+export function useAvailablePetsCount() {
+  return useQuery({
+    queryKey: ['pets', 'available', 'count'],
+    queryFn: countAvailablePets,
+    staleTime: 1000 * 60 * 5,
   });
 }
 

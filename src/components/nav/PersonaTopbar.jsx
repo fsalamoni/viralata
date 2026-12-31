@@ -14,7 +14,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { User, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useActivePersona } from '@/core/hooks/useActivePersona';
-import { getPersonaCapabilities } from '@/core/domain/personaCapabilities';
+import { activeNavIndex, getPersonaCapabilities } from '@/core/domain/personaCapabilities';
 import { isPersonaGatewayPath } from '@/core/domain/personaGatewayRoutes';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
@@ -51,24 +51,24 @@ export function PersonaTopbarNav() {
   const items = marketItem && !isPersonaGatewayPath(location.pathname)
     ? [...baseItems, marketItem]
     : baseItems;
+  const activeIndex = activeNavIndex(items, location);
 
   return (
     <nav className="hidden md:flex items-center gap-1" aria-label="Navegação principal">
-      {items.map(({ label, to, icon: Icon }) => {
-        const base = to.split('?')[0].split('#')[0];
-        const isActive = location.pathname === base || location.pathname.startsWith(`${base}/`);
+      {items.map(({ label, to, icon: Icon }, index) => {
+        const isActive = index === activeIndex;
         return (
           <Link
             key={`${to}-${label}`}
             to={to}
             className={cn(
-              'flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all',
+              'flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-full text-sm font-medium transition-all lg:px-3',
               isActive
                 ? 'bg-primary text-primary-foreground shadow-[0_10px_20px_-12px_rgba(64,34,18,0.55)]'
                 : 'text-foreground/70 hover:bg-secondary/70',
             )}
           >
-            {Icon ? <Icon className="w-4 h-4" /> : null}
+            {Icon ? <Icon className="hidden h-4 w-4 lg:block" aria-hidden="true" /> : null}
             {label}
           </Link>
         );
@@ -107,11 +107,11 @@ export function PersonaMobileNav({ onNavigate }) {
     ...(marketItem && !isPersonaGatewayPath(location.pathname) ? [marketItem] : []),
     ...UNIVERSAL_MOBILE_ITEMS,
   ];
+  const activeIndex = activeNavIndex(items, location);
   return (
     <>
-      {items.map(({ label, to, icon: Icon }) => {
-        const base = to.split('?')[0].split('#')[0];
-        const isActive = location.pathname === base || location.pathname.startsWith(`${base}/`);
+      {items.map(({ label, to, icon: Icon }, index) => {
+        const isActive = index === activeIndex;
         return (
           <Link
             key={`${to}-${label}`}
