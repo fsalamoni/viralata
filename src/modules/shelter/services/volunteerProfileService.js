@@ -313,11 +313,25 @@ export async function joinShelterAsVolunteer(input, actor) {
   }
   // Join IDEMPOTENTE: se o voluntário JÁ ESTÁ na rostagem, isso é sucesso
   // (não erro). Devolvemos o doc existente e o UI navega para o sucesso.
-  if (existing) {
+  if (existing && existing.data().status !== 'left') {
     return { id: existing.id, ...existing.data(), _alreadyExisted: true };
   }
 
   const now = new Date().toISOString();
+  if (existing) {
+    const back = {
+      status: 'active',
+      joined_at: now,
+      left_at: null,
+      exit_at: null,
+      terms_accepted_at: profile.terms_accepted_at,
+      terms_version: parsed.terms_version,
+      signature_text: parsed.signature_text,
+      updated_at: serverTimestamp(),
+    };
+    await updateDoc(ref, back);
+    return { id: existing.id, ...existing.data(), ...back };
+  }
   const doc_data = {
     shelter_club_id: parsed.shelter_club_id,
     volunteer_uid: parsed.volunteer_uid,
@@ -497,7 +511,6 @@ export async function listUserVolunteerRosters(uid, options = {}) {
   const { status, maxResults = 200 } = options;
 
   const constraints = [where('volunteer_uid', '==', uid)];
-  if (status) constraints.push(where('status', '==', status));
   constraints.push(orderBy('volunteer_name', 'asc'));
   constraints.push(limit(maxResults));
 
@@ -516,7 +529,7 @@ export async function listUserVolunteerRosters(uid, options = {}) {
       ...data,
       shelter_club_id: data.shelter_club_id || (segs.length >= 2 ? segs[1] : null),
     };
-  });
+  }).filter((r) => !status || r.status === status);
 }
 
 /**
@@ -568,7 +581,8 @@ export async function withdrawVolunteerConsent(uid, input, actor) {
   // 2. Rosters per-shelter (sai de todos) — scopes 'roster' ou 'all'
   if (scope === 'roster' || scope === 'all') {
     const rostersSnap = await getDocs(
-      query(collectionGroup(db, 'volunteers'), where('volunteer_uid', '==', uid)),
+      // orderBy usa o índice de grupo que já existe; sem ele a consulta é recusada.
+      query(collectionGroup(db, 'volunteers'), where('volunteer_uid', '==', uid), orderBy('volunteer_name')),
     );
     if (!rostersSnap.empty) {
       const batch = writeBatch(db);

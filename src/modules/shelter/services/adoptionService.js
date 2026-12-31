@@ -203,7 +203,9 @@ export async function listApplications(shelterClubId, options = {}) {
   const constraints = [];
   if (status) constraints.push(where('status', '==', status));
   if (petId) constraints.push(where('pet_id', '==', petId));
-  constraints.push(orderBy('created_at', 'desc'));
+  // Com filtro, a ordenação é feita aqui: com orderBy, cada filtro exigiria um índice próprio.
+  const filtered = constraints.length > 0;
+  if (!filtered) constraints.push(orderBy('created_at', 'desc'));
   constraints.push(limit(maxResults));
 
   const q = query(
@@ -211,7 +213,9 @@ export async function listApplications(shelterClubId, options = {}) {
     ...constraints,
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  if (filtered) list.sort((x, y) => (y.created_at?.toMillis?.() ?? 0) - (x.created_at?.toMillis?.() ?? 0));
+  return list;
 }
 
 /**

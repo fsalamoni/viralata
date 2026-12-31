@@ -193,6 +193,7 @@ export function useDeleteShift(shelterClubId) {
       deleteShift(shelterClubId, exhibitionId, shiftId, actor),
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['exhibition-shifts', shelterClubId, data.exhibition_id] });
+      qc.invalidateQueries({ queryKey: ['volunteer-participations', shelterClubId] });
     },
   });
 }

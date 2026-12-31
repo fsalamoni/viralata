@@ -6,7 +6,7 @@
  *
  * Páginas que usam o hook (verified by grep):
  *   - src/pages/AdoptionDetail.jsx, AdoptionWizard.jsx, Profile.jsx,
- *     SearchPage.jsx, ShelterPublic.jsx, VolunteerProfile.jsx,
+ *     SearchPage.jsx, VolunteerProfile.jsx,
  *     VolunteerProgram.jsx, VolunteerSignup.jsx, VolunteerTermPreview.jsx
  *   - src/modules/admin/pages/ — todas (AdminDashboard, AdminPets, etc.)
  *   - src/modules/communities/pages/ — CommunitiesDirectory, CommunityDetail,

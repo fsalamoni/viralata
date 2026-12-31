@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   TASK_PHASE, TASK_PHASE_ORDER, TASK_PHASE_LABEL, isValidPhase,
   createTaskSchema, validateTransition,
-  isThirdPartyOverdue, taskHasOverdueThirdParty, isTaskOverdue,
+  isThirdPartyOverdue, taskHasOverdueThirdParty, isTaskOverdue, formatTaskDate,
   buildActivity, TASK_ACTIVITY, genId,
 } from './tasks.js';
 
@@ -15,7 +15,7 @@ describe('shelter/domain/operational/tasks', () => {
       TASK_PHASE.PENDING, TASK_PHASE.IN_DEVELOPMENT, TASK_PHASE.AWAITING_THIRD_PARTY,
       TASK_PHASE.DONE, TASK_PHASE.ARCHIVED,
     ]);
-    expect(TASK_PHASE_LABEL[TASK_PHASE.AWAITING_THIRD_PARTY]).toBe('Aguardando Terceiros');
+    expect(TASK_PHASE_LABEL[TASK_PHASE.AWAITING_THIRD_PARTY]).toBe('Aguardando terceiros');
     expect(isValidPhase('pending')).toBe(true);
     expect(isValidPhase('nope')).toBe(false);
   });
@@ -77,6 +77,14 @@ describe('shelter/domain/operational/tasks', () => {
         { expected_return_at: iso(NOW - 1000) },
       ] };
       expect(taskHasOverdueThirdParty(task, NOW)).toBe(true);
+    });
+
+    it('prazo só com a data vale até o fim do dia e aparece no dia certo', () => {
+      const day = (h) => new Date(`2026-08-07T${h}:00`).getTime();
+      const task = { due_at: '2026-08-07', phase: 'pending' };
+      expect(isTaskOverdue(task, day('18:00'))).toBe(false);
+      expect(isTaskOverdue(task, new Date('2026-08-08T00:30:00').getTime())).toBe(true);
+      expect(formatTaskDate('2026-08-07')).toBe('07/08/2026');
     });
 
     it('isTaskOverdue ignora tarefas concluídas/arquivadas', () => {

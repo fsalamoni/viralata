@@ -45,6 +45,7 @@ import { Badge } from '@/components/ui/badge';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { isScheduled } from '@/modules/shelter/domain/operational/petOpsScheduling';
+import { parseTimestamp } from '@/core/utils/timestamp';
 
 // ─── Whitelist / blacklist LGPD ────────────────────────────────────────
 
@@ -125,7 +126,7 @@ function formatDateBR(value) {
   if (!value) return '—';
   let d = null;
   if (typeof value === 'string') {
-    d = new Date(value);
+    d = parseTimestamp(value);
   } else if (value instanceof Date) {
     d = value;
   } else if (typeof value === 'object' && typeof value.toDate === 'function') {

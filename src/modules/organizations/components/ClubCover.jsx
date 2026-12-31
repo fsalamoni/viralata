@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Users, PawPrint, MapPin, Settings, ExternalLink } from 'lucide-react';
+import { Calendar, Users, PawPrint, MapPin, Settings } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { parseTimestamp } from '@/core/utils/timestamp';
 
@@ -29,7 +29,7 @@ export default function ClubCover({ club, stats, isAdmin }) {
   if (!club) return null;
 
   const location = [club.city, club.state].filter(Boolean).join(' / ');
-  const founded = stats?.founded || (parseTimestamp(club.created_at)?.getFullYear() ?? null);
+  const since = parseTimestamp(club.created_at)?.getFullYear();
   const followers = stats?.followers ?? club.member_count ?? 0;
   const animals = stats?.animals ?? 0;
 
@@ -53,8 +53,7 @@ export default function ClubCover({ club, stats, isAdmin }) {
               className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/20 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/30"
             >
               <Settings className="h-3.5 w-3.5" />
-              Painel Administrativo
-              <ExternalLink className="h-3 w-3 opacity-70" />
+              Painel
             </Link>
           </div>
         )}
@@ -112,11 +111,9 @@ export default function ClubCover({ club, stats, isAdmin }) {
             )}
 
             <div className="mt-6 flex flex-wrap gap-2 sm:mt-7">
-              {founded && (
-                <InfoChip icon={Calendar} label={`Fundada em ${founded}`} />
-              )}
-              <InfoChip icon={Users} label={`${followers} seguidores`} />
-              <InfoChip icon={PawPrint} label={`${animals} ${animals === 1 ? 'animal' : 'animais'}`} />
+              {since && <InfoChip icon={Calendar} label={`No Viralata desde ${since}`} />}
+              <InfoChip icon={Users} label={`${followers} ${followers === 1 ? 'pessoa na equipe' : 'pessoas na equipe'}`} />
+              <InfoChip icon={PawPrint} label={`${animals} para adoção`} />
             </div>
           </div>
         </div>

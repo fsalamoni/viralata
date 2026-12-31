@@ -7,16 +7,9 @@ import { useDraggable } from '@dnd-kit/core';
 import { User, Clock, AlertTriangle, Paperclip, CalendarClock } from 'lucide-react';
 import { cn } from '@/core/lib/utils';
 import {
-  TASK_PHASE, isTaskOverdue, taskHasOverdueThirdParty,
+  TASK_PHASE, isTaskOverdue, taskHasOverdueThirdParty, formatTaskDate as fmtDate,
 } from '@/modules/shelter/domain/operational/tasks';
 
-function fmtDate(value) {
-  if (!value) return null;
-  try {
-    const d = value?.seconds ? new Date(value.seconds * 1000) : new Date(value);
-    return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('pt-BR');
-  } catch { return null; }
-}
 
 export default function TaskCard({ task, onOpen }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: task.id });

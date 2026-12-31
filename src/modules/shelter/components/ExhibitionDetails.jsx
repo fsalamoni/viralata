@@ -10,6 +10,7 @@
  * Feature flag: `shelter_exhibition_workflow_v1` (default OFF).
  */
 
+import { ParticipationsList } from '@/modules/shelter/components/ParticipationsList';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -68,7 +69,7 @@ function PetRow({ pet, origin, exhibitionId, shelterClubId, actor, disabled }) {
       } else {
         await removeInternal.mutateAsync({ exhibitionId, input: { pet_id: pet }, actor });
       }
-      toast({ title: '✓ Animal removido.' });
+      toast({ title: 'Animal removido.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
@@ -120,10 +121,14 @@ function ShiftRow({ shift, exhibitionId, shelterClubId, actor, disabled }) {
   };
 
   const handleDelete = async () => {
-    if (!(await confirmDialog({ title: 'Remover esta escala?' }))) return;
+    if (!(await confirmDialog({
+      title: 'Remover esta escala?',
+      description: 'Quem se inscreveu nela recebe um aviso de cancelamento.',
+      confirmLabel: 'Remover',
+    }))) return;
     try {
       await deleteMutation.mutateAsync({ exhibitionId, shiftId: shift.id, actor });
-      toast({ title: '✓ Escala removida.' });
+      toast({ title: 'Escala removida.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
@@ -223,7 +228,7 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
   const handleStart = async () => {
     try {
       await startMutation.mutateAsync({ exhibitionId, actor });
-      toast({ title: '✓ Vitrine iniciada.' });
+      toast({ title: 'Vitrine iniciada.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
@@ -233,7 +238,7 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
     if (!(await confirmDialog({ title: 'Marcar vitrine como concluída?' }))) return;
     try {
       await completeMutation.mutateAsync({ exhibitionId, actor });
-      toast({ title: '✓ Vitrine concluída.' });
+      toast({ title: 'Vitrine concluída.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
@@ -244,7 +249,7 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
     if (!reason || reason.trim().length < 3) return;
     try {
       await cancelMutation.mutateAsync({ exhibitionId, reason: reason.trim(), actor });
-      toast({ title: '✓ Vitrine cancelada.' });
+      toast({ title: 'Vitrine cancelada.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
@@ -272,7 +277,7 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
         actor,
       });
       setNewInternalPetId('');
-      toast({ title: '✓ Pet adicionado.' });
+      toast({ title: 'Pet adicionado.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
@@ -288,7 +293,7 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
         actor,
       });
       setExtForm({ pet_id: '', owner_shelter_id: '', name: '', species: 'dog' });
-      toast({ title: '✓ Pet externo adicionado.' });
+      toast({ title: 'Pet externo adicionado.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
@@ -317,7 +322,7 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
         actor,
       });
       setShiftForm({ start_at: '', end_at: '', role: 'cuidador', slots_total: 1, notes: '' });
-      toast({ title: '✓ Escala criada.' });
+      toast({ title: 'Escala criada.' });
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
     }
@@ -340,7 +345,7 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
       if (r.idempotent) {
         toast({ title: 'Já registrado', description: 'Esse animal já tem destino registrado.' });
       } else {
-        toast({ title: '✓ Destino registrado.' });
+        toast({ title: 'Destino registrado.' });
       }
       setLogForm({ pet_id: '', pet_origin: 'internal', destination: 'returned_to_shelter', notes: '' });
     } catch (err) {
@@ -369,21 +374,17 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
               {exhibitionDurationHours(exhibition)}h
             </p>
             <p className="text-sm text-muted-foreground">
-              📍 {exhibition.venue?.address} ({exhibition.venue?.lat}, {exhibition.venue?.lng})
+              {exhibition.venue?.address}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              Organizador: {exhibition.organizer_name || exhibition.organizer_uid}
-              {exhibition.co_organizers_uids?.length > 0 && (
-                <> · Co-org: {exhibition.co_organizers_uids.join(', ')}</>
-              )}
+              Organização: {exhibition.organizer_name || 'equipe do abrigo'}
             </p>
             {exhibition.notes && (
-              <p className="text-sm mt-2 whitespace-pre-wrap">📝 {exhibition.notes}</p>
+              <p className="text-sm mt-2 whitespace-pre-wrap">{exhibition.notes}</p>
             )}
             {exhibition.cancelled_at && (
-              <p className="text-sm text-red-700 mt-2">
-                ❌ Cancelada em {formatExhibitionDateTime(exhibition.cancelled_at)} —{' '}
-                {exhibition.cancellation_reason}
+              <p className="text-sm text-destructive mt-2">
+                Cancelada em {formatExhibitionDateTime(exhibition.cancelled_at)}: {exhibition.cancellation_reason}
               </p>
             )}
           </div>
@@ -429,7 +430,7 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
                 onClick={handleToggleVolunteers}
                 disabled={updateMutation.isPending}
               >
-                {exhibition.requires_volunteers ? 'Desmarcar vol.' : 'Marcar vol.'}
+                {exhibition.requires_volunteers ? 'Não preciso de voluntários' : 'Preciso de voluntários'}
               </Button>
             )}
           </div>
@@ -536,14 +537,14 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
       {exhibition.requires_volunteers && (
         <section className="arena-section-card">
           <div className="arena-section-card-header">
-            <h3 className="arena-section-card-title">Escalas ({shifts.filter((s) => !s.deleted_at).length})</h3>
+            <h3 className="arena-section-card-title">Escalas ({shifts.length})</h3>
           </div>
           <div className="arena-section-card-body space-y-3">
-            {shifts.filter((s) => !s.deleted_at).length === 0 ? (
+            {shifts.length === 0 ? (
               <p className="text-xs text-muted-foreground">Nenhuma escala cadastrada.</p>
             ) : (
               <ul className="space-y-2">
-                {shifts.filter((s) => !s.deleted_at).map((s) => (
+                {shifts.map((s) => (
                   <ShiftRow
                     key={s.id}
                     shift={s}
@@ -599,6 +600,12 @@ export function ExhibitionDetails({ shelterClubId, exhibitionId, actor, onBack }
                 </Button>
               </form>
             )}
+            <ParticipationsList
+              shelterClubId={shelterClubId}
+              exhibitionId={exhibitionId}
+              actor={actor}
+              canManage
+            />
           </div>
         </section>
       )}

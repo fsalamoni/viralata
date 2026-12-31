@@ -6,6 +6,7 @@
  * Rota: /vitrines
  */
 
+import { Link } from 'react-router-dom';
 import { useState, useMemo, useEffect } from 'react';
 import { Calendar, MapPin, Building2, Clock, ExternalLink, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -94,9 +95,9 @@ function ExhibitionCard({ ex }) {
             asChild
             className="mt-2 p-0 h-auto"
           >
-            <a href={`/abrigos/${ex.shelter_club_id}`}>
+            <Link to={`/organizacoes/${ex.shelter_club_id}`}>
               Ver abrigo <ExternalLink className="h-3 w-3 ml-1" />
-            </a>
+            </Link>
           </Button>
         )}
       </div>

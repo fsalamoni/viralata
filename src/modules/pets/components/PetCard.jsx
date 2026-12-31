@@ -1,17 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import {
-  MapPin, Sparkles, Dog, Cat, Rabbit, Bird, PawPrint, ArrowRight,
-} from 'lucide-react';
+import { MapPin, Sparkles, ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Icon } from '@/components/ui/icon';
 import { getPriorityLabel } from '../domain/priority';
 import { photoFocusPosition } from '../domain/photoFocus';
+import { PetFavoriteButton } from './PetFavoriteButton';
 
-const SPECIES_ICON = { dog: Dog, cat: Cat, rabbit: Rabbit, bird: Bird, other: PawPrint };
-const SPECIES_MATERIAL = { dog: 'pets', cat: 'pets', rabbit: 'cruelty_free', bird: 'flutter_dash', other: 'pets' };
 const SIZE_LABEL = { mini: 'Mini', small: 'Pequeno', medium: 'Médio', large: 'Grande', giant: 'Gigante' };
 const AGE_LABEL = { puppy: 'Filhote', adult: 'Adulto', senior: 'Idoso' };
 
@@ -28,11 +24,9 @@ const AGE_LABEL = { puppy: 'Filhote', adult: 'Adulto', senior: 'Idoso' };
  *  - Sem tilt 3D
  *  - Glass effect (arena-panel)
  */
-export default function PetCard({ pet }) {
+export default function PetCard({ pet, showFavorite = true }) {
   const priorityLabel = getPriorityLabel(pet.priority_score ?? 0);
   const photo = pet.photos?.[0] || '/placeholder-pet.svg';
-  const SpeciesIcon = SPECIES_ICON[pet.species] || PawPrint;
-  const speciesMaterial = SPECIES_MATERIAL[pet.species] || 'pets';
 
   return (
     <motion.div
@@ -41,7 +35,10 @@ export default function PetCard({ pet }) {
       viewport={{ once: true, margin: '-40px' }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
       whileHover={{ y: -4 }}
+      className="relative"
     >
+      {/* Fora do link: um botão dentro de outro alvo clicável confunde teclado e leitor de tela. */}
+      {showFavorite && pet.id && <PetFavoriteButton petId={pet.id} className="absolute right-2.5 top-2.5 z-10" />}
       <Link to={`/pet/${pet.id}`} className="block">
         <Card
           size="pet"
@@ -63,9 +60,6 @@ export default function PetCard({ pet }) {
                 </Badge>
               </div>
             )}
-            <div className="absolute top-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-white/80 text-primary backdrop-blur-md">
-              <Icon name={speciesMaterial} size={18} filled className="text-primary" />
-            </div>
           </div>
 
           <CardHeader size="pet" className="space-y-1.5">

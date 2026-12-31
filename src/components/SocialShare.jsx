@@ -34,7 +34,7 @@ function canonicalPetUrl(petId) {
 /** Gera a URL canônica do abrigo. */
 function canonicalShelterUrl(shelterId) {
   if (typeof window === 'undefined') return '';
-  return `${window.location.origin}/abrigos/${shelterId}`;
+  return `${window.location.origin}/organizacoes/${shelterId}`;
 }
 
 /**

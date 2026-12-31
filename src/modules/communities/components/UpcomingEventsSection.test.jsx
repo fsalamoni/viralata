@@ -1,91 +1,25 @@
-/**
- * @fileoverview Testes do UpcomingEventsSection (TASK-164).
- */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { createRoot } from 'react-dom/client';
-import { act } from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/core/config/firebase', () => ({
-  db: { type: 'mock-firestore' },
-}));
-
-const mockGetDocs = vi.fn();
-const mockQuery = vi.fn(() => ({ _q: true }));
-const mockWhere = vi.fn(() => ({ _w: true }));
-const mockLimit = vi.fn(() => ({ _l: true }));
-const mockCollection = vi.fn(() => ({ _c: true }));
-const mockOrderBy = vi.fn(() => ({ _o: true }));
-
-vi.mock('firebase/firestore', () => ({
-  collection: (...args) => mockCollection(...args),
-  getDocs: (...args) => mockGetDocs(...args),
-  query: (...args) => mockQuery(...args),
-  where: (...args) => mockWhere(...args),
-  limit: (...args) => mockLimit(...args),
-  orderBy: (...args) => mockOrderBy(...args),
-}));
+const hook = vi.fn();
+vi.mock('../hooks/useCommunities', () => ({ useMyUpcomingCommunityEvents: (...a) => hook(...a) }));
 
 import UpcomingEventsSection from './UpcomingEventsSection.jsx';
 
-function makeSnap(items) {
-  return {
-    docs: items.map((data) => ({
-      id: data.id || 'no-id',
-      data: () => data,
-    })),
-    empty: items.length === 0,
-  };
-}
+const show = () => render(<MemoryRouter><UpcomingEventsSection userUid="u1" /></MemoryRouter>);
 
-describe('UpcomingEventsSection (TASK-164)', () => {
-  it('componente é função', () => {
-    expect(typeof UpcomingEventsSection).toBe('function');
-  });
-});
-
-describe('UpcomingEventsSection — smoke', () => {
-  let container;
-  let root;
-  let queryClient;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+describe('UpcomingEventsSection', () => {
+  it('sem eventos, convida a explorar comunidades', () => {
+    hook.mockReturnValue({ data: [] });
+    show();
+    expect(screen.getByText('comunidades').getAttribute('href')).toBe('/comunidade');
   });
 
-  it('renderiza sem crash (sem eventos)', async () => {
-    mockGetDocs.mockResolvedValue(makeSnap([]));
-    await act(async () => {
-      root.render(
-        <QueryClientProvider client={queryClient}>
-          <MemoryRouter>
-            <UpcomingEventsSection userUid="user-1" />
-          </MemoryRouter>
-        </QueryClientProvider>
-      );
-    });
-    await new Promise((r) => setTimeout(r, 50));
-    expect(container.textContent).toContain('Próximos eventos');
-  });
-
-  it('mostra estado vazio quando não há eventos', async () => {
-    mockGetDocs.mockResolvedValue(makeSnap([]));
-    await act(async () => {
-      root.render(
-        <QueryClientProvider client={queryClient}>
-          <MemoryRouter>
-            <UpcomingEventsSection userUid="user-1" />
-          </MemoryRouter>
-        </QueryClientProvider>
-      );
-    });
-    await new Promise((r) => setTimeout(r, 100));
-    expect(container.textContent).toContain('Explore');
-    expect(container.textContent).toContain('comunidades');
+  it('mostra o evento e leva à página dele', () => {
+    hook.mockReturnValue({ data: [{ id: 'e1', community_id: 'c1', title: 'Passeio', at: Date.now() + 1e7 }] });
+    show();
+    expect(screen.getByText('Passeio')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Passeio/ }).getAttribute('href')).toBe('/comunidade/c1/eventos/e1');
   });
 });

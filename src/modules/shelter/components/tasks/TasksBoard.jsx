@@ -16,6 +16,7 @@ import {
   TASK_PHASE, TASK_PHASE_ORDER, TASK_PHASE_LABEL,
 } from '@/modules/shelter/domain/operational/tasks';
 import { useShelterTasks, useTaskMutations } from '@/modules/shelter/hooks/useShelterTasks';
+import { useClubMembers } from '@/modules/organizations/hooks/useClubs';
 import TaskCard from './TaskCard';
 import TaskDetailDialog from './TaskDetailDialog';
 import { TaskCreateDialog, TaskTransitionDialog } from './TaskDialogs';
@@ -57,7 +58,7 @@ function Column({ phase, tasks, onOpenTask, onAddNew }) {
         )}
       >
         {tasks.length === 0 ? (
-          <p className="px-1 py-10 text-center text-[11px] text-muted-foreground">Arraste tarefas para cá</p>
+          <p className="px-1 py-10 text-center text-[11px] text-muted-foreground">Nenhuma tarefa</p>
         ) : (
           tasks.map((t) => <TaskCard key={t.id} task={t} onOpen={onOpenTask} />)
         )}
@@ -69,6 +70,10 @@ function Column({ phase, tasks, onOpenTask, onAddNew }) {
 export default function TasksBoard({ clubId, actor, canManage = false }) {
   const { data: tasks = [], isLoading } = useShelterTasks(clubId);
   const { createTask, moveTask } = useTaskMutations(clubId);
+  const { data: members = [] } = useClubMembers(clubId);
+  const people = useMemo(() => members
+    .filter((m) => m.user_id && m.display_name)
+    .map((m) => ({ uid: m.user_id, name: m.display_name.trim() })), [members]);
 
   const [activeId, setActiveId] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -109,9 +114,12 @@ export default function TasksBoard({ clubId, actor, canManage = false }) {
     const { active, over } = event;
     if (!over) return;
     const task = tasksById.get(active.id);
-    const toPhase = resolveTargetPhase(over.id);
-    if (!task || !toPhase || toPhase === task.phase) return;
+    requestMove(task, resolveTargetPhase(over.id));
+  }
 
+  function requestMove(task, toPhase) {
+    if (!task || !toPhase || toPhase === task.phase) return;
+    setDetailId(null);
     if (needsTransitionData(toPhase)) {
       setTransition({ taskId: task.id, toPhase });
     } else {
@@ -153,7 +161,7 @@ export default function TasksBoard({ clubId, actor, canManage = false }) {
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <ListTodo className="h-4 w-4 text-primary" />
-          Arraste os cards entre as fases. Ao mudar de fase, os dados necessários são solicitados.
+          Arraste a tarefa para outra fase ou toque nela para mover.
         </p>
         <Button size="sm" onClick={() => setCreateOpen(true)} disabled={createTask.isPending}>
           {createTask.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Plus className="mr-1.5 h-4 w-4" />}
@@ -199,6 +207,8 @@ export default function TasksBoard({ clubId, actor, canManage = false }) {
           toPhase={transition.toPhase}
           taskTitle={transitionTask?.title || ''}
           uid={actor?.uid}
+          actorName={actor?.name}
+          people={people}
           saving={moveTask.isPending}
           onConfirm={handleTransitionConfirm}
         />
@@ -211,6 +221,7 @@ export default function TasksBoard({ clubId, actor, canManage = false }) {
         clubId={clubId}
         actor={actor}
         canManage={canManage}
+        onMove={requestMove}
       />
     </div>
   );

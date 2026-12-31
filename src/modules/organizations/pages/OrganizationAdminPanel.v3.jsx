@@ -25,7 +25,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft, Building2, LayoutGrid, PawPrint, MessageSquare, HandCoins, Wallet, Users, ShieldCheck, Info, MessageCircle, BarChart2, TrendingUp,
-  LayoutDashboard, Kanban, Eye, Heart, Stethoscope, Pill, Clock, Home,
+  LayoutDashboard, Eye, Heart, Stethoscope, Pill, Clock, Home,
   Compass, Users2, Megaphone, Receipt, Settings as SettingsIcon,
   AlertCircle, RefreshCw, Sparkles, ListTodo, Store,
   Activity, Server, Database, ServerCog, FileText,
@@ -84,7 +84,6 @@ const ApplicationsList = lazy(() => import('@/modules/shelter/components/Applica
 const ReportsTab = lazy(() => import('@/modules/shelter/components/ReportsTab'));
 const IndicatorsTab = lazy(() => import('@/modules/shelter/components/IndicatorsTab'));
 const DashboardPage = lazy(() => import('@/modules/shelter/components/DashboardPage'));
-const KanbanPage = lazy(() => import('@/modules/shelter/components/KanbanPage'));
 const ExhibitionsList = lazy(() => import('@/modules/shelter/components/ExhibitionsList'));
 const ExhibitionsManagerV2 = lazy(() => import('@/modules/shelter/components/ExhibitionsManagerV2'));
 const VolunteersAdminTab = lazy(() => import('@/modules/shelter/components/VolunteersAdminTab'));
@@ -118,7 +117,6 @@ const TAB_ICONS = {
   chat: MessageCircle,
   settings: ShieldCheck,
   dashboard: LayoutDashboard,
-  kanban: Kanban,
   exhibitions: Eye,
   volunteers: Heart,
   medical_records: Stethoscope,
@@ -143,7 +141,6 @@ const TAB_TO_GROUP = {
   foster: { group: 'people', label: 'Lares Temp.', icon: Home },
   feed: { group: 'engagement', label: 'Mural', icon: MessageSquare },
   chat: { group: 'engagement', label: 'Conversas', icon: MessageCircle },
-  kanban: { group: 'engagement', label: 'Pendências', icon: Kanban },
   exhibitions: { group: 'engagement', label: 'Vitrines', icon: Eye },
   dashboard: { group: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   donations: { group: 'finance', label: 'Doações', icon: HandCoins },
@@ -161,6 +158,8 @@ const TAB_TO_GROUP = {
     return [c.tabKey, { group: 'operational', label: c.title, icon: c.icon }];
   })),
 };
+
+const RENAMED_TABS = { medical_records: 'ops_vet_visits', medications: 'ops_medications', kanban: 'tasks' };
 
 const TAB_GROUPS = [
   { key: 'overview', label: 'Visão Geral', icon: LayoutGrid, shortLabel: 'Início' },
@@ -443,7 +442,6 @@ export default function OrganizationAdminPanelV3() {
   // Shelter feature flags
   const shelterFoundation = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION);
   const shelterDashboard = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_DASHBOARD);
-  const shelterKanban = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_KANBAN);
   const shelterAdoptions = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_ADOPTION_WORKFLOW);
   const shelterReports = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_REPORTS);
   const shelterIndicators = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_INDICATORS);
@@ -507,7 +505,6 @@ export default function OrganizationAdminPanelV3() {
     if (shelterFoundation) tabs.push({ key: 'tasks', label: 'Tarefas', icon: TAB_ICONS.tasks });
     if (shelterFoundation && shelterAdoptions && canManageAnimals) tabs.push({ key: 'applications' });
     if (shelterFoundation && shelterDashboard) tabs.push({ key: 'dashboard', label: 'Dashboard', icon: TAB_ICONS.dashboard });
-    if (shelterFoundation && shelterKanban) tabs.push({ key: 'kanban', label: 'Pendências', icon: TAB_ICONS.kanban });
     if (shelterFoundation && shelterExhibitions) tabs.push({ key: 'exhibitions', label: 'Vitrines', icon: TAB_ICONS.exhibitions });
     if (shelterFoundation && shelterVolunteers && shelterVolunteerProfileV1 && canViewVolunteers) {
       tabs.push({ key: 'volunteers', label: 'Voluntários', icon: TAB_ICONS.volunteers });
@@ -532,7 +529,7 @@ export default function OrganizationAdminPanelV3() {
     if (shelterFoundation && shelterDocumentsV1) tabs.push({ key: 'documents', label: 'Documentos', icon: TAB_ICONS.documents });
     return tabs;
   }, [
-    shelterFoundation, shelterAdoptions, canManageAnimals, shelterDashboard, shelterKanban, shelterExhibitions,
+    shelterFoundation, shelterAdoptions, canManageAnimals, shelterDashboard, shelterExhibitions,
     shelterVolunteers, shelterVolunteerProfileV1, canViewVolunteers,
     shelterHealthRecords, shelterMedication, shelterPetTimeline, shelterPetOpsTables, shelterFoster,
     shelterDonations, shelterFinance, shelterReports, shelterIndicators, shelterDocumentsV1,
@@ -574,7 +571,9 @@ export default function OrganizationAdminPanelV3() {
   }, [subsByGroup, shelterFoundation, shelterStore]);
 
   // Active tab from URL
-  const requestedTab = searchParams.get('tab') || 'overview:overview';
+  const rawTab = searchParams.get('tab') || 'overview:overview';
+  // Prontuário e Medicação viraram tabelas próprias: links antigos caem na tabela certa.
+  const requestedTab = (shelterPetOpsTables && RENAMED_TABS[rawTab.split(':').pop()]) || rawTab;
   // `?tab=team` (só a aba) também vale: avisos e atalhos antigos usam essa forma.
   const [reqGroup, reqSub] = TAB_TO_GROUP[requestedTab] && !visibleGroups.some((g) => g.key === requestedTab)
     ? [TAB_TO_GROUP[requestedTab].group, requestedTab]
@@ -599,7 +598,7 @@ export default function OrganizationAdminPanelV3() {
     if (isLoading || !isAuthenticated) return;
     if (!club || !membership || !canAccess) {
       toast.error('Você não tem permissão para administrar esta organização.');
-      navigate(`/comunidade/${orgId}`, { replace: true });
+      navigate(`/organizacoes/${orgId}`, { replace: true });
     }
   }, [isLoading, isAuthenticated, club, membership, canAccess, navigate, orgId, toast]);
 
@@ -946,9 +945,6 @@ export default function OrganizationAdminPanelV3() {
           <SafeTab label="chat">
             <ClubChatAdminTab club={club} />
           </SafeTab>
-        )}
-        {activeGroupKey === 'engagement' && activeSubKey === 'kanban' && shelterFoundation && shelterKanban && (
-          <SafeTab label="kanban"><KanbanPage clubId={orgId} /></SafeTab>
         )}
         {activeGroupKey === 'engagement' && activeSubKey === 'exhibitions' && shelterFoundation && shelterExhibitions && (
           <SafeTab label="exhibitions">

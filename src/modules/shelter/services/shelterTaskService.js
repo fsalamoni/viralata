@@ -13,8 +13,8 @@
  * da path. Firestore sem ignoreUndefinedProperties → nunca persistir undefined.
  */
 import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
-  query, orderBy, serverTimestamp, writeBatch,
+  collection, collectionGroup, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
+  query, where, orderBy, limit, serverTimestamp, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
@@ -84,6 +84,22 @@ export async function listTasks(clubId) {
   const q = query(tasksCol(clubId), orderBy('created_at', 'desc'));
   const snap = await getDocs(q);
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/** Tarefas abertas em que `uid` é responsável, em todos os abrigos. */
+export async function listMyTasks(uid) {
+  if (!db || !uid) return [];
+  // ponytail: 100 mais recentes; paginar se alguém passar disso.
+  const q = query(
+    collectionGroup(db, 'tasks'),
+    where('responsible_uid', '==', uid),
+    orderBy('created_at', 'desc'),
+    limit(100),
+  );
+  const snap = await getDocs(q);
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .filter((t) => t.phase !== TASK_PHASE.DONE && t.phase !== TASK_PHASE.ARCHIVED);
 }
 
 export async function getTask(clubId, taskId) {
@@ -181,7 +197,7 @@ export async function moveTask(clubId, taskId, actor, { toPhase, data = {} }) {
     patch.in_development_at = nowIso;
     activityEntry = buildActivity(
       TASK_ACTIVITY.RESPONSIBLE_SET, actor,
-      `Em desenvolvimento — responsável: ${parsed.responsible_name}`,
+      `Em andamento, com ${parsed.responsible_name}`,
       { responsible_name: parsed.responsible_name },
     );
   } else if (kind === 'awaiting_third_party') {

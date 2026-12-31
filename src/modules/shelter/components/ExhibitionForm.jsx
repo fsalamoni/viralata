@@ -2,8 +2,8 @@
  * @fileoverview Componente: ExhibitionForm (Fase 11).
  *
  * Formulário para criar/editar uma vitrine. 5 seções:
- *   1. Dados básicos (título, organizador)
- *   2. Local (venue: endereço + lat/lng)
+ *   O evento (título, organizador)
+ *   2. Local (endereço)
  *   3. Janela de tempo (start/end)
  *   4. Configurações (requires_volunteers, co_organizers)
  *   5. Notas
@@ -37,10 +37,7 @@ function fromLocalDatetimeInput(local) {
 export function ExhibitionForm({ shelterClubId, actor, onCreated, onCancel }) {
   const [title, setTitle] = useState('');
   const [organizerName, setOrganizerName] = useState(actor?.displayName || '');
-  const [coOrganizersText, setCoOrganizersText] = useState('');
   const [address, setAddress] = useState('');
-  const [lat, setLat] = useState('');
-  const [lng, setLng] = useState('');
   const [datetimeStart, setDatetimeStart] = useState('');
   const [datetimeEnd, setDatetimeEnd] = useState('');
   const [requiresVolunteers, setRequiresVolunteers] = useState(false);
@@ -55,8 +52,8 @@ export function ExhibitionForm({ shelterClubId, actor, onCreated, onCancel }) {
       toast({ title: 'Erro', description: 'Título deve ter ao menos 3 caracteres.', variant: 'destructive' });
       return;
     }
-    if (!address.trim() || !lat || !lng) {
-      toast({ title: 'Erro', description: 'Endereço e lat/lng são obrigatórios.', variant: 'destructive' });
+    if (address.trim().length < 3) {
+      toast({ title: 'Erro', description: 'Informe o endereço do evento.', variant: 'destructive' });
       return;
     }
     const startIso = fromLocalDatetimeInput(datetimeStart);
@@ -70,23 +67,13 @@ export function ExhibitionForm({ shelterClubId, actor, onCreated, onCancel }) {
       return;
     }
 
-    const coOrganizersUids = coOrganizersText
-      .split(/[\s,]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
     try {
       const r = await createMutation.mutateAsync({
         input: {
           title: title.trim(),
           organizer_uid: actor.uid,
           organizer_name: organizerName.trim() || null,
-          co_organizers_uids: coOrganizersUids,
-          venue: {
-            address: address.trim(),
-            lat: parseFloat(lat),
-            lng: parseFloat(lng),
-          },
+          venue: { address: address.trim() },
           datetime_start: startIso,
           datetime_end: endIso,
           requires_volunteers: requiresVolunteers,
@@ -94,7 +81,7 @@ export function ExhibitionForm({ shelterClubId, actor, onCreated, onCancel }) {
         },
         actor,
       });
-      toast({ title: '✓ Vitrine criada.' });
+      toast({ title: 'Vitrine criada.' });
       onCreated?.(r);
     } catch (err) {
       toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
@@ -110,10 +97,11 @@ export function ExhibitionForm({ shelterClubId, actor, onCreated, onCancel }) {
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* 1. Básicos */}
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-muted-foreground">1. Dados básicos</h3>
+            <h3 className="text-sm font-semibold text-muted-foreground">O evento</h3>
             <div>
-              <label className="text-sm font-medium">Título *</label>
+              <label htmlFor="ex-title" className="text-sm font-medium">Título *</label>
               <Input
+                id="ex-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ex: Vitrine da Praça XV"
@@ -123,30 +111,24 @@ export function ExhibitionForm({ shelterClubId, actor, onCreated, onCancel }) {
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Nome do organizador</label>
+              <label htmlFor="ex-org" className="text-sm font-medium">Nome do organizador</label>
               <Input
+                id="ex-org"
                 value={organizerName}
                 onChange={(e) => setOrganizerName(e.target.value)}
-                placeholder="(opcional — preenchido com seu nome)"
+                placeholder="Opcional"
                 maxLength={200}
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium">Co-organizadores (uids, separados por vírgula)</label>
-              <Input
-                value={coOrganizersText}
-                onChange={(e) => setCoOrganizersText(e.target.value)}
-                placeholder="user-1, user-2"
               />
             </div>
           </section>
 
           {/* 2. Local */}
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-muted-foreground">2. Local</h3>
+            <h3 className="text-sm font-semibold text-muted-foreground">Onde</h3>
             <div>
-              <label className="text-sm font-medium">Endereço *</label>
+              <label htmlFor="ex-address" className="text-sm font-medium">Endereço *</label>
               <Input
+                id="ex-address"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Praça XV, 100 — Centro"
@@ -155,50 +137,28 @@ export function ExhibitionForm({ shelterClubId, actor, onCreated, onCancel }) {
                 maxLength={300}
               />
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-sm font-medium">Latitude *</label>
-                <Input
-                  type="number"
-                  step="any"
-                  value={lat}
-                  onChange={(e) => setLat(e.target.value)}
-                  placeholder="-22.9"
-                  required
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Longitude *</label>
-                <Input
-                  type="number"
-                  step="any"
-                  value={lng}
-                  onChange={(e) => setLng(e.target.value)}
-                  placeholder="-43.2"
-                  required
-                />
-              </div>
-            </div>
           </section>
 
           {/* 3. Janela de tempo */}
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-muted-foreground">3. Janela de tempo</h3>
+            <h3 className="text-sm font-semibold text-muted-foreground">Quando</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               <div>
-                <label className="text-sm font-medium">Início *</label>
+                <label htmlFor="ex-start" className="text-sm font-medium">Início *</label>
                 <Input
                   type="datetime-local"
-                  value={datetimeStart}
+                  id="ex-start"
+                value={datetimeStart}
                   onChange={(e) => setDatetimeStart(e.target.value)}
                   required
                 />
               </div>
               <div>
-                <label className="text-sm font-medium">Fim *</label>
+                <label htmlFor="ex-end" className="text-sm font-medium">Fim *</label>
                 <Input
                   type="datetime-local"
-                  value={datetimeEnd}
+                  id="ex-end"
+                value={datetimeEnd}
                   onChange={(e) => setDatetimeEnd(e.target.value)}
                   required
                 />
@@ -208,20 +168,20 @@ export function ExhibitionForm({ shelterClubId, actor, onCreated, onCancel }) {
 
           {/* 4. Configurações */}
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-muted-foreground">4. Configurações</h3>
+            <h3 className="text-sm font-semibold text-muted-foreground">Voluntários</h3>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={requiresVolunteers}
                 onChange={(e) => setRequiresVolunteers(e.target.checked)}
               />
-              Precisa de voluntários (exibe escalas)
+              Precisa de voluntários (você monta as escalas depois de criar)
             </label>
           </section>
 
           {/* 5. Notas */}
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-muted-foreground">5. Notas</h3>
+            <h3 className="text-sm font-semibold text-muted-foreground">Observações</h3>
             <Textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}

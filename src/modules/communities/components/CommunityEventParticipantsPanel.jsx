@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Users, Check, HelpCircle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { logger } from '@/core/lib/logger';
 import {
   useCommunityEventRsvps,
   useSetCommunityEventRsvp,
@@ -19,6 +21,8 @@ import {
 
 export default function CommunityEventParticipantsPanel({ event, communityId }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { data: rsvps = [], isLoading } = useCommunityEventRsvps(event.id);
   const setRsvp = useSetCommunityEventRsvp(event.id);
   const removeRsvp = useRemoveCommunityEventRsvp(event.id);
@@ -33,11 +37,16 @@ export default function CommunityEventParticipantsPanel({ event, communityId }) 
   const notGoing = rsvps.filter((r) => r.status === COMMUNITY_EVENT_RSVP.NOT_GOING);
 
   const handleRsvp = async (status) => {
+    if (!user) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
     try {
       await setRsvp.mutateAsync(status);
-      toast.success(`RSVP atualizado: ${COMMUNITY_EVENT_RSVP_LABELS[status]}`);
+      toast.success(`Resposta registrada: ${COMMUNITY_EVENT_RSVP_LABELS[status]}.`);
     } catch (err) {
-      toast.error(err.message || 'Não foi possível atualizar sua confirmação.');
+      toast.error('Não foi possível registrar sua resposta. Tente de novo.');
+      logger.warn('CommunityEventParticipantsPanel', { err: String(err) });
     }
   };
 
@@ -46,7 +55,8 @@ export default function CommunityEventParticipantsPanel({ event, communityId }) 
       await removeRsvp.mutateAsync();
       toast.success('Confirmação removida.');
     } catch (err) {
-      toast.error(err.message || 'Não foi possível remover.');
+      toast.error('Não foi possível remover. Tente de novo.');
+      logger.warn('CommunityEventParticipantsPanel', { err: String(err) });
     }
   };
 
@@ -56,7 +66,7 @@ export default function CommunityEventParticipantsPanel({ event, communityId }) 
 
   return (
     <div className="space-y-4">
-      {/* Minha RSVP card */}
+      {/* Minha resposta */}
       <section className="arena-section-card rounded-xl">
         <div className="arena-section-card-body flex flex-wrap items-center justify-between gap-3 p-4">
           <div>
@@ -108,7 +118,8 @@ export default function CommunityEventParticipantsPanel({ event, communityId }) 
         </div>
       </section>
 
-      {/* Resumo */}
+      {/* Resumo e lista: nomes só para quem entrou */}
+      {user && <>
       <div className="flex flex-wrap gap-2 text-xs">
         <Badge variant="success" className="rounded-full">
           <Check className="mr-1 h-3 w-3" />
@@ -182,6 +193,7 @@ export default function CommunityEventParticipantsPanel({ event, communityId }) 
           )}
         </div>
       </section>
+      </>}
     </div>
   );
 }

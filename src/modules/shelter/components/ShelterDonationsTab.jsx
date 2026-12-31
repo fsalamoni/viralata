@@ -54,7 +54,7 @@ import {
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { createAuditLog } from '@/core/services/auditService';
-import { uploadImage } from '@/core/services/storageService';
+import { uploadFile } from '@/core/services/storageService';
 import {
   SHELTER_DONATION_STATUS,
   SHELTER_DONATION_STATUS_LABELS,
@@ -588,7 +588,7 @@ function ShelterReceiptDialog({ open, onOpenChange, donation }) {
     }
     setUploading(true);
     try {
-      const meta = await uploadImage(file, { uid: donation.club_id, folder: 'shelter_donation_receipts' });
+      const meta = await uploadFile(file, { uid: user?.uid, folder: 'shelter_donation_receipts' });
       setForm((p) => ({
         ...p,
         file_url: meta.url,
@@ -612,10 +612,10 @@ function ShelterReceiptDialog({ open, onOpenChange, donation }) {
     setSending(true);
     try {
       await createReceipt.mutateAsync(form);
-      toast.success('Comprovante enviado. O abrigo ira analizar.');
+      toast.success('Comprovante enviado. O abrigo vai conferir.');
       onOpenChange(false);
     } catch (err) {
-      toast.error(err?.message || 'Nao foi possivel enviar.');
+      toast.error(err?.message || 'Não foi possível enviar.');
     } finally {
       setSending(false);
     }

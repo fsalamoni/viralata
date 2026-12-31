@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/core/lib/FirebaseAuthContext';
 import { FeatureFlagsProvider } from '@/core/lib/FeatureFlagsContext';
@@ -13,7 +13,7 @@ import ErrorBoundary from '@/components/ErrorBoundary.jsx';
 import PetAdminRoute from '@/components/guards/PetAdminRoute';
 import {
   ShelterAdminGate, CommunityAdminGate,
-  AdopterGate, DonorGate, PetManageGate, VolunteerGate,
+  AdopterGate, DonorGate, PetManageGate,
 } from '@/components/guards/PersonaRouteGates';
 
 // ─── Páginas Públicas ─────────────────────────────────────────────────────────
@@ -40,7 +40,6 @@ const FosterDashboard = lazy(() => import('@/pages/FosterDashboard'));
 const AdopterDashboard = lazy(() =>
   import('@/modules/adopter/pages/AdopterDashboard').then((m) => ({ default: m.AdopterDashboard })),
 );
-const ShelterAdminDashboard = lazy(() => import('@/modules/shelter/components/ShelterAdminDashboard'));
 const PublicExhibitionDetail = lazy(() => import('@/pages/PublicExhibitionDetail'));
 const PublicFosterPrograms = lazy(() => import('@/pages/PublicFosterPrograms'));
 const PublicFosterHistory = lazy(() => import('@/pages/PublicFosterHistory'));
@@ -55,9 +54,7 @@ const CommunityEntry = lazy(() => import('@/pages/onboarding/CommunityEntry'));
 const DonorOnboarding = lazy(() => import('@/pages/onboarding/DonorOnboarding'));
 const AdopterOnboarding = lazy(() => import('@/pages/onboarding/AdopterOnboarding'));
 const DonorDashboard = lazy(() => import('@/pages/DonorDashboard'));
-const VolunteerPool = lazy(() => import('@/pages/VolunteerPool'));
 const AdminPersonaView = lazy(() => import('@/modules/admin/pages/AdminPersonaView'));
-const ShelterPublic = lazy(() => import('@/pages/ShelterPublic'));
 const BannedNotice = lazy(() => import('@/pages/BannedNotice'));
 const AdminDebugPage = lazy(() => import('@/pages/AdminDebugPage'));
 // BUG CRÍTICO-1 (2026-07-20): rota /public-debug foi REMOVIDA.
@@ -68,7 +65,6 @@ const AdminDebugPage = lazy(() => import('@/pages/AdminDebugPage'));
 const ShelterContractsList = lazy(() => import('@/modules/contracts/pages/ShelterContractsList'));
 const MyContracts = lazy(() => import('@/modules/contracts/pages/MyContracts'));
 const PostAdoptionDashboard = lazy(() => import('@/modules/shelter/components/PostAdoptionDashboard'));
-const ShelterOnboardingWizard = lazy(() => import('@/modules/shelter/pages/ShelterOnboardingWizard'));
 const ShelterInterviewsList = lazy(() => import('@/modules/interview/pages/ShelterInterviewsList'));
 const OnboardingQuestionnaire = lazy(() => import('@/modules/onboarding/pages/OnboardingQuestionnaire'));
 const LegalGate = lazy(() => import('@/components/legal/LegalGate'));
@@ -238,6 +234,18 @@ function AdminRoute({ children }) {
   return children;
 }
 
+/** Links antigos do abrigo (/abrigos/:id) abrem a página atual. */
+function ShelterPanelRedirect() {
+  const { clubId } = useParams();
+  return <Navigate to={`/organizacoes/${clubId}/admin`} replace />;
+}
+
+function ShelterRedirect() {
+  const { shelterId } = useParams();
+  const { search, hash } = useLocation();
+  return <Navigate to={`/organizacoes/${shelterId}${search}${hash}`} replace />;
+}
+
 function BannedGate({ children }) {
   const { isAuthenticated, isBanned } = useAuth();
   if (isAuthenticated && isBanned) return <BannedNotice />;
@@ -342,16 +350,15 @@ export default function App() {
                   path="/meu-painel"
                   element={<ProtectedRoute>{withLayout('AdopterDashboard', AdopterDashboard)}</ProtectedRoute>}
                 />
-                {/* BUG CRÍTICO-4 (2026-07-20): rota abrigo onboarding agora exige auth */}
                 <Route
                   path="/abrigo/:clubId/onboarding"
-                  element={<ProtectedRoute>{withLayout('ShelterOnboarding', ShelterOnboardingWizard)}</ProtectedRoute>}
+                  element={<ShelterPanelRedirect />}
                 />
                 <Route path="/lares-temporarios/:uid/historico" element={withLayout('PublicFosterHistory', PublicFosterHistory)} />
                 {/* BUG CRÍTICO-2 (2026-07-20): rota shelter admin dashboard agora exige auth */}
                 <Route
                   path="/abrigos/:clubId/admin/dashboard"
-                  element={<ProtectedRoute>{withLayout('ShelterAdminDashboard', ShelterAdminDashboard)}</ProtectedRoute>}
+                  element={<ShelterPanelRedirect />}
                 />
                 <Route path="/vitrines/:id" element={withLayout('PublicExhibitionDetail', PublicExhibitionDetail)} />
                 <Route path="/lares-temporarios" element={withLayout('PublicFosterPrograms', PublicFosterPrograms)} />
@@ -449,7 +456,8 @@ export default function App() {
                   path="/organizacoes/:orgId/admin"
                   element={<ProtectedRoute><ShelterAdminGate>{withLayout('OrganizationAdminPanel', OrganizationAdminPanel)}</ShelterAdminGate></ProtectedRoute>}
                 />
-                <Route path="/organizacoes/:orgId" element={<ProtectedRoute>{withLayout('OrganizationDetail', OrganizationDetail)}</ProtectedRoute>} />
+                {/* Pública: é o link que o abrigo compartilha. As ações pedem login. */}
+                <Route path="/organizacoes/:orgId" element={withLayout('OrganizationDetail', OrganizationDetail)} />
                 {/* Marketplace da plataforma (PLATFORM_MARKETPLACE_V1). A página
                     self-gate (retorna null com a flag OFF). Nav só em personas
                     não-abrigo. */}
@@ -457,7 +465,7 @@ export default function App() {
                 {/* Fase 7 (SHELTER_STORE_V2): acompanhamento de pedidos do comprador.
                     Página self-gate (retorna null com a flag OFF). */}
                 <Route path="/meus-pedidos" element={<ProtectedRoute>{withLayout('MyOrders', MyOrdersPage)}</ProtectedRoute>} />
-                <Route path="/abrigos/:shelterId" element={withLayout('ShelterPublic', ShelterPublic)} />
+                <Route path="/abrigos/:shelterId" element={<ShelterRedirect />} />
                 {/* TASK-288: contratos do abrigo (Lei 14.063/2020) — visível para
                     admins do abrigo (gate via contractsService). */}
                 <Route
@@ -503,7 +511,7 @@ export default function App() {
                 />
                 <Route
                   path="/perfil/voluntario"
-                  element={<ProtectedRoute><VolunteerGate>{withLayout('VolunteerProfile', VolunteerProfile)}</VolunteerGate></ProtectedRoute>}
+                  element={<ProtectedRoute>{withLayout('VolunteerProfile', VolunteerProfile)}</ProtectedRoute>}
                 />
                 {/* TASK-288: contratos do adotante — apenas os próprios */}
                 <Route
@@ -651,13 +659,7 @@ export default function App() {
                     <ProtectedRoute><DonorGate>{withLayout('DonorDashboard', DonorDashboard)}</DonorGate></ProtectedRoute>
                   }
                 />
-                {/* VolunteerPool: pool de voluntários (Q26) */}
-                <Route
-                  path="/voluntarios/pool"
-                  element={
-                    <ProtectedRoute><VolunteerGate>{withLayout('VolunteerPool', VolunteerPool)}</VolunteerGate></ProtectedRoute>
-                  }
-                />
+                <Route path="/voluntarios/pool" element={<Navigate to="/voluntarios/seja" replace />} />
                 {/* AdminPersonaView: visão agregada de personas (admin only) */}
                 <Route
                   path="/admin/personas"

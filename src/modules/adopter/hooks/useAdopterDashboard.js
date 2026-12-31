@@ -7,7 +7,7 @@
  *  - Perfil do adotante + completeness via getAdopterProfile
  *  - Tasks de pós-adoção via getMyCardsAll (tag post-adoption)
  *  - Notificações não lidas via useNotifications
- *  - Favoritos via users/{uid}/favorites
+ *  - Favoritos via campo `favorites` do usuário (useFavoritePets)
  *
  * Flag-gated por SHELTER_ADOPTER_DASHBOARD_V1.
  *
@@ -19,23 +19,10 @@ import { useNotifications } from '@/modules/notifications/hooks/useNotifications
 import { useQuery } from '@tanstack/react-query';
 import { listMyApplications } from '@/modules/shelter/services/adoptionService';
 import { getMyCardsAll } from '@/modules/shelter/services/kanbanService';
-import { collection, getDocs, query, where, limit } from 'firebase/firestore';
-import { db } from '@/core/config/firebase';
+import { useFavoritePets } from '@/modules/pets/hooks/useFavorites';
 import { logger } from '@/core/lib/logger';
 
 const STALE_TIME_MS = 30_000;
-
-async function getFavoritePets(uid) {
-  if (!db || !uid) return [];
-  try {
-    const q = query(collection(db, 'users', uid, 'favorites'), limit(100));
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch (err) {
-    logger.warn('getFavoritePets', { uid, err: String(err) });
-    return [];
-  }
-}
 
 async function getMyAdoptionsSummary(uid) {
   if (!uid) return { total: 0, concluded: 0, inProgress: 0, pending: 0, byStatus: {} };
@@ -102,14 +89,9 @@ export function useAdopterDashboard() {
     staleTime: STALE_TIME_MS,
   });
 
-  const { data: favorites = [], isLoading: favoritesLoading } = useQuery({
-    queryKey: ['adopter-dashboard', 'favorites', uid],
-    queryFn: () => getFavoritePets(uid),
-    enabled: Boolean(uid),
-    staleTime: STALE_TIME_MS,
-  });
+  const { pets: favorites, isLoading: favoritesLoading } = useFavoritePets();
 
-  const isLoading = profileLoading || notifLoading || adoptionsLoading || milestonesLoading || favoritesLoading;
+  const isLoading = profileLoading || notifLoading || adoptionsLoading || milestonesLoading;
 
   return {
     isLoading,
@@ -117,7 +99,8 @@ export function useAdopterDashboard() {
     profileCompleteness: profile?.profile_completeness ?? 0,
     adoptions,
     milestones,
-    favoritesCount: favorites.length,
+    favorites,
+    favoritesLoading,
     unreadCount,
   };
 }

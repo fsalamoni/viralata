@@ -7,9 +7,9 @@
  * Cards:
  *  1. Adoções concluídas (status concluded/completed/closed)
  *  2. Adoções em andamento (applied + in_review + approved)
- *  3. Pets favoritos (subcollection users/{uid}/favorites)
+ *  3. Pets favoritos
  *  4. Perfil completo % (do adopter profile)
- *  5. Próximas milestones de pós-adoção (kanban cards tag post-adoption)
+ *  5. Próximos acompanhamentos de pós-adoção (kanban cards tag post-adoption)
  *  6. Notificações não lidas
  *
  * @see docs/SHELTER_MGMT_ROADMAP.md § TASK-339
@@ -32,6 +32,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
+import PetCard from '@/modules/pets/components/PetCard';
 import { useAdopterDashboard } from '@/modules/adopter/hooks/useAdopterDashboard';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
@@ -114,7 +115,7 @@ function MilestoneCard({ milestones = [], isLoading }) {
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Calendar className="h-4 w-4" aria-hidden="true" />
-            Próximas milestones
+            Próximos acompanhamentos
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -131,7 +132,7 @@ function MilestoneCard({ milestones = [], isLoading }) {
         <CardTitle className="text-base flex items-center justify-between">
           <span className="flex items-center gap-2">
             <Calendar className="h-4 w-4" aria-hidden="true" />
-            Próximas milestones
+            Próximos acompanhamentos
           </span>
           {milestones.length > 0 && (
             <Badge variant="secondary">{milestones.length}</Badge>
@@ -141,10 +142,10 @@ function MilestoneCard({ milestones = [], isLoading }) {
       <CardContent>
         {milestones.length === 0 ? (
           <p className="text-sm text-muted-foreground py-2">
-            Nenhuma milestone nos próximos 30 dias. 🎉
+            Nenhum acompanhamento nos próximos 30 dias.
           </p>
         ) : (
-          <ul className="space-y-2" aria-label="Próximas milestones">
+          <ul className="space-y-2" aria-label="Próximos acompanhamentos">
             {milestones.map((m) => {
               const dueDate = m.due_at?.toDate ? m.due_at.toDate() : new Date(m.due_at);
               const now = new Date();
@@ -158,7 +159,7 @@ function MilestoneCard({ milestones = [], isLoading }) {
                     {isOverdue && <AlertCircle className="h-4 w-4 text-red-500 shrink-0" aria-label="Atrasado" />}
                     {isToday && <Clock className="h-4 w-4 text-amber-500 shrink-0" aria-label="Vence hoje" />}
                     {!isOverdue && !isToday && <CheckCircle2 className="h-4 w-4 text-muted-foreground shrink-0" aria-label="Agendado" />}
-                    <span className="truncate">{m.title || m.name || 'Task sem título'}</span>
+                    <span className="truncate">{m.title || m.name || 'Acompanhamento'}</span>
                   </div>
                   <span className={`text-xs shrink-0 ml-2 ${isOverdue ? 'text-red-600 font-medium' : isToday ? 'text-amber-600 font-medium' : 'text-muted-foreground'}`}>
                     {isOverdue ? `${Math.abs(diffDays)}d atrasado` : isToday ? 'Hoje' : `Em ${diffDays}d`}
@@ -183,7 +184,7 @@ function MilestoneCard({ milestones = [], isLoading }) {
 
 export function AdopterDashboard() {
   const flagEnabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_ADOPTER_DASHBOARD_V1);
-  const { isLoading, adoptions, profileCompleteness, milestones, favoritesCount, unreadCount } =
+  const { isLoading, adoptions, profileCompleteness, milestones, favorites, favoritesLoading, unreadCount } =
     useAdopterDashboard();
 
   if (!flagEnabled) {
@@ -200,7 +201,7 @@ export function AdopterDashboard() {
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
           <Heart className="h-7 w-7 text-primary" aria-hidden="true" />
-          Meu Painel
+          Meu painel
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
           Visão geral das suas adoções, perfil e atividades.
@@ -228,8 +229,8 @@ export function AdopterDashboard() {
         <MetricCard
           icon={Star}
           label="Pets favoritos"
-          value={isLoading ? '—' : favoritesCount}
-          href="/busca"
+          value={favoritesLoading ? '—' : favorites.length}
+          href="#favoritos"
           tone="warning"
         />
       </div>
@@ -245,6 +246,19 @@ export function AdopterDashboard() {
           tone={unreadCount > 0 ? 'warning' : 'default'}
         />
       </div>
+
+      <section id="favoritos" className="scroll-mt-24 space-y-3" aria-labelledby="favoritos-titulo">
+        <h2 id="favoritos-titulo" className="text-lg font-bold">Pets favoritos</h2>
+        {!favoritesLoading && favorites.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Toque no coração de um pet para guardá-lo aqui. <Link to="/feed" className="font-semibold text-primary hover:underline">Ver pets para adoção</Link>
+          </p>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {favorites.map((pet) => <PetCard key={pet.id} pet={pet} />)}
+          </div>
+        )}
+      </section>
 
       {/* Milestones de pós-adoção */}
       <MilestoneCard milestones={milestones} isLoading={isLoading} />

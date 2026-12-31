@@ -16,6 +16,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { parseTimestamp } from '@/core/utils/timestamp';
 import { createAuditLog } from '@/core/services/auditService';
 import { COMMUNITY_COLLECTION, COMMUNITY_VISIBILITY, normalizeCommunityVisibility } from '@/modules/communities/domain/constants';
 import { sortCommunities } from '@/modules/communities/domain/directory';
@@ -166,14 +167,19 @@ export async function deleteCommunity(id, actor) {
   await createAuditLog({ action: 'community_deleted', actor, details: { community_id: id, detached_clubs: detachedClubs } });
 }
 
+/** Entra na comunidade: participação e contador no mesmo commit. Já é membro? Não faz nada. */
 export async function joinCommunity(communityId, userId) {
   const memberRef = doc(db, 'community_members', `${communityId}_${userId}`);
-  await setDoc(memberRef, {
+  if ((await getDoc(memberRef)).exists()) return;
+  const batch = writeBatch(db);
+  batch.set(memberRef, {
     community_id: communityId,
     user_id: userId,
     role: 'member',
-    joined_at: serverTimestamp()
+    joined_at: serverTimestamp(),
   });
+  batch.update(doc(db, COMMUNITY_COLLECTION, communityId), { member_count: increment(1), updated_at: serverTimestamp() });
+  await batch.commit();
 }
 
 /** Gera um código de convite curto para a comunidade (ex.: COM-AB12CD). */
@@ -211,28 +217,14 @@ export async function getCommunityByInviteCode(code) {
 
 /**
  * Vincula o usuário à equipe de uma comunidade pelo código de convite.
- * Atômico (membership + member_count no mesmo commit). Idempotente: se já é
- * membro, apenas retorna a comunidade. Retorna a comunidade vinculada.
+ * Idempotente: se já é membro, apenas retorna a comunidade.
  */
 export async function joinCommunityByCode(code, user) {
   if (!user?.uid) throw new Error('Usuário não autenticado.');
   const community = await getCommunityByInviteCode(code);
   if (!community) throw new Error('Código de convite inválido.');
 
-  const memberRef = doc(db, 'community_members', `${community.id}_${user.uid}`);
-  const existing = await getDoc(memberRef);
-  if (existing.exists()) return community;
-
-  const communityRef = doc(db, COMMUNITY_COLLECTION, community.id);
-  const batch = writeBatch(db);
-  batch.set(memberRef, {
-    community_id: community.id,
-    user_id: user.uid,
-    role: 'member',
-    joined_at: serverTimestamp(),
-  });
-  batch.update(communityRef, { member_count: increment(1), updated_at: serverTimestamp() });
-  await batch.commit();
+  await joinCommunity(community.id, user.uid);
   await createAuditLog({ action: 'community_member_joined', actor: user, details: { community_id: community.id } });
   return community;
 }
@@ -578,8 +570,10 @@ export async function setCommunityMemberPermissions(communityId, targetUserId, p
 }
 
 export async function removeCommunityMember(communityId, targetUserId, actor) {
-  const memberRef = doc(db, 'community_members', `${communityId}_${targetUserId}`);
-  await deleteDoc(memberRef);
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'community_members', `${communityId}_${targetUserId}`));
+  batch.update(doc(db, COMMUNITY_COLLECTION, communityId), { member_count: increment(-1), updated_at: serverTimestamp() });
+  await batch.commit();
   // TASK-351: targetUserId para distinguir actor ≠ target
   await createAuditLog({ action: 'community_member_removed', actor, targetUserId, details: { community_id: communityId } });
 }
@@ -600,10 +594,25 @@ export async function getCommunityEventRsvps(eventId) {
   const q = query(
     collection(db, COMMUNITY_EVENT_RSVP_COLLECTION),
     where('event_id', '==', eventId),
-    orderBy('created_at', 'desc'),
   );
   const snap = await getDocs(q);
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0));
+}
+
+/** Próximos eventos de comunidade a que a pessoa respondeu "vou" ou "talvez", em ordem de data. */
+export async function listMyUpcomingCommunityEvents(userId) {
+  if (!db || !userId) return [];
+  const snap = await getDocs(query(collection(db, COMMUNITY_EVENT_RSVP_COLLECTION), where('user_id', '==', userId)));
+  const eventIds = snap.docs.map((d) => d.data()).filter((r) => r.status !== 'not_going').map((r) => r.event_id);
+  const events = await Promise.all(eventIds.map((id) => getDoc(doc(db, 'community_events', id))));
+  const now = Date.now();
+  return events
+    .filter((e) => e.exists())
+    .map((e) => ({ id: e.id, ...e.data(), at: parseTimestamp(e.data().starts_at)?.getTime() }))
+    .filter((e) => e.at >= now)
+    .sort((x, y) => x.at - y.at)
+    .slice(0, 6);
 }
 
 export async function setCommunityEventRsvp(eventId, userId, userName, userPhoto, status) {

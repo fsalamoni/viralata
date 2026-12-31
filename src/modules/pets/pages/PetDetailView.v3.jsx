@@ -999,7 +999,7 @@ function OwnerCard({ owner }) {
         </h3>
       </div>
       <Link
-        to={`/abrigos/${owner.id}`}
+        to={`/organizacoes/${owner.id}`}
         className="group block p-5 transition-colors hover:bg-secondary/20"
       >
         <div className="flex items-center gap-3">

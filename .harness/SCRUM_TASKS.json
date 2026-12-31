@@ -19358,6 +19358,32 @@
       ],
       "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §15",
       "description": "Varredura de 2026-12-30: o pedido V3 não gravava, o abrigo não tinha tela para decidir, a conversa nova era negada pelas rules e só \"Adotar\" funcionava em /acesso. Critério: adotante envia, abrigo é avisado e decide, adotante é avisado, com as rules de produção."
+    },
+    {
+      "type": "bug",
+      "category": "shelter",
+      "status": "in_review",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 264,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T02:45:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux",
+        "gravacoes"
+      ],
+      "id": "TASK-984",
+      "priority": "critical",
+      "title": "Etapa 1 da varredura: botões e listas que não gravavam nem carregavam",
+      "relatedTasks": [
+        "TASK-983"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §17",
+      "description": "Escalas, página pública do abrigo, comunidade, loja, denúncia, favoritos, tarefas e perfil passam a gravar e a mostrar dados reais com as rules de produção. Critério: cada ação conferida no emulador como a pessoa que usa a tela."
     }
   ],
   "definitionOfDone": [

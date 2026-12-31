@@ -60,7 +60,7 @@ export async function resolveSegmentUserIds(segment, { city } = {}) {
     });
   } else if (segment === 'shelter_admins') {
     const snap = await getDocs(
-      query(collectionGroup(db, 'organization_members'), where('role', 'in', ['admin', 'owner'])),
+      query(collection(db, 'club_members'), where('role', '==', 'admin')),
     );
     snap.docs.forEach((d) => { if (d.data().user_id) ids.add(d.data().user_id); });
   } else {

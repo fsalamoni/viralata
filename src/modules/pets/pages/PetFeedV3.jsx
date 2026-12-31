@@ -23,7 +23,7 @@ import { useNavigate } from 'react-router-dom';
 import { MapPin, SwitchCamera } from 'lucide-react';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { usePetFeed, useCreateInterest } from '../hooks/usePets';
-import { hasKnownCoords, lookupCityCoordsByName, filterPetsByRadius, normalizePlaceText } from '../domain/geoDistance';
+import { haversineKm, hasKnownCoords, lookupCityCoordsByName, filterPetsByRadius, normalizePlaceText } from '../domain/geoDistance';
 import PetCard from '../components/PetCard';
 import SwipeDeck from '../components/SwipeDeck';
 import AdSlotUnified from "@/components/AdSlotUnified";
@@ -188,7 +188,6 @@ export default function PetFeedV3() {
     } else if (sort === 'closest' && trimmedCity) {
       const origin = lookupCityCoordsByName(trimmedCity);
       if (origin) {
-        const { haversineKm } = require('../domain/geoDistance');
         sorted.sort((a, b) => {
           const aCoords = a.coords || lookupCityCoordsByName(a.city);
           const bCoords = b.coords || lookupCityCoordsByName(b.city);
@@ -221,9 +220,9 @@ export default function PetFeedV3() {
 
   // Handlers
   function handleLike(petId) {
-    if (!user) { navigate('/login'); return; }
+    if (!user) { navigate('/login', { state: { from: '/feed' } }); return; }
     createInterest.mutate(petId, {
-      onSuccess: () => toast.success('Interesse registrado! 🐾'),
+      onSuccess: () => toast.success('Interesse registrado. O responsável pelo pet foi avisado.'),
       onError: () => toast.error('Não foi possível registrar o interesse.'),
     });
   }

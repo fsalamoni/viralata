@@ -20,12 +20,14 @@
 
 import {
   collection, doc, getDoc, getDocs, addDoc, updateDoc,
-  query, where, orderBy, limit, serverTimestamp,
+  query, where, orderBy, limit, serverTimestamp, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
+import { notifyUsers } from '@/core/services/notificationService';
 import { addTimelineEvent } from '@/modules/shelter/services/timelineService';
+import { listParticipations } from '@/modules/shelter/services/volunteerParticipationService';
 import {
   createExhibitionSchema,
   updateExhibitionSchema,
@@ -38,6 +40,7 @@ import {
   removeExternalPetSchema,
   cancelExhibitionSchema,
   assertValidExhibitionTransition,
+  formatExhibitionDateTime,
   isExhibitionTerminal,
   EXHIBITION_STATUS,
   POST_EVENT_DESTINATIONS,
@@ -607,7 +610,7 @@ export async function listShifts(shelterClubId, exhibitionId) {
     limit(200),
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((s) => !s.deleted_at);
 }
 
 export async function createShift(shelterClubId, exhibitionId, input, actor) {
@@ -719,9 +722,20 @@ export async function deleteShift(shelterClubId, exhibitionId, shiftId, actor) {
     throw new Error('Cross-tenant access blocked.');
   }
 
-  await updateDoc(shiftRef, {
-    deleted_at: new Date().toISOString(),
-    slots_total: 0,
+  const enrolled = (await listParticipations(shelterClubId, { exhibitionId }))
+    .filter((p) => p.shift_id === shiftId && !p.check_in);
+  const batch = writeBatch(db);
+  batch.update(shiftRef, { deleted_at: new Date().toISOString(), slots_filled: 0 });
+  enrolled.forEach((p) => batch.delete(
+    doc(db, 'clubs', shelterClubId, 'volunteer_participations', p.id),
+  ));
+  await batch.commit();
+
+  await notifyUsers(enrolled.map((p) => p.volunteer_uid), {
+    title: 'Escala cancelada',
+    message: `O abrigo cancelou a escala de ${formatExhibitionDateTime(current.start_at)}. Veja outras vagas abertas.`,
+    link: '/perfil/voluntario#shifts',
+    actor,
   });
 
   await createAuditLog({
@@ -734,7 +748,7 @@ export async function deleteShift(shelterClubId, exhibitionId, shiftId, actor) {
     },
   }).catch(() => {});
 
-  return { id: shiftId, deleted: true };
+  return { id: shiftId, exhibition_id: exhibitionId, deleted: true };
 }
 
 // ─── Post-event log ────────────────────────────────────────────────────
