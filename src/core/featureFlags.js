@@ -58,7 +58,6 @@ export const FEATURE_FLAG = Object.freeze({
    * com painel de participantes e RSVP (going/maybe/not_going). Cards de evento
    * na EventsTab ganham link para a página. Aditivo — desligado, sem mudança.
    */
-  COMMUNITY_EVENT_DETAIL_V1: 'community_event_detail_v1',
 
   // ─── Sistema de Gestão do Abrigo (Fases 0-21) ───────────────────────────
   // Cada flag = 1 fase do SHELTER_MGMT_ROADMAP. Default OFF.
@@ -135,10 +134,6 @@ export const FEATURE_FLAG_META = Object.freeze({
     label: 'Mesma largura em todas as páginas',
     description: 'Todas as páginas usam a mesma largura e os mesmos espaços.',
   },
-  [FEATURE_FLAG.COMMUNITY_EVENT_DETAIL_V1]: {
-    label: 'Comunidades: página do evento',
-    description: 'Cada evento da comunidade ganha página própria, com confirmação de presença.',
-  },
   // Recursos do abrigo: textos em src/modules/shelter/domain/constants.js.
   ...(SHELTER_META || {}),
   [FEATURE_FLAG.V4_PERSONA_ENABLED]: {
@@ -195,7 +190,7 @@ export const FEATURE_FLAG_META = Object.freeze({
   },
   [FEATURE_FLAG.EVENT_ACTIONS_V1]: {
     label: 'Eventos: como chegar e agenda',
-    description: 'Rota no mapa e botão de adicionar à agenda nos eventos e nas vitrines.',
+    description: 'Rota no mapa e botão de adicionar à agenda nos eventos e nas feiras de adoção.',
   },
   [FEATURE_FLAG.PIX_QR_V1]: {
     label: 'PIX com QR Code',
@@ -258,7 +253,6 @@ export const DEFAULT_FEATURE_FLAGS = Object.freeze({
   [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: true,
   [SHELTER_FEATURE_FLAG.SHELTER_ADOPTER_DASHBOARD_V1]: true,
   // Community flags:
-  [FEATURE_FLAG.COMMUNITY_EVENT_DETAIL_V1]: false,
 
   [FEATURE_FLAG.MOCK_DATA_PANEL]: true,
 

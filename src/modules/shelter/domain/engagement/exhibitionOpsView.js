@@ -1,10 +1,10 @@
 /**
- * Derivações (puras) das Operações de Vitrine V1 (ROADMAP · Fase 5 ·).
+ * Derivações (puras) das Preparativos da feira de adoção.
  *
- * Extrai as listas do campo `ops` de um doc de vitrine e calcula os resumos
+ * Extrai as listas do campo `ops` de um doc de feira e calcula os resumos
  * usados na UI do gerenciador integral de evento (progresso do planejamento,
  * custo total da logística, contagem por status do mutirão e funil de
- * adoção). Tolera vitrines legadas (sem `ops`) devolvendo estruturas vazias —
+ * adoção). Tolera feiras legadas (sem `ops`) devolvendo estruturas vazias —
  * garante que, com a flag OFF ou em docs antigos, nada quebra.
  */
 
@@ -16,7 +16,7 @@ import {
   emptyOps,
 } from './exhibitionOps.js';
 
-/** Retorna `ops` normalizado (com as chaves esperadas) para um doc de vitrine. */
+/** Retorna `ops` normalizado (com as chaves esperadas) para um doc de feira. */
 export function getOps(exhibition) {
   const base = emptyOps();
   const ops = exhibition && typeof exhibition.ops === 'object' && exhibition.ops ? exhibition.ops : {};
@@ -121,7 +121,7 @@ export function sortAdoptionEntries(exhibition) {
 
 /**
  * Resumo geral das operações do evento (para o cabeçalho/analytics).
- * Tudo derivado; seguro para vitrines legadas (sem `ops`).
+ * Tudo derivado; seguro para feiras legadas (sem `ops`).
  */
 export function computeExhibitionOpsSummary(exhibition) {
   const checklist = checklistProgress(exhibition);

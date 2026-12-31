@@ -32,6 +32,7 @@ const CAPABILITIES = {
       { label: 'Pets', to: '/feed', icon: PawPrint },
       { label: 'Abrigos', to: '/organizacoes', icon: Building2 },
       { label: 'Comunidades', to: '/comunidade', icon: Users },
+      { label: 'Eventos', to: '/eventos', icon: Calendar },
       { label: 'Chat', to: '/chat', icon: MessageCircle },
       { label: 'Meu painel', to: '/meu-painel', icon: Heart },
     ],

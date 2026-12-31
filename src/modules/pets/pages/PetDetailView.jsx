@@ -111,7 +111,7 @@ export default function PetDetailView() {
         </Button>
         <div className="flex items-center gap-2">
           <PetFavoriteButton petId={petId} />
-          <SocialShare kind="pet" id={petId} title={name} description={pet.description?.slice(0, 140)} variant="icon" />
+          <SocialShare path={`/pet/${petId}`} title={name} text={pet.description ? `${name}: ${pet.description.slice(0, 140)}` : `Conheça ${name}`} variant="icon" />
         </div>
       </div>
 

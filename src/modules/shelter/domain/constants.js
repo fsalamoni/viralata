@@ -158,7 +158,7 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
     description: 'Aba com remédios, consultas, tratamentos, vacinas e cuidados de todos os pets do abrigo.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_EXHIBITIONS]: {
-    label: 'Abrigos: vitrines',
+    label: 'Abrigos: feiras de adoção',
     description: 'Eventos de adoção com um ou mais abrigos, e o destino de cada pet.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS]: {
@@ -175,11 +175,11 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   },
   [SHELTER_FEATURE_FLAG.SHELTER_REPORTS]: {
     label: 'Abrigos: relatórios',
-    description: 'Resgates, adoções, devoluções, tempo até a adoção, vitrines e voluntariado, em gráficos e planilha.',
+    description: 'Resgates, adoções, devoluções, tempo até a adoção, feiras e voluntariado, em gráficos e planilha.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_SMART_SEARCH]: {
     label: 'Abrigos: busca geral',
-    description: 'Uma busca só para pets, pessoas, lares e vitrines do abrigo.',
+    description: 'Uma busca só para pets, pessoas, lares e feiras do abrigo.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_LEGAL_TERMS_V1]: {
     label: 'Termos e políticas',

@@ -1,590 +1,220 @@
 /**
- * @fileoverview Componente: ExhibitionOpsPanel (Fase 5).
- *
- * Gestor integral do evento (vitrine). Fica dentro do detalhe da vitrine e grava
- * tudo de forma ADITIVA no campo `ops` do próprio doc da vitrine (planejamento, logística,
- * mutirão de saúde e fila de tratativas de adoção/doação).
- *
- * A escala de voluntários (shifts) e o log pós-evento continuam sendo geridos
- * pelo `ExhibitionDetails` — aqui apenas os complementamos.
+ * Preparativos da feira, cada parte recolhida até alguém precisar: tarefas,
+ * itens e custos, atendimentos de saúde, interessados e anotações. Tudo no campo
+ * `ops` do documento da feira (`exhibitionOpsService`).
  */
-
-import { useMemo, useState } from 'react';
-import {
-  ClipboardList, Truck, Stethoscope, HeartHandshake, Plus, Trash2, Save,
-} from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Progress } from '@/components/ui/progress';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
 import { confirmDialog } from '@/components/ui/confirm-provider';
-import { useToast } from '@/components/ui/use-toast';
-import { useExhibition } from '@/modules/shelter/hooks/useExhibitions';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { plural } from '@/core/utils/plural';
 import { useExhibitionOps } from '@/modules/shelter/hooks/useExhibitionOps';
 import {
-  LOGISTICS_CATEGORY_LABELS,
-  LOGISTICS_STATUS,
-  LOGISTICS_STATUS_LABELS,
-  HEALTH_TASK_TYPE_LABELS,
-  HEALTH_TASK_STATUS,
-  HEALTH_TASK_STATUS_LABELS,
-  ADOPTION_STAGE_LABELS,
-  ADOPTION_STAGE_ORDER,
+  ADOPTION_STAGE_LABELS, HEALTH_TASK_STATUS_LABELS, HEALTH_TASK_TYPE_LABELS, LOGISTICS_CATEGORY_LABELS, LOGISTICS_STATUS_LABELS,
 } from '@/modules/shelter/domain/engagement/exhibitionOps';
-import {
-  computeExhibitionOpsSummary,
-  planningChecklist,
-  checklistProgress,
-  logisticsItems,
-  healthTasks,
-  sortAdoptionEntries,
-} from '@/modules/shelter/domain/engagement/exhibitionOpsView';
+import { computeExhibitionOpsSummary, getOps, sortAdoptionEntries } from '@/modules/shelter/domain/engagement/exhibitionOpsView';
+import { useExhibitionAnimals } from './ExhibitionPets';
+import { Choice, Field, run } from './operations/shared';
 
-const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const brl = (value) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-const STATUS_TONE = {
-  [LOGISTICS_STATUS.PENDING]: 'bg-amber-100 text-amber-900',
-  [LOGISTICS_STATUS.ARRANGED]: 'bg-blue-100 text-blue-900',
-  [LOGISTICS_STATUS.DONE]: 'bg-green-100 text-green-900',
-  [HEALTH_TASK_STATUS.SCHEDULED]: 'bg-blue-100 text-blue-900',
-  [HEALTH_TASK_STATUS.CANCELLED]: 'bg-zinc-200 text-zinc-500 line-through',
-};
-
-function toneFor(status) {
-  return STATUS_TONE[status] || 'bg-zinc-100 text-zinc-700';
-}
-
-function petSuggestions(exhibition) {
-  const out = [];
-  for (const p of exhibition?.external_pets || []) if (p?.name) out.push(p.name);
-  for (const id of exhibition?.pet_ids || []) out.push(`Pet ${id}`);
-  return out;
-}
-
-// ─── Cabeçalho de resumo ────────────────────────────────────────────────
-
-function OpsSummary({ summary }) {
-  const stats = [
-    { label: 'Planejamento', value: `${summary.checklist.done}/${summary.checklist.total}`, hint: `${summary.checklist.pct}%` },
-    { label: 'Logística', value: summary.logistics.count, hint: BRL.format(summary.logistics.cost_total) },
-    { label: 'Mutirão', value: `${summary.health.done}/${summary.health.count}`, hint: 'feitos' },
-    { label: 'Tratativas', value: summary.adoption.count, hint: `${summary.adoption.completed} concluídas` },
-  ];
+function Fold({ title, summary, children }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {stats.map((s) => (
-        <div key={s.label} className="rounded-lg border bg-card p-3">
-          <div className="text-xs text-muted-foreground">{s.label}</div>
-          <div className="text-lg font-semibold leading-tight">{s.value}</div>
-          <div className="text-xs text-muted-foreground">{s.hint}</div>
-        </div>
-      ))}
-    </div>
+    <details className="arena-section-card group rounded-2xl">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 p-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-foreground">{title}</span>
+          <span className="block text-sm text-muted-foreground">{summary}</span>
+        </span>
+        <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="space-y-4 border-t border-border p-4 sm:p-6">{children}</div>
+    </details>
   );
 }
 
-function SectionCard({ icon: Icon, title, description, children }) {
+function RemoveButton({ label, onRemove }) {
   return (
-    <section className="rounded-lg border bg-card">
-      <header className="flex items-start gap-2 border-b p-3">
-        <Icon className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        <div>
-          <h4 className="text-sm font-semibold">{title}</h4>
-          {description && <p className="text-xs text-muted-foreground">{description}</p>}
-        </div>
-      </header>
-      <div className="space-y-3 p-3">{children}</div>
+    <Button
+      size="icon" variant="ghost" className="shrink-0 text-muted-foreground" aria-label={`Excluir ${label}`}
+      onClick={async () => { if (await confirmDialog({ title: `Excluir ${label}?`, confirmLabel: 'Excluir' })) onRemove(); }}
+    >
+      <Trash2 className="h-4 w-4" aria-hidden="true" />
+    </Button>
+  );
+}
+
+/** `rows`: `[{ id, title, text, status }]`. */
+function StatusList({ rows, statuses, editable, onStatus, onRemove }) {
+  if (!rows.length) return null;
+  return (
+    <ul className="divide-y divide-border">
+      {rows.map((r) => (
+        <li key={r.id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
+          <div className="min-w-0 flex-[1_1_10rem]">
+            <p className="text-sm font-medium text-foreground">{r.title}</p>
+            {r.text && <p className="text-sm text-muted-foreground">{r.text}</p>}
+          </div>
+          {editable ? (
+            <div className="flex items-center gap-1">
+              <div className="w-40" role="group" aria-label={`Situação de ${r.title}`}>
+                <Choice value={r.status} onChange={(v) => onStatus(r.id, v)} options={Object.entries(statuses)} />
+              </div>
+              <RemoveButton label={r.title} onRemove={() => onRemove(r.id)} />
+            </div>
+          ) : <p className="text-sm text-muted-foreground">{statuses[r.status]}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Campos e um botão "Adicionar"; limpa depois de salvar. */
+function AddForm({ initial, pending, onAdd, children }) {
+  const [form, setForm] = useState(initial);
+  return (
+    <form
+      className="grid items-end gap-3 rounded-2xl bg-muted/50 p-4 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
+      onSubmit={async (e) => { e.preventDefault(); if (await onAdd(form)) setForm(initial); }}
+    >
+      {children(form, (patch) => setForm((f) => ({ ...f, ...patch })))}
+      <Button type="submit" variant="outline" disabled={pending}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> Adicionar</Button>
+    </form>
+  );
+}
+
+function Notes({ planning, ops, actor, editable }) {
+  const [form, setForm] = useState({
+    venue_notes: planning.venue_notes, structure_notes: planning.structure_notes,
+    budget_total: planning.budget_total ? String(planning.budget_total) : '', budget_notes: planning.budget_notes,
+  });
+  const field = (key) => ({ id: `ops-${key}`, value: form[key], disabled: !editable, onChange: (e) => setForm((f) => ({ ...f, [key]: e.target.value })) });
+  return (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); run(ops.updatePlanning, { input: form, actor }, 'Anotações salvas.'); }}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id="ops-venue_notes" label="Sobre o local"><Textarea rows={2} maxLength={1000} placeholder="Autorização, contato, estacionamento" {...field('venue_notes')} /></Field>
+        <Field id="ops-structure_notes" label="O que montar"><Textarea rows={2} maxLength={1000} placeholder="Tendas, mesas, cercados" {...field('structure_notes')} /></Field>
+        <Field id="ops-budget_total" label="Quanto dá para gastar (R$)"><Input type="number" min="0" step="0.01" inputMode="decimal" {...field('budget_total')} /></Field>
+        <Field id="ops-budget_notes" label="De onde vem o dinheiro"><Input maxLength={1000} placeholder="Doações, patrocínio, rateio" {...field('budget_notes')} /></Field>
+      </div>
+      {editable && <Button type="submit" disabled={ops.updatePlanning.isPending}>Salvar anotações</Button>}
+    </form>
+  );
+}
+
+export function ExhibitionOpsPanel({ clubId, exhibition, actor, editable }) {
+  const ops = useExhibitionOps(clubId, exhibition.id);
+  const { animals } = useExhibitionAnimals(clubId, exhibition);
+  const data = getOps(exhibition);
+  const summary = computeExhibitionOpsSummary(exhibition);
+  const { checklist } = data.planning;
+  const petNames = <datalist id="ops-pets">{animals.map((a) => <option key={a.pet_id} value={a.name} />)}</datalist>;
+  const notes = [data.planning.venue_notes, data.planning.structure_notes, data.planning.budget_notes].filter(Boolean).length;
+
+  return (
+    <section className="space-y-3" aria-labelledby="ops-title">
+      <div>
+        <h3 id="ops-title" className="text-lg font-semibold text-foreground">Preparativos</h3>
+        <p className="text-sm text-muted-foreground">Use só o que ajudar. Nada disto aparece para o público.</p>
+      </div>
+      {petNames}
+
+      <Fold title="Tarefas" summary={checklist.length ? `${summary.checklist.done} de ${checklist.length} feitas` : 'O que precisa estar pronto antes do dia'}>
+        {checklist.length > 0 && (
+          <ul className="divide-y divide-border">
+            {checklist.map((item) => (
+              <li key={item.id} className="flex items-center gap-3 py-1">
+                <Checkbox
+                  id={`chk-${item.id}`} checked={item.done === true} disabled={!editable}
+                  onCheckedChange={() => run(ops.toggleChecklistItem, { itemId: item.id, done: !item.done, actor })}
+                />
+                <label htmlFor={`chk-${item.id}`} className={`flex min-h-11 flex-1 cursor-pointer items-center text-sm ${item.done ? 'text-muted-foreground line-through' : 'text-foreground'}`}>{item.label}</label>
+                {editable && <RemoveButton label={item.label} onRemove={() => run(ops.removeChecklistItem, { itemId: item.id, actor })} />}
+              </li>
+            ))}
+          </ul>
+        )}
+        {editable && (
+          <AddForm initial={{ label: '' }} pending={ops.addChecklistItem.isPending} onAdd={(f) => run(ops.addChecklistItem, { label: f.label, actor })}>
+            {(f, set) => (
+              <Field id="ops-task" label="Nova tarefa">
+                <Input id="ops-task" required maxLength={200} value={f.label} onChange={(e) => set({ label: e.target.value })} placeholder="Ex.: pedir autorização da praça" />
+              </Field>
+            )}
+          </AddForm>
+        )}
+      </Fold>
+
+      <Fold
+        title="Itens e custos"
+        summary={summary.logistics.count
+          ? [plural(summary.logistics.count, 'item', 'itens'), `${brl(summary.logistics.cost_total)}${data.planning.budget_total ? ` de ${brl(data.planning.budget_total)}` : ''}`].join(', ')
+          : 'Transporte, comida, água, tendas'}
+      >
+        <StatusList
+          rows={data.logistics.map((i) => ({ id: i.id, title: i.label, text: [LOGISTICS_CATEGORY_LABELS[i.category], i.cost > 0 && brl(i.cost)].filter(Boolean).join(', '), status: i.status }))}
+          statuses={LOGISTICS_STATUS_LABELS} editable={editable}
+          onStatus={(itemId, status) => run(ops.updateLogisticsItem, { itemId, patch: { status }, actor })}
+          onRemove={(itemId) => run(ops.removeLogisticsItem, { itemId, actor })}
+        />
+        {editable && (
+          <AddForm initial={{ category: 'transport', label: '', cost: '' }} pending={ops.addLogisticsItem.isPending} onAdd={(f) => run(ops.addLogisticsItem, { input: f, actor })}>
+            {(f, set) => (
+              <>
+                <Field id="ops-item" label="Item"><Input id="ops-item" required maxLength={200} value={f.label} onChange={(e) => set({ label: e.target.value })} placeholder="Ex.: van para 10 animais" /></Field>
+                <Field id="ops-category" label="Tipo"><Choice id="ops-category" value={f.category} onChange={(category) => set({ category })} options={Object.entries(LOGISTICS_CATEGORY_LABELS)} /></Field>
+                <Field id="ops-cost" label="Custo (R$)"><Input id="ops-cost" type="number" min="0" step="0.01" inputMode="decimal" value={f.cost} onChange={(e) => set({ cost: e.target.value })} /></Field>
+              </>
+            )}
+          </AddForm>
+        )}
+      </Fold>
+
+      <Fold title="Atendimentos de saúde" summary={summary.health.count ? `${summary.health.done} de ${summary.health.count} feitos` : 'Vacinas, castrações e consultas para o dia'}>
+        <StatusList
+          rows={data.health.map((t) => ({ id: t.id, title: t.pet_name || 'Sem nome', text: HEALTH_TASK_TYPE_LABELS[t.type], status: t.status }))}
+          statuses={HEALTH_TASK_STATUS_LABELS} editable={editable}
+          onStatus={(itemId, status) => run(ops.updateHealthTask, { itemId, patch: { status }, actor })}
+          onRemove={(itemId) => run(ops.removeHealthTask, { itemId, actor })}
+        />
+        {editable && (
+          <AddForm initial={{ pet_name: '', type: 'vaccine' }} pending={ops.addHealthTask.isPending} onAdd={(f) => run(ops.addHealthTask, { input: f, actor })}>
+            {(f, set) => (
+              <>
+                <Field id="ops-health-pet" label="Animal"><Input id="ops-health-pet" list="ops-pets" required maxLength={200} value={f.pet_name} onChange={(e) => set({ pet_name: e.target.value })} /></Field>
+                <Field id="ops-health-type" label="Atendimento"><Choice id="ops-health-type" value={f.type} onChange={(type) => set({ type })} options={Object.entries(HEALTH_TASK_TYPE_LABELS)} /></Field>
+              </>
+            )}
+          </AddForm>
+        )}
+      </Fold>
+
+      <Fold title="Interessados em adotar" summary={summary.adoption.count ? plural(summary.adoption.count, 'pessoa') : 'Anote quem gostou de um animal para não perder o contato'}>
+        <StatusList
+          rows={sortAdoptionEntries(exhibition).map((e) => ({ id: e.id, title: e.applicant_name, text: [e.pet_name && `Quer adotar ${e.pet_name}`, e.applicant_contact].filter(Boolean).join(', '), status: e.stage }))}
+          statuses={ADOPTION_STAGE_LABELS} editable={editable}
+          onStatus={(itemId, stage) => run(ops.updateAdoptionEntry, { itemId, patch: { stage }, actor })}
+          onRemove={(itemId) => run(ops.removeAdoptionEntry, { itemId, actor })}
+        />
+        {editable && (
+          <AddForm initial={{ applicant_name: '', applicant_contact: '', pet_name: '' }} pending={ops.addAdoptionEntry.isPending} onAdd={(f) => run(ops.addAdoptionEntry, { input: f, actor })}>
+            {(f, set) => (
+              <>
+                <Field id="ops-person" label="Nome"><Input id="ops-person" required maxLength={200} value={f.applicant_name} onChange={(e) => set({ applicant_name: e.target.value })} /></Field>
+                <Field id="ops-contact" label="Telefone ou e-mail"><Input id="ops-contact" maxLength={200} value={f.applicant_contact} onChange={(e) => set({ applicant_contact: e.target.value })} /></Field>
+                <Field id="ops-wants" label="Animal"><Input id="ops-wants" list="ops-pets" maxLength={200} value={f.pet_name} onChange={(e) => set({ pet_name: e.target.value })} /></Field>
+              </>
+            )}
+          </AddForm>
+        )}
+      </Fold>
+
+      <Fold title="Anotações e orçamento" summary={notes || data.planning.budget_total ? [notes && plural(notes, 'anotação', 'anotações'), data.planning.budget_total > 0 && `${brl(data.planning.budget_total)} para gastar`].filter(Boolean).join(', ') : 'Local, estrutura e de onde vem o dinheiro'}>
+        <Notes planning={data.planning} ops={ops} actor={actor} editable={editable} />
+      </Fold>
     </section>
   );
 }
-
-// ─── Planejamento ───────────────────────────────────────────────────────
-
-function PlanningSection({ exhibition, ops, actor, disabled }) {
-  const { toast } = useToast();
-  const checklist = planningChecklist(exhibition);
-  const progress = checklistProgress(exhibition);
-  const planning = exhibition?.ops?.planning || {};
-
-  const [venue, setVenue] = useState(planning.venue_notes || '');
-  const [structure, setStructure] = useState(planning.structure_notes || '');
-  const [budget, setBudget] = useState(planning.budget_total ? String(planning.budget_total) : '');
-  const [budgetNotes, setBudgetNotes] = useState(planning.budget_notes || '');
-  const [newItem, setNewItem] = useState('');
-
-  const savePlanning = async () => {
-    try {
-      await ops.updatePlanning.mutateAsync({
-        input: { venue_notes: venue, structure_notes: structure, budget_total: budget, budget_notes: budgetNotes },
-        actor,
-      });
-      toast({ title: 'Planejamento salvo.' });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  const addItem = async () => {
-    const label = newItem.trim();
-    if (!label) return;
-    try {
-      await ops.addChecklistItem.mutateAsync({ label, actor });
-      setNewItem('');
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  const toggle = async (item) => {
-    try {
-      await ops.toggleChecklistItem.mutateAsync({ itemId: item.id, done: !item.done, actor });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  const remove = async (item) => {
-    if (!(await confirmDialog({ title: `Remover "${item.label}"?` }))) return;
-    try {
-      await ops.removeChecklistItem.mutateAsync({ itemId: item.id, actor });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  return (
-    <SectionCard
-      icon={ClipboardList}
-      title="Planejamento"
-      description="Data, local, estrutura física e orçamento do evento."
-    >
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="ops-venue">Local / espaço</Label>
-          <Textarea id="ops-venue" rows={2} value={venue} disabled={disabled}
-            onChange={(e) => setVenue(e.target.value)} placeholder="Endereço, autorização de uso, contato do local…" />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="ops-structure">Estrutura física</Label>
-          <Textarea id="ops-structure" rows={2} value={structure} disabled={disabled}
-            onChange={(e) => setStructure(e.target.value)} placeholder="Tendas, mesas, baias, cercadinhos, banheiros…" />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="ops-budget">Orçamento previsto (R$)</Label>
-          <Input id="ops-budget" type="number" min="0" step="0.01" inputMode="decimal" value={budget}
-            disabled={disabled} onChange={(e) => setBudget(e.target.value)} placeholder="0,00" />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="ops-budget-notes">Notas de orçamento</Label>
-          <Input id="ops-budget-notes" value={budgetNotes} disabled={disabled}
-            onChange={(e) => setBudgetNotes(e.target.value)} placeholder="Patrocínios, rateio, doações…" />
-        </div>
-      </div>
-      {!disabled && (
-        <Button size="sm" onClick={savePlanning} disabled={ops.updatePlanning.isPending}>
-          <Save className="mr-1.5 h-4 w-4" /> Salvar planejamento
-        </Button>
-      )}
-
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-muted-foreground">
-            Checklist ({progress.done}/{progress.total})
-          </span>
-          <span className="text-xs text-muted-foreground">{progress.pct}%</span>
-        </div>
-        <Progress value={progress.pct} aria-label={`Progresso da checklist: ${progress.pct}%`} />
-        <ul className="space-y-1">
-          {checklist.map((item) => (
-            <li key={item.id} className="flex items-center gap-2 rounded-md border p-2">
-              <Checkbox
-                id={`chk-${item.id}`}
-                checked={item.done === true}
-                disabled={disabled}
-                onCheckedChange={() => toggle(item)}
-                aria-label={item.done ? 'Marcar como pendente' : 'Marcar como feito'}
-              />
-              <label htmlFor={`chk-${item.id}`}
-                className={`flex-1 text-sm ${item.done ? 'text-muted-foreground line-through' : ''}`}>
-                {item.label}
-              </label>
-              {!disabled && (
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(item)}
-                  aria-label="Remover item">
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              )}
-            </li>
-          ))}
-          {checklist.length === 0 && (
-            <li className="rounded-md border border-dashed p-2 text-center text-xs text-muted-foreground">
-              Nenhum item ainda. Adicione tarefas de preparação do evento.
-            </li>
-          )}
-        </ul>
-        {!disabled && (
-          <div className="flex gap-2">
-            <Input value={newItem} onChange={(e) => setNewItem(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(); } }}
-              placeholder="Nova tarefa (ex.: reservar praça, montar tendas)…" aria-label="Nova tarefa da checklist" />
-            <Button size="sm" variant="secondary" onClick={addItem} disabled={ops.addChecklistItem.isPending || !newItem.trim()}>
-              <Plus className="mr-1 h-4 w-4" /> Adicionar
-            </Button>
-          </div>
-        )}
-      </div>
-    </SectionCard>
-  );
-}
-
-// ─── Logística ──────────────────────────────────────────────────────────
-
-const LOGISTICS_OPTIONS = Object.entries(LOGISTICS_CATEGORY_LABELS);
-const LOGISTICS_STATUS_OPTIONS = Object.entries(LOGISTICS_STATUS_LABELS);
-
-function LogisticsSection({ exhibition, ops, actor, disabled }) {
-  const { toast } = useToast();
-  const items = logisticsItems(exhibition);
-  const [form, setForm] = useState({ category: 'transport', label: '', cost: '' });
-
-  const add = async () => {
-    if (!form.label.trim()) return;
-    try {
-      await ops.addLogisticsItem.mutateAsync({ input: { ...form }, actor });
-      setForm({ category: 'transport', label: '', cost: '' });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  const setStatus = async (item, status) => {
-    try {
-      await ops.updateLogisticsItem.mutateAsync({ itemId: item.id, patch: { status }, actor });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  const remove = async (item) => {
-    if (!(await confirmDialog({ title: `Remover "${item.label}"?` }))) return;
-    try {
-      await ops.removeLogisticsItem.mutateAsync({ itemId: item.id, actor });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  return (
-    <SectionCard
-      icon={Truck}
-      title="Logística"
-      description="Transporte, alimentação, água, energia, internet e estrutura."
-    >
-      <ul className="space-y-1">
-        {items.map((item) => (
-          <li key={item.id} className="flex flex-wrap items-center gap-2 rounded-md border p-2">
-            <Badge variant="outline" className="shrink-0">{LOGISTICS_CATEGORY_LABELS[item.category] || 'Outro'}</Badge>
-            <span className="flex-1 text-sm">{item.label}</span>
-            {item.cost > 0 && <span className="text-xs text-muted-foreground">{BRL.format(item.cost)}</span>}
-            {disabled ? (
-              <Badge className={toneFor(item.status)}>{LOGISTICS_STATUS_LABELS[item.status]}</Badge>
-            ) : (
-              <Select value={item.status} onValueChange={(v) => setStatus(item, v)}>
-                <SelectTrigger className="h-8 w-36" aria-label="Situação do item"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {LOGISTICS_STATUS_OPTIONS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-            {!disabled && (
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(item)} aria-label="Remover item">
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
-          </li>
-        ))}
-        {items.length === 0 && (
-          <li className="rounded-md border border-dashed p-2 text-center text-xs text-muted-foreground">
-            Nenhum item de logística. Planeje transporte, alimentação, água, energia e internet.
-          </li>
-        )}
-      </ul>
-      {!disabled && (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="space-y-1">
-            <Label htmlFor="log-cat" className="text-xs">Categoria</Label>
-            <Select value={form.category} onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}>
-              <SelectTrigger id="log-cat" className="h-9 w-40"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {LOGISTICS_OPTIONS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex-1 space-y-1">
-            <Label htmlFor="log-label" className="text-xs">Item</Label>
-            <Input id="log-label" value={form.label} onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
-              placeholder="Ex.: van para 10 pets, 20 marmitas…" />
-          </div>
-          <div className="w-28 space-y-1">
-            <Label htmlFor="log-cost" className="text-xs">Custo (R$)</Label>
-            <Input id="log-cost" type="number" min="0" step="0.01" inputMode="decimal" value={form.cost}
-              onChange={(e) => setForm((f) => ({ ...f, cost: e.target.value }))} placeholder="0,00" />
-          </div>
-          <Button size="sm" variant="secondary" onClick={add} disabled={ops.addLogisticsItem.isPending || !form.label.trim()}>
-            <Plus className="mr-1 h-4 w-4" /> Adicionar
-          </Button>
-        </div>
-      )}
-    </SectionCard>
-  );
-}
-
-// ─── Mutirão de saúde ───────────────────────────────────────────────────
-
-const HEALTH_TYPE_OPTIONS = Object.entries(HEALTH_TASK_TYPE_LABELS);
-const HEALTH_STATUS_OPTIONS = Object.entries(HEALTH_TASK_STATUS_LABELS);
-
-function HealthSection({ exhibition, ops, actor, disabled }) {
-  const { toast } = useToast();
-  const tasks = healthTasks(exhibition);
-  const suggestions = useMemo(() => petSuggestions(exhibition), [exhibition]);
-  const [form, setForm] = useState({ pet_name: '', type: 'vaccine' });
-
-  const add = async () => {
-    if (!form.pet_name.trim()) return;
-    try {
-      await ops.addHealthTask.mutateAsync({ input: { ...form }, actor });
-      setForm({ pet_name: '', type: 'vaccine' });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  const setStatus = async (item, status) => {
-    try {
-      await ops.updateHealthTask.mutateAsync({ itemId: item.id, patch: { status }, actor });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  const remove = async (item) => {
-    if (!(await confirmDialog({ title: `Remover ${HEALTH_TASK_TYPE_LABELS[item.type]} de ${item.pet_name}?` }))) return;
-    try {
-      await ops.removeHealthTask.mutateAsync({ itemId: item.id, actor });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  return (
-    <SectionCard
-      icon={Stethoscope}
-      title="Mutirão de saúde"
-      description="Vacinas, cirurgias, consultas e exames por pet antes/durante o evento."
-    >
-      <ul className="space-y-1">
-        {tasks.map((item) => (
-          <li key={item.id} className="flex flex-wrap items-center gap-2 rounded-md border p-2">
-            <Badge variant="outline" className="shrink-0">{HEALTH_TASK_TYPE_LABELS[item.type]}</Badge>
-            <span className="flex-1 text-sm">{item.pet_name || '—'}</span>
-            {disabled ? (
-              <Badge className={toneFor(item.status)}>{HEALTH_TASK_STATUS_LABELS[item.status]}</Badge>
-            ) : (
-              <Select value={item.status} onValueChange={(v) => setStatus(item, v)}>
-                <SelectTrigger className="h-8 w-36" aria-label="Situação da tarefa"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {HEALTH_STATUS_OPTIONS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-            {!disabled && (
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(item)} aria-label="Remover tarefa">
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
-          </li>
-        ))}
-        {tasks.length === 0 && (
-          <li className="rounded-md border border-dashed p-2 text-center text-xs text-muted-foreground">
-            Nenhuma tarefa de saúde. Organize vacinas, castrações e consultas dos pets do evento.
-          </li>
-        )}
-      </ul>
-      {!disabled && (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="flex-1 space-y-1">
-            <Label htmlFor="health-pet" className="text-xs">Pet</Label>
-            <Input id="health-pet" list="ops-pet-suggest-health" value={form.pet_name}
-              onChange={(e) => setForm((f) => ({ ...f, pet_name: e.target.value }))} placeholder="Nome do pet" />
-            <datalist id="ops-pet-suggest-health">
-              {suggestions.map((s) => <option key={s} value={s} />)}
-            </datalist>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="health-type" className="text-xs">Procedimento</Label>
-            <Select value={form.type} onValueChange={(v) => setForm((f) => ({ ...f, type: v }))}>
-              <SelectTrigger id="health-type" className="h-9 w-40"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {HEALTH_TYPE_OPTIONS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button size="sm" variant="secondary" onClick={add} disabled={ops.addHealthTask.isPending || !form.pet_name.trim()}>
-            <Plus className="mr-1 h-4 w-4" /> Adicionar
-          </Button>
-        </div>
-      )}
-    </SectionCard>
-  );
-}
-
-// ─── Fila de tratativas de adoção/doação ────────────────────────────────
-
-const ADOPTION_STAGE_OPTIONS = ADOPTION_STAGE_ORDER.map((v) => [v, ADOPTION_STAGE_LABELS[v]]);
-
-function AdoptionSection({ exhibition, ops, actor, disabled }) {
-  const { toast } = useToast();
-  const entries = sortAdoptionEntries(exhibition);
-  const suggestions = useMemo(() => petSuggestions(exhibition), [exhibition]);
-  const [form, setForm] = useState({ applicant_name: '', applicant_contact: '', pet_name: '' });
-
-  const add = async () => {
-    if (!form.applicant_name.trim()) return;
-    try {
-      await ops.addAdoptionEntry.mutateAsync({ input: { ...form }, actor });
-      setForm({ applicant_name: '', applicant_contact: '', pet_name: '' });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  const setStage = async (item, stage) => {
-    try {
-      await ops.updateAdoptionEntry.mutateAsync({ itemId: item.id, patch: { stage }, actor });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  const remove = async (item) => {
-    if (!(await confirmDialog({ title: `Remover tratativa de ${item.applicant_name}?` }))) return;
-    try {
-      await ops.removeAdoptionEntry.mutateAsync({ itemId: item.id, actor });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  return (
-    <SectionCard
-      icon={HeartHandshake}
-      title="Fila de tratativas"
-      description="Interessados, reuniões com adotantes e andamento das adoções/doações."
-    >
-      <ul className="space-y-1">
-        {entries.map((item) => (
-          <li key={item.id} className="flex flex-wrap items-center gap-2 rounded-md border p-2">
-            <div className="flex-1">
-              <div className="text-sm font-medium">{item.applicant_name}</div>
-              <div className="text-xs text-muted-foreground">
-                {[item.pet_name && `Pet: ${item.pet_name}`, item.applicant_contact].filter(Boolean).join(' · ') || '—'}
-              </div>
-            </div>
-            {disabled ? (
-              <Badge className={toneFor(item.stage)}>{ADOPTION_STAGE_LABELS[item.stage]}</Badge>
-            ) : (
-              <Select value={item.stage} onValueChange={(v) => setStage(item, v)}>
-                <SelectTrigger className="h-8 w-36" aria-label="Etapa da tratativa"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {ADOPTION_STAGE_OPTIONS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-            {!disabled && (
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(item)} aria-label="Remover tratativa">
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
-          </li>
-        ))}
-        {entries.length === 0 && (
-          <li className="rounded-md border border-dashed p-2 text-center text-xs text-muted-foreground">
-            Nenhuma tratativa registrada. Cadastre interessados e acompanhe o funil até a adoção.
-          </li>
-        )}
-      </ul>
-      {!disabled && (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="flex-1 space-y-1">
-            <Label htmlFor="adopt-name" className="text-xs">Interessado</Label>
-            <Input id="adopt-name" value={form.applicant_name}
-              onChange={(e) => setForm((f) => ({ ...f, applicant_name: e.target.value }))} placeholder="Nome" />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="adopt-contact" className="text-xs">Contato</Label>
-            <Input id="adopt-contact" value={form.applicant_contact}
-              onChange={(e) => setForm((f) => ({ ...f, applicant_contact: e.target.value }))} placeholder="Telefone / e-mail" />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="adopt-pet" className="text-xs">Pet</Label>
-            <Input id="adopt-pet" list="ops-pet-suggest-adopt" value={form.pet_name}
-              onChange={(e) => setForm((f) => ({ ...f, pet_name: e.target.value }))} placeholder="Pet de interesse" />
-            <datalist id="ops-pet-suggest-adopt">
-              {suggestions.map((s) => <option key={s} value={s} />)}
-            </datalist>
-          </div>
-          <Button size="sm" variant="secondary" onClick={add} disabled={ops.addAdoptionEntry.isPending || !form.applicant_name.trim()}>
-            <Plus className="mr-1 h-4 w-4" /> Adicionar
-          </Button>
-        </div>
-      )}
-    </SectionCard>
-  );
-}
-
-// ─── Painel ─────────────────────────────────────────────────────────────
-
-export function ExhibitionOpsPanel({ shelterClubId, exhibitionId, actor, disabled = false }) {
-  const { data: exhibition, isLoading } = useExhibition(shelterClubId, exhibitionId);
-  const ops = useExhibitionOps(shelterClubId, exhibitionId);
-
-  const summary = useMemo(
-    () => computeExhibitionOpsSummary(exhibition || {}),
-    [exhibition],
-  );
-
-  if (!shelterClubId || !exhibitionId) return null;
-  if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Carregando gestão do evento…</p>;
-  }
-
-  const canEdit = !disabled && Boolean(actor?.uid);
-
-  return (
-    <div className="space-y-4">
-      <div>
-        <h3 className="text-base font-semibold">Gestão do evento</h3>
-        <p className="text-sm text-muted-foreground">
-          Planeje e acompanhe o evento por completo: preparação, logística, mutirão de saúde e tratativas de adoção.
-          A escala de voluntários e o destino pós-evento continuam nas seções acima.
-        </p>
-      </div>
-      <OpsSummary summary={summary} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <PlanningSection exhibition={exhibition} ops={ops} actor={actor} disabled={!canEdit} />
-        <LogisticsSection exhibition={exhibition} ops={ops} actor={actor} disabled={!canEdit} />
-        <HealthSection exhibition={exhibition} ops={ops} actor={actor} disabled={!canEdit} />
-        <AdoptionSection exhibition={exhibition} ops={ops} actor={actor} disabled={!canEdit} />
-      </div>
-    </div>
-  );
-}
-
-export default ExhibitionOpsPanel;

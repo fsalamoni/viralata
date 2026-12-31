@@ -44,16 +44,10 @@ const eventLocationSchema = z
   .max(500, 'Local do evento muito longo (máximo 500 caracteres).')
   .default('');
 
-/**
- * Data de início opcional.
- * Aceita string ISO 8601, Date, ou null.
- * O Firestore stores como Timestamp — conversão fica a cargo do caller.
- */
+/** Dia e hora, obrigatórios, em ISO (UTC): a agenda procura e ordena por este campo. */
 const eventStartsAtSchema = z
-  .union([z.string().datetime({ message: 'Data de início inválida.' }), z.date(), z.null()])
-  .nullable()
-  .optional()
-  .default(null);
+  .string({ required_error: 'Informe o dia e a hora.', invalid_type_error: 'Informe o dia e a hora.' })
+  .datetime({ message: 'Informe o dia e a hora.' });
 
 /** Schema completo para criar um CommunityEvent. */
 export const communityEventInputSchema = z.object({

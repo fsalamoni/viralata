@@ -46,9 +46,3 @@ export const COMMUNITY_EVENT_RSVP = Object.freeze({
   MAYBE: 'maybe',
   NOT_GOING: 'not_going',
 });
-
-export const COMMUNITY_EVENT_RSVP_LABELS = Object.freeze({
-  [COMMUNITY_EVENT_RSVP.GOING]: 'Vou',
-  [COMMUNITY_EVENT_RSVP.MAYBE]: 'Talvez',
-  [COMMUNITY_EVENT_RSVP.NOT_GOING]: 'Não vou',
-});

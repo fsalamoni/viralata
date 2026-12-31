@@ -1,221 +1,54 @@
-/**
- * @fileoverview Hooks React Query para Vitrines / Eventos (Fase 11).
- */
-
+/** Feiras de adoção do abrigo: consultas e ações. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  listExhibitions,
-  getExhibition,
-  createExhibition,
-  updateExhibition,
-  startExhibition,
-  completeExhibition,
-  cancelExhibition,
-  addInternalPet,
-  removeInternalPet,
-  addExternalPet,
-  removeExternalPet,
-  listShifts,
-  createShift,
-  updateShift,
-  deleteShift,
-  listPostEventLogs,
-  logPostEvent,
-} from '@/modules/shelter/services/exhibitionService';
+import * as service from '@/modules/shelter/services/exhibitionService';
 
 const STALE_TIME_MS = 30_000;
+const KEYS = ['exhibitions', 'exhibition', 'exhibition-shifts', 'exhibition-post-event-logs', 'volunteer-participations'];
 
-// ─── Exhibitions ───────────────────────────────────────────────────────
-
-export function useExhibitions(shelterClubId, options = {}) {
-  // D-REACT-QUERY-KEY-PRIMITIVES (2026-07-30): queryKey com primitivos.
-  const { status, maxResults } = options;
+export function useExhibitions(clubId, { maxResults = 200 } = {}) {
   return useQuery({
-    queryKey: ['exhibitions', shelterClubId, status ?? null, maxResults ?? 200],
-    queryFn: () => listExhibitions(shelterClubId, options),
-    enabled: Boolean(shelterClubId),
+    queryKey: ['exhibitions', clubId, maxResults],
+    queryFn: () => service.listExhibitions(clubId, { maxResults }),
+    enabled: Boolean(clubId),
     staleTime: STALE_TIME_MS,
   });
 }
 
-export function useExhibition(shelterClubId, exhibitionId) {
+export function useExhibition(clubId, exhibitionId) {
   return useQuery({
-    queryKey: ['exhibition', shelterClubId, exhibitionId],
-    queryFn: () => getExhibition(shelterClubId, exhibitionId),
-    enabled: Boolean(shelterClubId && exhibitionId),
+    queryKey: ['exhibition', clubId, exhibitionId],
+    queryFn: () => service.getExhibition(clubId, exhibitionId),
+    enabled: Boolean(clubId && exhibitionId),
     staleTime: STALE_TIME_MS,
   });
 }
 
-export function useCreateExhibition(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ input, actor }) => createExhibition(shelterClubId, input, actor),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['exhibitions', shelterClubId] });
-    },
-  });
-}
-
-export function useUpdateExhibition(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exhibitionId, patch, actor }) =>
-      updateExhibition(shelterClubId, exhibitionId, patch, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibitions', shelterClubId] });
-      qc.invalidateQueries({ queryKey: ['exhibition', shelterClubId, data.id] });
-    },
-  });
-}
-
-export function useStartExhibition(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exhibitionId, actor }) =>
-      startExhibition(shelterClubId, exhibitionId, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibitions', shelterClubId] });
-      qc.invalidateQueries({ queryKey: ['exhibition', shelterClubId, data.id] });
-    },
-  });
-}
-
-export function useCompleteExhibition(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exhibitionId, actor }) =>
-      completeExhibition(shelterClubId, exhibitionId, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibitions', shelterClubId] });
-      qc.invalidateQueries({ queryKey: ['exhibition', shelterClubId, data.id] });
-    },
-  });
-}
-
-export function useCancelExhibition(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exhibitionId, reason, actor }) =>
-      cancelExhibition(shelterClubId, exhibitionId, { reason }, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibitions', shelterClubId] });
-      qc.invalidateQueries({ queryKey: ['exhibition', shelterClubId, data.id] });
-    },
-  });
-}
-
-// ─── Pets (internos e externos) ────────────────────────────────────────
-
-export function useAddInternalPet(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exhibitionId, input, actor }) =>
-      addInternalPet(shelterClubId, exhibitionId, input, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibition', shelterClubId, data.id] });
-      qc.invalidateQueries({ queryKey: ['exhibitions', shelterClubId] });
-    },
-  });
-}
-
-export function useRemoveInternalPet(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exhibitionId, input, actor }) =>
-      removeInternalPet(shelterClubId, exhibitionId, input, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibition', shelterClubId, data.id] });
-      qc.invalidateQueries({ queryKey: ['exhibitions', shelterClubId] });
-    },
-  });
-}
-
-export function useAddExternalPet(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exhibitionId, input, actor }) =>
-      addExternalPet(shelterClubId, exhibitionId, input, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibition', shelterClubId, data.id] });
-    },
-  });
-}
-
-export function useRemoveExternalPet(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exhibitionId, input, actor }) =>
-      removeExternalPet(shelterClubId, exhibitionId, input, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibition', shelterClubId, data.id] });
-    },
-  });
-}
-
-// ─── Shifts ────────────────────────────────────────────────────────────
-
-export function useShifts(shelterClubId, exhibitionId) {
+export function useShifts(clubId, exhibitionId) {
   return useQuery({
-    queryKey: ['exhibition-shifts', shelterClubId, exhibitionId],
-    queryFn: () => listShifts(shelterClubId, exhibitionId),
-    enabled: Boolean(shelterClubId && exhibitionId),
+    queryKey: ['exhibition-shifts', clubId, exhibitionId],
+    queryFn: () => service.listShifts(clubId, exhibitionId),
+    enabled: Boolean(clubId && exhibitionId),
     staleTime: STALE_TIME_MS,
   });
 }
 
-export function useCreateShift(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exhibitionId, input, actor }) =>
-      createShift(shelterClubId, exhibitionId, input, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibition-shifts', shelterClubId, data.exhibition_id] });
-    },
-  });
-}
-
-export function useUpdateShift(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exhibitionId, shiftId, patch, actor }) =>
-      updateShift(shelterClubId, exhibitionId, shiftId, patch, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibition-shifts', shelterClubId, data.exhibition_id] });
-    },
-  });
-}
-
-export function useDeleteShift(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ exhibitionId, shiftId, actor }) =>
-      deleteShift(shelterClubId, exhibitionId, shiftId, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibition-shifts', shelterClubId, data.exhibition_id] });
-      qc.invalidateQueries({ queryKey: ['volunteer-participations', shelterClubId] });
-    },
-  });
-}
-
-// ─── Post-event log ────────────────────────────────────────────────────
-
-export function usePostEventLogs(shelterClubId, exhibitionId) {
+export function usePostEventLogs(clubId, exhibitionId, enabled = true) {
   return useQuery({
-    queryKey: ['exhibition-post-event-logs', shelterClubId, exhibitionId],
-    queryFn: () => listPostEventLogs(shelterClubId, exhibitionId),
-    enabled: Boolean(shelterClubId && exhibitionId),
+    queryKey: ['exhibition-post-event-logs', clubId, exhibitionId],
+    queryFn: () => service.listPostEventLogs(clubId, exhibitionId),
+    enabled: Boolean(clubId && exhibitionId && enabled),
     staleTime: STALE_TIME_MS,
   });
 }
 
-export function useLogPostEvent(shelterClubId) {
+/** `useExhibitionAction('createShift', clubId, actor).mutateAsync([exhibitionId, input])` */
+export function useExhibitionAction(name, clubId, actor) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ exhibitionId, input, actor }) =>
-      logPostEvent(shelterClubId, exhibitionId, input, actor),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['exhibition-post-event-logs', shelterClubId, data.exhibition_id] });
-    },
+    mutationFn: (args) => service[name](clubId, ...args, actor),
+    onSuccess: () => Promise.all([
+      ...KEYS.map((key) => qc.invalidateQueries({ queryKey: [key, clubId] })),
+      name === 'closeExhibition' && qc.invalidateQueries({ queryKey: ['pets'] }),
+    ]),
   });
 }

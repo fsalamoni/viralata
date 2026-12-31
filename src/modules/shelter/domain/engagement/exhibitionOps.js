@@ -1,8 +1,8 @@
 /**
- * Domínio das Operações de Vitrine V1 (ROADMAP · Fase 5 ·).
+ * Domínio das Preparativos da feira de adoção.
  *
  * Camada PURA (sem Firestore): enums, limites, normalizadores e operações de
- * lista para o "gerenciador integral de evento" da vitrine. Todos os dados são
+ * lista para o "gerenciador integral de evento" da feira. Todos os dados são
  * gravados de forma ADITIVA no MESMO documento
  * `clubs/{clubId}/exhibitions/{exhibitionId}`, sob o campo `ops`:
  *
@@ -15,8 +15,8 @@
  *     updated_at, updated_by_uid,
  *   }
  *
- * Não altera nenhum campo existente da vitrine (title/datetime_start/status/
- * pet_ids/venue/…). Com a flag OFF este código não roda e a vitrine atual
+ * Não altera nenhum campo existente da feira (title/datetime_start/status/
+ * pet_ids/venue/…). Com a flag OFF este código não roda e a feira atual
  * permanece idêntica. A escala de voluntários (subcoleção `shifts`) e o log
  * pós-evento (subcoleção `post_event_log`) continuam sendo a fonte de verdade
  * desses módulos — aqui não são duplicados.

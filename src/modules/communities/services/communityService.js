@@ -12,6 +12,7 @@ import {
   addDoc,
   updateDoc,
   where,
+  limit,
   orderBy,
   writeBatch,
 } from 'firebase/firestore';
@@ -19,7 +20,7 @@ import { db } from '@/core/config/firebase';
 import { parseTimestamp } from '@/core/utils/timestamp';
 import { createAuditLog } from '@/core/services/auditService';
 import { COMMUNITY_COLLECTION, COMMUNITY_VISIBILITY, normalizeCommunityVisibility } from '@/modules/communities/domain/constants';
-import { sortCommunities } from '@/modules/communities/domain/directory';
+import { isCommunityPubliclyVisible, sortCommunities } from '@/modules/communities/domain/directory';
 import {
   postInputSchema,
   commentInputSchema,
@@ -282,6 +283,27 @@ export async function listCommunityEvents(communityId) {
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
 
+/** Próximos eventos das comunidades abertas, a partir de hoje, com o nome e a cidade de cada uma. */
+export async function listUpcomingCommunityEvents(max = 60) {
+  if (!db) return [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const snap = await getDocs(query(
+    collection(db, 'community_events'),
+    where('starts_at', '>=', today.toISOString()),
+    orderBy('starts_at', 'asc'),
+    limit(max),
+  ));
+  const events = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const ids = [...new Set(events.map((e) => e.community_id))];
+  // Comunidade fechada pode recusar a leitura: o evento dela fica de fora.
+  const communities = await Promise.all(ids.map((id) => getCommunity(id).catch(() => null)));
+  const open = new Map(communities.filter((c) => c && isCommunityPubliclyVisible(c)).map((c) => [c.id, c]));
+  return events
+    .filter((e) => open.has(e.community_id))
+    .map((e) => ({ ...e, community_name: open.get(e.community_id).name, city: open.get(e.community_id).city || '' }));
+}
+
 export async function createCommunityEvent(communityId, data, user) {
   if (!user?.uid) throw new Error('Usuário não autenticado.');
   const input = parseOrThrow(communityEventInputSchema, data);
@@ -297,6 +319,11 @@ export async function createCommunityEvent(communityId, data, user) {
     created_at: serverTimestamp()
   });
   return ref.id;
+}
+
+export async function updateCommunityEvent(eventId, data) {
+  const { title, description, location, starts_at } = parseOrThrow(communityEventInputSchema, data);
+  await updateDoc(doc(db, 'community_events', eventId), { title, description, location, starts_at });
 }
 
 export async function deleteCommunityEvent(eventId) {

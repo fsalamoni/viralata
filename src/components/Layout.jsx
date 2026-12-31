@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  LifeBuoy,
+  CalendarDays, LifeBuoy,
   PawPrint, Heart, Building2, MessageCircle, User, Menu, X, BookHeart,
   Plus, Shield, ShieldCheck, AlertTriangle, LogOut, Radar, Users, HeartHandshake,
   Sun, Moon,
@@ -44,6 +44,7 @@ const NAV_ITEMS = [
   { label: 'Abrigos', icon: Building2, to: '/organizacoes', auth: true },
   { label: 'Voluntários', icon: HeartHandshake, to: '/voluntarios' },
   { label: 'Comunidade', icon: Users, to: '/comunidade' },
+  { label: 'Eventos', icon: CalendarDays, to: '/eventos' },
   { label: 'Chat', icon: MessageCircle, to: '/chat', auth: true },
 ];
 
@@ -171,19 +172,18 @@ export default function Layout({ children, currentPageName }) {
           {v4PersonaEnabled ? (
             <PersonaTopbarNav />
           ) : (
-            <nav className="hidden md:flex items-center gap-1">
-              {NAV_ITEMS.filter((item) => !item.auth || isAuthenticated).map(({ label, icon: Icon, to }) => (
+            <nav className="hidden items-center gap-1 lg:flex">
+              {NAV_ITEMS.filter((item) => !item.auth || isAuthenticated).map(({ label, to }) => (
                 <Link
                   key={to}
                   to={to}
                   className={cn(
-                    'flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all',
+                    'whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium transition-all',
                     location.pathname.startsWith(to)
                       ? 'bg-primary text-primary-foreground shadow-[0_10px_20px_-12px_rgba(64,34,18,0.55)]'
                       : 'text-foreground/70 hover:bg-secondary/70'
                   )}
                 >
-                  <Icon className="w-4 h-4" />
                   {label}
                 </Link>
               ))}
@@ -306,9 +306,9 @@ export default function Layout({ children, currentPageName }) {
               </Button>
             )}
 
-            {/* Mobile menu toggle */}
+            {/* Celular e tablet: o menu completo só cabe a partir de lg */}
             <button
-              className="md:hidden p-1.5 rounded-full hover:bg-secondary/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="lg:hidden p-1.5 rounded-full hover:bg-secondary/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               onClick={() => setMobileOpen((v) => !v)}
               aria-expanded={mobileOpen}
               aria-controls="mobile-nav-menu"
@@ -324,8 +324,8 @@ export default function Layout({ children, currentPageName }) {
           <div
             id="mobile-nav-menu"
             role="navigation"
-            aria-label="Menu principal (mobile)"
-            className="md:hidden border-t border-border/70 bg-background/95 backdrop-blur-xl px-4 py-3 space-y-1 safe-px"
+            aria-label="Menu principal"
+            className="lg:hidden border-t border-border/70 bg-background/95 backdrop-blur-xl px-4 py-3 space-y-1 safe-px"
           >
             {v4PersonaEnabled ? (
               <PersonaMobileNav onNavigate={() => setMobileOpen(false)} />

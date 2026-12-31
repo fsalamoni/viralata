@@ -50,7 +50,7 @@ export default function ClubEventsTab({ clubId }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-[1_1_14rem] text-sm text-muted-foreground">
-          Reuniões, mutirões e confraternizações de quem faz o abrigo. Para feiras de adoção abertas ao público, use as Vitrines.
+          Reuniões, mutirões e confraternizações de quem faz o abrigo. Para feiras de adoção abertas ao público, use Feiras de adoção.
         </p>
         {events.length > 0 && createButton}
       </div>
