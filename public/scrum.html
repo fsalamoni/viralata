@@ -387,7 +387,7 @@
 {
   "$schema": "./SCRUM_TASKS.schema.md",
   "version": "1.1.0",
-  "generatedAt": "2026-12-30T12:15:35.594Z",
+  "generatedAt": "2026-12-31T12:15:43.636Z",
   "project": "viralata",
   "currentSprint": {
     "id": "SPRINT-2026-W42",
@@ -18503,13 +18503,13 @@
       "id": "TASK-938",
       "type": "infra",
       "category": "shelter",
-      "status": "ready",
+      "status": "done",
       "priority": "medium",
       "owner": "unassigned",
       "branch": null,
       "flag": "SHELTER_STORE_V2",
       "worktree": null,
-      "pr": null,
+      "pr": 299,
       "title": "Rollout Fase 7 (Loja v2): validação pós-cutover (smoke + 24h)",
       "tags": [
         "rollout",
@@ -18524,10 +18524,10 @@
         "TASK-943",
         "TASK-944"
       ],
-      "evidence": "docs/ROADMAP_SHELTER_ADMIN_V2.md §14–§16 (conclusão do roadmap, 2026-08-29)",
+      "evidence": "Substituída pela TASK-1006: a loja foi refeita e a flag V2 saiu",
       "description": "NOTA 2026-10-11: a flag já está ON por default desde o cutover (PR #253, 2026-08-30). O que resta desta task é a VALIDAÇÃO pós-ativação: smoke (scripts/smoke-routes.mjs) na rota/aba da fase, checagem manual do critério abaixo em produção e 24h de observação (Sentry/Functions/billing). Registrar evidência (link do run + print) antes de marcar done.\n\nCritério original: Ativar SHELTER_STORE_V2 (EXIGE SHELTER_STORE_V1 já ON). Smoke flag OFF, ativar, 24h. Critério: carrinho multi-abrigo, checkout (1 pedido/abrigo), /meus-pedidos, analytics, fulfillment, variações; nenhuma escrita de variants com a flag OFF.",
       "createdAt": "2026-08-29",
-      "updatedAt": "2026-10-11"
+      "updatedAt": "2026-12-31T23:00:00"
     },
     {
       "id": "TASK-939",
@@ -18651,13 +18651,13 @@
       "id": "TASK-943",
       "type": "feature",
       "category": "shelter",
-      "status": "ready",
+      "status": "done",
       "priority": "medium",
       "owner": "unassigned",
       "branch": null,
       "flag": "SHELTER_STORE_V2",
       "worktree": null,
-      "pr": null,
+      "pr": 299,
       "title": "GAP Fase 7: PIX manual no checkout da loja (chave + QR estático + comprovante) via registry de provedores",
       "tags": [
         "gap",
@@ -18671,10 +18671,10 @@
       "relatedTasks": [
         "TASK-938"
       ],
-      "evidence": "docs/ROADMAP_SHELTER_ADMIN_V2.md §14–§16 (conclusão do roadmap, 2026-08-29)",
+      "evidence": "docs/AI_GUIDE/modules/16-STORE.md §2",
       "description": "Decisão P5 (2026-07-15): PIX MANUAL, sem CNPJ e sem gateway. Implementar o provedor \"pix_manual\" no registry (registerPaymentProvider em storeCart.js): instruções de pagamento com chave PIX do abrigo + QR estático (payload BR Code) + upload de comprovante no pedido + marcação manual \"pago\" pelo admin no fulfillment. Sem integração externa.",
       "createdAt": "2026-08-29",
-      "updatedAt": "2026-10-11"
+      "updatedAt": "2026-12-31T23:00:00"
     },
     {
       "id": "TASK-944",
@@ -18904,7 +18904,7 @@
     {
       "type": "infra",
       "category": "infra",
-      "status": "in_review",
+      "status": "done",
       "priority": "high",
       "owner": "claude-code-session_01BTZs9DMV62kPsqFscGK84z",
       "branch": "ccr-227b9899-iv0bcc",
@@ -18915,7 +18915,7 @@
       "relatedTasks": [],
       "evidence": "docs/AI_GUIDE/29-PROJETO-CONTINUIDADE-2026-Q4.md",
       "createdAt": "2026-10-11",
-      "updatedAt": "2026-10-11T20:09:01",
+      "updatedAt": "2026-12-31",
       "id": "TASK-952",
       "tags": [
         "projeto-2026-q4",
@@ -19499,7 +19499,7 @@
     {
       "type": "feature",
       "category": "core",
-      "status": "ready",
+      "status": "done",
       "priority": "medium",
       "owner": "unassigned",
       "branch": null,
@@ -19510,7 +19510,7 @@
       "relatedTasks": [],
       "evidence": "docs/AI_GUIDE/29-PROJETO-CONTINUIDADE-2026-Q4.md",
       "createdAt": "2026-10-11",
-      "updatedAt": "2026-10-11",
+      "updatedAt": "2026-12-31T04:15:51",
       "id": "TASK-975",
       "tags": [
         "projeto-2026-q4",
@@ -19518,7 +19518,8 @@
         "seo"
       ],
       "title": "E8: SEO — meta tags por pet/abrigo/vitrine, sitemap com rotas dinâmicas e Search Console",
-      "description": "scripts/generate-sitemap.mjs roda no prebuild só com rotas estáticas. Gerar entradas dinâmicas (pets disponíveis, abrigos, vitrines publicadas) via Function agendada que grava public/sitemap.xml ou endpoint /sitemap.xml; Open Graph/Twitter por pet (já existe share image) e por abrigo; registrar no Search Console. Critério: sitemap com URLs dinâmicas válido; OG preview correto em 3 páginas."
+      "description": "scripts/generate-sitemap.mjs roda no prebuild só com rotas estáticas. Gerar entradas dinâmicas (pets disponíveis, abrigos, vitrines publicadas) via Function agendada que grava public/sitemap.xml ou endpoint /sitemap.xml; Open Graph/Twitter por pet (já existe share image) e por abrigo; registrar no Search Console. Critério: sitemap com URLs dinâmicas válido; OG preview correto em 3 páginas.",
+      "resolvedAt": "2026-12-31"
     },
     {
       "type": "docs",
@@ -19601,7 +19602,7 @@
       "id": "TASK-979",
       "type": "bug",
       "category": "test",
-      "status": "ready",
+      "status": "done",
       "priority": "high",
       "owner": "unassigned",
       "branch": null,
@@ -19623,7 +19624,699 @@
       "evidence": "npm test em functions/ (2026-10-11): 4 failed | 24 passed; createContractCore.test.js (Firebase app não inicializado), generateEventIcsCore.test.js (escape ICS/acentos), sendPushNotification.test.js (dryRun/tokens inválidos/validateInput), volunteerTriggers.test.js (exports safe wrapper ausentes)",
       "description": "Os testes das Cloud Functions falham em main há tempo sem ninguém ver porque deploy.yml roda \"Run Functions tests\" com continue-on-error. Corrigir os 4 arquivos (alinhar código ou teste: escape ICS, sendPushCore sem Firestore em dryRun, exports de volunteerTriggers, init do admin app em createContractCore) e então remover o continue-on-error do step. Critério: npm test em functions/ 100% verde; step de CI bloqueante.",
       "createdAt": "2026-10-11",
-      "updatedAt": "2026-10-11"
+      "updatedAt": "2026-12-31T03:55:54",
+      "resolvedAt": "2026-12-31"
+    },
+    {
+      "type": "bug",
+      "category": "infra",
+      "status": "done",
+      "owner": "human",
+      "branch": null,
+      "flag": null,
+      "worktree": null,
+      "pr": null,
+      "blockedBy": [],
+      "createdAt": "2026-12-30",
+      "updatedAt": "2026-12-31",
+      "tags": [
+        "projeto-2026-q4",
+        "E3",
+        "functions"
+      ],
+      "id": "TASK-980",
+      "priority": "critical",
+      "title": "E3: Deploy de Cloud Functions falha em produção sem o CI acusar (Cloud Scheduler + Node 20)",
+      "relatedTasks": [
+        "TASK-952",
+        "TASK-979"
+      ],
+      "evidence": "Run 38179168437 (2026-10-11): \"Permissions denied enabling cloudscheduler.googleapis.com\"; aviso de desativação do runtime nodejs20 em 2026-10-30",
+      "description": "Dono: ativar a API Cloud Scheduler no projeto viralata-4cf0b. Agente: migrar functions para Node 22 (firebase.json, functions/package.json, workflows) e tornar o passo de deploy bloqueante. Critério: deploy de functions verde e /healthz respondendo 200."
+    },
+    {
+      "type": "bug",
+      "category": "infra",
+      "status": "ready",
+      "owner": "unassigned",
+      "branch": null,
+      "flag": null,
+      "worktree": null,
+      "pr": null,
+      "blockedBy": [],
+      "createdAt": "2026-12-30",
+      "updatedAt": "2026-12-30",
+      "tags": [
+        "projeto-2026-q4",
+        "E3",
+        "functions"
+      ],
+      "id": "TASK-981",
+      "priority": "critical",
+      "title": "E3: Backup do Firestore não roda e aponta para o banco errado",
+      "relatedTasks": [
+        "TASK-240",
+        "TASK-980"
+      ],
+      "evidence": "functions/index.js não exporta scheduledFirestoreBackup; functions/backupCronCore.js usa databases/(default) em vez de databases/viralata",
+      "description": "Ativar backup do banco viralata (agendamento nativo do Firestore ou corrigir e exportar o cron) e testar uma restauração em banco separado. Critério: backup recente listado e restauração validada. Atualizar docs/DR_PLAN.md."
+    },
+    {
+      "type": "bug",
+      "category": "infra",
+      "status": "done",
+      "owner": "unassigned",
+      "branch": null,
+      "flag": null,
+      "worktree": null,
+      "pr": null,
+      "blockedBy": [],
+      "createdAt": "2026-12-30",
+      "updatedAt": "2026-12-31T04:15:52",
+      "tags": [
+        "projeto-2026-q4",
+        "E3",
+        "functions"
+      ],
+      "id": "TASK-982",
+      "priority": "high",
+      "title": "E3: getFirestore() sem id do banco em functions, scripts e cliente",
+      "relatedTasks": [
+        "TASK-980"
+      ],
+      "evidence": "volunteerTriggers.js, volunteerPrivacyCore.js, src/core/services/legalDocsService.jsx, src/core/ads/useAdProvider.js, scripts/seed-legal-docs.mjs, scripts/backfill-search-keywords.mjs",
+      "description": "Essas chamadas usam o banco (default), não viralata: notificações de voluntário, exclusão LGPD de voluntário e CMS de textos legais. Passar o id explícito e cobrir com teste. Critério: nenhuma chamada getFirestore() sem id fora de testes.",
+      "resolvedAt": "2026-12-31"
+    },
+    {
+      "type": "bug",
+      "category": "shelter",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": "260",
+      "blockedBy": [],
+      "createdAt": "2026-12-30",
+      "updatedAt": "2026-12-31T04:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux",
+        "adocao"
+      ],
+      "id": "TASK-983",
+      "priority": "critical",
+      "title": "Pedido de adoção de ponta a ponta: envio, decisão do abrigo, conversa e entrada por tipo de acesso",
+      "relatedTasks": [
+        "TASK-941",
+        "TASK-V3-ADOPTION-7"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §15",
+      "description": "Varredura de 2026-12-30: o pedido V3 não gravava, o abrigo não tinha tela para decidir, a conversa nova era negada pelas rules e só \"Adotar\" funcionava em /acesso. Critério: adotante envia, abrigo é avisado e decide, adotante é avisado, com as rules de produção."
+    },
+    {
+      "type": "bug",
+      "category": "shelter",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 264,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T04:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux",
+        "gravacoes"
+      ],
+      "id": "TASK-984",
+      "priority": "critical",
+      "title": "Etapa 1 da varredura: botões e listas que não gravavam nem carregavam",
+      "relatedTasks": [
+        "TASK-983"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §17",
+      "description": "Escalas, página pública do abrigo, comunidade, loja, denúncia, favoritos, tarefas e perfil passam a gravar e a mostrar dados reais com as rules de produção. Critério: cada ação conferida no emulador como a pessoa que usa a tela."
+    },
+    {
+      "type": "bug",
+      "category": "shelter",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 267,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T04:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux",
+        "lar-temporario"
+      ],
+      "id": "TASK-985",
+      "priority": "high",
+      "title": "Lar temporário de ponta a ponta: o abrigo propõe, a pessoa responde",
+      "relatedTasks": [
+        "TASK-984"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §18",
+      "description": "O abrigo escolhe o pet, a pessoa e as datas; a pessoa recebe um aviso, lê o termo e aceita ou recusa no perfil; o abrigo prorroga e finaliza. Critério: fluxo inteiro no emulador, com as rules reais, no celular."
+    },
+    {
+      "type": "bug",
+      "category": "shelter",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 269,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T04:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux",
+        "adocao"
+      ],
+      "id": "TASK-986",
+      "priority": "high",
+      "title": "Adoção depois do pedido: conversa, entrega, acompanhamento e devolução",
+      "relatedTasks": [
+        "TASK-984",
+        "TASK-985"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §20",
+      "description": "O abrigo marca a conversa, aprova e registra a entrega com assinatura; a família confirma o horário, imprime o termo, conta como o pet está nos prazos do termo e pode pedir a devolução. Critério: fluxo inteiro no emulador, com as rules reais, no celular."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 271,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T04:30:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux",
+        "design-system"
+      ],
+      "id": "TASK-987",
+      "priority": "high",
+      "title": "Visual único, início e entrada com dados reais, nome \"Abrigo\" e filtros do feed",
+      "relatedTasks": [
+        "TASK-984",
+        "TASK-986"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §22",
+      "description": "Paleta da marca em todo o app, páginas de início e entrada com versão única e sem números inventados, menus e nomes iguais em todas as telas, filtros do feed funcionando e exclusão de conta que não para pela metade. Critério: telas conferidas no celular e no computador, com quatro perfis, no emulador."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 274,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T04:35:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-988",
+      "priority": "high",
+      "title": "Conta, comunidade, termos e busca: o que o app promete passa a funcionar",
+      "relatedTasks": [
+        "TASK-987"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §24",
+      "description": "Baixar meus dados e excluir conta funcionando, página única da comunidade para visitante e membro, documentos legais citados abrindo e busca que encontra animais, abrigos e comunidades. Critério: conferido no emulador com visitante, adotante e pessoa administradora."
+    },
+    {
+      "type": "bug",
+      "category": "lgpd",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 277,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T05:05:00",
+      "tags": [
+        "projeto-2026-q4",
+        "lgpd"
+      ],
+      "id": "TASK-989",
+      "priority": "high",
+      "title": "Privacidade: dados de contato só para quem precisa",
+      "relatedTasks": [
+        "TASK-988"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §25",
+      "description": "Contato de pessoas (adotantes, usuários e equipe dos abrigos) lido só por quem precisa dele, nas rules e na interface. Critério: conferido no emulador com visitante, adotante, equipe do abrigo e administração."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": "SHELTER_EVENTS_V1",
+      "worktree": null,
+      "pr": 278,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T06:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-990",
+      "priority": "high",
+      "title": "Consertos pequenos, loja dos abrigos e eventos da equipe",
+      "relatedTasks": [
+        "TASK-989"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §28",
+      "description": "Confirmações do app, datas no fuso certo e cartões no celular; pedido da loja com aviso, estoque e Pix; eventos da equipe do abrigo com caminho, permissão e certificado. Critério: conferido no emulador com visitante, comprador, equipe e administração do abrigo."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": "HELP_CENTER_V1",
+      "worktree": null,
+      "pr": 281,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T07:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-992",
+      "priority": "high",
+      "title": "Ajuda, denunciar, pet pessoal para o abrigo e limpeza de telas duplicadas",
+      "relatedTasks": [
+        "TASK-990"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §30",
+      "description": "Página de ajuda com guia do abrigo, botão de instalar o app, denúncia em murais e anúncios, passar pet pessoal para o abrigo, uma versão só de cada tela e chaves sem efeito fora do painel. Critério: conferido no emulador com dono de pet, administração de abrigo, membro e administrador da plataforma."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 283,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T07:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-993",
+      "priority": "high",
+      "title": "Primeiro acesso mais curto",
+      "relatedTasks": [
+        "TASK-992"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §32",
+      "description": "A primeira tela pergunta o que a pessoa quer fazer; o cadastro pergunta só o que a página de destino usa; um aceite dos termos em vez de dois; editar perfil em uma página só. Critério: conferido no emulador com conta nova em cada caminho (adotar, doar, abrigo, comunidade, voluntariado e link direto para um pet) e com conta antiga."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": "shelter_dashboard",
+      "worktree": null,
+      "pr": 285,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T07:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-994",
+      "priority": "high",
+      "title": "Início do painel do abrigo com o que resolver hoje",
+      "relatedTasks": [
+        "TASK-993"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §34",
+      "description": "O painel abre com a lista do que espera pela equipe, cada linha levando à aba onde se resolve; remédio registrado na página do pet passa a aparecer; datas sem hora deixam de aparecer um dia antes. Critério: conferido no emulador com dona, administração e membro, no celular e no computador."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 288,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T07:20:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-995",
+      "priority": "high",
+      "title": "Telas da administração mais simples",
+      "relatedTasks": [
+        "TASK-994"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §36",
+      "description": "O painel da administração abre com o que resolver; usuários, administradores e suspensões ficam numa tela só; telas sem dados saem; avisos dizem quantas pessoas receberam; histórico em português e por páginas. Critério: cada botão testado no emulador, no celular e no computador."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": "PUBLIC_PARTNER_BANNERS_V1",
+      "worktree": null,
+      "pr": 289,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T08:30:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-996",
+      "priority": "high",
+      "title": "Parceiros e banners em uma tela só",
+      "relatedTasks": [
+        "TASK-995"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §38",
+      "description": "Cadastrar parceiro, enviar imagem, publicar, pausar e excluir banner; o banner aparece na lista de pets, no pet e na comunidade, com aviso de publicidade; contagem sem dado pessoal; contato do parceiro só para a administração. Critério: caminho completo testado no emulador com as regras do banco, no celular e no computador."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 289,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T08:30:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-997",
+      "priority": "critical",
+      "title": "Cadastro de pet travado na terceira etapa",
+      "relatedTasks": [
+        "TASK-996"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §39",
+      "description": "Ninguém conseguia concluir o cadastro de pet. Critério: tutora e abrigo cadastram do começo ao fim no celular e o pet aparece na lista e na página pública, com teste automático."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 290,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T12:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-998",
+      "priority": "high",
+      "title": "Página pública do pet mais curta e com os botões livres no celular",
+      "relatedTasks": [
+        "TASK-997"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §40",
+      "description": "Para quem estava na conta, a barra de navegação cobria \"Quero adotar\" no celular, e as vacinas registradas nunca apareciam. Critério: botões livres, vacinas, cuidados e casa certa visíveis, favorito e conversa funcionando, com teste automático."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 291,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T14:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-999",
+      "priority": "high",
+      "title": "Gestão do pet em quatro abas e registros de saúde só para a equipe",
+      "relatedTasks": [
+        "TASK-998"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §41",
+      "description": "A gestão do pet tinha dois formulários de edição, sete telas de registro e abas repetidas; consultas e tratamentos eram públicos e excluir era sempre negado. Critério: quatro abas, um formulário para todos os registros, lista de pets usável no celular, regras corrigidas e teste automático do percurso."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 292,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T16:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1000",
+      "priority": "high",
+      "title": "Painel do abrigo com menos abas e uma prestação de contas só",
+      "relatedTasks": [
+        "TASK-999"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §42",
+      "description": "O painel tinha até quatro linhas de abas, duas prestações de contas (a pública sempre vazia) e versões antigas atrás de flags. Critério: menu em duas linhas, endereços antigos valendo, uma prestação com totais públicos, telas antigas apagadas e teste automático no celular."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 293,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T18:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1001",
+      "priority": "high",
+      "title": "Equipe e voluntários em lista, com permissões que funcionam e convite por link",
+      "relatedTasks": [
+        "TASK-1000"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §43",
+      "description": "Seis permissões da equipe não tinham efeito, nenhuma tela tornava alguém administrador e o voluntário não conseguia pausar nem sair. Critério: uma linha por pessoa, só permissões que as regras aplicam, convite por link, voluntário dono da própria situação e teste automático no celular."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 295,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T19:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1002",
+      "priority": "high",
+      "title": "Relatórios do abrigo numa página só, com números que batem com os pets",
+      "relatedTasks": [
+        "TASK-1001"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §44",
+      "description": "Relatórios e Indicadores mostravam sempre zero. Critério: uma página com período, chegadas, adoções, voltas, espera média, gráfico ou tabela, planilha e impressão; os números saem dos mesmos registros da aba Adoções e devoluções; falha de leitura aparece como falha."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 296,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T20:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1003",
+      "priority": "high",
+      "title": "Denúncias com acompanhamento e mural do abrigo mais simples",
+      "relatedTasks": [
+        "TASK-1002"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §45",
+      "description": "Critério: denunciar em um formulário curto, com telefones de emergência, documento e situação da denúncia; fotos em pasta fechada; mural com publicar, agendar, rascunho, fixar, arquivar, excluir e ocultar comentário; só quem tem a permissão do mural publica; testes no celular para denúncia, mural e presença em evento."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 297,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T22:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1004",
+      "priority": "high",
+      "title": "Feiras de adoção do começo ao fim e agenda de eventos",
+      "relatedTasks": [
+        "TASK-1003"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §46",
+      "description": "Critério: marcar a feira, escolher os animais pela foto, abrir vagas, adiar ou cancelar com aviso e encerrar com o destino de cada animal, tudo com a permissão de animais; evento de comunidade pode ser marcado, editado e respondido, e aparece na agenda pública; cabeçalho inteiro visível em qualquer largura; testes no celular para feira e evento."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 298,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T23:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1005",
+      "priority": "high",
+      "title": "Comunidades numa página só e mural aberto",
+      "relatedTasks": [
+        "TASK-1004"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §47",
+      "description": "Critério: criar, publicar, conversar com enquete, marcar evento, dar tarefas, sair e excluir na mesma página, com as regras recusando quem não pode; mural aberto com abrigos e comunidades; e-mail nunca aparece como nome; teste no celular com duas pessoas."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 299,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T23:30:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1006",
+      "priority": "high",
+      "title": "Loja do abrigo, Mercado e pedidos",
+      "relatedTasks": [
+        "TASK-1005",
+        "TASK-943",
+        "TASK-938"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §48",
+      "description": "Critério: abrir a loja, cadastrar, publicar, perguntar, comprar, combinar o frete, pagar depois da confirmação, enviar, avaliar e desistir, no celular e no computador, com as regras recusando quem não pode."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "in_review",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 300,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T23:30:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1007",
+      "priority": "high",
+      "title": "Abrigos, voluntariado e conta da pessoa",
+      "relatedTasks": [
+        "TASK-1006"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §49",
+      "description": "Critério: achar um abrigo, aceitar ou recusar o convite da equipe, ser voluntário, acompanhar todos os pedidos de adoção numa página, escolher os avisos e excluir a conta, no celular e no computador."
     }
   ],
   "definitionOfDone": [
@@ -19888,7 +20581,7 @@
       "feat/ds-v2-motion-2026-07-16",
       "feat/ds-v2-audit-2026-07-16"
     ],
-    "mainCommit": "a3a2fba86308ebcda6d92137e5e0294e58d4854b",
+    "mainCommit": "87adccbf6447382367ba8dedae48c88fcbfb2cac",
     "ciRun": "https://github.com/fsalamoni/viralata/actions/runs/29161968679",
     "deployStatus": "rodando — run #221 disparado",
     "smokeTest": "25/25 rotas (10 públicas + 15 admin) — todas passaram",
@@ -19898,12 +20591,12 @@
     ],
     "openTODOs": 5,
     "openLegalReviews": 3,
-    "totalTasks": 783,
-    "done": 711,
+    "totalTasks": 791,
+    "done": 720,
     "inProgress": 0,
     "inReview": 9,
     "blocked": 1,
-    "ready": 45,
+    "ready": 44,
     "backlog": 0,
     "risksTotal": 8,
     "sessionNote": "Sessao mvs_311d078987d0414a90f57ef28b789b18 em wt-e79e15ca. 122 tasks: 35 done, 2 in_progress, 3 in_review, 75 ready. 5 commits ahead of main (5da437b). sync.cjs + protocolo + JSON commitados (67a4c7a).",
@@ -19933,7 +20626,7 @@
       "Ativar flag (TASK-113 a TASK-116)": 4
     },
     "dedup": "2026-07-11 14:34 — removed 58 duplicate IDs (race condition com sessão Mavis paralela).",
-    "lastUpdate": "2026-12-30T12:15:35.601Z — via sync.cjs (Regra B §B.1)",
+    "lastUpdate": "2026-12-31T12:15:43.644Z — via sync.cjs (Regra B §B.1)",
     "regraAAnalysis": "2026-07-11 20:10 — orquestrador com 3 passes paralelos (SHELTER, CORE+Community+Admin, cross-cutting) + 4ª re-avaliação independente. 72 tasks granulares adicionadas cobrindo gaps da Regra A (5 eixos por feature: UX, papéis, regras, integrações, pós-deploy).",
     "fourthEyeReview": "2026-07-11 20:14 — Re-avaliação independente (4 olhos) concluída. Comparação entre meu dependency map (síntese de 3 passes paralelos: SHELTER, CORE+Community+Admin, cross-cutting) e os findings do Verifier/General: 3 gaps reais identificados que meu map não cobriu (TASK-193/194/195 — defeitos bloqueantes do pacote legal v2 commit a66e030). Adicionados como critical. Mapeamento: TASK-193 = TODO(JURÍDICO) em textos; TASK-194 = audit_log missing; TASK-195 = smoke test missing. 4 olhos comparativo confirma que o General cobriu navegação (1.5 eixos, 11 findings) e o Verifier cobriu legal v2 (14 checks, FAIL) — ambos complementam meu map. Adicionei tarefas correspondentes. Confiança no map: 95%.",
     "semanticEvents": [
@@ -20004,9 +20697,9 @@
     "dsV2EndDate": "2026-07-16",
     "dsV2DurationDays": 0,
     "counts": {
-      "total": 782,
+      "total": 786,
       "done": 711,
-      "ready": 53,
+      "ready": 48,
       "inProgress": 0,
       "inReview": 0,
       "blocked": 1,
