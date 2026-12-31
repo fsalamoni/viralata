@@ -20053,7 +20053,7 @@
       "branch": "claude/project-thread-2nx05q",
       "flag": "account_leftovers_v1",
       "worktree": null,
-      "pr": null,
+      "pr": 305,
       "blockedBy": [],
       "createdAt": "2026-12-31",
       "updatedAt": "2026-12-31T23:58:00",
