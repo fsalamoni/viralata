@@ -143,26 +143,5 @@ export async function demoteFromAdmin(targetUid, actor) {
   return { ok: true, already: false };
 }
 
-/**
- * Lista todos os platform_admins. Usado pela página
- * `/admin/admins`.
- *
- * @returns {Promise<Array<{id: string, ...profile}>>}
- */
-export async function listPlatformAdmins() {
-  if (!db) return [];
-  // Import dinâmico para evitar ciclo entre client SDK e este
-  // service (auditService é importado por aqui estaticamente).
-  const { collection, getDocs, query, where } = await import('firebase/firestore');
-  const snap = await getDocs(
-    query(collection(db, 'users'), where('role', '==', 'platform_admin')),
-  );
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => String(a.full_name || a.email || '').localeCompare(
-      String(b.full_name || b.email || ''), 'pt-BR',
-    ));
-}
-
 /** @internal helper só para testes */
 export const __testing = { PLATFORM_OWNER_EMAIL, isPlatformOwnerEmail, assertIsPlatformOwner };

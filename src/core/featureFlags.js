@@ -124,225 +124,90 @@ export const FEATURE_FLAG = Object.freeze({
 /** Metadados de exibição para o painel de flags (admin master). */
 export const FEATURE_FLAG_META = Object.freeze({
   [FEATURE_FLAG.AD_SLOTS]: {
-    label: 'Espaço de anúncios',
-    description:
-      'Exibe um card "Conteúdo patrocinado" no feed de pets e no painel de '
-      + 'gestão de pets da ONG. Apenas o placeholder visual — não há '
-      + 'integração com uma rede de anúncios real. Desligado, nenhum card '
-      + 'aparece.',
+    label: 'Espaço para anúncios',
+    description: 'Reserva um lugar para conteúdo patrocinado na lista de pets e no painel do abrigo.',
   },
   [FEATURE_FLAG.PAGE_HERO_ENABLED]: {
-    label: 'Cabeçalho-padrão das páginas (PageHero)',
-    description:
-      'Quando ligada, as páginas que usam `<PageHero>` passam a '
-      + 'renderizar o card gradiente laranja→rosa (a cor-padrão da '
-      + 'plataforma) com o título da página dentro do card. A Home, a '
-      + 'capa da ONG (`ClubDetail`) e a capa de comunidade têm padrões '
-      + 'visuais próprios e não são afetadas. Desligada, cada `<PageHero>` '
-      + 'se degrada para um cabeçalho simples sem gradiente; páginas '
-      + 'ainda não migradas ficam inalteradas. Puramente aditiva.',
+    label: 'Cabeçalho colorido nas páginas',
+    description: 'Título das páginas dentro da faixa com as cores da marca. Desligado, vira um título simples.',
   },
   [FEATURE_FLAG.STANDARDIZED_PAGE_LAYOUT]: {
-    label: 'Layout-padrão das páginas (largura + espaçamento)',
-    description:
-      'Quando ligada, todas as páginas autenticadas passam a usar o '
-      + 'mesmo wrapper raiz (`arena-page mx-auto max-w-6xl px-5 py-6 '
-      + 'pb-12 space-y-6`) — 1152px de largura, 24px de padding '
-      + 'lateral e vertical, 24px de gap entre seções. Resolve a '
-      + 'inconsistência histórica entre páginas com max-w-3xl/4xl/5xl/6xl, '
-      + 'px-4/px-5 e padding responsivo. Exceções mantidas: `Home`, '
-      + '`ChatPage` e o topo da `ClubDetail` (que tem `ClubCover`). '
-      + 'Desligada, cada página mantém o wrapper original. '
-      + 'Puramente aditivo.',
+    label: 'Mesma largura em todas as páginas',
+    description: 'Todas as páginas usam a mesma largura e os mesmos espaços.',
   },
-
   [FEATURE_FLAG.COMMUNITY_EVENT_DETAIL_V1]: {
-    label: 'Comunidade · detalhe de evento + RSVP',
-    description:
-      'Cria a página pública de evento em /comunidade/:id/eventos/:eventId '
-      + 'com painel de participantes e RSVP going/maybe/not_going. '
-      + 'Cards de evento na aba Eventos da comunidade ganham link '
-      + 'para a página. Sem a flag, cards não são clicáveis. '
-      + 'Puramente aditivo.',
+    label: 'Comunidades: página do evento',
+    description: 'Cada evento da comunidade ganha página própria, com confirmação de presença.',
   },
-
-
-  // SHELTER_* (Sistema de Gestão do Abrigo): meta importada de
-  // src/modules/shelter/domain/constants.js (não duplica string).
-  ...(SHELTER_META
-    ? Object.fromEntries(Object.entries(SHELTER_META).map(([k, v]) => [k, v]))
-    : {}),
-
-  // ─── V4 PERSONAS (D-PERSONA-FLAG-GRADUAL, Q30) ─────────────────────────
-  // Sistema de personas dedicado (Adotante, Doador, Membro Abrigo,
-  // Membro Comunidade, Voluntário, Platform Admin). Ver
-  // docs/PLAN_PERSONAS_V4.md v1.1, docs/AI_GUIDE/19-V4-PERSONAS-INDEX.md
-  // e docs/AI_GUIDE/13-DECISIONS.md §16-17.
-  //
-  // Ativação: master V4_PERSONA_ENABLED + personas individuais
-  // (V4_PERSONA_ADOPTER, V4_PERSONA_DONOR, etc) + features
-  // (V4_PERSONA_SWITCHER, V4_PERSONA_SELECTION, etc).
-  //
-  // Rollout gradual (Q30): 1% → 5% → 25% → 50% → 100% dos usuários.
+  // Recursos do abrigo: textos em src/modules/shelter/domain/constants.js.
+  ...(SHELTER_META || {}),
   [FEATURE_FLAG.V4_PERSONA_ENABLED]: {
-    label: 'V4 Personas · Master switch (D-PERSONA-FLAG-GRADUAL, Q30)',
-    description:
-      'Liga o sistema de personas V4 (6 personas dedicadas: Adotante, '
-      + 'Doador, Membro de Abrigo, Membro de Comunidade, Voluntário, '
-      + 'Platform Admin). Default OFF. Quando OFF, todas as 6 personas '
-      + 'comportam-se como V3 legacy (user = adotante). Para ativar, '
-      + 'ligue este master + ao menos uma persona individual. Rollout '
-      + 'gradual: 1% → 5% → 25% → 50% → 100% dos usuários (1-2 dias '
-      + 'entre cada etapa, monitorar erros via Sentry).',
-  },
-  [FEATURE_FLAG.V4_PERSONA_ADOPTER]: {
-    label: 'V4 Personas · Adotante (D-PERSONA-MULTI, D-PERSONA-FEED-EXCLUSIVE-ADOPTER)',
-    description:
-      'Persona 1 — Adotante (legacy). Pode ver o feed de pets para '
-      + 'adoção. Já é default para qualquer user com profile_completed. '
-      + 'Esta flag existe para consistência com as outras 5 personas '
-      + 'e para permitir rollback individual. SÓ funciona se '
-      + 'V4_PERSONA_ENABLED = true.',
+    label: 'Perfis de uso',
+    description: 'Cada pessoa usa a plataforma como adotante, doador, equipe de abrigo, comunidade ou voluntário, com menus próprios. Os outros recursos de perfil dependem deste.',
   },
   [FEATURE_FLAG.V4_PERSONA_DONOR]: {
-    label: 'V4 Personas · Doador (D-PERSONA-DONOR-ONBOARDING, Q24)',
-    description:
-      'Persona 2 — Doador. Pode cadastrar pets para doação e gerenciá-'
-      + 'los via /dashboard/doador. Onboarding dedicado com 9 campos '
-      + '(Q24): donor_motivation, has_donated_before, pets_count, '
-      + 'experience_with_species[], experience_years, '
-      + 'donor_accepts_home_check, donor_accepts_post_adoption_followup, '
-      + 'donor_preferred_contact_method, donor_bio. Pets pessoais '
-      + 'existente migram automaticamente (D-PERSONA-MIGRATION-AUTO, '
-      + 'Q29).',
+    label: 'Perfis de uso: quem doa um pet',
+    description: 'Painel para quem tem um pet para doar. Depende de Perfis de uso.',
   },
   [FEATURE_FLAG.V4_PERSONA_SHELTER_STAFF]: {
-    label: 'V4 Personas · Membro de Abrigo (D-PERSONA-MULTI-CLUB, Q17)',
-    description:
-      'Persona 3 — Membro de abrigo. Pode gerenciar 1+ abrigos (multi-'
-      + 'club Q17) via ShelterPicker no TopBar. Entrada por '
-      + 'código de convite OU criar novo abrigo (D-PERSONA-SHELTER-'
-      + 'ENTRY, Q25). Multi-club: dados isolados por abrigo, troca '
-      + 'instantânea entre abrigos no switcher do TopBar.',
+    label: 'Perfis de uso: equipe de abrigo',
+    description: 'Menus do abrigo e troca rápida para quem participa de mais de um. Depende de Perfis de uso.',
   },
   [FEATURE_FLAG.V4_PERSONA_COMMUNITY_STAFF]: {
-    label: 'V4 Personas · Membro de Comunidade',
-    description:
-      'Persona 4 — Membro de comunidade. Pode gerenciar 1+ comunidades. '
-      + 'Estrutura análoga a shelter_staff (multi-community). Entrada por '
-      + 'CommunityEntry.',
+    label: 'Perfis de uso: comunidade',
+    description: 'Menus para quem cuida de uma comunidade. Depende de Perfis de uso.',
   },
   [FEATURE_FLAG.V4_PERSONA_VOLUNTEER]: {
-    label: 'V4 Personas · Voluntário (D-PERSONA-MULTI-ROSTER-ISOLATED, Q18)',
-    description:
-      'Persona 5 — Voluntário. Pode ser voluntário em 1+ abrigos '
-      + '(multi-roster Q18) com dados isolados por abrigo via '
-      + 'VolunteerShelterPicker no TopBar. Se não estiver vinculado a '
-      + 'nenhum abrigo, entra no POOL encontrável (D-PERSONA-VOLUNTEER-'
-      + 'POOL, Q26).',
-  },
-  [FEATURE_FLAG.V4_PERSONA_PLATFORM_ADMIN]: {
-    label: 'V4 Personas · Platform Admin (D-PERSONA-ADMIN-OVERRIDE, Q7, Q9)',
-    description:
-      'Persona 6 — Platform Admin (admin master). Visível SÓ para user '
-      + 'com role=platform_admin. Override total: vê tudo de todas as '
-      + 'personas. SÓ pode ser atribuído pelo owner fixo '
-      + '(fsalamoni@gmail.com) — D-PERSONA-ADMIN-OWNER-ONLY (Q8). '
-      + 'NÃO pode se auto-rebaixar (D-PERSONA-ADMIN-CANNOT-DEMOTE, Q22).',
+    label: 'Perfis de uso: voluntário',
+    description: 'Menus para quem é voluntário em um ou mais abrigos. Depende de Perfis de uso.',
   },
   [FEATURE_FLAG.V4_PERSONA_SWITCHER]: {
-    label: 'V4 Personas · Botão switch no TopBar (D-PERSONA-SWITCHER-VISIBILITY, Q15)',
-    description:
-      'Mostra o PersonaSwitcher no TopBar (botão dropdown com persona '
-      + 'ativa + lista de personas disponíveis). SÓ aparece se user tem '
-      + '2+ personas habilitadas (D-PERSONA-SWITCHER-VISIBILITY, Q15). '
-      + 'Troca é instantânea, sem confirmação (D-PERSONA-SWITCH-NO-'
-      + 'CONFIRM, Q14). Personas incompletas têm badge "Incompleto" '
-      + '(D-PERSONA-SWITCHER-INCOMPLETE-BADGE, Q27).',
+    label: 'Perfis de uso: botão de trocar',
+    description: 'Botão no topo para mudar de perfil, para quem tem mais de um. Depende de Perfis de uso.',
   },
   [FEATURE_FLAG.V4_PERSONA_SELECTION]: {
-    label: 'V4 Personas · Tela /acesso primeiro acesso (D-PERSONA-FIRST-ACCESS-FORCED, Q16)',
-    description:
-      'Tela PersonaSelection (/acesso) onde o user escolhe a persona '
-      + 'inicial. Aparece no primeiro acesso (Q16) e quando user '
-      + 'quer adicionar nova persona via switcher. SÓ funciona se '
-      + 'V4_PERSONA_ENABLED = true.',
-  },
-  [FEATURE_FLAG.V4_PERSONA_VOLUNTEER_POOL]: {
-    label: 'V4 Personas · Pool de Voluntários (D-PERSONA-VOLUNTEER-POOL, Q26)',
-    description:
-      'Permite que voluntários sem abrigo vinculado entrem no POOL '
-      + 'encontrável (D-PERSONA-VOLUNTEER-POOL, Q26). Abrigos podem '
-      + 'buscar/browse para convidar. Filtros: cidade, estado, raio '
-      + '(km), espécies. Rota: /voluntarios/pool. Por enquanto, busca '
-      + '"Em breve" — integração real pendente.',
+    label: 'Perfis de uso: escolha na chegada',
+    description: 'No primeiro acesso, a pessoa diz o que veio fazer. Depende de Perfis de uso.',
   },
   [FEATURE_FLAG.V4_PERSONA_PET_TRANSFER]: {
     label: 'Passar pet pessoal para o abrigo',
-    description:
-      'Na página do pet, quem anunciou por conta própria e administra um abrigo '
-      + 'pode passar o pet para ele, com os interessados e o histórico.',
+    description: 'Na página do pet, quem anunciou por conta própria e administra um abrigo pode passar o pet para ele, com os interessados e o histórico.',
   },
-
   [FEATURE_FLAG.MOCK_DATA_PANEL]: {
-    label: 'Painel de dados demo (mock data)',
-    description:
-      'Expõe a rota `/admin/mock-data` com botões para carregar e '
-      + 'limpar os conjuntos de dados mockados. Útil para demos, '
-      + 'treinamento e validação visual de UX. Os documentos são '
-      + 'marcados com `_mock: true`, então a limpeza é precisa e não '
-      + 'toca em nada criado por usuários reais. Restrito ao '
-      + 'platform_admin. Default ON; pode ser desligado em /admin/flags '
-      + '— a página some do menu admin.',
+    label: 'Dados de demonstração',
+    description: 'Mostra, na Administração, a tela que coloca e tira pets, abrigos e pessoas de exemplo.',
   },
-
   [FEATURE_FLAG.ADMIN_PARTNER_SPACES_V1]: {
-    label: 'Admin · Espaço de Parceiros',
-    description: 'Liga o painel admin de parceiros publicitários em /admin/parceiros (CRUD de parceiros, banners com rotação, relatórios e tracking LGPD-compliant).',
+    label: 'Parceiros: cadastro',
+    description: 'Na Administração, o cadastro de anunciantes e banners, com relatórios.',
   },
   [FEATURE_FLAG.PUBLIC_PARTNER_BANNERS_V1]: {
-    label: 'Público · Banners de Parceiros',
-    description: 'Liga o componente AdSlotBanner para rotação client-side de banners em posições do app (Feed, Home, Search, Detalhes). Requer parceiros ativos com banners para renderizar.',
+    label: 'Parceiros: banners para o público',
+    description: 'Mostra os banners ativos na página inicial, na lista de pets, na busca e na página do pet.',
   },
   [FEATURE_FLAG.PLATFORM_MARKETPLACE_V1]: {
-    label: 'Plataforma · Marketplace geral (/mercado)',
-    description:
-      'Compila os produtos públicos de todas as lojas dos abrigos numa '
-      + 'vitrine única em /mercado, com filtros e ordenação (abrigo, cidade, '
-      + 'estado, categoria, preço). Aparece na navegação de todas as personas '
-      + 'exceto o acesso de abrigo. Requer `shelter_store_v1` para haver '
-      + 'produtos a agregar. Aditivo — desligada, a rota e o item de menu '
-      + 'somem. Default OFF.',
+    label: 'Mercado com as lojas dos abrigos',
+    description: 'Reúne em uma página só os produtos de todos os abrigos, com busca e filtros. Depende da Loja do abrigo.',
   },
   [FEATURE_FLAG.HELP_CENTER_V1]: {
-    label: 'Ajuda · Perguntas frequentes e guia do abrigo',
-    description:
-      'Página /ajuda com respostas curtas que levam à tela certa e o guia do '
-      + 'abrigo em oito passos. Aparece no rodapé e no menu. Default OFF.',
+    label: 'Ajuda',
+    description: 'Perguntas frequentes e o guia do abrigo em oito passos, no rodapé e no menu.',
   },
   [FEATURE_FLAG.SHELTER_EVENTS_V1]: {
-    label: 'Abrigo · Eventos da equipe',
-    description:
-      'Reuniões, mutirões e confraternizações da equipe do abrigo, com resposta '
-      + 'de presença, conversa e certificado em PDF. Aparece na Agenda para quem '
-      + 'faz parte de um abrigo. Default OFF.',
+    label: 'Eventos da equipe do abrigo',
+    description: 'Reuniões, mutirões e confraternizações, com resposta de presença, conversa e certificado em PDF. Aparece na Agenda.',
   },
   [FEATURE_FLAG.EVENT_ACTIONS_V1]: {
-    label: 'Eventos · Como chegar e adicionar à agenda',
-    description:
-      'Mostra nos eventos e vitrines a rota no Google Maps e o arquivo de '
-      + 'agenda (.ics). Sem custo, sem chave e sem gravar nada. Default OFF.',
+    label: 'Eventos: como chegar e agenda',
+    description: 'Rota no mapa e botão de adicionar à agenda nos eventos e nas vitrines.',
   },
   [FEATURE_FLAG.PIX_QR_V1]: {
-    label: 'PIX · QR Code e copia e cola',
-    description:
-      'Gera o QR Code e o código copia e cola a partir da chave PIX já '
-      + 'cadastrada, nas doações e na loja. Não processa pagamento: o dinheiro '
-      + 'vai direto para a chave da ONG. Default OFF.',
+    label: 'PIX com QR Code',
+    description: 'QR Code e copia e cola nas doações e na loja. O dinheiro vai direto para a chave do abrigo.',
   },
   [FEATURE_FLAG.OFFLINE_BANNER_V1]: {
     label: 'Aviso de falta de conexão',
-    description: 'Faixa no topo da tela quando o aparelho fica sem internet. Default OFF.',
+    description: 'Faixa no topo da tela quando o aparelho fica sem internet.',
   },
 });
 

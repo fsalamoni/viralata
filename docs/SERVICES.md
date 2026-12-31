@@ -63,15 +63,6 @@ recordPageView({ path, title, userId });
 ```
 - Coleção: `platform_health_snapshots`.
 
-### `securityAlertsService.js`
-Alertas de segurança.
-```js
-import { listAlerts } from '@/core/services/securityAlertsService';
-const { data: alerts } = useQuery({ queryKey: ['security-alerts'], queryFn: listAlerts });
-```
-- Coleção: `security_alerts`.
-- Tipos: `suspicious_login`, `rate_limit_exceeded`, `unusual_pattern`.
-
 ### `errorTracker.js`
 Registro de erros client-side.
 ```js

@@ -1,20 +1,4 @@
-/**
- * @fileoverview broadcastService — notificação segmentada do admin
- * master (TASK-174).
- *
- * Resolve um segmento em uma lista de userIds e dispara via
- * `notifyUsers`. Segmentos suportados (mapeados para dados que já
- * existem no Firestore — sem campos novos):
- *   - all:            todos os users
- *   - adopters:       users com pelo menos 1 interesse de adoção
- *   - volunteers:     users com volunteer_profile (collectionGroup)
- *   - shelter_admins: membros de organização com role admin/owner
- *   - city:           users com city igual (case/acento-insensitive)
- *
- * Cap de 500 destinatários por disparo (writes em série no client;
- * volumes maiores pedem Cloud Function — TASK-228).
- */
-
+/** Avisos do administrador para um grupo de pessoas. Os grupos saem de dados que já existem. */
 import {
   collection, collectionGroup, getDocs, query, where,
 } from 'firebase/firestore';
@@ -23,20 +7,18 @@ import { notifyUsers } from '@/core/services/notificationService';
 import { createAuditLog } from '@/core/services/auditService';
 
 export const BROADCAST_SEGMENTS = Object.freeze([
-  { value: 'all', label: 'Todos os usuários' },
-  { value: 'adopters', label: 'Adotantes ativos (com interesse registrado)' },
+  { value: 'all', label: 'Todas as pessoas' },
+  { value: 'adopters', label: 'Quem já pediu uma adoção' },
   { value: 'volunteers', label: 'Voluntários' },
-  { value: 'shelter_admins', label: 'Admins de abrigos' },
-  { value: 'city', label: 'Por cidade' },
+  { value: 'shelter_admins', label: 'Quem administra um abrigo' },
+  { value: 'city', label: 'Quem mora em uma cidade' },
 ]);
-
-export const BROADCAST_MAX_RECIPIENTS = 500;
 
 function normalize(text) {
   return String(text ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 }
 
-/** Resolve o segmento em uma lista de userIds (dedupe + cap). */
+/** Contas do grupo, sem repetir. */
 export async function resolveSegmentUserIds(segment, { city } = {}) {
   if (!db) return [];
   const ids = new Set();
@@ -64,40 +46,26 @@ export async function resolveSegmentUserIds(segment, { city } = {}) {
     );
     snap.docs.forEach((d) => { if (d.data().user_id) ids.add(d.data().user_id); });
   } else {
-    throw new Error(`Segmento desconhecido: ${segment}`);
+    throw new Error('Grupo desconhecido.');
   }
 
-  return Array.from(ids).slice(0, BROADCAST_MAX_RECIPIENTS);
+  return Array.from(ids);
 }
 
-/** Envia a notificação ao segmento e grava trilha de auditoria. */
-export async function sendSegmentedBroadcast({ segment, city, title, message, link, actor }) {
-  if (!title?.trim() || !message?.trim()) {
-    throw new Error('Título e mensagem são obrigatórios.');
-  }
-  if (segment === 'city' && !city?.trim()) {
-    throw new Error('Informe a cidade do segmento.');
-  }
-  const userIds = await resolveSegmentUserIds(segment, { city });
-  if (userIds.length === 0) {
-    throw new Error('Nenhum usuário encontrado para este segmento.');
-  }
-  await notifyUsers(userIds, {
-    title: title.trim(),
-    message: message.trim(),
-    type: 'admin_broadcast',
-    link: link?.trim() || null,
-    actor,
+/**
+ * Envia para as contas já conferidas na tela e registra no histórico. Devolve quantas receberam.
+ * ponytail: grava do navegador, 400 por vez; passar para o servidor quando forem dezenas de milhares.
+ */
+export async function sendSegmentedBroadcast({ userIds, segment, city, title, message, link, actor }) {
+  if (!title?.trim() || !message?.trim()) throw new Error('Escreva o título e a mensagem.');
+  const sent = await notifyUsers(userIds, {
+    title: title.trim(), message: message.trim(), type: 'admin_broadcast', link: link?.trim() || null, actor,
   });
+  if (!sent) throw new Error('Não foi possível enviar. Tente de novo.');
   await createAuditLog({
     action: 'admin_broadcast_sent',
     actor,
-    details: {
-      segment,
-      city: segment === 'city' ? city.trim() : null,
-      recipients: userIds.length,
-      title: title.trim(),
-    },
-  }).catch(() => {});
-  return { recipients: userIds.length };
+    details: { segment, city: segment === 'city' ? city.trim() : null, recipients: sent, title: title.trim() },
+  });
+  return sent;
 }

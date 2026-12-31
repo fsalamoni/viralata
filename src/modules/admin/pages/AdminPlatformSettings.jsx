@@ -1,199 +1,65 @@
+/** Admin › Configurações: textos e limites que valem para todo mundo. */
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { SlidersHorizontal, Save, Flag, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuth } from '@/core/lib/FirebaseAuthContext';
-import { usePlatformSettings } from '@/core/lib/FeatureFlagsContext';
-import { PLATFORM_SETTINGS_DEFAULTS } from '@/core/platformSettings';
-import {
-  updatePlatformSettingsSection,
-} from '@/core/services/platformSettingsService';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import PageHero from '@/components/PageHero';
-import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
+import { usePlatformSettings } from '@/core/lib/FeatureFlagsContext';
+import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { PLATFORM_SETTINGS_DEFAULTS } from '@/core/platformSettings';
+import { updatePlatformSettingsSection } from '@/core/services/platformSettingsService';
+import AdminPage from '../components/AdminPage';
+
+const FIELDS = [
+  ['ui_labels', 'header_create_pet_cta', 'Botão de cadastrar pet, no topo do site', { maxLength: 48 }],
+  ['ui_labels', 'mobile_create_pet_cta', 'Botão de cadastrar pet, na barra do celular', { maxLength: 24 }],
+  ['ui_text', 'feed_hero_description', 'Frase no alto da página de pets', { maxLength: 320, as: Textarea, rows: 2 }],
+  ['operational_limits', 'notifications_dropdown_limit', 'Quantos avisos o sino mostra (5 a 50)', { type: 'number', min: 5, max: 50 }],
+  ['operational_limits', 'admin_notifications_limit', 'Quantos avisos recentes a administração vê (50 a 500)', { type: 'number', min: 50, max: 500 }],
+];
+const pick = (settings) => Object.fromEntries(FIELDS.map(([section, key]) => [key, String(settings[section][key])]));
 
 export default function AdminPlatformSettings() {
-  const { isPlatformAdmin, user } = useAuth();
+  const { user } = useAuth();
   const { settings, isLoading } = usePlatformSettings();
-  const [labelsForm, setLabelsForm] = useState(settings.ui_labels);
-  const [textsForm, setTextsForm] = useState(settings.ui_text);
-  const [limitsForm, setLimitsForm] = useState(settings.operational_limits);
-  const [saving, setSaving] = useState({
-    labels: false,
-    texts: false,
-    limits: false,
-  });
-  const wrapperClass = useArenaPageClasses('arena-page mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6');
+  const [form, setForm] = useState(() => pick(settings));
+  const [saving, setSaving] = useState(false);
+  const saved = pick(settings);
+  const changed = FIELDS.filter(([, key]) => form[key] !== saved[key]);
 
-  useEffect(() => {
-    setLabelsForm(settings.ui_labels);
-    setTextsForm(settings.ui_text);
-    setLimitsForm(settings.operational_limits);
-  }, [settings]);
+  useEffect(() => { setForm(pick(settings)); }, [settings]);
 
-  if (!isPlatformAdmin) return <div className="py-16 text-center text-muted-foreground">Acesso restrito.</div>;
-  if (isLoading) return <div className="py-16 text-center text-muted-foreground">Carregando configurações...</div>;
-
-  async function saveSection(section, payload, successMessage) {
-    const key = section === 'ui_labels' ? 'labels' : section === 'ui_text' ? 'texts' : 'limits';
-    setSaving((prev) => ({ ...prev, [key]: true }));
+  async function handleSave(e) {
+    e.preventDefault();
+    setSaving(true);
     try {
-      const saved = await updatePlatformSettingsSection(section, payload, user);
-      if (section === 'ui_labels') setLabelsForm(saved);
-      if (section === 'ui_text') setTextsForm(saved);
-      if (section === 'operational_limits') setLimitsForm(saved);
-      toast.success(successMessage);
-    } catch (err) {
-      toast.error(err.message || 'Não foi possível salvar as configurações.');
+      for (const section of new Set(changed.map(([name]) => name))) {
+        const values = Object.fromEntries(FIELDS.filter(([name]) => name === section).map(([, key]) => [key, form[key]]));
+        await updatePlatformSettingsSection(section, values, user);
+      }
+      toast.success('Configurações salvas.');
+    } catch {
+      toast.error('Não foi possível salvar. Tente de novo.');
     } finally {
-      setSaving((prev) => ({ ...prev, [key]: false }));
+      setSaving(false);
     }
   }
 
   return (
-    <div className={wrapperClass}>
-      <PageHero
-        eyebrow="Admin"
-        title="Configurações globais"
-        description="Textos, rótulos e parâmetros operacionais versionáveis da plataforma. As feature flags vivem em página própria."
-        actions={(
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-orange-50/85">
-            <SlidersHorizontal className="h-3.5 w-3.5" /> Auditável
-          </span>
-        )}
-      />
-
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <div className="space-y-6">
-          <section className="arena-section-card">
-            <div className="arena-section-card-header">
-              <h3 className="arena-section-card-title">Rótulos configuráveis</h3>
-              <p className="arena-section-card-description">CTA do cabeçalho, atalhos mobile e chamadas da home.</p>
-            </div>
-            <div className="arena-section-card-body grid gap-4">
-              <TextField label="Botão do cabeçalho" value={labelsForm.header_create_pet_cta} onChange={(value) => setLabelsForm((prev) => ({ ...prev, header_create_pet_cta: value }))} />
-              <TextField label="Atalho mobile central" value={labelsForm.mobile_create_pet_cta} onChange={(value) => setLabelsForm((prev) => ({ ...prev, mobile_create_pet_cta: value }))} />
-              <TextField label="CTA principal da home" value={labelsForm.home_primary_cta} onChange={(value) => setLabelsForm((prev) => ({ ...prev, home_primary_cta: value }))} />
-              <TextField label="CTA secundário da home" value={labelsForm.home_secondary_cta} onChange={(value) => setLabelsForm((prev) => ({ ...prev, home_secondary_cta: value }))} />
-              <TextField label="CTA final da home" value={labelsForm.home_final_cta} onChange={(value) => setLabelsForm((prev) => ({ ...prev, home_final_cta: value }))} />
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" onClick={() => saveSection('ui_labels', labelsForm, 'Rótulos globais salvos.')} disabled={saving.labels}>
-                  <Save className="mr-1.5 h-4 w-4" /> {saving.labels ? 'Salvando...' : 'Salvar rótulos'}
-                </Button>
-                <Button type="button" variant="outline" onClick={() => setLabelsForm(PLATFORM_SETTINGS_DEFAULTS.ui_labels)} disabled={saving.labels}>
-                  Restaurar padrões
-                </Button>
-              </div>
-            </div>
-          </section>
-
-          <section className="arena-section-card">
-            <div className="arena-section-card-header">
-              <h3 className="arena-section-card-title">Textos institucionais</h3>
-              <p className="arena-section-card-description">Mensagens de entrada e descrição do feed visíveis para todos os usuários.</p>
-            </div>
-            <div className="arena-section-card-body grid gap-4">
-              <TextField label="Badge da home" value={textsForm.home_hero_badge} onChange={(value) => setTextsForm((prev) => ({ ...prev, home_hero_badge: value }))} />
-              <div className="grid gap-4 md:grid-cols-3">
-                <TextField label="Título da home · início" value={textsForm.home_hero_title_prefix} onChange={(value) => setTextsForm((prev) => ({ ...prev, home_hero_title_prefix: value }))} />
-                <TextField label="Título da home · destaque" value={textsForm.home_hero_title_highlight} onChange={(value) => setTextsForm((prev) => ({ ...prev, home_hero_title_highlight: value }))} />
-                <TextField label="Título da home · fim" value={textsForm.home_hero_title_suffix} onChange={(value) => setTextsForm((prev) => ({ ...prev, home_hero_title_suffix: value }))} />
-              </div>
-              <TextareaField label="Descrição principal da home" value={textsForm.home_hero_description} onChange={(value) => setTextsForm((prev) => ({ ...prev, home_hero_description: value }))} />
-              <TextField label="Título da CTA final" value={textsForm.home_final_cta_title} onChange={(value) => setTextsForm((prev) => ({ ...prev, home_final_cta_title: value }))} />
-              <TextareaField label="Descrição da CTA final" value={textsForm.home_final_cta_description} onChange={(value) => setTextsForm((prev) => ({ ...prev, home_final_cta_description: value }))} />
-              <TextareaField label="Descrição do hero do feed" value={textsForm.feed_hero_description} onChange={(value) => setTextsForm((prev) => ({ ...prev, feed_hero_description: value }))} />
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" onClick={() => saveSection('ui_text', textsForm, 'Textos globais salvos.')} disabled={saving.texts}>
-                  <Save className="mr-1.5 h-4 w-4" /> {saving.texts ? 'Salvando...' : 'Salvar textos'}
-                </Button>
-                <Button type="button" variant="outline" onClick={() => setTextsForm(PLATFORM_SETTINGS_DEFAULTS.ui_text)} disabled={saving.texts}>
-                  Restaurar padrões
-                </Button>
-              </div>
-            </div>
-          </section>
+    <AdminPage title="Configurações" description="Textos e limites que valem para todas as pessoas.">
+      <form onSubmit={handleSave} className="space-y-4 rounded-xl border border-border bg-card p-4">
+        {FIELDS.map(([, key, label, { as: Field = Input, ...props }]) => (
+          <div key={key} className="space-y-1.5">
+            <Label htmlFor={key}>{label}</Label>
+            <Field id={key} value={form[key]} onChange={(e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))} disabled={isLoading} required {...props} />
+          </div>
+        ))}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={saving || !changed.length}>{saving ? 'Salvando…' : 'Salvar'}</Button>
+          <Button type="button" variant="outline" onClick={() => setForm(pick(PLATFORM_SETTINGS_DEFAULTS))}>Voltar aos textos originais</Button>
         </div>
-
-        <div className="space-y-6">
-          <section className="arena-section-card">
-            <div className="arena-section-card-header">
-              <h3 className="arena-section-card-title">Parâmetros operacionais</h3>
-              <p className="arena-section-card-description">Limites de carregamento para os fluxos atuais de notificações.</p>
-            </div>
-            <div className="arena-section-card-body grid gap-4">
-              <NumberField label="Itens no dropdown de notificações" value={limitsForm.notifications_dropdown_limit} onChange={(value) => setLimitsForm((prev) => ({ ...prev, notifications_dropdown_limit: value }))} min={5} max={50} />
-              <NumberField label="Itens no painel admin de notificações" value={limitsForm.admin_notifications_limit} onChange={(value) => setLimitsForm((prev) => ({ ...prev, admin_notifications_limit: value }))} min={50} max={500} />
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" onClick={() => saveSection('operational_limits', limitsForm, 'Parâmetros operacionais salvos.')} disabled={saving.limits}>
-                  <Save className="mr-1.5 h-4 w-4" /> {saving.limits ? 'Salvando...' : 'Salvar parâmetros'}
-                </Button>
-                <Button type="button" variant="outline" onClick={() => setLimitsForm(PLATFORM_SETTINGS_DEFAULTS.operational_limits)} disabled={saving.limits}>
-                  Restaurar padrões
-                </Button>
-              </div>
-            </div>
-          </section>
-
-          <section className="arena-section-card">
-            <div className="arena-section-card-header">
-              <h3 className="arena-section-card-title">Flags de atualizações</h3>
-              <p className="arena-section-card-description">
-                Recursos aditivos que podem ser ativados sem alterar os fluxos principais. Movemos
-                o toggle para uma página dedicada, mais fácil de achar.
-              </p>
-            </div>
-            <div className="arena-section-card-body">
-              <Button asChild>
-                <Link to="/admin/flags" className="inline-flex items-center gap-2">
-                  <Flag className="h-4 w-4" />
-                  Abrir página de feature flags
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TextField({ label, value, onChange }) {
-  return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      <Input value={value} onChange={(e) => onChange(e.target.value)} />
-    </div>
-  );
-}
-
-function TextareaField({ label, value, onChange }) {
-  return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      <Textarea value={value} onChange={(e) => onChange(e.target.value)} rows={4} />
-    </div>
-  );
-}
-
-function NumberField({ label, value, onChange, min, max }) {
-  return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      <Input
-        type="number"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(e) => {
-          const parsed = Number.parseInt(e.target.value, 10);
-          onChange(Number.isNaN(parsed) ? '' : parsed);
-        }}
-      />
-    </div>
+      </form>
+    </AdminPage>
   );
 }

@@ -61,7 +61,6 @@ const ROUTES = [
   { path: '/perfil', expect: 'auth', phase: 'auth' },
   { path: '/minhas-adoções', expect: 'auth', phase: 'auth' },
   { path: '/admin', expect: 'auth', phase: 'auth' },
-  { path: '/admin/saude', expect: 'auth', phase: 'auth' },
   { path: '/admin/pets', expect: 'auth', phase: 'auth' },
 
   // Fase 4 — Shelter (gated por SHELTER_FOUNDATION)

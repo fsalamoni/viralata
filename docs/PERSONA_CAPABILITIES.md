@@ -152,10 +152,9 @@ Override total. Só visível para `users/{uid}.role == 'platform_admin'`.
 
 - **Topbar/Barra**: Admin · (acesso rápido) · Perfil
 - **Home**: `/admin`
-- **PODE**: todo o `/admin/*` (19 sub-páginas: pets, denúncias, usuários,
-  organizações, comunidades, métricas, auditoria, notificações,
-  configurações, flags, saúde, security-alerts, alertas, admins, mock-data,
-  parceiros, personas) **+ override** para ver qualquer persona/abrigo/
+- **PODE**: todo o `/admin/*` (denúncias, usuários, pets, abrigos,
+  comunidades, avisos, parceiros, números, histórico, recursos, configurações
+  e dados de demonstração) **+ override** para ver qualquer persona/abrigo/
   comunidade.
 
 ---
