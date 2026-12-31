@@ -1495,3 +1495,15 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 - **Importação**: basta o nome. Título do anúncio saiu do cadastro, porque o público nunca o via.
 - **Topo no celular**: o botão "Cadastrar pet" empurrava o menu para fora da tela de quem tem pets.
 - **Teste**: `tests/mobile/manage-pet.spec.js` registra vacina (pública) e consulta (só da equipe), edita, tira o pet da busca e confere o menu do topo.
+
+---
+
+## §42. Painel do abrigo com menos abas (2026-12-31)
+
+- **Menu** em `organizations/domain/adminTabs.js`: sete áreas (Início, Animais, Equipe, Comunicação, Loja, Financeiro, Ajustes), cada aba com a permissão (`needs`) e as flags que a ligam. Aba nova entra ali e no mapa `content` de `OrganizationAdminPanel.jsx`.
+- **Endereço** é só a chave da aba (`?tab=applications`). `grupo:aba` continua valendo, porque avisos já enviados e as functions usam esse formato.
+- **Uma prestação de contas**, em `clubs/{id}/shelter_ledger`. A pública (`PublicAccountsTab`) lia `club_ledger`, que as regras fecham ao visitante, e aparecia sempre vazia. Mostra só totais: observação pode ter nome de quem doou. Lançamentos de `club_ledger` vêm por "Trazer para cá", com id fixo `old_<id>`.
+- **Flags retiradas**: as que só escolhiam entre versão nova e antiga (`shelter_team_v2`, `shelter_foster_v2`, `shelter_mural_v2`, `shelter_exhibition_ops_v1`, `shelter_pet_ops_tables_v1`, `shelter_donations`, `shelter_medication`, `shelter_pet_timeline`, `shelter_indicators`). A aba Saúde segue `shelter_health_records`.
+- **`ErrorState` ignora `action`**: usar `onRetry`. O painel ficava sem botão quando a leitura falhava.
+- **Pedidos de entrada** só são legíveis por quem administra; quem tem só a permissão de equipe não os vê em "Para resolver hoje".
+- **Teste**: `tests/mobile/shelter-panel.spec.js`, com uma pessoa que só tem a permissão de financeiro.
