@@ -540,7 +540,7 @@ describe('updateShelterVolunteer', () => {
       shelter_club_id: 'c1', status: 'active',
     }, 'u-1'));
     await updateShelterVolunteer('c1', 'u-1', { status: 'paused' }, { uid: 'shelter-admin' });
-    expect(mockUpdateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: 'paused' }));
+    expect(mockUpdateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: 'paused', status_changed_by: 'shelter-admin' }));
   });
 
   it('atualiza background_check_status', async () => {

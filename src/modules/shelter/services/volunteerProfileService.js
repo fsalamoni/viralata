@@ -350,6 +350,7 @@ export async function joinShelterAsVolunteer(input, actor) {
   if (existing) {
     const back = {
       status: 'active',
+      status_changed_by: actor.uid,
       joined_at: now,
       left_at: null,
       exit_at: null,
@@ -461,6 +462,8 @@ export async function updateShelterVolunteer(shelterClubId, volunteerUid, input,
   if (parsed.status && parsed.status !== prev.status) {
     assertValidVolunteerStatusTransition(prev.status, parsed.status);
     update.status = parsed.status;
+    // O gatilho do servidor não sabe quem escreveu: com isto, não avisa a pessoa do que ela mesma fez.
+    update.status_changed_by = actor.uid;
     if (parsed.status === 'left') {
       const now = new Date().toISOString();
       update.left_at = now;
@@ -610,6 +613,7 @@ export async function withdrawVolunteerConsent(uid, input, actor) {
       leaving.forEach((d) => {
         batch.update(d.ref, {
           status: 'left',
+          status_changed_by: actor.uid,
           left_reason: 'consent_withdrawn',
           left_at: now,
           left_by: actor.uid,
