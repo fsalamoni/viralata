@@ -23,7 +23,7 @@ const GROUPS = [
   ]],
   ['Comunicação', [
     { to: '/admin/notificacoes', icon: Bell, label: 'Avisos', hint: 'Escrever para todos ou para um grupo' },
-    { to: '/admin/parceiros', icon: Megaphone, label: 'Parceiros', hint: 'Anunciantes, banners e relatórios' },
+    { to: '/admin/parceiros', icon: Megaphone, label: 'Parceiros', hint: 'Quem anuncia e os banners' },
   ]],
   ['Plataforma', [
     { to: '/admin/metricas', icon: BarChart3, label: 'Números', hint: 'Adoções, contas e denúncias por mês' },

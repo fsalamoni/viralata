@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Heart, MapPin, Calendar, User, AlertCircle, ClipboardList } from 'lucide-react';
+import { Heart, MapPin, Calendar, User, ClipboardList } from 'lucide-react';
 import { CURRENT_LOCATIONS, CURRENT_LOCATION_LABELS } from '@/modules/shelter/domain/core/animal';
 import { todayISO } from '@/core/utils/time';
 
@@ -46,18 +46,9 @@ export function RescueStep({ form, setValue }) {
 
   return (
     <div className="space-y-4">
-      {/* Intro / microcopy */}
-      <section className="arena-section-card">
-        <div className="arena-section-card-body p-4 text-sm text-muted-foreground flex gap-2">
-          <AlertCircle className="h-4 w-4 text-amber-500 flex-shrink-0 mt-0.5" />
-          <p>
-            <strong>Sobre o Status Asilomar:</strong> convenção internacional
-            usada em abrigos do mundo todo para classificar o estado de saúde
-            e perspectivas de adoção. Auxilia na tomada de decisão ética e
-            padroniza relatórios de transparência.
-          </p>
-        </div>
-      </section>
+      <p className="text-sm text-muted-foreground">
+        Só a equipe usa estes dados. Tudo aqui é opcional: dá para completar depois.
+      </p>
 
       {/* Identificação do resgate */}
       <section className="arena-section-card">
@@ -111,15 +102,6 @@ export function RescueStep({ form, setValue }) {
                 max={todayISO()}
               />
             </div>
-            <div>
-              <Label htmlFor="rescue_by_uid">UID do resgatador (opcional)</Label>
-              <Input
-                id="rescue_by_uid"
-                value={form.rescue_by_uid || ''}
-                onChange={(e) => update('rescue_by_uid', e.target.value)}
-                placeholder="uid (vínculo com users collection)"
-              />
-            </div>
           </div>
         </div>
       </section>
@@ -131,7 +113,7 @@ export function RescueStep({ form, setValue }) {
             <MapPin className="h-4 w-4" /> Local do resgate
           </h3>
           <p className="arena-section-card-description">
-            Endereço aproximado (não exigir precisão por privacidade).
+            Pode ser aproximado.
           </p>
         </div>
         <div className="arena-section-card-body space-y-3">
@@ -174,30 +156,6 @@ export function RescueStep({ form, setValue }) {
               />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="rescue_lat">Latitude (opcional)</Label>
-              <Input
-                id="rescue_lat"
-                type="number"
-                step="any"
-                value={form.rescue_lat ?? ''}
-                onChange={(e) => update('rescue_lat', e.target.value)}
-                placeholder="-23.5505"
-              />
-            </div>
-            <div>
-              <Label htmlFor="rescue_lng">Longitude (opcional)</Label>
-              <Input
-                id="rescue_lng"
-                type="number"
-                step="any"
-                value={form.rescue_lng ?? ''}
-                onChange={(e) => update('rescue_lng', e.target.value)}
-                placeholder="-46.6333"
-              />
-            </div>
-          </div>
         </div>
       </section>
 
@@ -205,12 +163,12 @@ export function RescueStep({ form, setValue }) {
       <section className="arena-section-card">
         <div className="arena-section-card-header">
           <h3 className="arena-section-card-title text-base flex items-center gap-2">
-            <Heart className="h-4 w-4" /> Classificação
+            <Heart className="h-4 w-4" /> Chegada
           </h3>
         </div>
         <div className="arena-section-card-body space-y-3">
           <div>
-            <Label htmlFor="intake_type">Tipo de intake</Label>
+            <Label htmlFor="intake_type">Como chegou ao abrigo</Label>
             <Select value={form.intake_type || ''} onValueChange={(v) => update('intake_type', v)}>
               <SelectTrigger id="intake_type">
                 <SelectValue placeholder="Selecione a origem do pet" />
@@ -225,7 +183,7 @@ export function RescueStep({ form, setValue }) {
             </Select>
           </div>
           <div>
-            <Label htmlFor="asilomar_status">Status Asilomar</Label>
+            <Label htmlFor="asilomar_status">Saúde ao chegar</Label>
             <Select
               value={form.asilomar_status || ''}
               onValueChange={(v) => update('asilomar_status', v)}
@@ -273,10 +231,10 @@ export function RescueStep({ form, setValue }) {
       <section className="arena-section-card">
         <div className="arena-section-card-header">
           <h3 className="arena-section-card-title text-base flex items-center gap-2">
-            <ClipboardList className="h-4 w-4" /> Situação operacional (interno)
+            <ClipboardList className="h-4 w-4" /> Situação atual
           </h3>
           <p className="arena-section-card-description">
-            Dados internos do abrigo — não aparecem na página pública do pet.
+            Não aparece na página pública do pet.
           </p>
         </div>
         <div className="arena-section-card-body space-y-3">

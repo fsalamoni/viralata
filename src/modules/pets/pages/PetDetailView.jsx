@@ -50,6 +50,7 @@ import SocialShare from '@/components/SocialShare';
 import { Lightbox } from '@/components/Lightbox';
 import { cn } from '@/core/lib/utils';
 import { ReportButton } from '@/modules/reports/components/ReportButton';
+import PartnerBanner from '@/modules/partners/components/PartnerBanner';
 import { toast } from 'sonner';
 import {
   Heart, MapPin, MessageCircle, Share2, ArrowLeft, PawPrint, Info, Users,
@@ -611,6 +612,8 @@ export default function PetDetailViewV3() {
             </motion.section>
           </motion.aside>
         </div>
+
+        <PartnerBanner position="pet_detail_inline" />
       </motion.div>
 
       {/* ─── STICKY CTA (mobile) ──────────────────────────────── */}

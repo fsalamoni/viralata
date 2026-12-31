@@ -1319,7 +1319,7 @@ Portado do cofre de certidões das federações do pickleball, atrás de
 - **Google apontado para outro endereço**: `robots.txt` e o sitemap citavam `viralata.app`, que não é nosso. Agora `https://viralata.web.app`.
 - **Pets sumiam do feed a partir do 100º**: o limite da consulta subiu para 500. Passando disso, paginar no banco (TASK-969).
 - **Contraste abaixo do mínimo** na página do pet e nas listas de abrigos e comunidades.
-- **Teste no celular a cada PR**: `npm run test:mobile` (workflow `mobile.yml`) sobe Auth e Firestore de teste com as `firestore.rules` reais e percorre as páginas públicas (sem rolagem lateral, axe sem falha séria) e o pedido de adoção até o abrigo recebê-lo. Local: Java 21 ou superior.
+- **Teste no celular a cada PR**: `npm run test:mobile` (workflow `mobile.yml`) sobe Auth, Firestore e Storage de teste com as regras reais e percorre as páginas públicas (sem rolagem lateral, axe sem falha séria) e o pedido de adoção até o abrigo recebê-lo. Local: Java 21 ou superior.
 - **Primeira abertura baixava 928 KB de código** (comprimido) porque `manualChunks` juntava gráficos, PDF e markdown em `vendor`. Agora só React, rotas e React Query ficam ali, e a entrada baixa 422 KB. Não voltar a pôr "todo o resto" num pacote só.
 
 ---
@@ -1446,3 +1446,24 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 - `clubs/{id}/sponsors/{id}`: acordo, contato e prazo, só para o financeiro.
 - `clubs/{id}/public_sponsors/{id}`: nome, logo, site e término de quem aceitou aparecer. Os dois mudam no mesmo lote.
 - Aviso na Visão Geral 30 dias antes do término; renovar soma um ano. Dinheiro recebido continua sendo lançado em Prestação.
+
+---
+
+## §38. Parceiros e banners refeitos (2026-12-31)
+
+- **Nunca tinha funcionado**: `storage.rules` não conhecia o caminho das imagens, então nenhum banner pôde ser criado (0 em produção). Das 7 posições oferecidas, só uma existia em alguma tela. Vistas, cliques, datas e limites também não valiam.
+- **Agora**: uma tela em `/admin/parceiros` e o componente `PartnerBanner` na lista de pets, na página do pet e na da comunidade. Mapa em `modules/06-PARTNERS.md`.
+- **Regras do banco**: o cadastro do parceiro (contato, anotações) só a administração lê; o público lê só banner ativo; a contagem não guarda conta, aparelho nem página de quem viu.
+- **`/pet/:petId` é `PetDetailView.jsx`**. `PetDetail.jsx` atende `/pets/:petId`, de quem administra o pet.
+- **`AdSlot`** (anúncio de rede) não mostra mais a caixa "Espaço para parceiros" quando não há rede configurada.
+- `ADMIN_PARTNER_SPACES_V1` deixou de ser lida: a tela é da administração e não precisa de chave.
+
+---
+
+## §39. Cadastro de pet travado (2026-12-31)
+
+- **Falha**: em `CreatePet.jsx` a terceira etapa mostrava Resgate, mas validava `vaccinated`, campo de uma tela de Saúde que nunca abria. "Continuar" não fazia nada e ninguém conseguia cadastrar pet. As etapas eram números soltos no texto da página.
+- **Agora**: cada etapa tem nome e lista de campos (`STEPS`). Resgate só aparece para pet de abrigo e é opcional. Todo campo obrigatório avisa quando falta.
+- **Revisão pulada**: "Continuar" e "Cadastrar Pet" eram o mesmo botão para o React, e o clique em um enviava o outro. Por isso têm `key`.
+- **Descrição do pet** entrou no formulário: a página pública já mostrava, mas não havia onde escrever.
+- **Teste**: `tests/mobile/create-pet.spec.js` cadastra como tutora e como abrigo e confere o pet na lista. Os testes no celular agora usam também o Storage de teste, com as regras reais.

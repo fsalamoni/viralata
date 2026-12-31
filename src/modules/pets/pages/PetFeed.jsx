@@ -25,7 +25,8 @@ import { usePetFeed, useCreateInterest } from '../hooks/usePets';
 import { haversineKm, hasKnownCoords, lookupCityCoordsByName } from '../domain/geoDistance';
 import PetCard from '../components/PetCard';
 import SwipeDeck from '../components/SwipeDeck';
-import LazyAdSlot from "@/components/LazyAdSlot";
+import AdSlot from "@/components/AdSlot";
+import PartnerBanner from "@/modules/partners/components/PartnerBanner";
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -319,19 +320,8 @@ export default function PetFeed() {
         />
       )}
 
-      {/* V3 (TASK-V3-FEED-2): Espaço de Parceiros FORA do Collapsible.
-          Aparece entre o SwipeDeck e "Todos os pets disponíveis" com
-          margem balanceada em harmonia com a plataforma.
-          v2 (2026-07-24): LazyAdSlot só carrega quando browser está idle
-          E o slot está visível (IntersectionObserver). Zero impacto no FCP/LCP. */}
-      <div className="my-8 sm:my-10">
-        <LazyAdSlot
-          slotId="feed-between-sections"
-          position="feed_inline"
-          page="/feed"
-          className="w-full"
-        />
-      </div>
+      <PartnerBanner position="feed_inline" className="my-6" />
+      <AdSlot slotId="feed-between-sections" className="my-6 w-full" />
 
       {/* Collapsible: "Ver todos os pets disponíveis" */}
       <CollapsibleCard

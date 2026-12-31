@@ -1,9 +1,13 @@
+import { expect } from '@playwright/test';
+
 export const PROJECT = 'demo-viralata';
 export const API_KEY = 'demo';
 
 export const PEOPLE = {
   ana: { email: 'ana@example.org', name: 'Ana Lima' },
   dona: { email: 'dona@example.org', name: 'Dona Sol' },
+  bia: { email: 'bia@example.org', name: 'Bia Costa' },
+  caio: { email: 'caio@example.org', name: 'Caio Reis' },
 };
 
 /** Entra na conta sem o popup do Google: grava a sessão onde o Firebase Auth a procura. */
@@ -17,4 +21,15 @@ export async function signIn(page, who) {
       createdAt: '1', lastLoginAt: '1', apiKey: API_KEY, appName: '[DEFAULT]',
     }),
   ]);
+}
+
+/** Primeiro acesso: aceita os termos pendentes e dispensa o aviso de cookies. */
+export async function acceptTerms(page) {
+  const dialog = page.getByRole('dialog', { name: 'Termos foram atualizados' });
+  await expect(dialog).toBeVisible();
+  // 3 termos, 3 caixas cada. Sem .all(): ele não espera, e o diálogo pisca enquanto a página carrega.
+  for (let i = 0; i < 9; i += 1) await dialog.getByRole('checkbox').nth(i).check();
+  await dialog.getByRole('button', { name: 'Continuar' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Recusar não essenciais' }).click();
 }

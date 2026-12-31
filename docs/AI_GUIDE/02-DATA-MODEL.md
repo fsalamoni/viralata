@@ -714,53 +714,44 @@ Perfil global do voluntário.
 
 ---
 
-## §7. Coleções de Parcerias (TASK-027)
+## §7. Parceiros e banners
 
 ### §7.1. `partners/{partnerId}`
 
-Parceiros publicitários (espaço pago).
+Quem anuncia. Só a administração lê e grava.
 
 ```typescript
 {
-  id: string,
   name: string,
-  slug: string,
-  type: 'ong' | 'shelter' | 'business' | 'vet' | 'brand',
-  description: string?,
-  logo_url: string?,
-  website: string?,
-  email: string,
-  phone: string?,
-  
-  // Banners
-  banners: {
-    desktop: { image_url, target_url, weight, active },
-    mobile: { image_url, target_url, weight, active },
-  },
-  
-  // Stats
-  impressions: number,
-  clicks: number,
-  current_impressions: number,  // denormalizado
-  current_clicks: number,
-  
-  // LGPD
-  collect_ip: false,  // NUNCA coletar IP
-  collect_ua: 'truncated',  // UA truncado
-  
-  // Status
-  status: 'active' | 'paused' | 'expired' | 'cancelled',
-  start_date: timestamp,
-  end_date: timestamp,
-  
-  created_at: timestamp,
-  updated_at: timestamp,
+  contactEmail: string,   // '' quando não informado
+  contactPhone: string,
+  notes: string,
+  createdAt: timestamp, createdBy: string, updatedAt: timestamp,
 }
 ```
 
-### §7.2. `partner_banners/{partnerId}/{bannerId}/{variant}-{name}.{ext}`
+### §7.2. `partners/{partnerId}/banners/{bannerId}`
 
-Storage path. Ver `01-ARCHITECTURE.md` §10.
+O público lê os que têm `status == 'active'`, por consulta de grupo (índice `status, position`).
+
+```typescript
+{
+  imageUrl: string, imageUrlMobile: string, alt: string, linkUrl: string,
+  position: 'feed_inline' | 'pet_detail_inline' | 'community_detail_inline',
+  startDate: string | null,   // 'AAAA-MM-DD'
+  endDate: string | null,     // vale até o fim do dia
+  status: 'active' | 'paused',
+  createdAt: timestamp, createdBy: string, updatedAt: timestamp,
+}
+```
+
+### §7.3. `partners/{partnerId}/banners/{bannerId}/events/{eventId}`
+
+Uma vista ou um clique. Qualquer visitante cria; só a administração lê. Nada identifica a pessoa.
+
+```typescript
+{ type: 'view' | 'click', position: string, month: 'AAAA-MM', timestamp: timestamp }
+```
 
 ---
 

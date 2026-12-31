@@ -5,7 +5,7 @@
  *
  * Lê a config de ads do Firestore (platform_settings/global.adProvider e
  * adConfig). Tem fallback graceful se nada estiver configurado: usa
- * provider 'none' (placeholder visual).
+ * provider 'none' (nada aparece).
  *
  * IMPORTANTE: este hook NÃO deve ser chamado em Server Components
  * (depende de useEffect). Em SSR, retorna config default.

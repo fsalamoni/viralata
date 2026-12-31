@@ -127,9 +127,6 @@ const AdminMockData = lazy(() => import('@/modules/admin/pages/AdminMockData'));
 
 // TASK-V3-PARTNERS: Espaço de Parceiros
 const AdminPartners = lazy(() => import('@/modules/partners/pages/AdminPartners'));
-const AdminPartnerDetail = lazy(() => import('@/modules/partners/pages/AdminPartnerDetail'));
-const AdminPartnerNew = lazy(() => import('@/modules/partners/pages/AdminPartnerNew'));
-const AdminPartnerReports = lazy(() => import('@/modules/partners/pages/AdminPartnerReports'));
 
 // ─── QueryClient ─────────────────────────────────────────────────────────────
 // retry: 2 (default exponential backoff) — queries retry 2x before failing.
@@ -574,6 +571,7 @@ export default function App() {
                 <Route path="/admin/security-alerts" element={<Navigate to="/admin" replace />} />
                 <Route path="/admin/admins" element={<Navigate to="/admin/usuarios" replace />} />
                 <Route path="/admin/personas" element={<Navigate to="/admin/usuarios" replace />} />
+                <Route path="/admin/parceiros/*" element={<Navigate to="/admin/parceiros" replace />} />
                 <Route
                   path="/admin/mock-data"
                   element={<AdminRoute>{withLayout('AdminMockData', AdminMockData)}</AdminRoute>}
@@ -583,18 +581,6 @@ export default function App() {
                 <Route
                   path="/admin/parceiros"
                   element={<AdminRoute>{withLayout('AdminPartners', AdminPartners)}</AdminRoute>}
-                />
-                <Route
-                  path="/admin/parceiros/novo"
-                  element={<AdminRoute>{withLayout('AdminPartnerNew', AdminPartnerNew)}</AdminRoute>}
-                />
-                <Route
-                  path="/admin/parceiros/relatorios"
-                  element={<AdminRoute>{withLayout('AdminPartnerReports', AdminPartnerReports)}</AdminRoute>}
-                />
-                <Route
-                  path="/admin/parceiros/:partnerId"
-                  element={<AdminRoute>{withLayout('AdminPartnerDetail', AdminPartnerDetail)}</AdminRoute>}
                 />
 
                 {/* ── V4 · Person system (2026-08-03) ─────────────────── */}

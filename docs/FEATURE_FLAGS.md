@@ -31,7 +31,7 @@ padrão; quem liga é o admin em `/admin/flags`.
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
-| `AD_SLOTS` | `ad_slots` | OFF | Espaço para anúncios | Reserva um lugar para conteúdo patrocinado na lista de pets e no painel do abrigo. | 3 |
+| `AD_SLOTS` | `ad_slots` | OFF | Anúncios de rede | Mostra na lista de pets anúncios de uma rede, como o Google AdSense. Enquanto nenhuma rede estiver configurada, não aparece nada. | 2 |
 | `COMMUNITY_EVENT_DETAIL_V1` | `community_event_detail_v1` | OFF | Comunidades: página do evento | Cada evento da comunidade ganha página própria, com confirmação de presença. | 2 |
 | `EVENT_ACTIONS_V1` | `event_actions_v1` | OFF | Eventos: como chegar e agenda | Rota no mapa e botão de adicionar à agenda nos eventos e nas vitrines. | 1 |
 | `HELP_CENTER_V1` | `help_center_v1` | OFF | Ajuda | Perguntas frequentes e o guia do abrigo em oito passos, no rodapé e no menu. | 1 |
@@ -66,9 +66,9 @@ padrão; quem liga é o admin em `/admin/flags`.
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
-| `ADMIN_PARTNER_SPACES_V1` | `admin_partner_spaces_v1` | **ON** | Parceiros: cadastro | Na Administração, o cadastro de anunciantes e banners, com relatórios. | 1 |
+| `ADMIN_PARTNER_SPACES_V1` | `admin_partner_spaces_v1` | **ON** | — | — | 1 |
 | `MOCK_DATA_PANEL` | `mock_data_panel` | **ON** | Dados de demonstração | Mostra, na Administração, a tela que coloca e tira pets, abrigos e pessoas de exemplo. | 2 |
-| `PUBLIC_PARTNER_BANNERS_V1` | `public_partner_banners_v1` | **ON** | Parceiros: banners para o público | Mostra os banners ativos na página inicial, na lista de pets, na busca e na página do pet. | 1 |
+| `PUBLIC_PARTNER_BANNERS_V1` | `public_partner_banners_v1` | **ON** | Parceiros: banners para o público | Mostra os banners que estão no ar na lista de pets, na página do pet e na página da comunidade. O cadastro fica em Administração, Parceiros. | 1 |
 | `SHELTER_ACTIONABLE_NOTIFICATIONS_V1` | `shelter_actionable_notifications_v1` | **ON** | Responder convite pelo sino | Aceitar ou recusar um convite sem sair da tela. | 1 |
 | `SHELTER_ADOPTER_DASHBOARD_V1` | `shelter_adopter_dashboard_v1` | **ON** | Painel de quem adota | Reúne adoções, favoritos, perfil e avisos em uma página. | 1 |
 | `SHELTER_ADOPTION_WORKFLOW` | `shelter_adoption_workflow` | **ON** | Abrigos: etapas da adoção | Do pedido à entrega: conversa, visita, aprovação, adaptação e devolução. | 2 |

@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { signIn } from './people.mjs';
+import { acceptTerms, signIn } from './people.mjs';
 
 const PUBLIC_PAGES = ['/', '/feed', '/pet/mel', '/organizacoes', '/organizacoes/abrigo-sol', '/comunidade', '/voluntarios', '/login'];
 
@@ -39,17 +39,6 @@ test('sem conta: do feed ao pet, e pedir adoção leva para a entrada', async ({
   await page.goto('/quero-adotar/mel');
   await expect(page).toHaveURL(/\/login/);
 });
-
-/** Primeiro acesso: aceita os termos pendentes e dispensa o aviso de cookies. */
-async function acceptTerms(page) {
-  const dialog = page.getByRole('dialog', { name: 'Termos foram atualizados' });
-  await expect(dialog).toBeVisible();
-  // 3 termos, 3 caixas cada. Sem .all(): ele não espera, e o diálogo pisca enquanto a página carrega.
-  for (let i = 0; i < 9; i += 1) await dialog.getByRole('checkbox').nth(i).check();
-  await dialog.getByRole('button', { name: 'Continuar' }).click();
-  await expect(dialog).toHaveCount(0);
-  await page.getByRole('button', { name: 'Recusar não essenciais' }).click();
-}
 
 test('a família pede para adotar e o abrigo vê o pedido', async ({ browser }) => {
   const ana = await browser.newPage();

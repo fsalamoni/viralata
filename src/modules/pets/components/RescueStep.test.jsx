@@ -102,16 +102,9 @@ describe('RescueStep — render', () => {
     expect(container.textContent).toContain('Local do resgate');
   });
 
-  it('contém seção Classificação', () => {
-    const setValue = vi.fn();
-    const { container } = render(<RescueStep form={{}} setValue={setValue} />);
-    expect(container.textContent).toContain('Classificação');
-  });
-
-  it('contém microcopy sobre Asilomar', () => {
-    const setValue = vi.fn();
-    const { container } = render(<RescueStep form={{}} setValue={setValue} />);
-    expect(container.textContent).toContain('Status Asilomar');
-    expect(container.textContent).toContain('convenção internacional');
+  it('fala a língua de quem cuida: sem termo técnico nem campo de identificador', () => {
+    const { container } = render(<RescueStep form={{}} setValue={vi.fn()} />);
+    expect(container.textContent).toContain('Como chegou ao abrigo');
+    expect(container.textContent).not.toMatch(/Asilomar|intake|UID|Latitude/);
   });
 });
