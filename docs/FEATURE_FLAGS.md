@@ -21,7 +21,7 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_KANBAN);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 108 | 71 | 37 |
+| 109 | 71 | 38 |
 
 Marcos: cutover V3 + abrigo em 2026-08-30 (PR #253) ligou as 19 `v3_page_*` e
 as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
@@ -29,7 +29,7 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 `HOME_STATS_V1` e as flags de layout seguem OFF — rollout em
 `docs/AI_GUIDE/29-PROJETO-CONTINUIDADE-2026-Q4.md` (E4, E7, E8).
 
-## Flags OFF por default (37)
+## Flags OFF por default (38)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -57,6 +57,7 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 | `SHELTER_ACCOUNTABILITY_V1` | `shelter_accountability_v1` | OFF | Abrigos · prestação de contas completa | Acrescenta à prestação de contas: comprovante por lançamento (privado), estorno no lugar da exclusão, orçamento anual, importação de extrato OFX/CSV e relatório anual fechado com parecer. Requer SHELTER_FINANCE. Default OFF. | 1 |
 | `SHELTER_CERTIFICATES_V1` | `shelter_certificates_v1` | OFF | Abrigos · certidões e licenças | Aba em Configurações com certidões, licenças e mandato da diretoria, arquivo privado, histórico e aviso na Visão Geral 30 dias antes de vencer. Só para quem cuida do financeiro. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `SHELTER_CUTOVER` | `shelter_cutover` | OFF | Abrigos · cutover final | Migração final: clubs → shelters, remoção de feature flags, validação completa em produção. Liga só no final, depois de todas as outras fases validadas. | 5 |
+| `SHELTER_GODPARENTS_V1` | `shelter_godparents_v1` | OFF | Abrigos · padrinhos mensais | Aba em Financeiro com quem contribui todo mês, confirmação que já lança a receita e lembrete; convite na aba Doações da página pública. O PIX vai direto para o abrigo, sem cobrança automática. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `SHELTER_OPERATIONS_V1` | `shelter_operations_v1` | OFF | Abrigos · rotina e estoque | Aba no painel do abrigo com rotinas do dia (quem fez e quando), ordens de manutenção com local interditado, estoque com validade por lote e patrimônio com empréstimo a lares. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `STANDARDIZED_PAGE_LAYOUT` | `standardized_page_layout` | OFF | Layout-padrão das páginas (largura + espaçamento) | Quando ligada, todas as páginas autenticadas passam a usar o mesmo wrapper raiz (`arena-page mx-auto max-w-6xl px-5 py-6 pb-12 space-y-6`) — 1152px de largura, 24px de padding lateral e vertical, 24px de gap entre seções. Resolve a inconsistência histórica entre páginas com max-w-3xl/4xl/5xl/6xl, | 2 |
 | `V4_PERSONA_ADOPTER` | `v4_persona_adopter` | OFF | V4 Personas · Adotante (D-PERSONA-MULTI, D-PERSONA-FEED-EXCLUSIVE-ADOPTER) | Persona 1 — Adotante (legacy). Pode ver o feed de pets para adoção. Já é default para qualquer user com profile_completed. Esta flag existe para consistência com as outras 5 personas e para permitir rollback individual. SÓ funciona se V4_PERSONA_ENABLED = true. | 1 |
@@ -120,7 +121,7 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 | `SHELTER_POST_ADOPTION_RETURN` | `shelter_post_adoption_return` | **ON** | Abrigos · UI devolução + pausa pós-adoção | Dialog para adotante devolver animal ou pausar acompanhamento. Lista de devolvidos no dashboard do abrigo com timeline. | 1 |
 | `SHELTER_REPORTS` | `shelter_reports` | **ON** | Abrigos · relatórios | Relatórios automáticos com gráficos: resgates/adoções por mês/ano, comparativos, saldo mensal, devoluções, tempo médio até adoção, castrados/não. Export CSV/PDF. | 2 |
 | `SHELTER_SECURITY_HARDENING` | `shelter_security_hardening` | **ON** | Abrigos · segurança avançada | Firebase App Check, rate limiting, regras reforçadas, alertas de segurança no admin panel, audit log expandido. | 2 |
-| `SHELTER_SMART_SEARCH` | `shelter_smart_search` | **ON** | Abrigos · busca inteligente | Busca global multi-filtro em todas as entidades (animais, adotantes, abrigos, lares temporários, vitrines). Filtros combinados, por período, por responsável, por LT. CommandPalette Cmd+K. Backend Meilisearch self-hosted. | 6 |
+| `SHELTER_SMART_SEARCH` | `shelter_smart_search` | **ON** | Abrigos · busca inteligente | Busca global multi-filtro em todas as entidades (animais, adotantes, abrigos, lares temporários, vitrines). Filtros combinados, por período, por responsável, por LT. CommandPalette Cmd+K. Backend Meilisearch self-hosted. | 5 |
 | `SHELTER_STORE_V1` | `shelter_store_v1` | **ON** | Abrigos · Loja do Abrigo (marketplace próprio) | Habilita a aba principal "Loja" no painel do abrigo: cadastro de produtos com todas as informações (fornecedores, custos, lucro, estoque, prazo/forma de entrega, frete, descrição, material, fotos e vídeos), gestão de pedidos, perguntas e avaliações. Cada abrigo liga (ou não) a sua loja e a visibilidade pública nas Configurações | 2 |
 | `SHELTER_STORE_V2` | `shelter_store_v2` | **ON** | Abrigos · Loja v2 (carrinho, checkout, pedidos, fulfillment, analytics) | Aprimora a Loja do Abrigo de forma aditiva (depende de SHELTER_STORE_V1). Público: carrinho multi-abrigo, checkout que registra um pedido por abrigo e acompanhamento de pedido em /meus-pedidos. Admin: painel de analytics de vendas (receita realizada vs. pipeline, ticket médio, mais vendidos, conversão), controles de fulfillment (transportadora/rastreio) | 1 |
 | `SHELTER_TEAM_V2` | `shelter_team_v2` | **ON** | Abrigos · Equipe v2 (membros, permissões e documentos) | Enriquece a aba "Equipe" do painel do abrigo: deixa explícito que a equipe é formada por MEMBROS permanentes (com ao menos uma atribuição, e decisão/administração opcional), distintos de voluntários e lares (transitórios). Adiciona convite por notificação com aceitar/recusar inline (usa a Fase 0), blocos de permissão por escopo com rótulos e | 1 |

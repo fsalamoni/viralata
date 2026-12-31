@@ -19,27 +19,10 @@ import { useFosterPeople } from '../../hooks/useFosters';
 import {
   useDeleteAsset, useLendAsset, useRetireAsset, useReturnAsset, useSaveAsset,
 } from '../../hooks/useShelterOperations';
-import { Choice, Field, Section, run } from './shared';
+import { Choice, Field, FormDialog, Section, run } from './shared';
 
 const OTHER = 'other';
 const CONDITIONS = Object.entries(ASSET_CONDITION_LABEL);
-
-function FormDialog({ title, description, submitLabel, pending, onSubmit, onClose, children }) {
-  return (
-    <Dialog open onOpenChange={(v) => !v && !pending && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="space-y-4">
-          {children}
-          <DialogFooter><Button type="submit" disabled={pending}>{pending ? 'Salvando…' : submitLabel}</Button></DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 function AssetForm({ clubId, asset, onClose }) {
   const save = useSaveAsset(clubId);

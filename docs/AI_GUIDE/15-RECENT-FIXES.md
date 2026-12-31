@@ -1299,3 +1299,17 @@ Portado do cofre de certidões das federações do pickleball, atrás de
 - **Termos**: todo documento citado ou aceito abre em `/legal/:slug`. `TERMS_TYPE_META[*].section_path` tem endereços que nunca existiram, mas entra no hash dos aceites já gravados: não alterar. Para link, usar `TERMS_PAGE_PATH`.
 - **Links de eventos e convites do abrigo**: apontavam para `/comunidade/{id do abrigo}`. Agora vão para `/organizacoes/...`.
 - Apagados por falta de uso: `ShareReportButton` e `reportShareService` (a página `/relatorio/:token` nunca existiu).
+
+---
+
+## §25. Padrinhos do abrigo (2026-12-31)
+
+Portado das mensalidades de clube do pickleball, atrás de `SHELTER_GODPARENTS_V1` (OFF). Painel, Financeiro, "Padrinhos"; convite na aba Doações da página pública.
+
+| Coleção (em `clubs/{id}`) | Uso |
+|---|---|
+| `godparent_settings/main` | convite público: aberto ou não, chave PIX e valor sugerido |
+| `godparents/{uid ou id}` | quem contribui; pelo site o id é a conta da pessoa, pela equipe não há conta |
+
+- O PIX vai direto para o abrigo. Não há cobrança nem baixa automática: a pessoa avisa que pagou e **só o financeiro confirma** (garantido nas rules).
+- Confirmar lança a receita na prestação de contas; desfazer estorna.
