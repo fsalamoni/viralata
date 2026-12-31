@@ -1457,3 +1457,13 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 - **`/pet/:petId` é `PetDetailView.jsx`**. `PetDetail.jsx` atende `/pets/:petId`, de quem administra o pet.
 - **`AdSlot`** (anúncio de rede) não mostra mais a caixa "Espaço para parceiros" quando não há rede configurada.
 - `ADMIN_PARTNER_SPACES_V1` deixou de ser lida: a tela é da administração e não precisa de chave.
+
+---
+
+## §39. Cadastro de pet travado (2026-12-31)
+
+- **Falha**: em `CreatePet.jsx` a terceira etapa mostrava Resgate, mas validava `vaccinated`, campo de uma tela de Saúde que nunca abria. "Continuar" não fazia nada e ninguém conseguia cadastrar pet. As etapas eram números soltos no texto da página.
+- **Agora**: cada etapa tem nome e lista de campos (`STEPS`). Resgate só aparece para pet de abrigo e é opcional. Todo campo obrigatório avisa quando falta.
+- **Revisão pulada**: "Continuar" e "Cadastrar Pet" eram o mesmo botão para o React, e o clique em um enviava o outro. Por isso têm `key`.
+- **Descrição do pet** entrou no formulário: a página pública já mostrava, mas não havia onde escrever.
+- **Teste**: `tests/mobile/create-pet.spec.js` cadastra como tutora e como abrigo e confere o pet na lista. Os testes no celular agora usam também o Storage de teste, com as regras reais.
