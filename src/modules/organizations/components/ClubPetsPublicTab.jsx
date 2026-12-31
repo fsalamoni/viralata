@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { PawPrint, MapPin, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { ErrorState } from '@/components/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,7 @@ function FilterChip({ active, onClick, children }) {
  *  - Admin: vê a planilha com TODOS os status e pode editar.
  */
 export default function ClubPetsPublicTab({ clubId, clubName }) {
-  const { data: pets = [], isLoading } = useMyPets(clubId);
+  const { data: pets = [], isLoading, isError, refetch } = useMyPets(clubId);
   const [species, setSpecies] = useState('all');
   const [size, setSize] = useState('all');
   const [cityText, setCityText] = useState('');
@@ -91,7 +92,7 @@ export default function ClubPetsPublicTab({ clubId, clubName }) {
             <h3 className="text-sm font-semibold sm:text-base">
               Pets para adoção {clubName && <span className="text-muted-foreground font-normal">· {clubName}</span>}
             </h3>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {filtered.length} de {onlyAvailable.length} {onlyAvailable.length === 1 ? 'pet disponível' : 'pets disponíveis'}
             </p>
           </div>
@@ -114,7 +115,7 @@ export default function ClubPetsPublicTab({ clubId, clubName }) {
         <div className="rounded-2xl border border-border bg-card p-3 sm:p-4">
           <div className="space-y-3">
             <div>
-              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Espécie</p>
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">Espécie</p>
               <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
                 {SPECIES_FILTERS.map((f) => (
                   <FilterChip key={f.value} active={species === f.value} onClick={() => setSpecies(f.value)}>
@@ -124,7 +125,7 @@ export default function ClubPetsPublicTab({ clubId, clubName }) {
               </div>
             </div>
             <div>
-              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Porte</p>
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">Porte</p>
               <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
                 {SIZE_FILTERS.map((f) => (
                   <FilterChip key={f.value} active={size === f.value} onClick={() => setSize(f.value)}>
@@ -134,7 +135,7 @@ export default function ClubPetsPublicTab({ clubId, clubName }) {
               </div>
             </div>
             <div>
-              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Localização</p>
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">Localização</p>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative flex-1 min-w-[180px]">
                   <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -173,6 +174,8 @@ export default function ClubPetsPublicTab({ clubId, clubName }) {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-square rounded-2xl" />)}
         </div>
+      ) : isError ? (
+        <ErrorState title="Não foi possível carregar os pets" onRetry={refetch} />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={PawPrint}

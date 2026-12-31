@@ -138,7 +138,7 @@ export function PetOpsTable({
     <section className="space-y-4" aria-label={title}>
       {/* Header + ação */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base font-bold text-foreground">{title}</h3>
+        <h2 className="text-base font-bold text-foreground">{title}</h2>
         {canManage && onAdd && (
           <Button size="sm" onClick={onAdd}>Novo registro</Button>
         )}

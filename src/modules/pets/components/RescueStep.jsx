@@ -66,9 +66,9 @@ export function RescueStep({ form, setValue }) {
       {/* Identificação do resgate */}
       <section className="arena-section-card">
         <div className="arena-section-card-header">
-          <h3 className="arena-section-card-title text-base flex items-center gap-2">
+          <h2 className="arena-section-card-title text-base flex items-center gap-2">
             <User className="h-4 w-4" /> Identificação do resgate
-          </h3>
+          </h2>
         </div>
         <div className="arena-section-card-body space-y-3">
           {/* Número de resgate — sequencial automático do abrigo (read-only) */}
@@ -132,9 +132,9 @@ export function RescueStep({ form, setValue }) {
       {/* Localização */}
       <section className="arena-section-card">
         <div className="arena-section-card-header">
-          <h3 className="arena-section-card-title text-base flex items-center gap-2">
+          <h2 className="arena-section-card-title text-base flex items-center gap-2">
             <MapPin className="h-4 w-4" /> Local do resgate
-          </h3>
+          </h2>
           <p className="arena-section-card-description">
             Pode ser aproximado.
           </p>
@@ -205,9 +205,9 @@ export function RescueStep({ form, setValue }) {
       {/* Classificação */}
       <section className="arena-section-card">
         <div className="arena-section-card-header">
-          <h3 className="arena-section-card-title text-base flex items-center gap-2">
+          <h2 className="arena-section-card-title text-base flex items-center gap-2">
             <Heart className="h-4 w-4" /> Chegada
-          </h3>
+          </h2>
         </div>
         <div className="arena-section-card-body space-y-3">
           <div>
@@ -263,9 +263,9 @@ export function RescueStep({ form, setValue }) {
       {/* Situação operacional interna do abrigo */}
       <section className="arena-section-card">
         <div className="arena-section-card-header">
-          <h3 className="arena-section-card-title text-base flex items-center gap-2">
+          <h2 className="arena-section-card-title text-base flex items-center gap-2">
             <ClipboardList className="h-4 w-4" /> Situação atual
-          </h3>
+          </h2>
           <p className="arena-section-card-description">
             Não aparece na página pública do pet.
           </p>

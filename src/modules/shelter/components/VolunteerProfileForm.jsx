@@ -39,10 +39,10 @@ import {
   VOLUNTEER_DAY_LABELS,
 } from '@/modules/shelter/domain/operational/volunteerProfile';
 import {
-  VOLUNTEER_TERMS_TEXT,
   VOLUNTEER_TERMS_VERSION,
   getVolunteerTermsLabel,
 } from '@/modules/shelter/domain/legal/volunteerTerms';
+import { VOLUNTEER_TERMS_TEXT_V2 } from '@/modules/shelter/domain/legal/texts/volunteerTerms.v2';
 import {
   useVolunteerProfile,
   useUpsertVolunteerProfile,
@@ -155,10 +155,10 @@ export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, o
       {!readOnly && !hasAcceptedTerms && (
         <section className="arena-section-card">
           <div className="arena-section-card-header">
-            <h3 className="arena-section-card-title">{getVolunteerTermsLabel()}</h3>
+            <h2 className="arena-section-card-title">{getVolunteerTermsLabel()}</h2>
           </div>
           <div className="arena-section-card-body space-y-3">
-            <p className="text-sm text-foreground whitespace-pre-line">{VOLUNTEER_TERMS_TEXT}</p>
+            <p className="text-sm text-foreground whitespace-pre-line">{VOLUNTEER_TERMS_TEXT_V2}</p>
             <div className="space-y-1">
               <Label htmlFor="signature">Assinatura (digite seu nome completo)</Label>
               <Input
@@ -181,7 +181,7 @@ export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, o
       )}
 
       <section className="arena-section-card">
-        <div className="arena-section-card-header"><h3 className="arena-section-card-title">Habilidades</h3></div>
+        <div className="arena-section-card-header"><h2 className="arena-section-card-title">Habilidades</h2></div>
         <div className="arena-section-card-body">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {VOLUNTEER_SKILLS.map((skill) => (
@@ -199,7 +199,7 @@ export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, o
 
       <section className="arena-section-card">
         <div className="arena-section-card-header">
-          <h3 className="arena-section-card-title">Disponibilidade</h3>
+          <h2 className="arena-section-card-title">Disponibilidade</h2>
         </div>
         <div className="arena-section-card-body space-y-2">
           {availability.length === 0 && (
@@ -241,7 +241,7 @@ export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, o
       </section>
 
       <section className="arena-section-card">
-        <div className="arena-section-card-header"><h3 className="arena-section-card-title">Logística</h3></div>
+        <div className="arena-section-card-header"><h2 className="arena-section-card-title">Logística</h2></div>
         <div className="arena-section-card-body space-y-3">
           <div className="space-y-1">
             <Label htmlFor="radius">Raio de atuação (km)</Label>
@@ -273,7 +273,7 @@ export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, o
       </section>
 
       <section className="arena-section-card">
-        <div className="arena-section-card-header"><h3 className="arena-section-card-title">Observações</h3></div>
+        <div className="arena-section-card-header"><h2 className="arena-section-card-title">Observações</h2></div>
         <div className="arena-section-card-body">
           <textarea
             className="w-full border rounded p-2 text-sm min-h-[80px]"

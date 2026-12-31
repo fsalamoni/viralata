@@ -14,7 +14,9 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import Seo from '@/components/Seo';
 import PersonaEntryGrid from '@/components/PersonaEntryGrid';
+import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { useActivePersona } from '@/core/hooks/useActivePersona';
 import { personaHome } from '@/core/domain/personas';
 import PetCard from '@/modules/pets/components/PetCard';
@@ -108,6 +110,7 @@ function NextFairs() {
 }
 
 function Landing() {
+  const help = useFeatureFlag(FEATURE_FLAG.HELP_CENTER_V1);
   const { data: petCount = 0 } = useAvailablePetsCount();
 
   return (
@@ -123,7 +126,7 @@ function Landing() {
           <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-white">
             <PawPrint className="h-5 w-5" aria-hidden="true" />
           </span>
-          <span className="arena-heading text-lg font-bold">Viralata</span>
+          <span className="text-lg font-bold text-primary">Viralata</span>
         </span>
         <nav className="flex items-center gap-1" aria-label="Principal">
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/organizacoes">Abrigos</Link></Button>
@@ -195,7 +198,7 @@ function Landing() {
       <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border py-6 text-sm text-muted-foreground">
         <p>© {new Date().getFullYear()} Viralata</p>
         <nav className="flex flex-wrap gap-x-5" aria-label="Documentos">
-          {FOOTER_LINKS.map((l) => (
+          {[...(help ? [{ to: '/ajuda', label: 'Ajuda' }] : []), ...FOOTER_LINKS].map((l) => (
             <Link key={l.to} to={l.to} className="inline-flex min-h-[44px] items-center hover:text-foreground">{l.label}</Link>
           ))}
         </nav>

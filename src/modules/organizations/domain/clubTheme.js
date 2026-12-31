@@ -1,124 +1,100 @@
 /**
- * Tema visual por ONG.
- *
- * Cada organização pode customizar:
- *  - Cores principais (primary, highlight, accent)
- *  - Fundo da página e dos cards (background, card)
- *  - Cores do card da ONG na home (cover_from, cover_to, cover_name)
- *
- * O tema é armazenado como objeto dentro do documento da ONG
- * (`clubs.theme`) e aplicado na página via CSS variables inline num
- * wrapper, de modo que apenas o escopo da ONG seja afetado — outras
- * ONGs e o restante do app seguem com o tema padrão do `index.css`.
- *
- * Os valores são `H S% L%` no formato aceito pelo Tailwind
- * (`hsl(var(--x))`), sem a função `hsl()` e sem vírgulas —
- * ex.: `"17 72% 45%"`.
- *
- * Se um campo estiver ausente ou inválido, caímos no default (que vem
- * do `:root` em `index.css`). A função `effectiveClubTheme` aplica os
- * defaults para garantir que sempre tenhamos os campos válidos.
+ * Cores do abrigo (`clubs.theme`), em `H S% L%`, sem `hsl()`: ex. `"17 72% 40%"`.
+ * Valem só nas páginas do abrigo e só no tema claro (`.club-theme` em `index.css`);
+ * a capa vale nos dois temas. Campo ausente ou inválido usa a cor da plataforma.
  */
-
 export const CLUB_THEME_FIELDS = Object.freeze([
-  { key: 'primary', label: 'Cor principal', hint: 'Botões primários, ações destacadas, badges.', defaultHsl: '17 72% 45%', section: 'principal' },
-  { key: 'highlight', label: 'Cor de destaque', hint: 'Selos, gradientes e pontos de realce.', defaultHsl: '40 88% 54%', section: 'principal' },
-  { key: 'accent', label: 'Cor de apoio', hint: 'Suaviza contrastes e auxilia em estados secundários.', defaultHsl: '86 30% 32%', section: 'principal' },
-  { key: 'background', label: 'Fundo da página', hint: 'Cor de fundo principal da área do abrigo.', defaultHsl: '38 45% 97%', section: 'superfície' },
-  { key: 'card', label: 'Fundo dos cards', hint: 'Superfícies elevadas, caixas de conteúdo.', defaultHsl: '30 45% 99%', section: 'superfície' },
-  { key: 'cover_from', label: 'Gradiente — cor inicial', hint: 'Cor de partida do gradiente do card do abrigo.', defaultHsl: '20 90% 50%', section: 'card' },
-  { key: 'cover_to', label: 'Gradiente — cor final', hint: 'Cor de chegada do gradiente do card do abrigo.', defaultHsl: '350 80% 55%', section: 'card' },
-  { key: 'cover_name', label: 'Cor do nome do abrigo', hint: 'Cor do título do abrigo no card da home.', defaultHsl: '0 0% 100%', section: 'card' },
+  { key: 'primary', label: 'Cor principal', hint: 'Botões e links.', defaultHsl: '17 72% 40%', section: 'principal' },
+  { key: 'highlight', label: 'Cor de destaque', hint: 'Selos e avisos.', defaultHsl: '40 88% 54%', section: 'principal' },
+  { key: 'accent', label: 'Cor de apoio', hint: 'Etiquetas e detalhes.', defaultHsl: '86 30% 32%', section: 'principal' },
+  { key: 'background', label: 'Fundo da página', hint: 'Atrás de tudo. Use tons claros.', defaultHsl: '38 45% 97%', section: 'superfície' },
+  { key: 'card', label: 'Fundo das caixas', hint: 'Onde ficam os textos. Use tons claros.', defaultHsl: '30 45% 99%', section: 'superfície' },
+  { key: 'cover_from', label: 'Capa, cor da esquerda', hint: 'Onde o degradê começa.', defaultHsl: '20 90% 50%', section: 'card' },
+  { key: 'cover_to', label: 'Capa, cor da direita', hint: 'Onde o degradê termina.', defaultHsl: '350 80% 55%', section: 'card' },
+  { key: 'cover_name', label: 'Nome do abrigo', hint: 'Sobre a capa, no computador.', defaultHsl: '0 0% 100%', section: 'card' },
 ]);
 
 export const CLUB_THEME_SECTIONS = Object.freeze([
-  { key: 'principal', title: 'Cores principais', description: 'Botões, destaques e elementos de interação.' },
-  { key: 'superfície', title: 'Superfície', description: 'Fundo da página e dos cards.' },
-  { key: 'card', title: 'Card do abrigo', description: 'Cores do card colorido que aparece logo abaixo da barra superior.' },
+  { key: 'principal', title: 'Cores principais' },
+  { key: 'superfície', title: 'Fundos' },
+  { key: 'card', title: 'Capa do abrigo' },
 ]);
 
-/** Tema padrão derivado dos campos acima + :root do `index.css`. */
 export const DEFAULT_CLUB_THEME = Object.freeze(
   Object.fromEntries(CLUB_THEME_FIELDS.map((f) => [f.key, f.defaultHsl])),
 );
 
-/** Mapeamento de chave de campo → CSS variable exposta ao Tailwind/shadcn. */
-const CSS_VAR_FOR_FIELD = Object.freeze({
-  primary: '--primary',
-  highlight: '--highlight',
-  accent: '--accent',
-  background: '--background',
-  card: '--card',
-  cover_from: '--cover-from',
-  cover_to: '--cover-to',
-  cover_name: '--cover-name',
-});
+/** Texto do tema claro (`:root` em `index.css`) que precisa ser lido sobre as cores do abrigo. */
+const INK = '20 25% 13%';
+const MUTED_INK = '20 12% 37%';
+const ON_PRIMARY = '40 45% 98%';
+const ON_ACCENT = '40 30% 96%';
+const ON_HIGHLIGHT = '30 60% 18%';
+const DESTRUCTIVE = '9 62% 46%';
 
-/** Variáveis CSS adicionais derivadas das primárias (para gradientes
- *  e contrastes calculados em runtime). Mantidas no mesmo objeto
- *  retornado por `buildClubThemeStyle` para que o componente aplique
- *  tudo de uma vez. */
-const DERIVED_VAR_BUILDERS = Object.freeze([
-  {
-    varName: '--cover-gradient',
-    from: ['cover_from', 'cover_to'],
-    fallback: 'linear-gradient(135deg, hsl(20 90% 50%) 0%, hsl(350 80% 55%) 100%)',
-    build: (theme) => `linear-gradient(135deg, hsl(${theme.cover_from}) 0%, hsl(${theme.cover_to}) 100%)`,
-  },
-]);
+const parts = (hsl) => String(hsl).match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [];
 
-/**
- * Sanitiza uma string HSL recebida do Firestore:
- *  - Trim e limit
- *  - Rejeita valores claramente inválidos (vazio, caracteres suspeitos)
- * Formato esperado: `"H S% L%"` ou `"H S L"` com `%` opcional.
- */
+function luminance([h, s, l]) {
+  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+  const channel = (n) => {
+    const k = (n + h / 30) % 12;
+    const v = l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
+}
+
+/** Contraste WCAG entre duas cores `H S% L%` (1 a 21). */
+export function contrast(a, b) {
+  const [hi, lo] = [luminance(parts(a)), luminance(parts(b))].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Clareia (`step` 1) ou escurece (`step` -1) a cor até ela ter contraste de leitura com todas as outras. */
+function readable(hsl, others, step, min = 4.6) {
+  const [h, s, l] = parts(hsl);
+  let color = hsl;
+  for (let light = l; light >= 0 && light <= 100; light += step) {
+    if (light !== l) color = `${h} ${s}% ${light}%`;
+    if (others.every((o) => contrast(color, o) >= min)) break;
+  }
+  return color;
+}
+
+/** Aceita só números, `%` e separadores, com matiz, saturação e luz. O resto vira `fallback`. */
 export function sanitizeHslString(raw, fallback) {
   if (typeof raw !== 'string') return fallback;
   const trimmed = raw.trim().slice(0, 64);
-  if (!trimmed) return fallback;
-  if (!/^[\d\s.%,-]+$/.test(trimmed)) return fallback;
+  if (!/^[\d\s.%,-]+$/.test(trimmed) || parts(trimmed).length < 3) return fallback;
   return trimmed;
 }
 
-export function effectiveClubTheme(club) {
-  const stored = (club && typeof club.theme === 'object' && club.theme) || {};
-  const result = {};
-  CLUB_THEME_FIELDS.forEach((field) => {
-    result[field.key] = sanitizeHslString(stored[field.key], field.defaultHsl);
-  });
-  return result;
+/** Só os campos conhecidos, com a cor da plataforma no lugar do que falta ou é inválido. */
+export function normalizeClubThemeInput(input) {
+  return Object.fromEntries(CLUB_THEME_FIELDS.map((f) => [f.key, sanitizeHslString(input?.[f.key], f.defaultHsl)]));
 }
 
+export const effectiveClubTheme = (club) => normalizeClubThemeInput(club?.theme);
+
 /**
- * Constrói o objeto `style` que sobrescreve variáveis CSS no escopo do
- * elemento. Cada campo vira `--<key>: <hsl>`. As variáveis derivadas
- * (`--cover-gradient`) são montadas em cima dos campos primários.
- *
- * Variáveis não informadas são omitidas (cai no default do `:root`).
+ * `style` do elemento com a classe `club-theme`. O tom é ajustado quando a cor escolhida
+ * deixaria o texto ilegível: amarelo claro em botão de letra branca, por exemplo.
  */
 export function buildClubThemeStyle(theme) {
-  const out = {};
-  const eff = theme && typeof theme === 'object' ? theme : DEFAULT_CLUB_THEME;
-  Object.entries(CSS_VAR_FOR_FIELD).forEach(([fieldKey, cssVar]) => {
-    const value = sanitizeHslString(eff[fieldKey], DEFAULT_CLUB_THEME[fieldKey]);
-    out[cssVar] = value;
-  });
-  DERIVED_VAR_BUILDERS.forEach((derived) => {
-    out[derived.varName] = derived.build(eff);
-  });
-  return out;
-}
-
-/**
- * Normalizador do input do color-picker para gravar no Firestore.
- * Mantém apenas os campos conhecidos, com strings HSL válidas
- * (default aplicado quando vazio/inválido).
- */
-export function normalizeClubThemeInput(input = {}) {
-  const out = {};
-  CLUB_THEME_FIELDS.forEach((field) => {
-    out[field.key] = sanitizeHslString(input[field.key], field.defaultHsl);
-  });
-  return out;
+  const t = normalizeClubThemeInput(theme);
+  // 5,2 deixa sobra para o texto sobre um fundo tingido (`bg-primary/10`).
+  const background = readable(t.background, [INK, MUTED_INK], 1, 5.2);
+  const card = readable(t.card, [INK, MUTED_INK], 1, 5.2);
+  return {
+    '--club-background': background,
+    '--club-card': card,
+    '--club-primary': readable(t.primary, [ON_PRIMARY, background, card], -1, 5.2),
+    '--club-destructive': readable(DESTRUCTIVE, [background, card], -1, 5.2),
+    '--club-accent': readable(t.accent, [ON_ACCENT, background, card], -1),
+    '--club-highlight': readable(t.highlight, [ON_HIGHLIGHT], 1),
+    '--cover-from': t.cover_from,
+    '--cover-to': t.cover_to,
+    '--cover-name': t.cover_name,
+    '--cover-gradient': `linear-gradient(135deg, hsl(${t.cover_from}) 0%, hsl(${t.cover_to}) 100%)`,
+  };
 }

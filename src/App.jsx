@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/core/lib/FirebaseAuthContext';
 import { FeatureFlagsProvider, useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
@@ -122,43 +122,13 @@ const AdminMockData = lazy(() => import('@/modules/admin/pages/AdminMockData'));
 const AdminPartners = lazy(() => import('@/modules/partners/pages/AdminPartners'));
 
 // ─── QueryClient ─────────────────────────────────────────────────────────────
-// retry: 2 (default exponential backoff) — queries retry 2x before failing.
-// retry: false in individual useQuery disables retries for critical reads.
+const logFailure = (what) => (err) => console.error(`[${what}]`, err?.code || '', err?.message);
+
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: logFailure('leitura') }),
+  mutationCache: new MutationCache({ onError: logFailure('gravação') }),
   defaultOptions: {
-    queries: {
-      staleTime: 30_000,
-      refetchOnWindowFocus: false,
-      retry: 2,
-      // Global onError: every failed query (after retries) logs to console.
-      // Per-query onError in useQuery overrides this when present.
-      onError: (err, query) => {
-        console.error(
-          `[react-query query] error after retries: queryKey=${JSON.stringify(query.queryKey)}`,
-          err?.message,
-        );
-      },
-    },
-    mutations: {
-      // Global onError: every failed mutation logs to console + observability.
-      // Per-mutation onError in useMutation overrides this.
-      onError: (err) => {
-        // TASK-DEBUG-VOL-SIGNUP (2026-07-27): log completo do erro de Firestore
-        // para identificar qual rule/path está falhando. Inclui code, customData
-        // (path, op, requestData), stack. Remover quando bug for resolvido.
-        console.error('[react-query mutation] error (global handler):', {
-          message: err?.message,
-          code: err?.code,
-          name: err?.name,
-          stack: err?.stack,
-          customData: err?.customData,
-          raw: String(err),
-        });
-        // recordClientError is not available at App.jsx load time (lazy import).
-        // Individual mutations that need observability tracking provide their own
-        // onError. This global handler catches mutations without one.
-      },
-    },
+    queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: 2 },
   },
 });
 

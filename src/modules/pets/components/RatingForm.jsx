@@ -24,7 +24,7 @@ export default function RatingForm({ ratedUid, ratedLabel, onSubmit, submitting 
   return (
     <section className="arena-section-card">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title">Avalie {ratedLabel}</h3>
+        <h2 className="arena-section-card-title">Avalie {ratedLabel}</h2>
       </div>
       <div className="arena-section-card-body">
         <form onSubmit={handleSubmit} className="space-y-3">

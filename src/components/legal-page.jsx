@@ -34,7 +34,7 @@ export function LegalSection({ icon: Icon, title, description, children, classNa
             </div>
           )}
           <div className="min-w-0 space-y-1">
-            <h3 className="arena-section-card-title">{title}</h3>
+            <h2 className="arena-section-card-title">{title}</h2>
             {description && <p className="arena-section-card-description">{description}</p>}
           </div>
         </div>

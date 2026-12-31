@@ -22,7 +22,7 @@ test('criar tarefa para alguém da equipe, aviso e conclusão', async ({ browser
   await otto.goto('/feed'); // o perfil abre sem pedir o aceite dos termos
   await acceptTerms(otto);
   await otto.goto('/perfil#tarefas');
-  await otto.getByRole('button', { name: /^Notificações/ }).click();
+  await otto.getByRole('button', { name: /^Avisos/ }).click();
   await expect(otto.getByText('Uma tarefa ficou com você')).toBeVisible();
   await otto.keyboard.press('Escape');
   await otto.getByRole('button', { name: 'Buscar ração na loja', exact: true }).click();

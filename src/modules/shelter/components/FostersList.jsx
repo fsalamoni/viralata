@@ -131,7 +131,7 @@ export function FostersList({ shelterClubId, actor, canAbriho: canManage = false
     <section className="arena-section-card">
       <div className="arena-section-card-header flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="arena-section-card-title">Pets em lar temporário</h3>
+          <h2 className="arena-section-card-title">Pets em lar temporário</h2>
           <p className="arena-section-card-description">Escolha o pet e a pessoa. Ela recebe um aviso e responde.</p>
         </div>
         {live.length > 0 && proposeButton}

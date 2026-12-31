@@ -35,8 +35,6 @@
  * @see src/modules/shelter/domain/legal/texts/volunteerTerms.v2.js
  */
 
-import { VOLUNTEER_TERMS_TEXT_V2 } from '@/modules/shelter/domain/legal/texts/volunteerTerms.v2';
-
 export const VOLUNTEER_TERMS_VERSION = '2026-07-10-v2';
 
 /**
@@ -46,13 +44,6 @@ export const VOLUNTEER_TERMS_VERSION = '2026-07-10-v2';
 export const VOLUNTEER_TERMS_PRIOR_VERSIONS = Object.freeze([
   '2026-07-10', // v1 (stub, Fase 13)
 ]);
-
-/**
- * Texto integral do termo (markdown simples). Renderizado em
- * `<pre>` ou via componente que parseia headings/listas. Comprimento
- * esperado: 3-5 telas em desktop.
- */
-export const VOLUNTEER_TERMS_TEXT = VOLUNTEER_TERMS_TEXT_V2;
 
 export const VOLUNTEER_TERMS_SHORT_LABEL = 'Termo de Voluntariado';
 

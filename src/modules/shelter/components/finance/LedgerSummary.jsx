@@ -103,7 +103,7 @@ function byCategory(list) {
 function CategoryList({ title, rows, bar }) {
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-6">
-      <h3 className="mb-4 text-sm font-semibold">{title}</h3>
+      <h2 className="mb-4 text-sm font-semibold">{title}</h2>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum lançamento no período.</p>
       ) : (

@@ -179,7 +179,7 @@ export function InputCityAutocomplete({
                 <MapPin className="h-3.5 w-3.5 text-muted-foreground/70" aria-hidden="true" />
                 <span className="flex-1 truncate">{city}</span>
                 {isUser && (
-                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
                     Sua cidade
                   </span>
                 )}

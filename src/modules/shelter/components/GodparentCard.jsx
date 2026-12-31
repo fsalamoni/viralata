@@ -151,7 +151,7 @@ export default function GodparentCard({ clubId, club }) {
         <div className="flex items-start gap-3">
           <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
           <div className="min-w-0">
-            <h3 id="godparent-title" className="arena-section-card-title">{active ? 'Seu apadrinhamento' : 'Apadrinhe todo mês'}</h3>
+            <h2 id="godparent-title" className="arena-section-card-title">{active ? 'Seu apadrinhamento' : 'Apadrinhe todo mês'}</h2>
             {!active && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{settings.message || 'Escolha um valor e ajude com ração, remédios e cuidados. Você paga por PIX e encerra quando quiser.'}</p>}
           </div>
         </div>

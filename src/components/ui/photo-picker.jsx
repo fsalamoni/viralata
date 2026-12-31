@@ -23,13 +23,13 @@ export function PhotoPicker({ photos, max, onAdd, onRemove, onCover, videos = fa
         {photos.map((photo, i) => (
           <div key={photo.url} className="relative h-24 w-24">
             {photo.type === 'video'
-              ? <video src={photo.url} aria-label={`Vídeo ${i + 1}`} className="h-full w-full rounded-xl border border-border bg-foreground object-cover" />
+              ? <video src={photo.url} aria-label={`Vídeo ${i + 1}`} className="h-full w-full rounded-xl border border-border bg-black object-cover" />
               : <img src={photo.url} alt={`Foto ${i + 1}`} className="h-full w-full rounded-xl border border-border object-cover" />}
             {onCover && photo.type !== 'video' && (i === 0
-              ? <span className="absolute bottom-1 left-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">Capa</span>
+              ? <span className="absolute bottom-1 left-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">Capa</span>
               : (
                 <button type="button" onClick={() => onCover(i)} aria-label={`Usar a foto ${i + 1} como capa`} className="absolute bottom-0 left-0 flex h-9 items-end p-1">
-                  <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-semibold text-foreground">Pôr na capa</span>
+                  <span className="rounded-full border border-border bg-card px-2 py-0.5 text-xs font-semibold text-foreground">Pôr na capa</span>
                 </button>
               ))}
             <button

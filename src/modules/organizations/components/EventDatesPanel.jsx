@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { ErrorState } from '@/components/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -28,7 +29,7 @@ const EMPTY = { date_time: '', location: '', note: '' };
 
 /** Datas do evento, com a resposta de presença de cada pessoa em cada uma. */
 export default function EventDatesPanel({ event, canManage, clubName }) {
-  const { data: dates = [], isLoading } = useEventDates(event.id);
+  const { data: dates = [], isLoading, isError, refetch } = useEventDates(event.id);
   const { data: rsvps = [] } = useEventDateRsvps(event.id);
   const addDate = useAddEventDate(event.id);
   const [adding, setAdding] = useState(false);
@@ -53,7 +54,8 @@ export default function EventDatesPanel({ event, canManage, clubName }) {
       {adding && <DateForm initial={EMPTY} eventLocation={event.location} onSave={handleAdd} onCancel={() => setAdding(false)} />}
 
       {isLoading && <Skeleton className="h-32 rounded-xl" />}
-      {!isLoading && dates.length === 0 && !adding && (
+      {isError && <ErrorState title="Não foi possível carregar as datas" onRetry={refetch} />}
+      {!isLoading && !isError && dates.length === 0 && !adding && (
         <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
           {canManage ? 'Este evento está sem data. Inclua uma para a equipe responder.' : 'A data ainda não foi marcada.'}
         </p>

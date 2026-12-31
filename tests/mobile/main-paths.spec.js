@@ -3,7 +3,7 @@
  * a família pede para adotar e o abrigo recebe o pedido.
  */
 import { expect, test } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import { expectReadable } from './axe.mjs';
 import { acceptTerms, signIn } from './people.mjs';
 
 const PUBLIC_PAGES = ['/', '/feed', '/pet/mel', '/organizacoes', '/organizacoes/abrigo-sol', '/comunidade', '/voluntarios', '/login'];
@@ -14,21 +14,9 @@ for (const path of PUBLIC_PAGES) {
     await expect(page.locator('h1').first()).toBeVisible();
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await expect(page.getByText('Algo deu errado')).toHaveCount(0);
-    // Percorre a página: parte dela só aparece ao rolar, com animação.
-    await page.evaluate(async () => {
-      for (let y = 0; y < document.body.scrollHeight; y += 400) {
-        window.scrollTo(0, y);
-        await new Promise((done) => { setTimeout(done, 60); });
-      }
-      window.scrollTo(0, 0);
-    });
-    await page.waitForTimeout(1200);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, 'a página rola para o lado').toBeLessThanOrEqual(1);
-    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-    const serious = violations.filter((v) => ['critical', 'serious'].includes(v.impact))
-      .map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
-    expect(serious).toEqual([]);
+    await expectReadable(page);
   });
 }
 

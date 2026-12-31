@@ -1,6 +1,6 @@
 # 24-PERFORMANCE.md — Performance Optimization
 
-> **Atualizado em 2026-07-24** (inclui CollapsibleCard lazy)
+> **Atualizado em 2026-12-31**
 
 ## §1. Core Web Vitals (Google)
 
@@ -429,7 +429,6 @@ perfObserver.observe({ entryTypes: ['navigation', 'paint', 'largest-contentful-p
 - Pagination (12 por página)
 - Lazy load de imagens
 - Filtros client-side (sem refetch)
-- **CollapsibleCard lazy mount** (NEW) — body só monta após 1ª expansão
 - `PartnerBanner`: uma consulta para todas as posições, guardada em cache, só com a flag ligada
 
 ### §11.2. Detalhe de pet
@@ -448,22 +447,6 @@ perfObserver.observe({ entryTypes: ['navigation', 'paint', 'largest-contentful-p
 - NetworkFirst para HTML
 - CacheFirst para assets
 
-## §13. Padrão: CollapsibleCard lazy mount (NEW, 2026-07-24)
-
-```jsx
-// ❌ Body renderiza mesmo fechado
-<CollapsibleCard title="Ver todos">
-  {pets.map(p => <PetCard pet={p} />)}  // children SEMPRE montam
-</CollapsibleCard>
-
-// ✅ Body só monta após 1ª expansão (default)
-<CollapsibleCard title="Ver todos" lazyMount>
-  {pets.map(p => <PetCard pet={p} />)}  // só após click
-</CollapsibleCard>
-```
-
-**Impacto**: queries internas só disparam quando user interage.
-
 ## §14. Checklist de Performance
 
 Antes de deploy:
@@ -475,7 +458,6 @@ Antes de deploy:
 - [ ] Bundle principal < 300KB
 - [ ] Imagens WebP
 - [ ] Lazy load em imagens abaixo da fold
-- [ ] **CollapsibleCard lazyMount** em collapsibles com query interna
 - [ ] Sem console.log em prod
 - [ ] Sem polyfills desnecessários
 - [ ] React.memo em componentes re-renderizados

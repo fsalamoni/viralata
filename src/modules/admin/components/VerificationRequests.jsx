@@ -20,7 +20,7 @@ function Requests() {
   return (
     <section className="arena-section-card">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title">Pedidos de selo verificado</h3>
+        <h2 className="arena-section-card-title">Pedidos de selo verificado</h2>
         <p className="arena-section-card-description">Confira se o abrigo existe e se a pessoa responde por ele.</p>
       </div>
       <div className="arena-section-card-body space-y-3">

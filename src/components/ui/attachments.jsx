@@ -133,7 +133,7 @@ export function PendingAttachmentList({ items = [], onRemove, className }) {
               <FileText className="h-6 w-6 shrink-0 text-accent" />
               <div className="min-w-0">
                 <div className="truncate text-xs font-medium text-foreground">{item.name}</div>
-                <div className="text-[11px] text-muted-foreground">{formatBytes(item.size)}</div>
+                <div className="text-xs text-muted-foreground">{formatBytes(item.size)}</div>
               </div>
             </div>
           )}
@@ -190,7 +190,7 @@ export function AttachmentGallery({ attachments = [], className }) {
               <FileText className="h-5 w-5 shrink-0 text-accent" />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium text-foreground">{file.name || 'Arquivo'}</span>
-                {file.size ? <span className="block text-[11px] text-muted-foreground">{formatBytes(file.size)}</span> : null}
+                {file.size ? <span className="block text-xs text-muted-foreground">{formatBytes(file.size)}</span> : null}
               </span>
               <Download className="ml-1 h-4 w-4 shrink-0 text-muted-foreground/80" />
             </button>

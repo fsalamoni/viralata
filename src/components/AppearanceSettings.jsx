@@ -193,7 +193,7 @@ export function AppearanceSettings() {
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Monitor className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span className="text-sm font-semibold">Rodapé com os termos</span>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {FOOTER_OPTIONS.find((o) => o.value === prefs.footerMode)?.label || 'Sempre visível'}
               </Badge>
             </div>
@@ -227,7 +227,7 @@ export function AppearanceSettings() {
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Smartphone className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span className="text-sm font-semibold">Barra de baixo, no celular</span>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {BOTTOM_TAB_OPTIONS.find((o) => o.value === prefs.bottomTabBarMode)?.label || 'Sempre visível'}
               </Badge>
             </div>
@@ -261,7 +261,7 @@ export function AppearanceSettings() {
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <PanelTop className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span className="text-sm font-semibold">Barra de cima, no computador</span>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {TOPBAR_OPTIONS.find((o) => o.value === prefs.topBarMode)?.label || 'Sempre visível'}
               </Badge>
             </div>
@@ -295,7 +295,7 @@ export function AppearanceSettings() {
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Rows3 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span className="text-sm font-semibold">Pets por página</span>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {prefs.feedCardsPerPage?.desktop || 12} computador · {prefs.feedCardsPerPage?.tablet || 12} tablet · {prefs.feedCardsPerPage?.mobile || 8} celular
               </Badge>
             </div>
@@ -347,7 +347,7 @@ export function AppearanceSettings() {
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <LayoutGrid className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span className="text-sm font-semibold">Pets por linha</span>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {prefs.feedGridColumns?.desktop || 'auto'} computador · {prefs.feedGridColumns?.tablet || 'auto'} tablet · {prefs.feedGridColumns?.mobile || 'auto'} celular
               </Badge>
             </div>

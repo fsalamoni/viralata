@@ -44,7 +44,7 @@ export function ClubAddMembers({ club }) {
   return (
     <section className="arena-section-card">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title">Chamar quem já usa a Viralata</h3>
+        <h2 className="arena-section-card-title">Chamar quem já usa a Viralata</h2>
         <p className="arena-section-card-description">A pessoa recebe um aviso e decide se aceita.</p>
       </div>
       <div className="arena-section-card-body space-y-4">

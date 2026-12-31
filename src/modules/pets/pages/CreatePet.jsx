@@ -139,7 +139,7 @@ function OptionChip({ active, onClick, children }) {
       onClick={(e) => { e.preventDefault(); onClick(e); }}
       className={cn(
         'rounded-full px-4 py-2 text-[13px] font-bold transition-colors',
-        active ? 'border-2 border-primary bg-primary/[0.08] text-[hsl(14,55%,26%)]' : 'border-2 border-border bg-card text-foreground/75 hover:border-primary/40',
+        active ? 'border-2 border-primary bg-primary/[0.08] text-foreground' : 'border-2 border-border bg-card text-foreground/75 hover:border-primary/40',
       )}
     >
       {children}
@@ -391,15 +391,15 @@ export default function CreatePet() {
                       aria-label={`Remover foto ${i + 1}`}
                       className="absolute right-0 top-0 flex h-9 w-9 items-start justify-end p-1"
                     >
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground/70 text-background"><X className="h-3.5 w-3.5" /></span>
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white"><X className="h-3.5 w-3.5" /></span>
                     </button>
                     {i === 0 ? (
-                      <span className="absolute inset-x-0 bottom-0 bg-foreground/70 py-0.5 text-center text-[10.5px] font-semibold text-background">Capa</span>
+                      <span className="absolute inset-x-0 bottom-0 bg-black/70 py-0.5 text-center text-xs font-semibold text-white">Capa</span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setPhotos((p) => [url, ...p.filter((_, j) => j !== i)])}
-                        className="absolute inset-x-0 bottom-0 bg-card/90 py-1 text-center text-[10.5px] font-semibold text-foreground"
+                        className="absolute inset-x-0 bottom-0 bg-card/90 py-1 text-center text-xs font-semibold text-foreground"
                       >
                         Usar de capa
                       </button>
@@ -409,7 +409,7 @@ export default function CreatePet() {
                 {photos.length < 6 && (
                   <label className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-border bg-secondary/40 text-muted-foreground transition-colors hover:border-primary/60">
                     <Upload className="h-[22px] w-[22px]" />
-                    <span className="text-[10.5px] font-semibold">Foto</span>
+                    <span className="text-xs font-semibold">Foto</span>
                     <input type="file" accept="image/*" multiple className="hidden" onChange={handlePhotoUpload} disabled={uploading} />
                   </label>
                 )}
@@ -622,7 +622,7 @@ export default function CreatePet() {
                       Usar o formulário padrão do abrigo
                     </button>
                   )}
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Cole o link de um formulário externo. Interessados poderão abri-lo a partir do perfil do pet.
                   </p>
                 </div>
@@ -630,7 +630,7 @@ export default function CreatePet() {
                 <div className="space-y-2.5 rounded-2xl border border-border bg-secondary/20 p-3.5">
                   <div>
                     <Label>Formulário de adoção na plataforma (opcional)</Label>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       Monte um formulário aqui mesmo. Quando alguém demonstrar interesse,
                       responderá estas perguntas — as respostas aparecem no painel de interessados.
                     </p>
@@ -682,12 +682,12 @@ export default function CreatePet() {
                 <p className="mb-4 whitespace-pre-line text-[13.5px] leading-relaxed text-foreground/85">{form.description}</p>
               )}
               {form.health_notes && (
-                <div className="mb-2.5 rounded-2xl border border-highlight/35 bg-highlight/[0.12] p-3.5 text-[12.5px] leading-relaxed text-[hsl(30,60%,26%)]">
+                <div className="mb-2.5 rounded-2xl border border-highlight/35 bg-highlight/[0.12] p-3.5 text-[12.5px] leading-relaxed text-foreground">
                   <strong>Saúde:</strong> {form.health_notes}
                 </div>
               )}
               {form.adoption_requirements && (
-                <div className="rounded-2xl border border-accent/30 bg-accent/10 p-3.5 text-[12.5px] leading-relaxed text-[hsl(86,40%,20%)]">
+                <div className="rounded-2xl border border-accent/30 bg-accent/10 p-3.5 text-[12.5px] leading-relaxed text-foreground">
                   <strong>Requisitos:</strong> {form.adoption_requirements}
                 </div>
               )}

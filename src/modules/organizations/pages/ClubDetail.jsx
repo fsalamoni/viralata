@@ -185,7 +185,7 @@ export default function ClubDetail() {
   };
 
   return (
-    <ClubThemedScope club={club} className="min-h-screen">
+    <ClubThemedScope club={club}>
       <Seo
         title={club.name}
         description={club.description || `Conheça ${club.name} e os animais para adoção.`}

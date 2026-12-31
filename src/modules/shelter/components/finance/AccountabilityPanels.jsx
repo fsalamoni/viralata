@@ -62,7 +62,7 @@ export function BudgetCard({ clubId, year, budget, entries, categories, canManag
     <section className="arena-section-card rounded-2xl">
       <div className="arena-section-card-header flex flex-wrap items-start sm:items-center justify-between gap-2">
         <div>
-          <h3 className="arena-section-card-title">Orçamento de {year}</h3>
+          <h2 className="arena-section-card-title">Orçamento de {year}</h2>
           <p className="arena-section-card-description">Quanto o abrigo previu e quanto já realizou</p>
         </div>
         {canManage && !closed && (
@@ -195,7 +195,7 @@ export function AnnualReportCard({ clubId, clubName, year, report, canManage, ca
     <section className="arena-section-card rounded-2xl">
       <div className="arena-section-card-header flex flex-wrap items-start sm:items-center justify-between gap-2">
         <div>
-          <h3 className="arena-section-card-title">Relatório de {year}</h3>
+          <h2 className="arena-section-card-title">Relatório de {year}</h2>
           <p className="arena-section-card-description">
             {report
               ? `Fechado por ${report.closed_by_name} em ${new Date(report.closed_at_ms).toLocaleDateString('pt-BR')}`

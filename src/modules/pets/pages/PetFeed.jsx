@@ -18,14 +18,13 @@
  *  - A11y completo
  *  - 0 uso de emerald/green/teal
  */
-import React, { useMemo, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useToggleFavorite } from '../hooks/useFavorites';
 import { usePetFeed, useCreateInterest, useDeleteInterest } from '../hooks/usePets';
 import { haversineKm, hasKnownCoords, lookupCityCoordsByName } from '../domain/geoDistance';
 import PetCard from '../components/PetCard';
-import SwipeDeck from '../components/SwipeDeck';
 import AdSlot from "@/components/AdSlot";
 import PartnerBanner from "@/modules/partners/components/PartnerBanner";
 import { Switch } from '@/components/ui/switch';
@@ -33,7 +32,6 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ErrorState';
-import { CollapsibleCard } from '@/components/ui/collapsible-card';
 import { PaginationControls } from '@/components/ui/pagination-controls';
 import { FilterChipsRow } from '@/components/ui/filter-chips-row';
 import { InputCityAutocomplete } from '@/components/ui/input-city-autocomplete';
@@ -49,6 +47,9 @@ import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/core/lib/utils';
 import { applyFeedFilters, sortByNewest } from '../domain/feedFilters';
+
+// Traz a biblioteca de animação: só carrega com as cartas.
+const SwipeDeck = lazy(() => import('../components/SwipeDeck'));
 
 const RADIUS_OPTIONS = [
   { value: null, label: 'Sem limite' },
@@ -90,7 +91,7 @@ const SEX_FILTERS = [
 const SORT_OPTIONS = [
   { value: 'recent', label: 'Mais recentes' },
   { value: 'closest', label: 'Mais próximos' },
-  { value: 'priority', label: 'Prioridade' },
+  { value: 'priority', label: 'Quem mais espera' },
 ];
 
 export default function PetFeed() {
@@ -221,10 +222,6 @@ export default function PetFeed() {
   function handleClearFilters() {
     resetFilters();
   }
-  function handleExpandRadius() {
-    if (radius !== 100) setFilter('radius', 100);
-    else setFilter('radius', null);
-  }
 
   // Helper text do filtro de cidade
   const cityHelperText = locationFallback
@@ -234,16 +231,13 @@ export default function PetFeed() {
     : radius
       ? `Não conhecemos a localização de "${trimmedCity}" para calcular distância, então aparecem só pets dessa cidade.`
       : `Mostrando pets de ${trimmedCity}.`;
-  // Grid columns class
-  const gridColsClass = (() => {
-    if (colsPref === 1) return 'grid-cols-1';
-    if (colsPref === 2) return 'grid-cols-1 sm:grid-cols-2';
-    if (colsPref === 3) return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
-    if (colsPref === 4) return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
-    if (colsPref === 5) return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5';
-    // auto
-    return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
-  })();
+  // Colunas no computador, conforme a preferência. No celular são duas, salvo para quem escolheu uma.
+  const gridColsClass = {
+    1: 'grid-cols-1',
+    2: 'grid-cols-2',
+    3: 'grid-cols-2 lg:grid-cols-3',
+    5: 'grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5',
+  }[colsPref] ?? 'grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
 
   return (
     <div className={useArenaPageClasses('arena-page mx-auto max-w-6xl px-5 py-5 pb-12')}>
@@ -330,57 +324,37 @@ export default function PetFeed() {
 
       {/* SwipeDeck (cartas destaque) */}
       {!isLoading && !isError && (
-        <SwipeDeck
-          pets={priorityPets}
-          onLike={handleLike}
-          onUndo={handleUndo}
-          onOpenDetail={handleOpenDetail}
-        />
+        <Suspense fallback={<Skeleton className="mx-auto mb-14 h-[620px] w-full max-w-[380px] rounded-3xl" />}>
+          <SwipeDeck
+            pets={priorityPets}
+            onLike={handleLike}
+            onUndo={handleUndo}
+            onOpenDetail={handleOpenDetail}
+          />
+        </Suspense>
       )}
 
       <PartnerBanner position="feed_inline" className="my-6" />
       <AdSlot slotId="feed-between-sections" className="my-6 w-full" />
 
-      {/* Collapsible: "Ver todos os pets disponíveis" */}
-      <CollapsibleCard
-        title="Todos os pets disponíveis"
-        defaultOpen
-        testId="all-pets-collapsible"
-        badge={
-          totalItems > 0 ? (
-            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
-              {totalItems}
-            </span>
-          ) : null
-        }
-      >
-        {/* Sort dropdown — V3 (TASK-V3-FEED-3): usa <select> HTML nativo
-            pois o componente `Select` do Radix exige API diferente
-            (SelectTrigger/Content/Item). O nativo é mais leve e funciona
-            perfeitamente aqui. */}
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">
-            Mostrando {pagedPets.length} de {totalItems}
-          </p>
-          <div className="flex items-center gap-2">
-            <label htmlFor="sort-select" className="text-sm font-medium text-foreground">
-              Ordenar por
-            </label>
-            <select
-              id="sort-select"
-              value={sort}
-              onChange={(e) => setFilter('sort', e.target.value)}
-              className="h-9 min-w-[160px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-              data-testid="sort-select"
-            >
-              {SORT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-          </div>
+      <section aria-labelledby="all-pets-title">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 id="all-pets-title" className="text-lg font-bold text-foreground">
+            Todos os pets{totalItems > 0 && <span className="font-normal text-muted-foreground"> ({totalItems})</span>}
+          </h2>
+          <select
+            aria-label="Ordenar por"
+            value={sort}
+            onChange={(e) => setFilter('sort', e.target.value)}
+            className="h-11 shrink-0 rounded-full border border-input bg-card px-4 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            data-testid="sort-select"
+          >
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
         </div>
 
-        {/* Grid de cards */}
         {isLoading && <Skeleton.Grid count={perPage} variant="pet-card" />}
 
         {isError && (
@@ -395,19 +369,20 @@ export default function PetFeed() {
         {!isLoading && !isError && pagedPets.length === 0 && (
           <EmptyState
             icon={Search}
-            title="Nenhum pet encontrado com esses filtros."
-            description="Tente ampliar o raio, mudar a cidade ou limpar os filtros para ver todos os pets da plataforma."
+            title={activeFilters > 0 ? 'Nenhum pet com esses filtros agora' : 'Nenhum pet para adoção agora'}
+            description="O radar avisa você quando chegar um pet que combina com a sua casa."
             buttons={[
-              { label: 'Limpar filtros', onClick: handleClearFilters, variant: 'outline', testId: 'empty-clear-filters' },
-              { label: 'Ampliar raio', onClick: handleExpandRadius, testId: 'empty-expand-radius' },
-            ]}
+              activeFilters > 0 && { label: 'Limpar filtros', onClick: handleClearFilters, testId: 'empty-clear-filters' },
+              radiusActive && radius < 100 && { label: 'Procurar mais longe', onClick: () => setFilter('radius', 100), variant: 'outline', testId: 'empty-expand-radius' },
+              { label: 'Ligar o radar', onClick: () => navigate('/radar'), variant: 'outline', testId: 'empty-radar' },
+            ].filter(Boolean)}
             testId="feed-grid-empty"
           />
         )}
 
         {!isLoading && !isError && pagedPets.length > 0 && (
           <>
-            <div className={cn('grid gap-4', gridColsClass)}>
+            <div className={cn('grid gap-3 sm:gap-4', gridColsClass)}>
               {pagedPets.map((pet) => (
                 <PetCard key={pet.id} pet={pet} />
               ))}
@@ -422,7 +397,7 @@ export default function PetFeed() {
             </div>
           </>
         )}
-      </CollapsibleCard>
+      </section>
     </div>
   );
 }

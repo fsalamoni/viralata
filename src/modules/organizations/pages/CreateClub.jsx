@@ -118,12 +118,12 @@ export default function CreateClub() {
 
       <section className="arena-section-card overflow-hidden">
         <div className="arena-section-card-header">
-          <h3 className="arena-section-card-title">Dados do abrigo</h3>
+          <h2 className="arena-section-card-title">Dados do abrigo</h2>
           <p className="arena-section-card-description">Apenas o nome é obrigatório. Quanto mais completo, melhor para a comunidade encontrar você.</p>
         </div>
         <div className="arena-section-card-body p-4 sm:p-5">
           {!isAuthenticated && (
-            <p className="mb-4 rounded-md border border-highlight/40 bg-highlight/[0.14] p-3 text-sm text-[hsl(30,60%,24%)]">
+            <p className="mb-4 rounded-md border border-highlight/40 bg-highlight/[0.14] p-3 text-sm text-foreground">
               Você precisa estar autenticado para criar um abrigo.
             </p>
           )}

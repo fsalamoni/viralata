@@ -22,6 +22,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
+import { ErrorState, isOffline } from '@/components/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/core/lib/utils';
@@ -280,7 +281,7 @@ function SentMessage({ title, description, trackTo, petId }) {
 export default function AdoptionWizardV3() {
   const { petId } = useParams();
   const { user, userProfile } = useAuth();
-  const { data: pet, isLoading } = usePet(petId);
+  const { data: pet, isLoading, error, refetch } = usePet(petId);
   const { data: myApplications = [] } = useMyApplications(user?.uid);
   const submitApplication = useSubmitApplication();
   const createInterest = useCreateInterest();
@@ -299,6 +300,14 @@ export default function AdoptionWizardV3() {
       <PageShell petId={petId}>
         <Skeleton className="h-20 w-full rounded-2xl" />
         <Skeleton className="mt-6 h-96 w-full rounded-2xl" />
+      </PageShell>
+    );
+  }
+
+  if (isOffline(error)) {
+    return (
+      <PageShell petId={petId}>
+        <ErrorState title="Não foi possível abrir o pedido de adoção" description="Confira a internet e tente de novo." onRetry={refetch} />
       </PageShell>
     );
   }

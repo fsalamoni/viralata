@@ -75,7 +75,7 @@ export default function ThemeMenu({ className }) {
           aria-orientation="vertical"
           className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-border bg-card p-1.5 shadow-[0_18px_40px_-12px_rgba(64,34,18,0.25)]"
         >
-          <p className="px-3 pt-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="px-3 pt-2 pb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Aparência
           </p>
           {MODES.map((m) => {
@@ -101,7 +101,7 @@ export default function ThemeMenu({ className }) {
                 <Icon className="h-4 w-4 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium leading-tight">{m.label}</span>
-                  <span className="block text-[11px] text-muted-foreground">{m.hint}</span>
+                  <span className="block text-xs text-muted-foreground">{m.hint}</span>
                 </span>
                 {isSelected && <Check className="h-4 w-4 shrink-0 text-primary" />}
               </button>

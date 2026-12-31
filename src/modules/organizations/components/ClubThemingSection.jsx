@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2, Palette, RotateCcw, Save, Type } from 'lucide-react';
+import { Loader2, Palette, RotateCcw, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useUpdateClub } from '@/modules/organizations/hooks/useClubs';
 import {
@@ -72,15 +70,7 @@ function hexToHslString(hex) {
   return `${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
 }
 
-/**
- * Seção de personalização visual do clube. Renderiza um `<input type="color">`
- * para cada campo configurável do tema (8 no total: 5 da UI geral + 3 do
- * card da ONG), agrupados por seção. Preview ao vivo em duas áreas:
- *  - "Cores da UI": chips simulando botões/cards de fundo
- *  - "Card da ONG": preview real do banner com nome, mesmo markup
- *    usado em `ClubCover.jsx`, para o admin ver exatamente como vai
- *    aparecer na home pública antes de salvar.
- */
+/** Cores do abrigo, com prévia. A capa segue o desenho de `ClubCover.jsx`. */
 export default function ClubThemingSection({ club }) {
   const updateClub = useUpdateClub(club.id);
   const initial = effectiveClubTheme(club);
@@ -120,12 +110,12 @@ export default function ClubThemingSection({ club }) {
   return (
     <section className="arena-section-card rounded-xl overflow-hidden">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex items-center gap-2 text-base">
+        <h2 className="arena-section-card-title flex items-center gap-2 text-base">
           <Palette className="h-4 w-4 text-primary" /> Personalização visual
-        </h3>
+        </h2>
         <p className="arena-section-card-description">
-          Escolha as cores dos botões, fundos, do card principal e do
-          nome do seu abrigo. As mudanças entram em vigor quando você salvar.
+          Veja a prévia e salve. Se uma cor deixar o texto difícil de ler, o tom é ajustado sozinho.
+          Para quem usa o tema escuro, só a capa muda.
         </p>
       </div>
       <div className="arena-section-card-body space-y-5 p-6 pt-0 sm:p-7 sm:pt-0">
@@ -133,7 +123,7 @@ export default function ClubThemingSection({ club }) {
         {/* PREVIEW — CARD DA ONG (markup espelha ClubCover.jsx para
             fidelidade total). */}
         <div
-          className="overflow-hidden rounded-xl border border-border"
+          className="club-theme overflow-hidden rounded-xl border border-border bg-background"
           style={liveStyle}
         >
           <div
@@ -142,7 +132,7 @@ export default function ClubThemingSection({ club }) {
               background: `var(--cover-gradient, linear-gradient(135deg, hsl(20 90% 50%) 0%, hsl(350 80% 55%) 100%))`,
             }}
           >
-            <span className="absolute bottom-3 right-4 text-[11px] font-bold uppercase tracking-[0.2em] text-white/60 sm:right-6">
+            <span className="absolute bottom-3 right-4 text-xs font-bold uppercase tracking-[0.2em] text-white/60 sm:right-6">
               Prévia
             </span>
           </div>
@@ -150,14 +140,11 @@ export default function ClubThemingSection({ club }) {
             <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border-4 border-background bg-gradient-to-br from-primary to-accent text-3xl font-extrabold text-primary-foreground shadow-lg sm:h-28 sm:w-28">
               {(club.name || 'A').slice(0, 1).toUpperCase()}
             </div>
-            <h3
-              className="mt-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl"
-            >
+            <p className="mt-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
               {club.name || 'Nome do abrigo'}
-            </h3>
+            </p>
             <p
-              className="mt-1 text-[11px] text-muted-foreground"
-              style={{ color: 'hsl(var(--muted-foreground))' }}
+              className="mt-1 text-xs text-muted-foreground"
             >
               Assim o topo da página do abrigo aparece para quem visita.
             </p>
@@ -166,10 +153,10 @@ export default function ClubThemingSection({ club }) {
 
         {/* PREVIEW — UI (chips simulando botões/cards). */}
         <div
-          className="rounded-xl border border-border p-4"
+          className="club-theme rounded-xl border border-border bg-background p-4"
           style={liveStyle}
         >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Prévia de botões e etiquetas</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Prévia de botões e etiquetas</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground">Botão primário</span>
             <span className="rounded-full bg-highlight px-4 py-1.5 text-xs font-semibold text-highlight-foreground">Destaque</span>
@@ -185,43 +172,24 @@ export default function ClubThemingSection({ club }) {
         {/* GRUPOS DE CAMPOS */}
         {grouped.map((section) => (
           <div key={section.key} className="space-y-3">
-            <div className="flex items-center gap-2 border-b border-border pb-1">
-              <h4 className="text-sm font-semibold">{section.title}</h4>
-              <span className="text-[11px] text-muted-foreground">{section.description}</span>
-            </div>
+            <h3 className="border-b border-border pb-1 text-sm font-semibold">{section.title}</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {section.fields.map((field) => (
-                <div
+                <label
                   key={field.key}
-                  className="flex items-center gap-3 rounded-xl border border-border bg-card/60 p-3"
+                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-card/60 p-3"
                 >
-                  <div className="relative">
-                    <input
-                      type="color"
-                      aria-label={`Cor: ${field.label}`}
-                      value={hslStringToHex(draft[field.key])}
-                      onChange={(e) => setColor(field.key, e.target.value)}
-                      className="h-12 w-12 cursor-pointer appearance-none rounded-lg border border-border bg-background p-0"
-                    />
-                    {/* Mostrador discreto do hex atual */}
-                    <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded bg-background/80 px-1 text-[8px] font-mono uppercase text-muted-foreground">
-                      {hslStringToHex(draft[field.key]).replace('#', '')}
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <Label htmlFor={`theme_${field.key}`} className="flex items-center gap-1.5 text-sm font-semibold">
-                      {field.key.startsWith('cover_') && field.key !== 'cover_name' && <Type className="h-3 w-3" />}
-                      {field.label}
-                    </Label>
-                    <p className="text-[11px] text-muted-foreground">{field.hint}</p>
-                    <Input
-                      id={`theme_${field.key}`}
-                      readOnly
-                      value={draft[field.key]}
-                      className="mt-1 h-7 font-mono text-[11px]"
-                    />
-                  </div>
-                </div>
+                  <input
+                    type="color"
+                    value={hslStringToHex(draft[field.key])}
+                    onChange={(e) => setColor(field.key, e.target.value)}
+                    className="h-12 w-12 shrink-0 cursor-pointer appearance-none rounded-lg border border-border bg-background p-0"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold">{field.label}</span>
+                    <span className="block text-xs text-muted-foreground">{field.hint}</span>
+                  </span>
+                </label>
               ))}
             </div>
           </div>

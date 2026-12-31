@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { MapPin, Sparkles, ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -29,21 +28,14 @@ export default function PetCard({ pet, showFavorite = true }) {
   const photo = pet.photos?.[0] || '/placeholder-pet.svg';
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
-      whileHover={{ y: -4 }}
-      className="relative"
-    >
+    <div className="relative h-full transition-transform duration-300 hover:-translate-y-1 motion-reduce:transform-none">
       {/* Fora do link: um botão dentro de outro alvo clicável confunde teclado e leitor de tela. */}
       {showFavorite && pet.id && <PetFavoriteButton petId={pet.id} className="absolute right-2.5 top-2.5 z-10" />}
-      <Link to={`/pet/${pet.id}`} className="block">
+      <Link to={`/pet/${pet.id}`} className="block h-full">
         <Card
           size="pet"
           interactive
-          className="group overflow-hidden hover:shadow-[0_28px_70px_-26px_rgba(64,34,18,0.4)]"
+          className="group flex h-full flex-col overflow-hidden hover:shadow-[0_28px_70px_-26px_rgba(64,34,18,0.4)]"
         >
           <div className="relative aspect-[1.3] overflow-hidden bg-secondary">
             <img
@@ -54,8 +46,8 @@ export default function PetCard({ pet, showFavorite = true }) {
               loading="lazy"
             />
             {priorityLabel && (
-              <div className="absolute top-2.5 left-2.5">
-                <Badge className="bg-highlight text-highlight-foreground text-xs font-semibold px-2 py-0.5 shadow-sm">
+              <div className="absolute bottom-2 left-2">
+                <Badge className="bg-highlight text-highlight-foreground whitespace-nowrap px-2 py-0.5 text-xs font-semibold shadow-sm">
                   <Sparkles className="w-3 h-3 mr-1" />{priorityLabel}
                 </Badge>
               </div>
@@ -82,7 +74,7 @@ export default function PetCard({ pet, showFavorite = true }) {
             </div>
           </CardHeader>
 
-          <CardContent size="pet" className="flex items-center justify-between gap-2 pt-0">
+          <CardContent size="pet" className="mt-auto flex items-center justify-between gap-2 pt-0">
             {(pet.city || pet.state) && (
               <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
                 <MapPin className="h-3 w-3 shrink-0" />
@@ -96,6 +88,6 @@ export default function PetCard({ pet, showFavorite = true }) {
           </CardContent>
         </Card>
       </Link>
-    </motion.div>
+    </div>
   );
 }

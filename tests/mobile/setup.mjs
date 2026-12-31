@@ -82,6 +82,16 @@ export default async function setup() {
   await put(`club_members/casa-lua_${ugo}`, {
     club_id: 'casa-lua', user_id: ugo, user_name: PEOPLE.ugo.name, role: 'member', permissions: { donations: true, finance: true }, joined_at: now,
   });
+  // Cores que, sem ajuste, deixariam o texto ilegível: botão amarelo claro e fundo escuro.
+  const cida = PEOPLE.cida.session.localId;
+  await put('clubs/ninho-azul', {
+    id: 'ninho-azul', name: 'Ninho Azul', description: 'Resgate de aves e gatos.', city: 'Canoas', state: 'RS',
+    theme: { primary: '50 100% 70%', accent: '190 80% 75%', background: '220 60% 20%', card: '220 40% 40%' },
+    created_by: cida, directory_status: 'active', member_count: 1, created_at: now,
+  });
+  await put(`club_members/ninho-azul_${cida}`, {
+    club_id: 'ninho-azul', user_id: cida, user_name: PEOPLE.cida.name, role: 'admin', joined_at: now,
+  });
   await put('communities/turma-sol', {
     id: 'turma-sol', name: 'Turma do Sol', description: 'Quem passeia com os cães do abrigo.', city: 'Porto Alegre', state: 'RS',
     kind: 'community', visibility: 'public', owner_id: PEOPLE.gil.session.localId, member_count: 0, created_at: now, updated_at: now,

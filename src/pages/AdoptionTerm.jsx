@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, FileText, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState, isOffline } from '@/components/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { useClub } from '@/modules/organizations/hooks/useClubs';
@@ -19,10 +20,14 @@ const dateTime = (iso) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'lo
 export default function AdoptionTerm() {
   const { clubId, applicationId } = useParams();
   const wrapperClass = useArenaPageClasses('arena-page mx-auto w-full max-w-3xl px-4 py-6 sm:px-6');
-  const { data: app, isLoading } = useApplication(clubId, applicationId);
+  const { data: app, isLoading, error, refetch } = useApplication(clubId, applicationId);
   const { data: club } = useClub(clubId);
 
   if (isLoading) return <div className={wrapperClass}><Skeleton className="h-96 w-full rounded-2xl" /></div>;
+
+  if (isOffline(error)) {
+    return <div className={wrapperClass}><ErrorState title="Não foi possível abrir o termo" description="Confira a internet e tente de novo." onRetry={refetch} /></div>;
+  }
 
   if (!app?.terms_accepted_at) {
     return (
@@ -85,7 +90,7 @@ export default function AdoptionTerm() {
           ))}
         </div>
         {app.document_hash && (
-          <p className="mt-4 break-all text-[11px] text-muted-foreground">Código de verificação do texto assinado: {app.document_hash}</p>
+          <p className="mt-4 break-all text-xs text-muted-foreground">Código de verificação do texto assinado: {app.document_hash}</p>
         )}
       </article>
     </div>

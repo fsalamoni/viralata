@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ErrorState } from '@/components/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import {
@@ -36,7 +37,7 @@ const FIELD = 'w-full rounded-md border border-input bg-background px-3 py-2 tex
 
 export default function ClubEventsTab({ clubId }) {
   const navigate = useNavigate();
-  const { data: events = [], isLoading } = useClubEvents(clubId);
+  const { data: events = [], isLoading, isError, refetch } = useClubEvents(clubId);
   const { data: membership } = useMyMembership(clubId);
   const [createOpen, setCreateOpen] = useState(false);
   const { upcoming, past } = splitEvents(events);
@@ -57,6 +58,8 @@ export default function ClubEventsTab({ clubId }) {
 
       {isLoading ? (
         <div className="space-y-3">{[1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
+      ) : isError ? (
+        <ErrorState title="Não foi possível carregar os eventos" onRetry={refetch} />
       ) : upcoming.length === 0 ? (
         <EmptyState
           icon={CalendarDays}

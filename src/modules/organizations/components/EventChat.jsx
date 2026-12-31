@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import MessageBubble from '@/modules/chat/components/MessageBubble';
@@ -25,7 +26,7 @@ function dayLabel(ms) {
  */
 export default function EventChat({ eventId }) {
   const { user } = useAuth();
-  const { data: messages = [], isLoading } = useEventMessages(eventId);
+  const { data: messages = [], isLoading, isError, refetch } = useEventMessages(eventId);
   const send = useSendEventMessage(eventId);
   const update = useUpdateEventMessage(eventId);
   const remove = useDeleteEventMessage(eventId);
@@ -58,6 +59,8 @@ export default function EventChat({ eventId }) {
       <div ref={listRef} className="flex-1 space-y-2 overflow-y-auto p-4">
         {isLoading ? (
           <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-2/3 rounded-2xl" />)}</div>
+        ) : isError ? (
+          <ErrorState title="Não foi possível carregar as mensagens" onRetry={refetch} />
         ) : messages.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
             Nenhuma mensagem ainda. Combine aqui os detalhes com quem vai.
@@ -72,7 +75,7 @@ export default function EventChat({ eventId }) {
               <React.Fragment key={m.id}>
                 {showDay && (
                   <div className="my-2 text-center">
-                    <span className="rounded-full bg-card px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-sm">
+                    <span className="rounded-full bg-card px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm">
                       {dayLabel(m.created_at_ms)}
                     </span>
                   </div>

@@ -139,7 +139,7 @@ export function LegalToc({ headings = [], className, stickyTop = 96 }) {
           className="rounded-2xl border border-border bg-card p-4"
           style={{ position: 'sticky', top: stickyTop }}
         >
-          <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
             <List className="h-3 w-3" aria-hidden="true" />
             Índice
           </div>

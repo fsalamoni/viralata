@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ErrorState, isOffline } from '@/components/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
@@ -90,7 +91,7 @@ export default function AdoptionDetail() {
   const wrapperClass = useArenaPageClasses('arena-page mx-auto w-full max-w-2xl px-4 py-6 sm:px-6');
   const [dialog, setDialog] = useState(null);
 
-  const { data: app, isLoading } = useApplication(clubId, applicationId);
+  const { data: app, isLoading, error, refetch } = useApplication(clubId, applicationId);
   const { data: club } = useClub(clubId);
   const { data: pet } = useQuery({
     queryKey: ['pet', app?.pet_id],
@@ -131,6 +132,15 @@ export default function AdoptionDetail() {
         <Skeleton className="mb-3 h-8 w-40" />
         <Skeleton className="h-44 w-full rounded-2xl" />
         <Skeleton className="mt-4 h-52 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (isOffline(error)) {
+    return (
+      <div className={wrapperClass}>
+        {back}
+        <ErrorState title="Não foi possível abrir o pedido" description="Ele continua salvo. Confira a internet e tente de novo." onRetry={refetch} />
       </div>
     );
   }

@@ -15,7 +15,7 @@
  * Tokens: `bg-card`/`border-border` (estado neutro), `bg-primary`/`text-primary-foreground`
  * (estado ativo). Sem cores hard-coded. Dark mode propaga.
  *
- * A11y: `role="group"`, `aria-pressed` em cada chip, `aria-label` no nav.
+ * A11y: `role="group"` com nome, `aria-pressed` em cada chip.
  *
  * @see docs/REGENCY_FEED_V3.md §F6-F12
  */
@@ -55,7 +55,7 @@ export function FilterChipsRow({
   };
 
   return (
-    <nav
+    <div
       className={cn(
         'flex flex-wrap items-center gap-2 overflow-x-auto pb-1.5',
         '[&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]',
@@ -87,6 +87,6 @@ export function FilterChipsRow({
           </button>
         );
       })}
-    </nav>
+    </div>
   );
 }

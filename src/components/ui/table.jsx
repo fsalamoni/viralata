@@ -70,7 +70,7 @@ const TableHead = React.forwardRef(({ className, ...props }, ref) => (
     ref={ref}
     // DS_V2 spec §3.7: padding 14px 16px, 12px uppercase Eyebrow
     className={cn(
-      'h-12 px-4 text-left align-middle font-bold uppercase tracking-[0.06em] text-[11px] text-muted-foreground whitespace-nowrap',
+      'h-12 px-4 text-left align-middle font-bold uppercase tracking-[0.06em] text-xs text-muted-foreground whitespace-nowrap',
       className,
     )}
     {...props}

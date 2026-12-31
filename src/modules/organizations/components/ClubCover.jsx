@@ -61,7 +61,7 @@ export default function ClubCover({ club, stats, isAdmin }) {
 
         {/* Tag "ONG" discreta no canto inferior direito */}
         <div className="absolute bottom-3 right-4 z-10 sm:bottom-4 sm:right-6">
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Abrigo</span>
+          <span className="text-xs font-bold uppercase tracking-[0.2em] text-white/60">Abrigo</span>
         </div>
       </div>
 

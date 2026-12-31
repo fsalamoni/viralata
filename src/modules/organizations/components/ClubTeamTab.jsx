@@ -38,7 +38,7 @@ export default function ClubTeamTab({ club }) {
 
       <section className="arena-section-card">
         <div className="arena-section-card-header">
-          <h3 className="arena-section-card-title">Quem faz parte{team.length > 0 && ` (${team.length})`}</h3>
+          <h2 className="arena-section-card-title">Quem faz parte{team.length > 0 && ` (${team.length})`}</h2>
           <p className="arena-section-card-description">Toque no nome para falar com a pessoa ou mudar o que ela pode fazer.</p>
         </div>
         <div className="arena-section-card-body">

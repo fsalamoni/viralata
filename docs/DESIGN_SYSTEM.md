@@ -35,7 +35,7 @@ Paleta "quente e terrosa" — terracota como cor de ação, tons de areia e crem
 
 | Nome | Variável CSS | HSL | HEX | Uso |
 |------|--------------|-----|-----|-----|
-| **Primary · Terracota** | `--primary` | `17 72% 43%` | `#C85A28` | Ações principais, CTAs, wordmark |
+| **Primary · Terracota** | `--primary` | `17 72% 40%` | `#AF461D` | Ações principais, CTAs, wordmark |
 | **Primary Foreground** | `--primary-foreground` | `40 45% 98%` | `#FFFBF5` | Texto sobre fundo primary |
 | **Secondary · Areia** | `--secondary` | `38 42% 91%` | `#EDE4D6` | Chips neutros, fundos suaves |
 | **Accent · Oliva** | `--accent` | `86 30% 32%` | `#5A7A2E` | Avatares, badges de comunidade |
@@ -59,13 +59,14 @@ Tailwind (`bg-orange-500`, `text-gray-900`).
 
 Usados com moderação — CTAs, marca e superfícies de destaque. Nunca em blocos de texto longos.
 
-- **Gradiente de marca**: `linear-gradient(135deg, hsl(17,72%,43%), hsl(40,88%,54%))`
-  - *Uso:* Botões primários, CTA final, ícone do logo
-- **Wordmark**: `linear-gradient(90deg, hsl(16,68%,26%), hsl(16,60%,42%), hsl(42,88%,52%))`
-  - *Uso:* Texto "Viralata" e títulos com destaque
+- **Gradiente de marca**: `linear-gradient(135deg, hsl(17,72%,40%), hsl(40,88%,54%))`
+  - *Uso:* Ícone do logo e superfícies sem texto
+- **Botão primário**: `linear-gradient(135deg, hsl(17,72%,40%) 65%, hsl(40,88%,54%) 160%)`
+  - *Uso:* Botões com letra clara. A mostarda fica só na ponta, para o texto passar no contraste
+- **Nome "Viralata"**: `text-primary`, sem degradê (legível no claro e no escuro)
 - **Banner escuro**: `linear-gradient(145deg, hsl(16,60%,30%), hsl(20,35%,18%) 55%, hsl(20,25%,11%))`
   - *Uso:* Cabeçalhos internos, CTA final, admin
-- **Avatar**: `linear-gradient(135deg, hsl(86,30%,32%), hsl(17,72%,43%))`
+- **Avatar**: `linear-gradient(135deg, hsl(86,30%,32%), hsl(17,72%,40%))`
   - *Uso:* Avatares com iniciais, ícones de equipe
 
 ### 2.3. Tipografia
@@ -311,7 +312,7 @@ Tom de voz: caloroso, empático, direto e acessível.
 ### 5.3. Acessibilidade (guardrails)
 
 - **Contraste**: Mínimo 4.5:1 para texto normal, 3:1 para texto grande (WCAG AA).
-- **Foco Visível**: `outline: 2px solid hsl(17,72%,43%); outline-offset: 2px;` em todos os elementos interativos.
+- **Foco Visível**: `outline: 2px solid hsl(17,72%,40%); outline-offset: 2px;` em todos os elementos interativos.
 - **Semântica**: Hierarquia correta de headings (H1, H2, H3).
 - **Labels**: Todo input com `<label>` associado.
 - **Alt text**: Descrever conteúdo relevante em todas as imagens.

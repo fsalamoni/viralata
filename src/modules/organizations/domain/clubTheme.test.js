@@ -15,6 +15,7 @@ import {
   DEFAULT_CLUB_THEME,
   effectiveClubTheme,
   buildClubThemeStyle,
+  contrast,
   normalizeClubThemeInput,
   sanitizeHslString,
 } from '@/modules/organizations/domain/clubTheme';
@@ -129,39 +130,34 @@ describe('effectiveClubTheme', () => {
 });
 
 describe('buildClubThemeStyle', () => {
-  it('gera CSS variables para os 8 campos', () => {
-    const style = buildClubThemeStyle(DEFAULT_CLUB_THEME);
-    expect(style['--primary']).toBe(DEFAULT_CLUB_THEME.primary);
-    expect(style['--highlight']).toBe(DEFAULT_CLUB_THEME.highlight);
-    expect(style['--accent']).toBe(DEFAULT_CLUB_THEME.accent);
-    expect(style['--background']).toBe(DEFAULT_CLUB_THEME.background);
-    expect(style['--card']).toBe(DEFAULT_CLUB_THEME.card);
-    expect(style['--cover-from']).toBe(DEFAULT_CLUB_THEME.cover_from);
-    expect(style['--cover-to']).toBe(DEFAULT_CLUB_THEME.cover_to);
+  it('leva as cores da plataforma sem mexer no tom', () => {
+    const style = buildClubThemeStyle({});
+    expect(style['--club-primary']).toBe(DEFAULT_CLUB_THEME.primary);
+    expect(style['--club-highlight']).toBe(DEFAULT_CLUB_THEME.highlight);
+    expect(style['--club-accent']).toBe(DEFAULT_CLUB_THEME.accent);
+    expect(style['--club-background']).toBe(DEFAULT_CLUB_THEME.background);
+    expect(style['--club-card']).toBe(DEFAULT_CLUB_THEME.card);
     expect(style['--cover-name']).toBe(DEFAULT_CLUB_THEME.cover_name);
   });
 
-  it('gera a variável derivada `--cover-gradient` montada a partir de cover_from/cover_to', () => {
-    const style = buildClubThemeStyle({
-      ...DEFAULT_CLUB_THEME,
-      cover_from: '200 90% 50%',
-      cover_to: '250 80% 55%',
-    });
-    expect(style['--cover-gradient']).toBe(
-      'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(250 80% 55%) 100%)',
-    );
+  it('monta o degradê da capa', () => {
+    expect(buildClubThemeStyle({ cover_from: '200 90% 50%', cover_to: '250 80% 55%' })['--cover-gradient'])
+      .toBe('linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(250 80% 55%) 100%)');
   });
 
-  it('usa defaults se receber objeto vazio', () => {
-    const style = buildClubThemeStyle({});
-    expect(style['--primary']).toBe(DEFAULT_CLUB_THEME.primary);
-    expect(style['--cover-gradient']).toContain('hsl');
-  });
-
-  it('a string do `--cover-gradient` é uma string válida para CSS', () => {
-    const style = buildClubThemeStyle(DEFAULT_CLUB_THEME);
-    expect(style['--cover-gradient']).toMatch(/^linear-gradient\(/);
-    expect(style['--cover-gradient']).toContain('hsl(');
+  it.each([
+    ['amarelo claro nos botões e fundo preto', { primary: '55 100% 60%', accent: '180 90% 80%', background: '0 0% 0%', card: '240 50% 20%', highlight: '240 80% 20%' }],
+    ['tudo branco', { primary: '0 0% 100%', accent: '0 0% 100%', background: '0 0% 100%', card: '0 0% 100%', highlight: '0 0% 100%' }],
+    ['tudo preto', { primary: '0 0% 0%', accent: '0 0% 0%', background: '0 0% 0%', card: '0 0% 0%', highlight: '0 0% 0%' }],
+  ])('o texto fica legível com %s', (_, theme) => {
+    const s = buildClubThemeStyle(theme);
+    const pairs = [
+      [s['--club-primary'], '40 45% 98%'], [s['--club-primary'], s['--club-background']], [s['--club-primary'], s['--club-card']],
+      [s['--club-accent'], '40 30% 96%'], [s['--club-highlight'], '30 60% 18%'],
+      [s['--club-background'], '20 12% 37%'], [s['--club-card'], '20 12% 37%'],
+      [s['--club-destructive'], s['--club-background']], [s['--club-destructive'], s['--club-card']],
+    ];
+    pairs.forEach(([a, b]) => expect(contrast(a, b)).toBeGreaterThanOrEqual(4.5));
   });
 });
 

@@ -9,7 +9,6 @@ import { describe, it, expect } from 'vitest';
 import {
   // version + texts
   VOLUNTEER_TERMS_VERSION,
-  VOLUNTEER_TERMS_TEXT,
   ADOPTION_TERMS_VERSION,
   ADOPTION_TERMS_TEXT,
   SHELTER_ONBOARDING_TERMS_VERSION,
@@ -59,8 +58,6 @@ describe('legal/index — exports', () => {
   });
 
   it('todos os textos integrais são strings com > 1.000 caracteres', () => {
-    expect(typeof VOLUNTEER_TERMS_TEXT).toBe('string');
-    expect(VOLUNTEER_TERMS_TEXT.length).toBeGreaterThan(1000);
     expect(ADOPTION_TERMS_TEXT.length).toBeGreaterThan(1000);
     expect(SHELTER_ONBOARDING_TERMS_TEXT.length).toBeGreaterThan(1000);
     expect(COOKIE_POLICY_TEXT.length).toBeGreaterThan(1000);

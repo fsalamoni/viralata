@@ -1,256 +1,170 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+/** Sino do cabeçalho: os avisos da pessoa. Tocar num deles marca como lido e abre a tela dele. */
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import * as Popover from '@radix-ui/react-popover';
 import {
-  Bell, MessageCircle, Heart, Building2, PawPrint, MessagesSquare, CalendarDays, CheckCheck,
-  Check, X, Loader2,
+  Bell, Building2, CalendarDays, Check, CheckCheck, Heart, Megaphone, MessageCircle, MessagesSquare, PawPrint, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { ErrorState } from '@/components/ErrorState';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem,
-} from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
-import { useNotifications } from '@/modules/notifications/hooks/useNotifications';
-import {
-  NOTIFICATION_TYPE,
-  NOTIFICATION_ACTION_KIND,
-  NOTIFICATION_ACTION_STATE,
-  resolveNotificationTarget,
-  updateNotificationActionState,
-} from '@/core/services/notificationService';
-import { useRespondClubInviteFromNotification } from '@/modules/organizations/hooks/useClubs';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
+import { useFeatureFlag, usePlatformSettings } from '@/core/lib/FeatureFlagsContext';
 import { cn } from '@/core/lib/utils';
-import { usePlatformSettings } from '@/core/lib/FeatureFlagsContext';
+import {
+  NOTIFICATION_ACTION_KIND, NOTIFICATION_ACTION_STATE, NOTIFICATION_TYPE as T,
+  resolveNotificationTarget, updateNotificationActionState,
+} from '@/core/services/notificationService';
+import { formatRelativeTime } from '@/core/utils/time';
+import { useNotifications } from '@/modules/notifications/hooks/useNotifications';
+import { useRespondClubInviteFromNotification } from '@/modules/organizations/hooks/useClubs';
 
-const TYPE_META = {
-  [NOTIFICATION_TYPE.CHAT_MESSAGE]: { icon: MessageCircle, tone: 'bg-primary/15 text-primary' },
-  [NOTIFICATION_TYPE.CHAT_INVITE]: { icon: MessageCircle, tone: 'bg-primary/15 text-primary' },
-  [NOTIFICATION_TYPE.ADOPTION_INTEREST]: { icon: Heart, tone: 'bg-destructive/15 text-destructive' },
-  [NOTIFICATION_TYPE.ADOPTION_MATCH]: { icon: Heart, tone: 'bg-accent/15 text-accent' },
-  [NOTIFICATION_TYPE.ADOPTION_REJECTED]: { icon: Heart, tone: 'bg-muted text-muted-foreground' },
-  [NOTIFICATION_TYPE.ADOPTION_COMPLETED]: { icon: Heart, tone: 'bg-accent/15 text-accent' },
-  [NOTIFICATION_TYPE.PET_STATUS_CHANGED]: { icon: PawPrint, tone: 'bg-highlight/20 text-[hsl(30,60%,32%)]' },
-  [NOTIFICATION_TYPE.PET_RADAR_MATCH]: { icon: PawPrint, tone: 'bg-highlight/20 text-[hsl(30,60%,32%)]' },
-  [NOTIFICATION_TYPE.CLUB_INVITE]: { icon: Building2, tone: 'bg-accent/15 text-accent' },
-  [NOTIFICATION_TYPE.CLUB_INVITE_ACCEPTED]: { icon: Building2, tone: 'bg-accent/15 text-accent' },
-  [NOTIFICATION_TYPE.CLUB_JOIN_REQUEST]: { icon: Building2, tone: 'bg-accent/15 text-accent' },
-  [NOTIFICATION_TYPE.CLUB_JOIN_APPROVED]: { icon: Building2, tone: 'bg-accent/15 text-accent' },
-  [NOTIFICATION_TYPE.CLUB_JOIN_REJECTED]: { icon: Building2, tone: 'bg-muted text-muted-foreground' },
-  [NOTIFICATION_TYPE.CLUB_EVENT_PUBLISHED]: { icon: CalendarDays, tone: 'bg-accent/15 text-accent' },
-  [NOTIFICATION_TYPE.EVENT_INVITE]: { icon: CalendarDays, tone: 'bg-accent/15 text-accent' },
-  [NOTIFICATION_TYPE.FORUM_REPLY]: { icon: MessagesSquare, tone: 'bg-primary/15 text-primary' },
-  [NOTIFICATION_TYPE.FORUM_MENTION]: { icon: MessagesSquare, tone: 'bg-primary/15 text-primary' },
+const ICONS = {
+  [T.ADMIN_BROADCAST]: Megaphone,
+  [T.CHAT_MESSAGE]: MessageCircle,
+  [T.CHAT_INVITE]: MessageCircle,
+  [T.ADOPTION_INTEREST]: Heart,
+  [T.ADOPTION_MATCH]: Heart,
+  [T.ADOPTION_REJECTED]: Heart,
+  [T.ADOPTION_COMPLETED]: Heart,
+  [T.PET_STATUS_CHANGED]: PawPrint,
+  [T.PET_RADAR_MATCH]: PawPrint,
+  [T.CLUB_INVITE]: Building2,
+  [T.CLUB_INVITE_ACCEPTED]: Building2,
+  [T.CLUB_JOIN_REQUEST]: Building2,
+  [T.CLUB_JOIN_APPROVED]: Building2,
+  [T.CLUB_JOIN_REJECTED]: Building2,
+  [T.CLUB_EVENT_PUBLISHED]: CalendarDays,
+  [T.EVENT_INVITE]: CalendarDays,
+  [T.FORUM_REPLY]: MessagesSquare,
+  [T.FORUM_MENTION]: MessagesSquare,
 };
 
-function timeAgo(notification) {
-  const ms = notification.created_at?.toMillis?.() ?? notification.created_at_ms;
-  if (!ms) return '';
-  const diff = Date.now() - ms;
-  const min = Math.floor(diff / 60000);
-  if (min < 1) return 'agora';
-  if (min < 60) return `há ${min} min`;
-  const hours = Math.floor(min / 60);
-  if (hours < 24) return `há ${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `há ${days}d`;
-  return new Date(ms).toLocaleDateString('pt-BR');
-}
+/** Convite para a equipe ainda sem resposta: dá para responder sem sair daqui. */
+const isOpenInvite = (n) => (
+  n.action_kind === NOTIFICATION_ACTION_KIND.CLUB_INVITE
+  && n.action_state === NOTIFICATION_ACTION_STATE.PENDING
+  && Boolean(n.action_ref?.clubId)
+);
 
-/** Uma notificação é um convite de membro respondível inline? */
-function isActionableClubInvite(notification) {
+function NoticeBody({ notice }) {
+  const Icon = ICONS[notice.type] || Bell;
   return (
-    notification?.action_kind === NOTIFICATION_ACTION_KIND.CLUB_INVITE
-    && notification?.action_state === NOTIFICATION_ACTION_STATE.PENDING
-    && Boolean(notification?.action_ref?.clubId)
+    <>
+      <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full', notice.read ? 'bg-secondary text-muted-foreground' : 'bg-primary/15 text-primary')}>
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1 break-words">
+        <span className={cn('block text-sm text-foreground', notice.read ? 'font-medium' : 'font-bold')}>
+          {notice.title}
+          {!notice.read && <span className="sr-only"> (novo)</span>}
+        </span>
+        {notice.message && <span className="mt-0.5 line-clamp-3 text-[13px] leading-snug text-muted-foreground">{notice.message}</span>}
+        <span className="mt-1 block text-xs text-muted-foreground">
+          {notice.created_at ? formatRelativeTime(notice.created_at) : 'agora'}
+        </span>
+      </span>
+    </>
   );
 }
 
-/**
- * Item de notificação com convite acionável (Fase 0): mostra a mesma linha da
- * lista + botões "Aceitar"/"Recusar". Renderizado como container simples (não
- * DropdownMenuItem) para o menu NÃO fechar/navegar ao responder — o usuário vê
- * o feedback na hora. Ao concluir, o listener em tempo real atualiza
- * `action_state` e este item volta a ser uma notificação comum.
- */
-function NotificationInviteItem({ notification, meta }) {
-  const Icon = meta.icon;
+function InviteNotice({ notice }) {
   const respond = useRespondClubInviteFromNotification();
-  const [submitting, setSubmitting] = useState(null); // 'accept' | 'decline' | null
-
-  const handle = async (decision) => {
-    if (submitting) return;
-    setSubmitting(decision);
+  const answer = async (decision) => {
     try {
-      const res = await respond.mutateAsync({
-        clubId: notification.action_ref.clubId,
-        decision,
-      });
-      const notFound = res?.resolved === false;
-      const finalState = notFound
-        ? NOTIFICATION_ACTION_STATE.EXPIRED
-        : (decision === 'accept'
-          ? NOTIFICATION_ACTION_STATE.ACCEPTED
-          : NOTIFICATION_ACTION_STATE.DECLINED);
-      await updateNotificationActionState(notification.id, finalState).catch(() => {});
-      if (notFound) {
-        toast.info('Este convite não está mais disponível.');
-      } else if (decision === 'accept') {
-        toast.success('Convite aceito! Você agora faz parte.');
-      } else {
-        toast.success('Convite recusado.');
-      }
+      const { resolved } = await respond.mutateAsync({ clubId: notice.action_ref.clubId, decision });
+      const state = !resolved ? 'EXPIRED' : decision === 'accept' ? 'ACCEPTED' : 'DECLINED';
+      await updateNotificationActionState(notice.id, NOTIFICATION_ACTION_STATE[state]).catch(() => {});
+      if (!resolved) toast.info('Este convite não está mais disponível.');
+      else toast.success(decision === 'accept' ? 'Pronto, você faz parte da equipe.' : 'Convite recusado.');
     } catch {
-      toast.error('Não foi possível responder ao convite. Tente novamente.');
-      setSubmitting(null);
+      toast.error('Não foi possível responder ao convite. Tente de novo.');
     }
   };
-
   return (
-    <div
-      className={cn(
-        'flex w-full items-start gap-3 border-b border-border/60 px-4 py-3 text-left last:border-0',
-        !notification.read && 'bg-primary/5',
-      )}
-    >
-      <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full', meta.tone)}>
-        <Icon className="h-4 w-4" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-foreground">{notification.title}</span>
-        {notification.message && (
-          <span className="block text-xs text-muted-foreground">{notification.message}</span>
-        )}
-        <span className="mt-0.5 block text-[11px] text-muted-foreground/80">{timeAgo(notification)}</span>
-        <div className="mt-2 flex items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            className="h-8 gap-1 px-3"
-            disabled={!!submitting}
-            onClick={() => handle('accept')}
-          >
-            {submitting === 'accept' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Check className="h-3.5 w-3.5" />
-            )}
-            Aceitar
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-8 gap-1 px-3"
-            disabled={!!submitting}
-            onClick={() => handle('decline')}
-          >
-            {submitting === 'decline' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <X className="h-3.5 w-3.5" />
-            )}
-            Recusar
-          </Button>
-        </div>
+    <div className="flex gap-3 px-4 py-3">
+      <NoticeBody notice={notice} />
+      <div className="flex shrink-0 flex-col gap-2">
+        <Button size="sm" disabled={respond.isPending} onClick={() => answer('accept')}>
+          <Check className="h-4 w-4" aria-hidden="true" /> Aceitar
+        </Button>
+        <Button size="sm" variant="outline" disabled={respond.isPending} onClick={() => answer('decline')}>
+          <X className="h-4 w-4" aria-hidden="true" /> Recusar
+        </Button>
       </div>
     </div>
   );
 }
 
-/** Sino de notificações do header: painel dropdown com a lista real (antes só contava, não mostrava). */
 export default function NotificationsMenu() {
-  const navigate = useNavigate();
-  const { notifications, unreadCount, markAsRead } = useNotifications();
+  const { notifications, unreadCount, isError, markAsRead, markAllAsRead } = useNotifications();
   const { settings } = usePlatformSettings();
-  const actionableEnabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_ACTIONABLE_NOTIFICATIONS_V1);
-  const dropdownLimit = settings.operational_limits.notifications_dropdown_limit;
-
-  const handleClick = async (notification) => {
-    if (!notification.read) markAsRead(notification.id).catch(() => {});
-    const target = resolveNotificationTarget(notification);
-    if (target) navigate(target);
-  };
-
-  const handleMarkAllRead = (e) => {
-    e.stopPropagation();
-    notifications.filter((n) => !n.read).forEach((n) => markAsRead(n.id).catch(() => {}));
-  };
+  const canAnswerHere = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_ACTIONABLE_NOTIFICATIONS_V1);
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? notifications : notifications.slice(0, settings.operational_limits.notifications_dropdown_limit);
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label="Notificações">
-          <Bell className="w-5 h-5" />
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <Button variant="ghost" size="icon" className="relative" aria-label={unreadCount ? `Avisos, ${unreadCount} sem ler` : 'Avisos'}>
+          <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 bg-destructive text-destructive-foreground text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold">
+            <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold text-destructive-foreground" aria-hidden="true">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 p-0">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <span className="text-sm font-semibold text-foreground">Notificações</span>
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              onClick={handleMarkAllRead}
-              className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-            >
-              <CheckCheck className="h-3.5 w-3.5" /> Marcar todas como lidas
-            </button>
-          )}
-        </div>
-        <div className="max-h-96 overflow-y-auto">
-          {notifications.length === 0 ? (
-            <div className="py-6">
-              <EmptyState
-                icon={Bell}
-                title="Nenhuma notificação"
-                description="Suas notificações aparecerão aqui."
-              />
-            </div>
-          ) : (
-            notifications.slice(0, dropdownLimit).map((notification) => {
-              const meta = TYPE_META[notification.type] || { icon: Bell, tone: 'bg-secondary text-secondary-foreground' };
-              const Icon = meta.icon;
-              if (actionableEnabled && isActionableClubInvite(notification)) {
-                return (
-                  <NotificationInviteItem
-                    key={notification.id}
-                    notification={notification}
-                    meta={meta}
-                  />
-                );
-              }
-              return (
-                <DropdownMenuItem
-                  key={notification.id}
-                  onClick={() => handleClick(notification)}
-                  className={cn(
-                    'flex w-full cursor-pointer items-start gap-3 rounded-none border-b border-border/60 px-4 py-3 text-left last:border-0',
-                    !notification.read && 'bg-primary/5',
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={8}
+          collisionPadding={8}
+          aria-label="Avisos"
+          className="z-50 flex max-h-[min(36rem,var(--radix-popover-content-available-height))] w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=open]:fade-in-0"
+        >
+          <div className="flex min-h-12 items-center justify-between gap-2 border-b border-border py-1 pl-4 pr-1.5">
+            <h2 className="text-sm font-bold">Avisos</h2>
+            {unreadCount > 0 && (
+              <Button size="sm" variant="ghost" className="text-primary" onClick={() => markAllAsRead().catch(() => toast.error('Não foi possível marcar. Tente de novo.'))}>
+                <CheckCheck className="h-4 w-4" aria-hidden="true" /> Marcar tudo como lido
+              </Button>
+            )}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {isError && <ErrorState className="m-4" title="Não foi possível carregar os avisos" description="Confira a internet e abra de novo." />}
+            {!isError && notifications.length === 0 && (
+              <EmptyState icon={Bell} title="Nenhum aviso" description="Respostas de abrigos, mensagens e convites aparecem aqui." />
+            )}
+            <ul className="divide-y divide-border/60">
+              {shown.map((notice) => (
+                <li key={notice.id} className={cn(!notice.read && 'bg-primary/5')}>
+                  {canAnswerHere && isOpenInvite(notice) ? <InviteNotice notice={notice} /> : (
+                    <Popover.Close asChild>
+                      <Link
+                        to={resolveNotificationTarget(notice)}
+                        onClick={() => { if (!notice.read) markAsRead(notice.id).catch(() => {}); }}
+                        className="flex gap-3 px-4 py-3 transition-colors hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-none"
+                      >
+                        <NoticeBody notice={notice} />
+                      </Link>
+                    </Popover.Close>
                   )}
-                >
-                  <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full', meta.tone)}>
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-foreground">{notification.title}</span>
-                    {notification.message && (
-                      <span className="block truncate text-xs text-muted-foreground">{notification.message}</span>
-                    )}
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground/80">{timeAgo(notification)}</span>
-                  </span>
-                  {!notification.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />}
-                </DropdownMenuItem>
-              );
-            })
-          )}
-        </div>
-      </DropdownMenuContent>
-    </DropdownMenu>
+                </li>
+              ))}
+            </ul>
+            {shown.length < notifications.length && (
+              <Button variant="ghost" className="w-full rounded-none text-primary" onClick={() => setShowAll(true)}>Ver os mais antigos</Button>
+            )}
+          </div>
+          <Popover.Close asChild>
+            <Link to="/preferencias#avisos" className="border-t border-border px-4 py-3 text-center text-sm font-medium text-primary hover:underline">
+              Escolher o que também chega fora do app
+            </Link>
+          </Popover.Close>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

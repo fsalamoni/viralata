@@ -148,7 +148,7 @@ export default function Layout({ children, currentPageName }) {
             <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-white shadow-[0_10px_24px_-12px_rgba(64,34,18,0.6)] transition-transform group-hover:-rotate-6">
               <PawPrint className="w-5 h-5" />
             </span>
-            <span className="hidden sm:inline arena-heading text-lg font-bold">Viralata</span>
+            <span className="hidden text-lg font-bold text-primary sm:inline">Viralata</span>
           </Link>
 
           {/* Nav Desktop — adaptada à persona quando a V4 está ligada;
@@ -216,7 +216,7 @@ export default function Layout({ children, currentPageName }) {
                   </Button>
                 )}
 
-                {/* Notificações */}
+                {/* Avisos */}
                 <NotificationsMenu />
 
                 {/* Avatar / Menu */}

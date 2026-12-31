@@ -39,7 +39,7 @@ export default function PageHero({
     return (
       <header className={cn('space-y-2', className)}>
         {eyebrow && (
-          <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-muted-foreground">
+          <div className="text-xs font-bold uppercase tracking-[0.24em] text-muted-foreground">
             {eyebrow}
           </div>
         )}
@@ -66,7 +66,7 @@ export default function PageHero({
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="max-w-3xl">
           {eyebrow && (
-            <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/70">
+            <div className="text-xs font-bold uppercase tracking-[0.24em] text-white/70">
               {eyebrow}
             </div>
           )}

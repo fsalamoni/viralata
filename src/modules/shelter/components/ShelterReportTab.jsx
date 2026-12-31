@@ -58,7 +58,7 @@ function Chart({ buckets }) {
       <div className="relative mt-3 h-44 pl-8">
         {ticks.map((tick) => (
           <div key={tick} className="absolute inset-x-0 flex translate-y-1/2 items-center" style={{ bottom: `${(tick / top) * 100}%` }} aria-hidden="true">
-            <span className="w-6 pr-1 text-right text-[11px] leading-none tabular-nums text-muted-foreground">{tick}</span>
+            <span className="w-6 pr-1 text-right text-xs leading-none tabular-nums text-muted-foreground">{tick}</span>
             <span className="ml-2 h-px flex-1 bg-border" />
           </div>
         ))}
@@ -84,7 +84,7 @@ function Chart({ buckets }) {
           ))}
         </div>
       </div>
-      <div className="mt-1 flex pl-8 text-center text-[11px] leading-tight text-muted-foreground" aria-hidden="true">
+      <div className="mt-1 flex pl-8 text-center text-xs leading-tight text-muted-foreground" aria-hidden="true">
         {buckets.map((b, i) => (
           <span key={b.key} className="min-w-0 flex-1">
             {bucketTick(b.key)}
@@ -130,7 +130,7 @@ function Table({ report, byYear }) {
 function Breakdown({ title, counts, labels, total }) {
   return (
     <div>
-      <h4 className="mb-2 text-sm font-bold text-foreground">{title}</h4>
+      <h3 className="mb-2 text-sm font-bold text-foreground">{title}</h3>
       <ul className="space-y-2">
         {Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([key, value]) => (
           <li key={key} className="text-xs">
@@ -154,7 +154,7 @@ function Now({ pets }) {
   return (
     <section className={cn(card, 'space-y-4')} aria-labelledby="now-title">
       <div>
-        <h3 id="now-title" className="text-base font-bold text-foreground">No abrigo hoje</h3>
+        <h2 id="now-title" className="text-base font-bold text-foreground">No abrigo hoje</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {plural(now.total, 'pet')}, {plural(now.neutered, 'castrado')}.
           {now.averageStay !== null && ` Tempo médio de espera: ${plural(now.averageStay, 'dia')}.`}
@@ -198,7 +198,7 @@ function Activity({ clubId, period, has }) {
 
   return (
     <section aria-labelledby="activity-title">
-      <h3 id="activity-title" className="mb-3 text-base font-bold text-foreground">Também neste período</h3>
+      <h2 id="activity-title" className="mb-3 text-base font-bold text-foreground">Também neste período</h2>
       <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
         {rows.map(({ tab, icon: Icon, label, query, text }) => (
           <li key={tab}>
@@ -299,7 +299,7 @@ export default function ShelterReportTab({ clubId, clubName = '', has }) {
 
         <section className={card} aria-labelledby="chart-title">
           <div className="mb-2 flex items-start justify-between gap-3">
-            <h3 id="chart-title" className="text-base font-bold text-foreground">Chegadas e adoções por {period.byYear ? 'ano' : 'mês'}</h3>
+            <h2 id="chart-title" className="text-base font-bold text-foreground">Chegadas e adoções por {period.byYear ? 'ano' : 'mês'}</h2>
             <Button variant="link" size="sm" className="h-auto shrink-0 p-0 print:hidden" onClick={() => setAsTable((v) => !v)}>
               {asTable ? 'Ver gráfico' : 'Ver tabela'}
             </Button>

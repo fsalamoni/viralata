@@ -128,7 +128,7 @@ export function CommandPalette() {
             );
           })}
         </ul>
-        <p className="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">
+        <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
           ↑↓ navega · Enter abre · Esc fecha · Ctrl+K / ⌘K alterna
         </p>
       </DialogContent>

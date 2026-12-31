@@ -129,7 +129,7 @@ export default function ClubGeneralAdminTab({ club }) {
               <ImageIcon className="h-4 w-4" />
             </span>
             <div>
-              <h3 className="arena-section-card-title">Identidade</h3>
+              <h2 className="arena-section-card-title">Identidade</h2>
               <p className="arena-section-card-description">Como o abrigo aparece no diretório e para o público.</p>
             </div>
           </div>
@@ -146,17 +146,17 @@ export default function ClubGeneralAdminTab({ club }) {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex flex-col items-center gap-1 text-muted-foreground/70">
+                  <div className="flex flex-col items-center gap-1 text-muted-foreground">
                     <ImageIcon className="h-7 w-7" />
-                    <span className="text-[10.5px] font-medium">Sem logo</span>
+                    <span className="text-xs font-medium">Sem logo</span>
                   </div>
                 )}
               </div>
-              <span className="text-[10.5px] text-muted-foreground">Prévia</span>
+              <span className="text-xs text-muted-foreground">Prévia</span>
             </div>
             {/* Upload + nome + descrição */}
             <div className="flex-1 space-y-4">
-              <Field label="Logo / imagem do abrigo" hint="Foto exibida no diretório e na página do abrigo.">
+              <Field group label="Logo / imagem do abrigo" hint="Foto exibida no diretório e na página do abrigo.">
                 <ImageUpload
                   value={form.logo_url}
                   onChange={(url) => setField('logo_url')({ target: { value: url } })}
@@ -196,7 +196,7 @@ export default function ClubGeneralAdminTab({ club }) {
               <MapPin className="h-4 w-4" />
             </span>
             <div>
-              <h3 className="arena-section-card-title">Localização</h3>
+              <h2 className="arena-section-card-title">Localização</h2>
               <p className="arena-section-card-description">Onde o abrigo atua e recebe visitas.</p>
             </div>
           </div>
@@ -232,7 +232,7 @@ export default function ClubGeneralAdminTab({ club }) {
               <Phone className="h-4 w-4" />
             </span>
             <div>
-              <h3 className="arena-section-card-title">Contatos</h3>
+              <h2 className="arena-section-card-title">Contatos</h2>
               <p className="arena-section-card-description">Como o público entra em contato.</p>
             </div>
           </div>
@@ -286,7 +286,7 @@ export default function ClubGeneralAdminTab({ club }) {
               <History className="h-4 w-4" />
             </span>
             <div>
-              <h3 className="arena-section-card-title">Institucional</h3>
+              <h2 className="arena-section-card-title">Institucional</h2>
               <p className="arena-section-card-description">História e dados oficiais.</p>
             </div>
           </div>
@@ -327,7 +327,7 @@ export default function ClubGeneralAdminTab({ club }) {
               <MessageCircle className="h-4 w-4" />
             </span>
             <div>
-              <h3 className="arena-section-card-title">Conversas</h3>
+              <h2 className="arena-section-card-title">Conversas</h2>
               <p className="arena-section-card-description">Quem visita a página pode escrever para o abrigo.</p>
             </div>
           </div>
@@ -409,17 +409,18 @@ export default function ClubGeneralAdminTab({ club }) {
 }
 
 /** Sub-componente de field com label + helper + children (input/textarea/switch). */
-function Field({ label, hint, required, full, icon: Icon, children }) {
+/** `group`: o conteúdo não é um campo só (envio de imagem), então o nome não é um `label`. */
+function Field({ label, hint, required, full, group, icon: Icon, children }) {
+  const Wrapper = group ? 'div' : 'label';
   return (
     <div className={full ? 'sm:col-span-2' : ''}>
-      <div className="mb-1.5 flex items-center gap-1.5">
-        {Icon && <Icon className="h-3.5 w-3.5 text-muted-foreground" />}
-        <Label className="text-[12.5px] font-semibold text-foreground/90">
-          {label}
-          {required && <span className="ml-0.5 text-destructive">*</span>}
-        </Label>
-      </div>
-      {children}
+      <Wrapper className="block">
+        <span className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-foreground/90">
+          {Icon && <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}
+          <span>{label}{required && <span className="ml-0.5 text-destructive">*</span>}</span>
+        </span>
+        {children}
+      </Wrapper>
       {hint && <p className="mt-1.5 text-[11.5px] text-muted-foreground">{hint}</p>}
     </div>
   );

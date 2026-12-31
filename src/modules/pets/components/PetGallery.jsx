@@ -157,7 +157,7 @@ export function PetGallery({ photos = [], petName = 'Pet', className, focusMap =
 
         {/* Contador discreto (canto) */}
         {total > 1 && (
-          <div className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white/95 backdrop-blur-sm">
+          <div className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-xs font-medium text-white/95 backdrop-blur-sm">
             {activeIdx + 1} / {total}
           </div>
         )}
@@ -282,7 +282,7 @@ export function PetGallery({ photos = [], petName = 'Pet', className, focusMap =
           )}
 
           {/* Hint discreto (canto inferior esquerdo) */}
-          <div className="absolute bottom-4 left-3 z-20 text-[10.5px] text-white/40 sm:bottom-6 sm:left-5">
+          <div className="absolute bottom-4 left-3 z-20 text-xs text-white/40 sm:bottom-6 sm:left-5">
             ESC para fechar
           </div>
         </div>
