@@ -27,11 +27,11 @@ R: `src/modules/organizations/pages/OrganizationAdminPanel.jsx`
 Rota: `/organizacoes/:id/admin`.
 
 **P: Onde está o painel de abrigo?**
-R: `src/modules/shelter/pages/ShelterAdminDashboard.v3.jsx`.
-Rota: `/abrigo`.
+R: `src/modules/organizations/pages/OrganizationAdminPanel.jsx`.
+Rota: `/organizacoes/:orgId/admin`. O menu está em `organizations/domain/adminTabs.js`.
 
-**P: Onde está o kanban?**
-R: `src/modules/shelter/pages/KanbanPage.jsx`. Rota: `/abrigo/kanban`.
+**P: Onde estão as tarefas da equipe?**
+R: `src/modules/shelter/components/tasks/`. Aba `?tab=tasks` do painel. O kanban antigo não existe mais.
 
 **P: Onde está o mural da comunidade?**
 R: `src/modules/communities/components/CommunityMural.jsx`.

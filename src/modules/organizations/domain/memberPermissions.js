@@ -3,7 +3,7 @@ import { CLUB_PERMISSION, CLUB_ROLE } from './constants.js';
 import { isClubOwner } from './permissions.js';
 
 export const MEMBER_PERMISSIONS = Object.freeze([
-  { key: CLUB_PERMISSION.ANIMALS, label: 'Animais', description: 'Pets, saúde, pedidos de adoção, lares, vitrines, estoque e loja.' },
+  { key: CLUB_PERMISSION.ANIMALS, label: 'Animais', description: 'Pets, saúde, pedidos de adoção, lares, feiras, estoque e loja.' },
   { key: CLUB_PERMISSION.VOLUNTEERS, label: 'Voluntários', description: 'Lista de voluntários e presença.' },
   { key: CLUB_PERMISSION.FEED, label: 'Mural e conversas', description: 'Publicar no mural e responder quem escreve para o abrigo.' },
   { key: CLUB_PERMISSION.DONATIONS, label: 'Doações', description: 'Campanhas de doação e comprovantes recebidos.' },

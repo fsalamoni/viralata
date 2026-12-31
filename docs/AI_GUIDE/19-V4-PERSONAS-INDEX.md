@@ -22,12 +22,12 @@ abordagem monolítica "user = adotante" por 6 personas dedicadas:
 
 | # | Persona | Status | Quando habilitado |
 |---|---------|--------|-------------------|
-| 1 | Adotante | ✅ Done | `V4_PERSONA_ADOPTER` |
+| 1 | Adotante | ✅ Done | Sempre |
 | 2 | Doador | ✅ Done | `V4_PERSONA_DONOR` |
 | 3 | Membro de Abrigo | ✅ Done | `V4_PERSONA_SHELTER_STAFF` |
 | 4 | Membro de Comunidade | ✅ Done | `V4_PERSONA_COMMUNITY_STAFF` |
 | 5 | Voluntário | ✅ Done | `V4_PERSONA_VOLUNTEER` |
-| 6 | Platform Admin | ✅ Done | `V4_PERSONA_PLATFORM_ADMIN` |
+| 6 | Platform Admin | ✅ Done | Pelo papel, sem flag |
 
 **Multi-persona** (D-PERSONA-MULTI): user pode ter 1+ personas
 habilitadas, 1 ativa por vez, troca instantânea
@@ -149,15 +149,12 @@ A V4 tem **seção dedicada** no painel admin flags
 ```js
 // Firebase Console > Remote Config > adicionar:
 V4_PERSONA_ENABLED = true
-V4_PERSONA_ADOPTER = true
 V4_PERSONA_DONOR = true
 V4_PERSONA_SHELTER_STAFF = true
 V4_PERSONA_COMMUNITY_STAFF = true
 V4_PERSONA_VOLUNTEER = true
-V4_PERSONA_PLATFORM_ADMIN = true
 V4_PERSONA_SWITCHER = true
 V4_PERSONA_SELECTION = true
-V4_PERSONA_VOLUNTEER_POOL = true
 V4_PERSONA_PET_TRANSFER = true
 ```
 
