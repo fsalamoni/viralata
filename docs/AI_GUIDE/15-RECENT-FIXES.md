@@ -1583,7 +1583,7 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 ## §47. Comunidades, mural aberto e nome das pessoas (2026-12-31)
 
 ### O que não funcionava
-- **Criar comunidade** gravava em ordem que as regras recusavam, e quem criava não virava administrador. **Excluir** era só da plataforma e deixava o conteúdo órfão.
+- **Criar comunidade** sempre dava erro: a página mandava o `uid` onde o service esperava a pessoa, a comunidade ia sem dono e as regras recusavam. **Excluir** era só da plataforma e deixava o conteúdo órfão.
 - **Quem administrava sem ser dono** não conseguia moderar: as regras liam `community.id`, que comunidade antiga não tem.
 - **Duas regras para `/communities`**: a primeira abria a escrita só para a plataforma, a segunda para o dono. Regras se somam, então a primeira só confundia. Ficou uma.
 - **Dono de comunidade sem dono**: qualquer pessoa podia se declarar dona. O caminho saiu do app e das regras.
