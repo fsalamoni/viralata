@@ -105,6 +105,8 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_FINANCE: 'shelter_finance',
   // Comprovante, estorno, orçamento, extrato e relatório anual. Default OFF.
   SHELTER_ACCOUNTABILITY_V1: 'shelter_accountability_v1',
+  // Rotina diária, manutenção e estoque com validade. Default OFF.
+  SHELTER_OPERATIONS_V1: 'shelter_operations_v1',
   // BUG-15 fix (2026-07-20): Dashboard pessoal do admin do abrigo
   // (rota /abrigos/:clubId/admin/dashboard). Lê tasks kanban (collectionGroup
   // kanban_cards), applications (adoption_workflow), pets cadastrados e
@@ -495,6 +497,13 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'estorno no lugar da exclusão, orçamento anual, importação de extrato '
       + 'OFX/CSV e relatório anual fechado com parecer. Requer '
       + 'SHELTER_FINANCE. Default OFF.',
+  },
+  [SHELTER_FEATURE_FLAG.SHELTER_OPERATIONS_V1]: {
+    label: 'Abrigos · rotina e estoque',
+    description:
+      'Aba no painel do abrigo com rotinas do dia (quem fez e quando), ordens '
+      + 'de manutenção com local interditado e estoque com validade por lote. '
+      + 'Requer SHELTER_FOUNDATION. Default OFF.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_ADMIN_DASHBOARD_V1]: {
     label: 'Abrigos · dashboard pessoal do admin',
