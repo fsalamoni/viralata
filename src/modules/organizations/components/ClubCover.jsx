@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar, Users, PawPrint, MapPin, Settings } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import VerifiedBadge from './VerifiedBadge';
 import { parseTimestamp } from '@/core/utils/timestamp';
 
 /**
@@ -106,6 +107,7 @@ export default function ClubCover({ club, stats, isAdmin }) {
             )}
 
             <div className="mt-4 flex flex-wrap gap-2 sm:mt-7">
+              <VerifiedBadge club={club} />
               {since && <InfoChip icon={Calendar} label={`No Viralata desde ${since}`} />}
               <InfoChip icon={Users} label={`${followers} ${followers === 1 ? 'pessoa na equipe' : 'pessoas na equipe'}`} />
               <InfoChip icon={PawPrint} label={`${animals} para adoção`} />

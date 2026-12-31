@@ -84,6 +84,8 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_QR_CHECKIN_V1: 'shelter_qr_checkin_v1',
   // Padrinhos: contribuição mensal combinada, por PIX direto. Default OFF.
   SHELTER_GODPARENTS_V1: 'shelter_godparents_v1',
+  // Selo de abrigo verificado pela plataforma. Default OFF.
+  SHELTER_VERIFIED_V1: 'shelter_verified_v1',
   // Tabelas operacionais agregadas do abrigo (Operacional): Medicações,
   // Consultas veterinárias, Tratamentos, Vacinas e vermifugação, Cuidados,
   // Adoções e Devoluções — cada uma com tabela (passado + agendados),
@@ -396,6 +398,14 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       'Aba em Financeiro com quem contribui todo mês, confirmação que já lança '
       + 'a receita e lembrete; convite na aba Doações da página pública. O PIX '
       + 'vai direto para o abrigo, sem cobrança automática. Requer '
+      + 'SHELTER_FOUNDATION. Default OFF.',
+  },
+  [SHELTER_FEATURE_FLAG.SHELTER_VERIFIED_V1]: {
+    label: 'Abrigos · selo de verificado',
+    description:
+      'O abrigo pede o selo em Configurações › Dados gerais, a administração da '
+      + 'plataforma confere em Admin › Abrigos, e o selo aparece na página e no '
+      + 'diretório. Sai sozinho se o nome ou o CNPJ mudar. Requer '
       + 'SHELTER_FOUNDATION. Default OFF.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_OPERATIONS_V1]: {

@@ -1116,10 +1116,40 @@ service cloud.firestore {
       allow write: if isPlatformAdmin();
     }
 
+    // ─── Selo de abrigo verificado (SHELTER_VERIFIED_V1) ───────────────────
+    // Só a plataforma concede. Fica fora de `clubs/{id}`, que o abrigo edita.
+    match /club_verifications/{clubId} {
+      allow read: if true;
+      allow write: if isPlatformAdmin();
+    }
+    match /club_verification_requests/{clubId} {
+      function validRequest() {
+        return request.resource.data.keys().hasOnly(['club_id', 'club_name', 'cnpj', 'responsible', 'proof',
+            'status', 'reason', 'requested_by', 'requested_at_ms'])
+          && request.resource.data.club_id == clubId
+          && request.resource.data.status == 'pending'
+          && request.resource.data.reason == ''
+          && request.resource.data.requested_by == request.auth.uid
+          && request.resource.data.requested_at_ms is number
+          && request.resource.data.club_name is string && request.resource.data.club_name.size() <= 200
+          && request.resource.data.cnpj is string && request.resource.data.cnpj.size() <= 20
+          && request.resource.data.responsible is string && request.resource.data.responsible.size() <= 80
+          && request.resource.data.proof is string && request.resource.data.proof.size() <= 1000;
+      }
+      allow read: if isPlatformAdmin() || isClubOwnerOrAdmin(clubId);
+      allow create: if isClubOwnerOrAdmin(clubId) && validRequest();
+      allow update: if (isClubOwnerOrAdmin(clubId) && validRequest())
+        || (isPlatformAdmin() && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'reason', 'decided_at_ms']));
+      allow delete: if isPlatformAdmin();
+    }
+
     // ─── Clubes (comunidade) ────────────────────────────────────────────────────
     match /clubs/{clubId} {
       allow read: if true; // Diretório e detalhe públicos
-      allow create: if isAuth() && request.resource.data.created_by == request.auth.uid;
+      // Selo de um abrigo excluído não pode ser herdado por quem recriar o mesmo id.
+      allow create: if isAuth() && request.resource.data.created_by == request.auth.uid
+        && !exists(/databases/$(database)/documents/club_verifications/$(clubId));
       // `created_by` é o proprietário (dono de todas as permissões, protegido
       // contra remoção/rebaixamento — ver domain/permissions.js) e não pode
       // ser trocado por um admin comum, só por um platform_admin.

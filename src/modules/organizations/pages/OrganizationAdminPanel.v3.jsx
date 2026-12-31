@@ -100,6 +100,7 @@ const ShelterOmbudTab = lazy(() => import('@/modules/shelter/components/ShelterO
 const ShelterAnnouncementsTab = lazy(() => import('@/modules/shelter/components/ShelterAnnouncementsTab'));
 const ShelterGodparentsTab = lazy(() => import('@/modules/shelter/components/ShelterGodparentsTab'));
 const ShelterFinanceTab = lazy(() => import('@/modules/shelter/components/ShelterFinanceTab'));
+const ClubVerificationCard = lazy(() => import('../components/ClubVerificationCard'));
 const ShelterCertificatesTab = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab'));
 const CertificatesNotice = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab').then((m) => ({ default: m.CertificatesNotice })));
 const ShelterDocumentsCentral = lazy(() => import('@/modules/shelter/components/ShelterDocumentsCentral'));
@@ -942,7 +943,10 @@ export default function OrganizationAdminPanelV3() {
 
         {activeGroupKey === 'settings' && activeSubKey === 'general' && (
           <SafeTab label="general">
-            <ClubGeneralAdminTab club={club} />
+            <div className="space-y-4">
+              {isAdmin && <ClubVerificationCard club={club} />}
+              <ClubGeneralAdminTab club={club} />
+            </div>
           </SafeTab>
         )}
         {activeGroupKey === 'settings' && activeSubKey === 'settings' && (
