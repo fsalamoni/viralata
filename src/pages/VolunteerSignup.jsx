@@ -42,7 +42,6 @@ import {
 } from '@/modules/shelter/hooks/useVolunteerProfile';
 import { VolunteerProfileForm } from '@/modules/shelter/components/VolunteerProfileForm';
 import VolunteerSignupCaptcha from '@/modules/shelter/components/VolunteerSignupCaptcha';
-import { useFCMRequest } from '@/modules/notifications/hooks/useFCMRequest';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { useScrollEnd } from '@/core/hooks/useScrollEnd';
 import { cn } from '@/core/lib/utils';
@@ -264,9 +263,6 @@ export default function VolunteerSignup() {
   const acceptTermsMutation = useAcceptVolunteerTerms(user?.uid);
   const joinMutation = useJoinShelterAsVolunteer();
 
-  // TASK-292: FCM push — solicita permissão após ação relevante (signup voluntário)
-  const { requestPushIfAppropriate } = useFCMRequest();
-
   const hasAcceptedTerms = Boolean(profile?.terms_accepted_at)
     && profile?.terms_version === VOLUNTEER_TERMS_VERSION;
   const hasProfile = Boolean(profile?.skills || profile?.availability);
@@ -378,9 +374,6 @@ export default function VolunteerSignup() {
         },
         actor: { uid: user.uid, email: user.email },
       });
-      // TASK-292: após ação relevante (signup voluntário), solicita push permission
-      // se ainda não foi pedido nesta sessão.
-      requestPushIfAppropriate(user.uid);
       // FIX DEFINITIVO (sw-v85): se já existia, mostrar mensagem específica
       // (D-IDEMPOTENT-JOIN: chamar 2x = mesmo resultado)
       if (joinResult?._alreadyExisted) {
