@@ -72,7 +72,7 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `SHELTER_ACTIONABLE_NOTIFICATIONS_V1` | `shelter_actionable_notifications_v1` | **ON** | Responder convite pelo sino | Aceitar ou recusar um convite sem sair da tela. | 1 |
 | `SHELTER_ADOPTION_WORKFLOW` | `shelter_adoption_workflow` | **ON** | Abrigos: etapas da adoção | Do pedido à entrega: conversa, visita, aprovação, adaptação e devolução. | 2 |
 | `SHELTER_DASHBOARD` | `shelter_dashboard` | **ON** | Abrigos: para resolver hoje | Lista no início do painel do abrigo com o que espera pela equipe: pedidos de adoção, conversas do dia, remédios, tarefas, rotina, estoque, lares temporários, comprovantes e pedidos da loja. Cada linha abre a aba onde se resolve. | 1 |
-| `SHELTER_DOCUMENTS_V1` | `shelter_documents_v1` | **ON** | Abrigos: documentos | Formulários, termos e contratos com versões e quem já aceitou. | 1 |
+| `SHELTER_DOCUMENTS_V1` | `shelter_documents_v1` | **ON** | Abrigos: documentos | Regras e orientações que o abrigo escreve e o público lê na página dele. | 1 |
 | `SHELTER_EXHIBITIONS` | `shelter_exhibitions` | **ON** | Abrigos: feiras de adoção | Eventos de adoção com um ou mais abrigos, e o destino de cada pet. | 1 |
 | `SHELTER_FCM_V1` | `shelter_fcm_v1` | **ON** | Avisos no celular | Notificações no aparelho, mesmo com o app fechado, para quem permitir. | 1 |
 | `SHELTER_FINANCE` | `shelter_finance` | **ON** | Abrigos: prestação de contas | Entradas, saídas, saldo e planilha para o público. | 5 |
