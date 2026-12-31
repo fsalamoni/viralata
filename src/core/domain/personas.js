@@ -73,7 +73,7 @@ export const PERSONA_LABEL = Object.freeze({
   [PERSONA_TYPE.SHELTER_STAFF]: 'Meu abrigo',
   [PERSONA_TYPE.COMMUNITY_STAFF]: 'Minha comunidade',
   [PERSONA_TYPE.VOLUNTEER]: 'Ser voluntário',
-  [PERSONA_TYPE.PLATFORM_ADMIN]: 'Admin master',
+  [PERSONA_TYPE.PLATFORM_ADMIN]: 'Administração',
 });
 
 /** Taglines (1 linha curta) para a tela de seleção. */

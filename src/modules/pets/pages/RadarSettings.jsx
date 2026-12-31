@@ -32,7 +32,7 @@ export default function RadarSettings() {
         <div className="arena-section-card-header">
           <h3 className="arena-section-card-title">Como funciona</h3>
           <p className="arena-section-card-description">
-            O Radar compara cada pet novo com a sua casa, rotina, família e orçamento, como no feed.
+            O Radar compara cada pet novo com a sua casa, rotina, família e orçamento, como na lista de pets.
             Mudou algo? <Link to="/onboarding?edit=1" className="text-primary underline">Atualize seu perfil</Link>.
           </p>
         </div>

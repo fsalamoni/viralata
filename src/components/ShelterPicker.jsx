@@ -123,7 +123,7 @@ export function ShelterPicker() {
                     <div className="flex-1 min-w-0">
                       <p className="truncate">{club.name || club.title || 'Abrigo'}</p>
                       <p className="text-xs text-muted-foreground">
-                        {m.role === 'admin' ? 'Admin' : 'Membro'}
+                        {m.role === 'admin' ? 'Administração' : 'Equipe'}
                       </p>
                     </div>
                     {isActive && <Check className="h-4 w-4 shrink-0 text-primary" />}

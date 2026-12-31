@@ -178,20 +178,20 @@ describe('calculateMatchScore — TASK-310', () => {
 
 describe('getMatchBadge', () => {
   it('alto >= 75', () => {
-    expect(getMatchBadge(75).label).toBe('Match alto');
-    expect(getMatchBadge(100).label).toBe('Match alto');
+    expect(getMatchBadge(75).label).toBe('Combina muito');
+    expect(getMatchBadge(100).label).toBe('Combina muito');
     expect(getMatchBadge(75).variant).toBe('high');
   });
 
   it('médio 40-74', () => {
-    expect(getMatchBadge(74).label).toBe('Match médio');
-    expect(getMatchBadge(40).label).toBe('Match médio');
+    expect(getMatchBadge(74).label).toBe('Combina');
+    expect(getMatchBadge(40).label).toBe('Combina');
     expect(getMatchBadge(74).variant).toBe('medium');
   });
 
   it('baixo < 40', () => {
-    expect(getMatchBadge(39).label).toBe('Match baixo');
-    expect(getMatchBadge(0).label).toBe('Match baixo');
+    expect(getMatchBadge(39).label).toBe('Combina pouco');
+    expect(getMatchBadge(0).label).toBe('Combina pouco');
     expect(getMatchBadge(39).variant).toBe('low');
   });
 });

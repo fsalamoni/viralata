@@ -331,7 +331,7 @@ export default function VolunteerSignup() {
       toast.success('Termo aceito.');
       setStep('profile');
     } catch (err) {
-      toast.error('Erro ao aceitar termo', { description: String(err?.message || err) });
+      toast.error('Não foi possível registrar o aceite', { description: String(err?.message || err) });
     }
   };
 

@@ -121,7 +121,7 @@ export async function deleteInterest(petId, userId) {
 
 /** Atualiza o status de um interesse (aprovado, rejeitado, chat aberto). */
 export async function updateInterestStatus(petId, userId, status, actor, options = {}) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   const id = interestId(petId, userId);
   await updateDoc(doc(db, COLLECTION, id), { status, updated_at: serverTimestamp() });
 

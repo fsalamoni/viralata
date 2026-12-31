@@ -93,8 +93,8 @@ const PETS_COLLECTION = 'pets';
  * @returns {Promise<{id: string}>}
  */
 export async function submitAdoptionApplication(input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = submitApplicationSchema.parse(input);
 
@@ -267,10 +267,10 @@ export async function getApplication(shelterClubId, applicationId) {
  * Se `to_status='rejected'`, exige `decision_notes`.
  */
 export async function decideApplication(shelterClubId, applicationId, decision, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!shelterClubId) throw new Error('shelterClubId é obrigatório');
   if (!applicationId) throw new Error('applicationId é obrigatório');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = decideApplicationSchema.parse(decision);
   if (parsed.to_status === 'adoption_completed') {
@@ -282,10 +282,10 @@ export async function decideApplication(shelterClubId, applicationId, decision, 
 
   const ref = doc(db, CLUBS_COLLECTION, shelterClubId, APPS_SUBCOLLECTION, applicationId);
   const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Application não encontrada.');
+  if (!snap.exists()) throw new Error('Pedido não encontrado.');
   const current = snap.data();
   if (current.shelter_club_id !== shelterClubId) {
-    throw new Error('Application não pertence a este abrigo.');
+    throw new Error('Este pedido é de outro abrigo.');
   }
   if (current.shelter_club_id !== shelterClubId) {
     // (dupla checagem — defence-in-depth)
@@ -300,7 +300,7 @@ export async function decideApplication(shelterClubId, applicationId, decision, 
 
   // Valida transição
   if (isTerminal(current.status)) {
-    throw new Error(`Application em status terminal (${current.status}). Não pode mudar.`);
+    throw new Error('Este pedido já foi encerrado.');
   }
   assertValidTransition(current.status, parsed.to_status);
 
@@ -346,13 +346,13 @@ export async function decideApplication(shelterClubId, applicationId, decision, 
  * Cancela uma application (pode ser o applicant ou o abrigo).
  */
 export async function cancelApplication(shelterClubId, applicationId, reason, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!shelterClubId || !applicationId) throw new Error('shelterClubId e applicationId são obrigatórios');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const ref = doc(db, CLUBS_COLLECTION, shelterClubId, APPS_SUBCOLLECTION, applicationId);
   const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error('Application não encontrada.');
+  if (!snap.exists()) throw new Error('Pedido não encontrado.');
   const current = snap.data();
 
   const isApplicant = current.applicant_uid === actor.uid;
@@ -360,7 +360,7 @@ export async function cancelApplication(shelterClubId, applicationId, reason, ac
     throw new Error('Só quem fez o pedido ou a equipe do abrigo pode cancelar.');
   }
   if (isTerminal(current.status)) {
-    throw new Error(`Application em status terminal (${current.status}).`);
+    throw new Error('Este pedido já foi encerrado.');
   }
 
   const toStatus = isApplicant ? 'withdrawn' : 'cancelled';
@@ -411,8 +411,8 @@ export async function cancelApplication(shelterClubId, applicationId, reason, ac
 
 /** Lê o pedido e confere se quem age é da equipe que decide. */
 async function _requireStaffApplication(shelterClubId, applicationId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
   const application = await getApplication(shelterClubId, applicationId);
   if (!application) throw new Error('Pedido não encontrado.');
   if (!(await canDecideApplications(shelterClubId, actor.uid))) {
@@ -449,8 +449,8 @@ export async function scheduleInterview(shelterClubId, applicationId, input, act
 
 /** Quem pediu confirma a conversa ou pede outro horário. */
 export async function replyInterview(shelterClubId, applicationId, { confirmed, message }, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
   const application = await getApplication(shelterClubId, applicationId);
   if (application?.applicant_uid !== actor.uid) throw new Error('Só quem fez o pedido pode responder.');
   const reply = String(message || '').trim().slice(0, 500);
@@ -532,8 +532,8 @@ export async function listAdoptionNotes(shelterClubId) {
 }
 
 export async function saveAdoptionNote(shelterClubId, applicationId, text, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
   await setDoc(doc(db, CLUBS_COLLECTION, shelterClubId, 'adoption_notes', applicationId), {
     text: String(text || '').trim().slice(0, 4000),
     updated_by_uid: actor.uid,

@@ -351,14 +351,13 @@ export function assertValidVolunteerStatusTransition(from, to) {
     throw new Error(`Status de voluntário inválido: ${to}`);
   }
   if (TERMINAL_SHELTER_STATUSES.includes(from)) {
-    throw new Error(`Voluntário em status terminal (${from}).`);
+    throw new Error('Este voluntariado já foi encerrado.');
   }
   if (from === to) return; // noop
   const allowed = VALID_SHELTER_STATUS_TRANSITIONS[from] || [];
   if (!allowed.includes(to)) {
     throw new Error(
-      `Transição inválida (voluntário): ${from} → ${to}. ` +
-      `Permitidas: [${allowed.join(', ')}]`,
+      'A situação mudou enquanto você olhava. Atualize a página e tente de novo.',
     );
   }
 }
@@ -377,8 +376,7 @@ export function assertValidBgCheckTransition(from, to) {
   const allowed = VALID_BG_CHECK_TRANSITIONS[from] || [];
   if (!allowed.includes(to)) {
     throw new Error(
-      `Transição inválida (background check): ${from} → ${to}. ` +
-      `Permitidas: [${allowed.join(', ')}]`,
+      'A situação mudou enquanto você olhava. Atualize a página e tente de novo.',
     );
   }
 }

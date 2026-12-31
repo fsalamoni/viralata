@@ -122,8 +122,8 @@ export async function getPetPhoto(photoId, shelterClubId) {
 // ─── Create ────────────────────────────────────────────────────────────
 
 export async function createPetPhoto(input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = createPetPhotoSchema.parse(input);
 
@@ -181,8 +181,8 @@ export async function createPetPhoto(input, actor) {
 // ─── Update ───────────────────────────────────────────────────────────
 
 export async function updatePetPhoto(photoId, shelterClubId, updates, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   await _verifyPhotoTenant(photoId, shelterClubId);
 
@@ -213,8 +213,8 @@ export async function updatePetPhoto(photoId, shelterClubId, updates, actor) {
  * Cloud Function agendada apaga fisicamente do Storage após 30d.
  */
 export async function softDeletePetPhoto(photoId, shelterClubId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   await _verifyPhotoTenant(photoId, shelterClubId);
 
@@ -239,8 +239,8 @@ export async function softDeletePetPhoto(photoId, shelterClubId, actor) {
  * Restaurar foto da lixeira (antes dos 30d).
  */
 export async function restorePetPhoto(photoId, shelterClubId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const photo = await _verifyPhotoTenant(photoId, shelterClubId);
   if (!photo.deleted_at) {

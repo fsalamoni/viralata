@@ -120,7 +120,7 @@ export default function PhotoFocusEditor({ open, onOpenChange, pet }) {
       onOpenChange(false);
     } catch (err) {
       logger.error('[PhotoFocusEditor] save failed:', err);
-      toast.error(err?.message || 'Erro ao salvar enquadramento');
+      toast.error(err?.message || 'Não foi possível salvar o enquadramento');
     }
   }
 

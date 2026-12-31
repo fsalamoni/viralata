@@ -232,7 +232,7 @@ export function RescueStep({ form, setValue }) {
               onValueChange={(v) => update('asilomar_status', v)}
             >
               <SelectTrigger id="asilomar_status">
-                <SelectValue placeholder="Selecione o status de saúde" />
+                <SelectValue placeholder="Como estava a saúde" />
               </SelectTrigger>
               <SelectContent>
                 {ASILOMAR_STATUS.map((s) => (

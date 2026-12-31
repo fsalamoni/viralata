@@ -184,7 +184,7 @@ describe('addTimelineEvent', () => {
         'p1', { type: 'note', data: { text: 'oi' } }, {},
         { shelterClubId: 'c1' },
       ),
-    ).rejects.toThrow(/actor\.uid/);
+    ).rejects.toThrow(/Entre na sua conta/);
   });
 
   it('rejeita payload de tipo errado', async () => {

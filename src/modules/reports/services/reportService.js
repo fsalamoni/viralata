@@ -11,7 +11,7 @@ import { createAuditLog } from '@/core/services/auditService';
 const COLLECTION = 'abuse_reports';
 
 export async function createAbuseReport({ description, latitude, longitude, address, photoFiles }, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   let photo_urls = [];
   if (photoFiles?.length) {
     photo_urls = await Promise.all(
@@ -43,7 +43,7 @@ export async function createAbuseReport({ description, latitude, longitude, addr
  * que o conteúdo seja apagado depois.
  */
 export async function createContentReport({ type, targetId, targetName, excerpt, path, reason, details }, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!actor?.uid) throw new Error('Entre na sua conta para denunciar.');
   const ref = await addDoc(collection(db, COLLECTION), {
     type,
@@ -77,7 +77,7 @@ export async function getAllReports() {
 }
 
 export async function updateReportStatus(reportId, status, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   const { doc, updateDoc } = await import('firebase/firestore');
   await updateDoc(doc(db, COLLECTION, reportId), {
     status,

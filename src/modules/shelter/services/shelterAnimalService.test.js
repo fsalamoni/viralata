@@ -169,7 +169,7 @@ describe('updateShelterAnimalProfile — erros', () => {
   it('lança erro se actor não tem uid', async () => {
     await expect(
       updateShelterAnimalProfile('pet-1', { asilomar_status: 'healthy' }, {}),
-    ).rejects.toThrow(/actor\.uid/);
+    ).rejects.toThrow(/Entre na sua conta/);
   });
 
   it('lança erro se updates não é objeto', async () => {

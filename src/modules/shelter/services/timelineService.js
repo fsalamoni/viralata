@@ -69,9 +69,9 @@ export async function listTimelineEvents(petId, shelterClubId, options = {}) {
  * passe via options.
  */
 export async function addTimelineEvent(petId, input, actor, options = {}) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!petId) throw new Error('petId é obrigatório');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
   if (!options.shelterClubId) {
     throw new Error('shelterClubId é obrigatório nas options (multi-tenant)');
   }

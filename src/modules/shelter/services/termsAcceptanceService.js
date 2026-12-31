@@ -122,9 +122,9 @@ export async function getPendingTypes(userId, requiredTypes) {
  * @returns {Promise<{id: string, ...payload}>}
  */
 export async function recordAcceptance(userId, input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!userId) throw new Error('userId é obrigatório');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
   if (userId !== actor.uid) {
     throw new Error('userId deve bater com actor.uid');
   }

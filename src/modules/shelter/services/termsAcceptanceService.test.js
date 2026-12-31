@@ -221,7 +221,7 @@ describe('recordAcceptance', () => {
         { terms_type: 'general', terms_version: v, document_hash: VALID_HASH, signature_text: 'Maria' },
         {},
       ),
-    ).rejects.toThrow(/actor/);
+    ).rejects.toThrow(/Entre na sua conta/);
   });
 
   it('rejeita versão desatualizada', async () => {

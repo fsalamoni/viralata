@@ -170,7 +170,7 @@ export function calculateMatchScore(profile, pet) {
  * @returns {{ label: string, variant: string }}
  */
 export function getMatchBadge(score) {
-  if (score >= 75) return { label: 'Match alto', variant: 'high' };
-  if (score >= 40) return { label: 'Match médio', variant: 'medium' };
-  return { label: 'Match baixo', variant: 'low' };
+  if (score >= 75) return { label: 'Combina muito', variant: 'high' };
+  if (score >= 40) return { label: 'Combina', variant: 'medium' };
+  return { label: 'Combina pouco', variant: 'low' };
 }

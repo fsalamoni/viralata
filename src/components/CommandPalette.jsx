@@ -26,7 +26,7 @@ const COMMANDS = [
   { id: 'voluntarios', label: 'Seja voluntário', keywords: 'voluntarios voluntariado ajudar', to: '/voluntarios', icon: Heart },
   { id: 'adocoes', label: 'Minhas adoções', keywords: 'pedidos favoritos interesses acompanhar painel', to: '/meu-painel', icon: Heart },
   { id: 'perfil', label: 'Meu perfil', keywords: 'perfil conta', to: '/perfil', icon: User },
-  { id: 'admin', label: 'Painel admin', keywords: 'admin dashboard flags', to: '/admin', icon: LayoutDashboard },
+  { id: 'admin', label: 'Administração', keywords: 'admin painel recursos', to: '/admin', icon: LayoutDashboard },
 ];
 
 export function CommandPalette() {

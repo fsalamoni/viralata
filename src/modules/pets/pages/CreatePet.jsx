@@ -259,7 +259,7 @@ export default function CreatePet() {
       if (urls.length === 0) throw new Error('Nenhuma URL de imagem retornada.');
       setPhotos((prev) => [...prev, ...urls].slice(0, 6));
     } catch {
-      toast.error('Erro ao fazer upload das fotos.');
+      toast.error('Não foi possível enviar as fotos. Tente de novo.');
     } finally {
       setUploading(false);
     }
@@ -312,10 +312,10 @@ export default function CreatePet() {
         owner_id: isOrg ? ownerId : user.uid,
         owner_type: isOrg ? 'organization' : 'user',
       });
-      toast.success('Pet cadastrado com sucesso!');
+      toast.success('Pet cadastrado.');
       navigate(`/pets/${newPetId}`);
     } catch {
-      toast.error(isEditing ? 'Erro ao atualizar pet. Tente novamente.' : 'Erro ao cadastrar pet. Tente novamente.');
+      toast.error(`Não foi possível ${isEditing ? 'salvar as alterações' : 'cadastrar o pet'}. Tente de novo.`);
     }
   }
 
@@ -551,7 +551,7 @@ export default function CreatePet() {
                       <OptionChip key={o.value} active={form.vaccinated === o.value} onClick={() => setValue('vaccinated', o.value, { shouldValidate: true })}>{o.label}</OptionChip>
                     ))}
                   </div>
-                  {errors.vaccinated && <p className="text-xs text-destructive">Selecione o status de vacinação</p>}
+                  {errors.vaccinated && <p className="text-xs text-destructive">Diga se o pet é vacinado</p>}
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {CHECKS.map(({ field, label }) => (

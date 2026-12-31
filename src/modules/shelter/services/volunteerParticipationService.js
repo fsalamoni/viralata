@@ -96,8 +96,8 @@ export async function getParticipation(shelterClubId, participationId) {
  * @param {object} actor - {uid} deve ser admin do abrigo
  */
 export async function createParticipation(input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = createVolunteerParticipationSchema.parse(input);
 
@@ -142,7 +142,7 @@ export async function createParticipation(input, actor) {
  * chegada. As regras exigem inscrição ativa e estes valores exatos.
  */
 export async function checkInVisit(clubId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!actor?.uid) throw new Error('Entre na sua conta para registrar a presença.');
   const now = new Date().toISOString();
   const visit = createVolunteerParticipationSchema.parse({
@@ -180,9 +180,9 @@ const UPDATABLE_FIELDS = ['event_label', 'event_date', 'role', 'notes'];
  * Atualiza campos editáveis de uma participation. Apenas o abrigo.
  */
 export async function updateParticipation(shelterClubId, participationId, input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!shelterClubId || !participationId) throw new Error('shelterClubId e participationId obrigatórios');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const ref = participationRef(shelterClubId, participationId);
   const current = await getDoc(ref);
@@ -231,9 +231,9 @@ export async function updateParticipation(shelterClubId, participationId, input,
  * @param {object} actor - {uid} deve ser admin do abrigo OU o próprio voluntário
  */
 export async function checkInOut(shelterClubId, participationId, input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!shelterClubId || !participationId) throw new Error('shelterClubId e participationId obrigatórios');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = participationCheckSchema.parse(input);
   const at = parsed.at || new Date().toISOString();
@@ -310,8 +310,8 @@ export async function checkInOut(shelterClubId, participationId, input, actor) {
  * escala, a vaga volta a ficar aberta.
  */
 export async function deleteParticipation(shelterClubId, participationId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const ref = participationRef(shelterClubId, participationId);
   const prev = await runTransaction(db, async (tx) => {

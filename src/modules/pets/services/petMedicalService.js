@@ -63,7 +63,7 @@ export async function listVetVisits(petId, maxResults = 50) {
  * @returns {Promise<string>} id da consulta criada
  */
 export async function createVetVisit(petId, data, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   const payload = {
     ...data,
@@ -86,7 +86,7 @@ export async function createVetVisit(petId, data, actor) {
  * Atualiza uma consulta existente. Só canManage.
  */
 export async function updateVetVisit(petId, visitId, updates, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await updateDoc(doc(db, 'pets', petId, 'vet_visits', visitId), {
     ...updates,
@@ -106,7 +106,7 @@ export async function updateVetVisit(petId, visitId, updates, actor) {
  * admin do clube. A Firestore rule vai recusar platform_admin-only).
  */
 export async function deleteVetVisit(petId, visitId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await deleteDoc(doc(db, 'pets', petId, 'vet_visits', visitId));
   await appendPetLog(petId, {
@@ -138,7 +138,7 @@ export async function listTreatments(petId, maxResults = 50) {
  * Cria um novo tratamento. Só canManage.
  */
 export async function createTreatment(petId, data, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   const payload = {
     ...data,
@@ -159,7 +159,7 @@ export async function createTreatment(petId, data, actor) {
 }
 
 export async function updateTreatment(petId, treatmentId, updates, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await updateDoc(doc(db, 'pets', petId, 'treatments', treatmentId), {
     ...updates,
@@ -174,7 +174,7 @@ export async function updateTreatment(petId, treatmentId, updates, actor) {
 }
 
 export async function deleteTreatment(petId, treatmentId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await deleteDoc(doc(db, 'pets', petId, 'treatments', treatmentId));
   await appendPetLog(petId, {
@@ -206,7 +206,7 @@ export async function listCareLog(petId, maxResults = 100) {
  * Cria um registro de cuidado. Só canManage.
  */
 export async function createCareLog(petId, data, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   const payload = {
     ...data,
@@ -226,7 +226,7 @@ export async function createCareLog(petId, data, actor) {
 }
 
 export async function updateCareLog(petId, careId, updates, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await updateDoc(doc(db, 'pets', petId, 'care_log', careId), {
     ...updates,
@@ -241,7 +241,7 @@ export async function updateCareLog(petId, careId, updates, actor) {
 }
 
 export async function deleteCareLog(petId, careId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await deleteDoc(doc(db, 'pets', petId, 'care_log', careId));
   await appendPetLog(petId, {
@@ -286,7 +286,7 @@ export async function listShelterActiveMedications(clubId) {
  * Cria uma medicação contínua. Só canManage.
  */
 export async function createMedication(petId, data, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   const pet = await ensureCanMutatePet(petId, actor);
   const payload = {
     // O início do painel e os lembretes acham os remédios do abrigo por este campo.
@@ -309,7 +309,7 @@ export async function createMedication(petId, data, actor) {
 }
 
 export async function updateMedication(petId, medicationId, updates, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await updateDoc(doc(db, 'pets', petId, 'medications', medicationId), {
     ...updates,
@@ -324,7 +324,7 @@ export async function updateMedication(petId, medicationId, updates, actor) {
 }
 
 export async function deleteMedication(petId, medicationId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await deleteDoc(doc(db, 'pets', petId, 'medications', medicationId));
   await appendPetLog(petId, {

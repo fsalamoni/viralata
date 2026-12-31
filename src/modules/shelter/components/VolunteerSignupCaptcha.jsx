@@ -110,7 +110,7 @@ export default function VolunteerSignupCaptcha({ onVerify, onError }) {
         role="alert"
       >
         <p className="font-medium">Verificação de segurança indisponível.</p>
-        <p className="text-xs">Por favor recarregue a página ou tente mais tarde.</p>
+        <p className="text-xs">Recarregue a página ou tente mais tarde.</p>
       </div>
     );
   }

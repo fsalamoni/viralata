@@ -50,7 +50,7 @@ export async function listUpcomingShifts(clubIds, now = new Date()) {
 }
 
 export async function joinShift(shift, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!actor?.uid) throw new Error('Entre na sua conta para participar.');
   if ((shift.slots_filled || 0) >= shift.slots_total) throw new Error('Esta escala já está completa.');
 

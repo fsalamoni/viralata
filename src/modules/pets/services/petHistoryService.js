@@ -61,7 +61,7 @@ export async function listDevolutions(petId, maxResults = 50) {
  * @param {object} actor (uid + displayName)
  */
 export async function createDevolution(petId, data, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!data.reason || data.reason.trim().length < 10) {
     throw new Error('Motivo da devolução deve ter ao menos 10 caracteres');
   }
@@ -84,7 +84,7 @@ export async function createDevolution(petId, data, actor) {
 }
 
 export async function updateDevolution(petId, devolutionId, updates, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await updateDoc(doc(db, 'pets', petId, 'devolutions', devolutionId), {
     ...updates,
@@ -99,7 +99,7 @@ export async function updateDevolution(petId, devolutionId, updates, actor) {
 }
 
 export async function deleteDevolution(petId, devolutionId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await deleteDoc(doc(db, 'pets', petId, 'devolutions', devolutionId));
   await appendPetLog(petId, {
@@ -144,7 +144,7 @@ export async function listAdoptersHistory(petId, maxResults = 50) {
  * @param {object} actor
  */
 export async function createAdopterHistory(petId, data, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   const payload = {
     ...data,
@@ -164,7 +164,7 @@ export async function createAdopterHistory(petId, data, actor) {
 }
 
 export async function updateAdopterHistory(petId, historyId, updates, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await updateDoc(doc(db, 'pets', petId, 'adopters_history', historyId), {
     ...updates,
@@ -179,7 +179,7 @@ export async function updateAdopterHistory(petId, historyId, updates, actor) {
 }
 
 export async function deleteAdopterHistory(petId, historyId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await deleteDoc(doc(db, 'pets', petId, 'adopters_history', historyId));
   await appendPetLog(petId, {

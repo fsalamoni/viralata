@@ -81,7 +81,7 @@ export const AUDIT_ACTION_LABELS = {
   pet_deleted: 'Pet removido',
   adoption_completed: 'Adoção concluída',
   adoption_interest_registered: 'Interesse em adoção registrado',
-  interest_status_updated: 'Status de interesse atualizado',
+  interest_status_updated: 'Situação do interesse atualizada',
   adoption_rating_created: 'Avaliação pós-adoção registrada',
   abuse_report_created: 'Denúncia de maus-tratos registrada',
   platform_feature_flag_changed: 'Recurso ligado ou desligado',

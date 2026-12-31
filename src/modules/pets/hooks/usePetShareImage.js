@@ -14,7 +14,7 @@ export function usePetShareImage() {
     setGenerating(true);
     try {
       const blob = await toBlob(node, { pixelRatio: 1 });
-      if (!blob) throw new Error('Falha ao gerar imagem.');
+      if (!blob) throw new Error('Não foi possível gerar a imagem.');
       const file = new File([blob], fileName, { type: 'image/png' });
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {

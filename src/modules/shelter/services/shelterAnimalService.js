@@ -60,12 +60,12 @@ export async function getShelterAnimalProfile(petId) {
  * @throws Error se o pet não existir
  */
 export async function updateShelterAnimalProfile(petId, updates, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!petId) throw new Error('petId é obrigatório');
   if (!updates || typeof updates !== 'object') {
     throw new Error('updates deve ser um objeto');
   }
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   // BUG-31 (2026-07-20): defense-in-depth — valida permissão ANTES de
   // qualquer escrita no doc do pet. Firestore rules também bloqueiam
@@ -168,10 +168,10 @@ export async function backfillShelterProfileFields(petId) {
  * @returns {Promise<{ rescue_number: string, created: boolean }>}
  */
 export async function assignRescueNumber(petId, { clubId, species, actor, date } = {}) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!petId) throw new Error('petId é obrigatório');
   if (!clubId) throw new Error('clubId é obrigatório');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   // Defense-in-depth: valida permissão de mutar o pet antes de escrever.
   await ensureCanMutatePet(petId, actor);

@@ -59,7 +59,7 @@ export function assertValidTransition(from, to) {
   }
   const allowed = VALID_TRANSITIONS[from] || [];
   if (!allowed.includes(to)) {
-    throw new Error(`Transição inválida: ${from} → ${to}. Permitidas: [${allowed.join(', ')}]`);
+    throw new Error('A situação mudou enquanto você olhava. Atualize a página e tente de novo.');
   }
 }
 

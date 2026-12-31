@@ -489,7 +489,7 @@ function ReceiptDialog({ open, onOpenChange, donation }) {
         file_size: file.size,
       }));
     } catch (err) {
-      toast.error(err?.message || 'Falha no upload.');
+      toast.error(err?.message || 'Não foi possível enviar o arquivo. Tente de novo.');
     } finally {
       setUploading(false);
     }
@@ -697,7 +697,7 @@ function ClubReceiptsSection({ clubId }) {
                 } className="rounded-full">
                   {RECEIPT_STATUS_LABELS[r.status]}
                 </Badge>
-                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditing(r)} aria-label="Editar status">
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditing(r)} aria-label="Mudar a situação">
                   <Edit2 className="h-3.5 w-3.5" />
                 </Button>
                 <Button
@@ -728,7 +728,7 @@ function ClubReceiptsSection({ clubId }) {
           onSave={async (status, note) => {
             try {
               await updateStatus.mutateAsync({ receiptId: editing.id, status, adminNote: note });
-              toast.success('Status atualizado.');
+              toast.success('Situação atualizada.');
               setEditing(null);
             } catch (err) {
               toast.error(err?.message || 'Não foi possível atualizar.');
@@ -753,14 +753,14 @@ function ReceiptStatusDialog({ receipt, onClose, onSave }) {
     <Dialog open={!!receipt} onOpenChange={(v) => !v && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Atualizar status do comprovante</DialogTitle>
+          <DialogTitle>Situação do comprovante</DialogTitle>
           <DialogDescription>
             {receipt?.user_name} — {receipt?.file_name}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>Status</Label>
+            <Label>Situação</Label>
             <div className="flex flex-wrap gap-2">
               {Object.values(RECEIPT_STATUS).map((s) => (
                 <button

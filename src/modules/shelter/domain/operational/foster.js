@@ -226,11 +226,11 @@ export function assertValidFosterTransition(from, to) {
   if (!FOSTER_STATUS.includes(from)) throw new Error(`Status inválido: ${from}`);
   if (!FOSTER_STATUS.includes(to)) throw new Error(`Status inválido: ${to}`);
   if (TERMINAL_STATUSES.includes(from)) {
-    throw new Error(`Placement em status terminal (${from}).`);
+    throw new Error('Este lar temporário já foi encerrado.');
   }
   const allowed = VALID_TRANSITIONS[from] || [];
   if (!allowed.includes(to)) {
-    throw new Error(`Transição inválida: ${from} → ${to}. Permitidas: [${allowed.join(', ')}]`);
+    throw new Error('A situação mudou enquanto você olhava. Atualize a página e tente de novo.');
   }
 }
 

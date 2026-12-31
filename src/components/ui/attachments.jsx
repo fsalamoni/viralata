@@ -50,7 +50,7 @@ export function useAttachmentUploader({ folder = 'attachments', max = DEFAULT_MA
             const meta = await uploadAttachment(file, { uid: user?.uid, folder });
             setItems((prev) => [...prev, meta]);
           } catch (err) {
-            toast.error(err.message || `Falha ao enviar ${file.name}.`);
+            toast.error(err.message || `Não foi possível enviar ${file.name}.`);
           }
         }
       } finally {

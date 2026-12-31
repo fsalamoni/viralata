@@ -183,7 +183,7 @@ describe('assertValidTransition', () => {
     expect(() => assertValidTransition('applied', 'rejected')).not.toThrow();
   });
   it('rejeita applied → adoption_completed (sem aprovação)', () => {
-    expect(() => assertValidTransition('applied', 'adoption_completed')).toThrow(/Transição inválida/);
+    expect(() => assertValidTransition('applied', 'adoption_completed')).toThrow(/situação mudou/);
   });
   it('rejeita rejected → qualquer (terminal)', () => {
     expect(() => assertValidTransition('rejected', 'approved')).toThrow();
@@ -226,7 +226,7 @@ describe('submitAdoptionApplication', () => {
       submitAdoptionApplication({ pet_id: 'p1', shelter_club_id: 'c1', applicant_form: {
         full_name: 'Maria', reason_to_adopt: 'Porque amo animais',
       } }, {}),
-    ).rejects.toThrow(/actor\.uid/);
+    ).rejects.toThrow(/Entre na sua conta/);
   });
 
   it('rejeita form sem reason_to_adopt', async () => {
@@ -320,14 +320,14 @@ describe('decideApplication', () => {
     mockGetDoc.mockResolvedValue(missingSnap());
     await expect(
       decideApplication('c1', 'a1', { to_status: 'under_review' }, { uid: 'u1' }),
-    ).rejects.toThrow(/não encontrada/);
+    ).rejects.toThrow(/Pedido não encontrado/);
   });
 
   it('rejeita sem actor.uid', async () => {
     setupGetDocMock({ appData: { status: 'applied', shelter_club_id: 'c1' } });
     await expect(
       decideApplication('c1', 'a1', { to_status: 'under_review' }, {}),
-    ).rejects.toThrow(/actor\.uid/);
+    ).rejects.toThrow(/Entre na sua conta/);
   });
 
   it('rejeita cross-tenant', async () => {
@@ -355,7 +355,7 @@ describe('decideApplication', () => {
     setupGetDocMock({ appData: { status: 'rejected', shelter_club_id: 'c1' } });
     await expect(
       decideApplication('c1', 'a1', { to_status: 'under_review' }, { uid: 'u1' }),
-    ).rejects.toThrow(/terminal/);
+    ).rejects.toThrow(/já foi encerrado/);
   });
 
   it('rejeita recusa sem motivo', async () => {
@@ -460,7 +460,7 @@ describe('cancelApplication', () => {
     mockGetDoc.mockResolvedValue(missingSnap());
     await expect(
       cancelApplication('c1', 'a1', 'mudei de ideia', { uid: 'u1' }),
-    ).rejects.toThrow(/não encontrada/);
+    ).rejects.toThrow(/Pedido não encontrado/);
   });
 
   it('rejeita cancelamento por quem não pediu nem é da equipe', async () => {
@@ -506,7 +506,7 @@ describe('cancelApplication', () => {
     } });
     await expect(
       cancelApplication('c1', 'a1', 'foo', { uid: 'u1' }),
-    ).rejects.toThrow(/terminal/);
+    ).rejects.toThrow(/já foi encerrado/);
   });
 });
 

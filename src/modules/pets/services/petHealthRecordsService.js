@@ -67,7 +67,7 @@ export async function listHealthRecords(petId, maxResults = 100) {
  * @returns {Promise<string>} id
  */
 export async function createHealthRecord(petId, data, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   const payload = {
     ...data,
@@ -91,7 +91,7 @@ export async function createHealthRecord(petId, data, actor) {
  * Atualiza um registro de saúde. Só canManage.
  */
 export async function updateHealthRecord(petId, recordId, updates, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await updateDoc(doc(db, 'pets', petId, SUB, recordId), {
     ...updates,
@@ -109,7 +109,7 @@ export async function updateHealthRecord(petId, recordId, updates, actor) {
  * Remove um registro de saúde. Só canManage.
  */
 export async function deleteHealthRecord(petId, recordId, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   await ensureCanMutatePet(petId, actor);
   await deleteDoc(doc(db, 'pets', petId, SUB, recordId));
   await appendPetLog(petId, {

@@ -203,7 +203,7 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   },
   [SHELTER_FEATURE_FLAG.SHELTER_VERIFIED_V1]: {
     label: 'Abrigos: selo de verificado',
-    description: 'O abrigo pede o selo em Configurações › Dados gerais, a administração da plataforma confere em Admin › Abrigos, e o selo aparece na página e no diretório. Sai sozinho se o nome ou o CNPJ mudar.',
+    description: 'O abrigo pede o selo em Configurações › Dados gerais, a administração da plataforma confere em Administração › Abrigos, e o selo aparece na página e no diretório. Sai sozinho se o nome ou o CNPJ mudar.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_SPONSORS_V1]: {
     label: 'Abrigos · parceiros e patrocínios',

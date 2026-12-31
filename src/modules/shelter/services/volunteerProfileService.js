@@ -92,8 +92,8 @@ async function copyHelpToShelters(uid, { skills, availability }) {
  * @param {object} actor - {uid} deve == uid
  */
 export async function upsertVolunteerProfile(uid, input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!uid) throw new Error('uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!uid) throw new Error('Entre na sua conta para continuar.');
   if (!actor?.uid || actor.uid !== uid) {
     throw new Error('Apenas o próprio voluntário pode editar o perfil.');
   }
@@ -155,8 +155,8 @@ export async function upsertVolunteerProfile(uid, input, actor) {
  * @param {object} actor - {uid, displayName?} deve == uid
  */
 export async function acceptVolunteerTerms(uid, acceptance, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!uid) throw new Error('uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!uid) throw new Error('Entre na sua conta para continuar.');
   if (!actor?.uid || actor.uid !== uid) {
     throw new Error('Apenas o próprio voluntário pode aceitar o termo.');
   }
@@ -296,8 +296,8 @@ export async function getShelterVolunteer(shelterClubId, volunteerUid) {
  * @param {object} actor - {uid} deve == volunteer_uid OU ser admin do abrigo
  */
 export async function joinShelterAsVolunteer(input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = joinShelterAsVolunteerSchema.parse(input);
 
@@ -441,9 +441,9 @@ async function notifyShelterOfOwnStatus(shelterClubId, volunteer, status, actor)
  * @param {object} actor - {uid} equipe do abrigo ou a própria pessoa
  */
 export async function updateShelterVolunteer(shelterClubId, volunteerUid, input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   if (!shelterClubId || !volunteerUid) throw new Error('shelterClubId e volunteerUid obrigatórios');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
 
   const parsed = updateShelterVolunteerSchema.parse(input);
 
@@ -567,9 +567,9 @@ export async function listUserVolunteerRosters(uid, options = {}) {
  * @param {object} actor - {uid} deve == uid
  */
 export async function withdrawVolunteerConsent(uid, input, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!uid) throw new Error('uid é obrigatório');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
+  if (!uid) throw new Error('Entre na sua conta para continuar.');
+  if (!actor?.uid) throw new Error('Entre na sua conta para continuar.');
   // Defesa: só o próprio voluntário pode revogar (não há admin
   // legítimo que precise disso — se houver, é caso de plataforma,
   // não de consentimento individual).

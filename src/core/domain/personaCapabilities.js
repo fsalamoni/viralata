@@ -115,14 +115,14 @@ const CAPABILITIES = {
   // ── Admin master: override, vê tudo. ──
   [PERSONA_TYPE.PLATFORM_ADMIN]: {
     topbarNav: [
-      { label: 'Admin', to: '/admin', icon: Shield },
+      { label: 'Administração', to: '/admin', icon: Shield },
       { label: 'Pets', to: '/feed', icon: PawPrint },
       { label: 'Abrigos', to: '/organizacoes', icon: Building2 },
       { label: 'Comunidades', to: '/comunidade', icon: Users },
     ],
     headerCTAs: [],
     bottomNav: [
-      { label: 'Admin', icon: Shield, to: '/admin' },
+      { label: 'Administração', icon: Shield, to: '/admin' },
       { label: 'Pets', icon: PawPrint, to: '/feed' },
       { label: 'Abrigos', icon: Building2, to: '/organizacoes' },
       { label: 'Comunidades', icon: Users, to: '/comunidade' },

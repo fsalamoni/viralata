@@ -132,7 +132,7 @@ export const AuthProvider = ({ children }) => {
       const result = await signInWithPopup(auth, googleProvider);
       return result;
     } catch (error) {
-      let userMessage = 'Erro ao fazer login com Google.';
+      let userMessage = 'Não foi possível entrar com o Google. Tente de novo.';
       if (error.code === 'auth/popup-closed-by-user') userMessage = 'Login cancelado. Tente novamente.';
       else if (error.code === 'auth/popup-blocked') userMessage = 'Pop-up bloqueado pelo navegador.';
       else if (error.code === 'auth/network-request-failed') userMessage = 'Erro de conexão. Verifique sua internet.';

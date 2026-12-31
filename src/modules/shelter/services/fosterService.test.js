@@ -156,7 +156,7 @@ describe('assertValidFosterTransition', () => {
     expect(() => assertValidFosterTransition('active', 'interrupted')).not.toThrow();
   });
   it('rejeita ended → qualquer (terminal)', () => {
-    expect(() => assertValidFosterTransition('ended', 'active')).toThrow(/terminal/);
+    expect(() => assertValidFosterTransition('ended', 'active')).toThrow(/já foi encerrado/);
   });
   it('rejeita pending → extended (precisa ativar antes)', () => {
     expect(() => assertValidFosterTransition('pending', 'extended')).toThrow();
@@ -357,7 +357,7 @@ describe('acceptFosterPlacement', () => {
       acceptFosterPlacement('c1', 'f-1', {
         terms_version: '2026-07-10', signature_text: 'Maria Silva',
       }, { uid: 'u-foster' }),
-    ).rejects.toThrow(/Transição inválida/);
+    ).rejects.toThrow(/situação mudou/);
   });
 });
 

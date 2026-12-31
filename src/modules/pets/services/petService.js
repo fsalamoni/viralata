@@ -95,7 +95,7 @@ export async function getPetsByOwner(ownerId, max) {
 
 /** Cria um novo pet. */
 export async function createPet(petData, actor) {
-  if (!db) throw new Error('Firebase não disponível');
+  if (!db) throw new Error('Serviço indisponível. Tente de novo em instantes.');
   const priorityScore = calculatePriorityScore({ created_at: { seconds: Date.now() / 1000 } });
   // TASK-V3-PET-OPS-LOG: pet_seq é o ID imutável e permanente do pet.
   // Gerado atomicamente via Firestore runTransaction (best-effort: max+1).
@@ -287,7 +287,7 @@ export async function completePetAdoption(petId, adoptedByUid, actor) {
   if (otherUserIds.length > 0) {
     await notifyUsers(otherUserIds, {
       title: 'Interesse não selecionado',
-      message: `${pet?.name || pet?.title || 'O pet'} foi adotado por outra pessoa. Continue procurando no feed!`,
+      message: `${pet?.name || pet?.title || 'O pet'} foi adotado por outra pessoa. Há outros pets esperando por você.`,
       type: NOTIFICATION_TYPE.ADOPTION_REJECTED,
       link: '/feed',
       actor,

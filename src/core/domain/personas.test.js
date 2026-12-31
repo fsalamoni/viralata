@@ -72,7 +72,7 @@ describe('personas (V4)', () => {
       expect(PERSONA_LABEL.shelter_staff).toBe('Meu abrigo');
       expect(PERSONA_LABEL.community_staff).toBe('Minha comunidade');
       expect(PERSONA_LABEL.volunteer).toBe('Ser voluntário');
-      expect(PERSONA_LABEL.platform_admin).toBe('Admin master');
+      expect(PERSONA_LABEL.platform_admin).toBe('Administração');
     });
   });
 

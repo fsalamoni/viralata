@@ -208,7 +208,7 @@ export async function getActivePersona(uid) {
  * @returns {Promise<void>}
  */
 export async function setActivePersona(uid, personaKey) {
-  if (!uid) throw new Error('uid é obrigatório');
+  if (!uid) throw new Error('Entre na sua conta para continuar.');
   if (!personaKey) throw new Error('personaKey é obrigatório');
   const { type, scopeId } = parsePersonaKey(personaKey);
   if (!ALL_PERSONAS.includes(type)) {
@@ -251,7 +251,7 @@ export async function setActivePersona(uid, personaKey) {
  * @returns {Promise<void>}
  */
 export async function enablePersona(uid, personaKey) {
-  if (!uid) throw new Error('uid é obrigatório');
+  if (!uid) throw new Error('Entre na sua conta para continuar.');
   if (!personaKey) throw new Error('personaKey é obrigatório');
 
   // Validação defensiva: personaKey deve ser tipo válido (D-PERSONA-MULTI)
@@ -292,7 +292,7 @@ export async function enablePersona(uid, personaKey) {
  * @returns {Promise<void>}
  */
 export async function enablePersonas(uid, personaKeys) {
-  if (!uid) throw new Error('uid é obrigatório');
+  if (!uid) throw new Error('Entre na sua conta para continuar.');
   if (!Array.isArray(personaKeys) || personaKeys.length === 0) return;
 
   try {
