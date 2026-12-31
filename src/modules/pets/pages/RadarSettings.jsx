@@ -28,7 +28,7 @@ export default function RadarSettings() {
 
   return (
     <div className={wrapperClass}>
-      <PageHero title="Radar de pets" description="Um aviso no sino quando entrar um pet que combina com você." />
+      <PageHero title="Radar de pets" description="Um aviso no sino quando entrar, no seu estado, um pet que combina com você." />
 
       {isLoading && <Skeleton className="h-24 w-full rounded-2xl" />}
       {isError && <ErrorState title="Não foi possível carregar o radar" onRetry={refetch} />}

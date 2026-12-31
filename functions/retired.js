@@ -5,7 +5,7 @@
  */
 'use strict';
 
-const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 
@@ -31,5 +31,17 @@ exports.aggregateVolunteerHours = onSchedule(
 // o contato vivem em `users/{uid}`, não neste documento: copiar daqui os apagava.
 exports.onVolunteerProfileUpdated = onDocumentUpdated(
   { document: 'users/{userId}/volunteer_profile/main', database: 'viralata', region },
+  () => null,
+);
+
+// O quadro kanban saiu do app: as tarefas (`tasks`) avisam por conta própria.
+exports.onKanbanTaskCreated = onDocumentCreated(
+  { document: 'clubs/{clubId}/kanban_tasks/{taskId}', database: 'viralata', region },
+  () => null,
+);
+
+// Nenhuma tela lia o espelho público dos lares temporários.
+exports.onFosterWriteMirror = onDocumentWritten(
+  { document: 'clubs/{clubId}/fosters/{fosterId}', database: 'viralata', region },
   () => null,
 );

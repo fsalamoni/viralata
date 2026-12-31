@@ -60,7 +60,7 @@ export const HELP_SECTIONS = [
       },
       {
         q: 'Não achei o animal que procuro. E agora?',
-        a: 'Ligue o radar. Ele compara cada animal novo com a sua casa, rotina e família e avisa quando combina.',
+        a: 'Ligue o radar. Ele compara cada animal novo do seu estado com a sua casa, rotina e família e avisa quando combina.',
         to: '/radar', cta: 'Ligar o radar',
       },
       {
