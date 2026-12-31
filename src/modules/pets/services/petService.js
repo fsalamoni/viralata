@@ -157,14 +157,14 @@ export async function ensureCanMutatePet(petId, actor) {
 
   // Platform admin sempre pode (regra do Firestore confirma)
   const isPlatformAdmin = actor.email === 'fsalamoni@gmail.com' || actor.isPlatformAdmin === true;
-  if (isPlatformAdmin) return;
+  if (isPlatformAdmin) return data;
 
   // Pets individuais: só o dono direto.
   if (data.owner_type !== 'organization') {
     if (data.owner_id !== actor.uid) {
       throw new Error('Você não tem permissão para modificar este pet.');
     }
-    return;
+    return data;
   }
 
   // Pet de ONG: checagem leve. A Firestore rule valida o membership
@@ -177,6 +177,7 @@ export async function ensureCanMutatePet(petId, actor) {
   // cadastrado por outro membro), a Firestore rule vai bloquear
   // a escrita de qualquer jeito. Não fazemos cache local aqui para
   // evitar requests extras.
+  return data;
 }
 
 /** Atualiza dados de um pet. */

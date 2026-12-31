@@ -37,6 +37,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { todayISO } from '@/core/utils/time';
 import { cn } from '@/core/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -209,7 +210,7 @@ function ShelterDonationCard({ donation, canManage, onEdit, onDelete, onAddFunds
   const pct = donation.goal > 0 ? Math.min(100, (Number(donation.raised || 0) / donation.goal) * 100) : 0;
   const concluded = donation.status === SHELTER_DONATION_STATUS.CONCLUDED;
   const active = donation.status === SHELTER_DONATION_STATUS.ACTIVE;
-  const isOverdue = donation.deadline && new Date(donation.deadline) < new Date() && active;
+  const isOverdue = donation.deadline && donation.deadline.slice(0, 10) < todayISO() && active;
 
   return (
     <section className="arena-section-card rounded-2xl">
@@ -293,7 +294,7 @@ function ShelterDonationCard({ donation, canManage, onEdit, onDelete, onAddFunds
             isOverdue ? 'text-destructive' : 'text-muted-foreground',
           )}>
             <Clock className="h-3.5 w-3.5" />
-            {isOverdue ? 'Prazo vencido' : `Prazo: ${donation.deadline}`}
+            {isOverdue ? 'Prazo vencido' : `Prazo: ${donation.deadline.slice(0, 10).split('-').reverse().join('/')}`}
           </div>
         )}
 

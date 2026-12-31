@@ -117,7 +117,6 @@ describe('useArenaPageClasses — behaviour', () => {
         const isBanned = page.includes('/BannedNotice.jsx');
         const isPnf = page.includes('/PageNotFound.jsx');
         const isEvents = page.includes('/EventsUnified');
-        const isAdminDebug = page.includes('/AdminDebugPage.jsx');
         const isLegislation = page.includes('/Legislation');
         const isOnboarding = page.includes('/OnboardingQuestionnaire.jsx');
         const isAdminDashboardV3 = page.includes('/AdminDashboard.jsx');
@@ -131,7 +130,7 @@ describe('useArenaPageClasses — behaviour', () => {
         const isVolunteerV3 = page.includes('VolunteerProgram');
         const isMuralV3 = page.includes('PublicMuralFeed');
         const isAllowed = isHome || isLogin || isBanned || isPnf || isEvents
-          || isAdminDebug || isLegislation || isOnboarding
+          || isLegislation || isOnboarding
           || isAdminDashboardV3 || isChatV3 || isCommunityV3
           || isClubV3 || isOrgAdminV3 || isPartnerAdmin || isProfileV3
           || isAdoptionV3 || isVolunteerV3 || isMuralV3;

@@ -164,4 +164,26 @@ describe('petOpsScheduling', () => {
       expect(proximityLabel({ visit_date: iso(2026, 6, 1) }, NOW, 'visit_date')).toBe(''); // passado → realizado
     });
   });
+
+  describe('medicação e tratamento (start_date)', () => {
+    const now = new Date(2026, 11, 31, 10);
+    const status = (record) => recordStatus(record, now, 'start_date');
+
+    it('em andamento do dia do início até o do fim, inclusive', () => {
+      expect(status({ start_date: '2026-12-31' })).toBe('ongoing');
+      expect(status({ start_date: '2026-12-01', end_date: '2026-12-31', status: 'active' })).toBe('ongoing');
+      expect(status({ start_date: '2027-01-01', scheduled_for: '2027-01-01' })).toBe('scheduled');
+      expect(status({ start_date: '2026-12-01', end_date: '2026-12-30' })).toBe('done');
+    });
+
+    it('encerrada ou pausada não está em andamento', () => {
+      expect(status({ start_date: '2026-12-01', status: 'completed' })).toBe('done');
+      expect(status({ start_date: '2026-12-01', status: 'paused' })).toBe('done');
+      expect(status({ start_date: '2026-12-01', completed_at: '2026-12-02T10:00:00Z' })).toBe('done');
+    });
+  });
+
+  it('data sem hora é o dia local: agendado para hoje não aparece como atrasado', () => {
+    expect(proximityLabel({ scheduled_for: '2026-12-31' }, new Date(2026, 11, 31, 10))).toBe('hoje');
+  });
 });

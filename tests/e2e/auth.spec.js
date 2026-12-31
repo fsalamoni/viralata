@@ -178,13 +178,6 @@ test.describe('Auth: rotas admin gateadas', () => {
       expect(hasAdminContent).toBe(0);
     });
   }
-
-  test('admin-debug também é gateado', async ({ page }) => {
-    // /admin-debug usa AdminRoute — visitante é jogado para /login.
-    await page.goto('/admin-debug');
-    await waitForAppReady(page);
-    await expect(page).toHaveURL(/\/login/);
-  });
 });
 
 // ─── Auth: rotas de abrigo (shelter admin) ───────────────────────────────────

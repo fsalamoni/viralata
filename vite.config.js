@@ -117,6 +117,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'jsdom',
+      // O fuso de quem usa: em UTC, data que aparece um dia antes no Brasil passa despercebida.
+      env: { TZ: 'America/Sao_Paulo' },
       globals: true,
       setupFiles: ['./vitest.setup.js'],
       include: [
