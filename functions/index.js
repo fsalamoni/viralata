@@ -294,6 +294,9 @@ exports.sendPushNotification = sendPushNotification;
 exports.onNotificationCreated = onNotificationCreated;
 exports.onKanbanTaskCreated = onKanbanTaskCreated;
 
+// ─── Prévia de link e Google: páginas de pet e abrigo ──────────────────
+exports.pageMeta = require('./pageMeta').pageMeta;
+
 // ─── TASK-022: LLM parser para importação de planilha ──────────────────
 // Endpoint LLM-assistido para inferir colunas de planilha de pets.
 // Requer ANTHROPIC_API_KEY no ambiente. Sem ela, retorna 503.

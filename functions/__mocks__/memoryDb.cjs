@@ -26,6 +26,7 @@ function memoryDb(docs = {}) {
   const query = (matches, filters = []) => ({
     where: (field, op, value) => query(matches, [...filters, [field, op, value]]),
     select: () => query(matches, filters),
+    limit: () => query(matches, filters),
     get: async () => ({
       docs: [...store.keys()].filter(matches).map(snap)
         .filter((s) => filters.every(([f, op, v]) => s.data()[f] != null && OPS[op](s.data()[f], v))),
