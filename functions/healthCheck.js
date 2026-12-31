@@ -43,7 +43,7 @@ exports.healthCheck = onRequest(
     } catch (err) {
       res.status(503).json({
         status: 'error',
-        version: require('../package.json').version,
+        version: require('./package.json').version,
         deps: {},
         timestamp: new Date().toISOString(),
         error: err.message || String(err),
