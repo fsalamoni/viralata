@@ -22,11 +22,12 @@ import {
 } from '@/components/ui/dialog';
 import { useConfirm } from '@/components/ui/confirm-provider';
 import { cn } from '@/core/lib/utils';
+import { downloadCsv } from '@/core/utils/csv';
 import { plural } from '@/core/utils/plural';
 import { safeHttpUrl } from '@/core/lib/externalUrl';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { SHELTER_FEATURE_FLAG } from '../domain/constants';
-import { csvCell, entryYear, oldLedgerToImport } from '../domain/finance/accountability';
+import { entryYear, oldLedgerToImport } from '../domain/finance/accountability';
 import {
   useAttachReceipt, useBudget, useFinanceReports, useImportMovements, useOldLedger, useReceipts,
 } from '../hooks/useShelterAccountability';
@@ -69,24 +70,16 @@ const EMPTY_FORM = {
 /* ============================== CSV Export ============================== */
 
 function exportCSV(entries, clubName) {
-  const header = ['Data', 'Tipo', 'Categoria', 'Valor (R$)', 'Observação'];
-  const rows = entries.map((e) => [
-    e.date || '',
-    e.type === SHELTER_LEDGER_TYPE.REVENUE ? 'Receita' : 'Despesa',
-    e.category || '',
-    Number(e.value || 0).toFixed(2),
-    e.note || '',
+  downloadCsv(`prestacao-contas-${clubName || 'abrigo'}-${toLocalISODate(new Date())}.csv`, [
+    ['Data', 'Tipo', 'Categoria', 'Valor (R$)', 'Observação'],
+    ...entries.map((e) => [
+      e.date || '',
+      e.type === SHELTER_LEDGER_TYPE.REVENUE ? 'Receita' : 'Despesa',
+      e.category || '',
+      Number(e.value) || 0,
+      e.note || '',
+    ]),
   ]);
-  const csv = [header, ...rows]
-    .map((row) => row.map((cell, i) => (i === 3 ? `"${cell}"` : csvCell(cell))).join(','))
-    .join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `prestacao-contas-${clubName || 'abrigo'}-${toLocalISODate(new Date())}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 /* ============================== Main tab ============================== */

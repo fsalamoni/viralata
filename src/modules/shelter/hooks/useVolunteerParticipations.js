@@ -19,9 +19,9 @@ const STALE_TIME_MS = 30_000;
 
 export function useParticipations(shelterClubId, options = {}) {
   // D-REACT-QUERY-KEY-PRIMITIVES (2026-07-30): queryKey com primitivos.
-  const { volunteerUid, eventType, exhibitionId } = options;
+  const { volunteerUid, eventType, exhibitionId, maxResults } = options;
   return useQuery({
-    queryKey: ['volunteer-participations', shelterClubId, volunteerUid ?? null, eventType ?? null, exhibitionId ?? null],
+    queryKey: ['volunteer-participations', shelterClubId, volunteerUid ?? null, eventType ?? null, exhibitionId ?? null, maxResults ?? null],
     queryFn: () => listParticipations(shelterClubId, options),
     enabled: Boolean(shelterClubId),
     staleTime: STALE_TIME_MS,

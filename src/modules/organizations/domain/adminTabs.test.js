@@ -57,6 +57,7 @@ describe('resolveTab', () => {
     expect(open('settings:general')[1]).toBe('general');
     expect(open('settings')[1]).toBe('general');
     expect(open('operational')[1]).toBe('animals');
+    expect(open('operational:indicators')[1]).toBe('numbers');
   });
 
   it('aba inexistente ou sem permissão cai no início', () => {

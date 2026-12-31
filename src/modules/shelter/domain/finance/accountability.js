@@ -82,13 +82,6 @@ export function buildAnnualReport({ year, entries, budget, receiptIds = new Set(
   };
 }
 
-/** Texto em planilha: aspas dobradas e nada de fórmula (=, +, -, @) executável. */
-export function csvCell(value) {
-  const s = String(value ?? '');
-  const safe = typeof value === 'string' && /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));

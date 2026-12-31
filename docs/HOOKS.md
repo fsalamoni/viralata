@@ -247,12 +247,6 @@ Tasks de pós-adoção do adotante.
 const { data: tasks = [] } = useMyPostAdoptionTasks();
 ```
 
-### `useReports(shelterClubId)`
-Relatórios do abrigo.
-```js
-const { data: reports = [] } = useReports(shelterClubId);
-```
-
 ### `useShelterLedger(shelterClubId)`
 Livro razão do abrigo.
 ```js
@@ -287,12 +281,6 @@ const { data: acceptance } = useTermsAcceptance();
 Galeria de fotos do abrigo.
 ```js
 const { data: gallery = [] } = useGallery(shelterClubId);
-```
-
-### `useIndicators(shelterClubId)`
-Indicadores do abrigo.
-```js
-const { data: indicators } = useIndicators(shelterClubId);
 ```
 
 ### `useGoogleFormsConfig(shelterClubId)`

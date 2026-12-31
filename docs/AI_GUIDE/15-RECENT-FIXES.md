@@ -1523,3 +1523,16 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 - **Barra de baixo**: item com `needs` em `personaCapabilities.js` some para quem não tem a permissão.
 - **Flag retirada**: `shelter_volunteers_v2`.
 - **Teste**: `tests/mobile/team-volunteers.spec.js`.
+
+---
+
+## §44. Relatórios do abrigo (2026-12-31)
+
+- **Por que tudo aparecia zerado**: `reportsService` e `indicatorsService` buscavam pets por `shelter_owner_club_id`, campo que pet de abrigo não tem (o dono fica em `owner_id`), passavam `Timestamp` para `new Date()` e devolviam lista vazia quando a leitura falhava. As duas abas saíram.
+- **Agora**: `?tab=numbers` abre `ShelterReportTab.jsx`. As contas ficam em `domain/operational/shelterReport.js`: uma lista só de movimentos (chegada, adoção e volta de cada pet), de onde saem cartões, gráfico, tabela e planilha. Endereços antigos (`reports`, `indicators`) continuam abrindo.
+- **De onde vem cada número**: chegada é `rescue_date` ou, sem ela, `created_at`; adoção é `adopters_history` mais o pet marcado como adotado sem histórico (sem repetir); volta é `devolutions`. São os mesmos registros da aba "Adoções e devoluções". Depois de uma volta, a espera recomeça.
+- **Data sem hora**: `toDay` trata `AAAA-MM-DD` e meia-noite em UTC como a data escrita. Com `new Date`, viraria a véspera no Brasil.
+- **Falha não vira zero**: `useShelterPetRecords` devolve `failed`, e as telas dizem de quantos pets faltam registros.
+- **Planilhas**: `core/utils/csv.js` (`;` entre colunas, acentos e vírgula decimal). A da prestação de contas abria no Excel em português com tudo numa coluna.
+- **Imprimir**: o conteúdo fica em `#print-area`; no papel sai a tabela em vez do gráfico.
+- **Teste**: `tests/mobile/manage-pet.spec.js` registra uma adoção e confere que o relatório soma mais uma.

@@ -192,53 +192,20 @@ painel admin** (Visão Geral → … → Lares Temporários).
 
 ---
 
-# 7. Relatórios (`ReportsTab`)
+# 7 e 8. Relatórios (`ShelterReportTab`)
 
 ## Pedido pelo user
-"Quero exportar dados do abrigo em CSV/PDF: animais, adoções, doações, voluntários. E poder compartilhar link assinado (com prazo) com veterinário/ONG parceira."
+"Quero exportar dados do abrigo em CSV/PDF" e "Quero KPIs: taxa de adoção, tempo médio de permanência, taxa de retorno pós-adoção".
 
 ## Entregue (código)
-- **Arquivo**: `src/modules/shelter/components/ReportsTab.jsx`.
-- **Tasks SCRUM done**:
-  - TASK-154: Relatórios exportação CSV/PDF.
-  - TASK-155: Relatórios compartilhamento seguro (link assinado).
-
-## Estado visual atual
-- ⚠️ **Aba em 2ª fileira** (inacessível).
-- ⚠️ **Flag OFF** por default.
+- **Arquivo**: `src/modules/shelter/components/ShelterReportTab.jsx`, com as contas em `domain/operational/shelterReport.js`.
+- Uma página só (`?tab=numbers`): período, chegadas, adoções, voltas, espera média, gráfico ou tabela, lares, vitrines, voluntários e quem está no abrigo hoje. Baixa planilha e imprime ou salva em PDF.
 
 ## Flag gate
-- `SHELTER_REPORTS` (default OFF).
+- `SHELTER_REPORTS` (ligada).
 
-## Ajustes pendentes
-- [ ] Resolver transbordar de tabs.
-- [ ] Validar export PDF em dados reais.
-- [ ] Validar link assinado.
-
----
-
-# 8. Indicadores (`IndicatorsTab`)
-
-## Pedido pelo user
-"Quero KPIs: taxa de adoção, tempo médio de permanência, taxa de retorno pós-adoção, conversão de voluntários."
-
-## Entregue (código)
-- **Arquivo**: `src/modules/shelter/components/IndicatorsTab.jsx`.
-- **Tasks SCRUM done**:
-  - TASK-602: Auditoria visual completa + fix de sobreposições.
-  - TASK-758: Refinar AdminDashboard.
-  - TASK-782, 784: Audit DS_V2.
-
-## Estado visual atual
-- ⚠️ **Aba em 2ª fileira** (inacessível).
-- ⚠️ **Flag OFF** por default.
-
-## Flag gate
-- `SHELTER_INDICATORS` (default OFF).
-
-## Ajustes pendentes
-- [ ] Resolver transbordar de tabs.
-- [ ] Conectar com agregações reais (atualmente mock?).
+## Ideia em aberto
+- [ ] Link com prazo para mostrar o relatório a quem é de fora.
 
 ---
 

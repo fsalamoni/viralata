@@ -39,8 +39,7 @@ const ClubEventsTab = lazy(() => import('../components/ClubEventsTab'));
 const ClubVerificationCard = lazy(() => import('../components/ClubVerificationCard'));
 const TasksBoard = lazy(() => import('@/modules/shelter/components/tasks/TasksBoard'));
 const ApplicationsList = lazy(() => import('@/modules/shelter/components/ApplicationsList'));
-const ReportsTab = lazy(() => import('@/modules/shelter/components/ReportsTab'));
-const IndicatorsTab = lazy(() => import('@/modules/shelter/components/IndicatorsTab'));
+const ShelterReportTab = lazy(() => import('@/modules/shelter/components/ShelterReportTab'));
 const ShelterHomeTab = lazy(() => import('@/modules/shelter/components/ShelterHomeTab'));
 const ExhibitionsManager = lazy(() => import('@/modules/shelter/components/ExhibitionsManager'));
 const VolunteersAdminTab = lazy(() => import('@/modules/shelter/components/VolunteersAdminTab'));
@@ -167,7 +166,7 @@ export default function OrganizationAdminPanel() {
     applications: () => <ApplicationsList shelterClubId={orgId} canAdmin actor={person} />,
     health: () => <PetOpsTab key={view.key} variant={view.variant} shelterClubId={orgId} canManage />,
     adoptions: () => <PetOpsTab key={view.key} variant={view.variant} shelterClubId={orgId} canManage />,
-    numbers: () => (view.key === 'indicators' ? <IndicatorsTab clubId={orgId} /> : <ReportsTab clubId={orgId} />),
+    numbers: () => <ShelterReportTab clubId={orgId} clubName={club.name} has={has} />,
     tasks: () => <TasksBoard clubId={orgId} actor={actor} canManage={isAdmin || allowed(CLUB_PERMISSION.ANIMALS)} />,
     team: () => <ClubTeamTab club={club} />,
     volunteers: () => <VolunteersAdminTab view={view.key} shelterClubId={orgId} club={club} currentUserUid={user?.uid} />,

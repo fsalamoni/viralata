@@ -5,6 +5,7 @@ import { Download, Search } from 'lucide-react';
 import {
   AUDIT_ACTION_LABELS, AUDIT_PAGE_SIZE, formatAuditDate, listAuditLogs, listUserAuditLogs,
 } from '@/core/services/auditService';
+import { downloadCsv } from '@/core/utils/csv';
 import { parseTimestamp } from '@/core/utils/timestamp';
 import { plural } from '@/core/utils/plural';
 import { Button } from '@/components/ui/button';
@@ -42,19 +43,13 @@ function detailsOf({ details }) {
 }
 
 function exportCsv(rows) {
-  const cell = (value) => {
-    const text = String(value ?? '');
-    // Apóstrofo na frente: o Excel executaria como fórmula.
-    return `"${(/^[=+\-@]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
-  };
-  const lines = rows.map((log) => [
-    formatAuditDate(log.created_at, log.created_at_ms), labelOf(log), MODULE_LABELS[classifyAuditModule(log.action)],
-    actorOf(log), targetOf(log), detailsOf(log),
+  downloadCsv('historico-de-acoes.csv', [
+    ['data', 'ação', 'área', 'quem fez', 'sobre quem', 'detalhes'],
+    ...rows.map((log) => [
+      formatAuditDate(log.created_at, log.created_at_ms), labelOf(log), MODULE_LABELS[classifyAuditModule(log.action)],
+      actorOf(log), targetOf(log), detailsOf(log),
+    ]),
   ]);
-  const text = [['data', 'ação', 'área', 'quem fez', 'sobre quem', 'detalhes'], ...lines].map((line) => line.map(cell).join(';')).join('\n');
-  const url = URL.createObjectURL(new Blob([`\ufeff${text}`], { type: 'text/csv;charset=utf-8' }));
-  Object.assign(document.createElement('a'), { href: url, download: 'historico-de-acoes.csv' }).click();
-  URL.revokeObjectURL(url);
 }
 
 export function AuditLogTable({ userId }) {

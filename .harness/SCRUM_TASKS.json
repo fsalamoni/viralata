@@ -19771,7 +19771,7 @@
     {
       "type": "bug",
       "category": "ui",
-      "status": "in_review",
+      "status": "done",
       "owner": "claude",
       "branch": "claude/project-thread-g5o0eu",
       "flag": null,
@@ -19779,7 +19779,7 @@
       "pr": 293,
       "blockedBy": [],
       "createdAt": "2026-12-31",
-      "updatedAt": "2026-12-31T16:00:00",
+      "updatedAt": "2026-12-31T18:00:00",
       "tags": [
         "projeto-2026-q4",
         "varredura-ux"
@@ -19792,6 +19792,31 @@
       ],
       "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §43",
       "description": "Seis permissões da equipe não tinham efeito, nenhuma tela tornava alguém administrador e o voluntário não conseguia pausar nem sair. Critério: uma linha por pessoa, só permissões que as regras aplicam, convite por link, voluntário dono da própria situação e teste automático no celular."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "in_review",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 295,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T18:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1002",
+      "priority": "high",
+      "title": "Relatórios do abrigo numa página só, com números que batem com os pets",
+      "relatedTasks": [
+        "TASK-1001"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §44",
+      "description": "Relatórios e Indicadores mostravam sempre zero. Critério: uma página com período, chegadas, adoções, voltas, espera média, gráfico ou tabela, planilha e impressão; os números saem dos mesmos registros da aba Adoções e devoluções; falha de leitura aparece como falha."
     }
   ],
   "definitionOfDone": [
