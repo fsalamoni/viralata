@@ -9,6 +9,8 @@ const mockGetDocs = vi.fn();
 const mockAddDoc = vi.fn();
 const mockUpdateDoc = vi.fn();
 const mockCreateAuditLog = vi.fn();
+const mockNotifyUsers = vi.fn();
+const mockCreateNotification = vi.fn();
 const mockCollection = vi.fn((db, ...path) => ({ _path: path.join('/') }));
 const mockDoc = vi.fn((db, ...path) => ({ _path: path.join('/') }));
 const mockQuery = vi.fn((...args) => ({ _q: true, _args: args }));
@@ -20,6 +22,7 @@ const mockDb = { _isDb: true };
 
 vi.mock('firebase/firestore', () => ({
   collection: (...args) => mockCollection(...args),
+  collectionGroup: (...args) => mockCollection(...args),
   doc: (...args) => mockDoc(...args),
   getDoc: (...args) => mockGetDoc(...args),
   getDocs: (...args) => mockGetDocs(...args),
@@ -40,6 +43,14 @@ vi.mock('@/core/services/auditService', () => ({
   createAuditLog: (...args) => mockCreateAuditLog(...args),
 }));
 
+vi.mock('@/core/services/notificationService', () => ({
+  createNotification: (...args) => mockCreateNotification(...args),
+  notifyUsers: (...args) => mockNotifyUsers(...args),
+}));
+vi.mock('@/modules/organizations/services/clubStaffService', () => ({
+  listClubStaffIds: vi.fn().mockResolvedValue(['u-equipe']),
+}));
+
 vi.mock('@/modules/shelter/services/timelineService', () => ({
   addTimelineEvent: vi.fn().mockResolvedValue({ id: 'tl-1' }),
 }));
@@ -51,6 +62,7 @@ const {
   endFosterPlacement,
   cancelFosterPlacement,
   listFosterPlacements,
+  listMyFosterPlacements,
   getFosterPlacement,
 } = await import('./fosterService');
 const {
@@ -72,6 +84,8 @@ beforeEach(() => {
   mockAddDoc.mockReset();
   mockUpdateDoc.mockReset();
   mockCreateAuditLog.mockReset().mockResolvedValue(null);
+  mockNotifyUsers.mockReset().mockResolvedValue(undefined);
+  mockCreateNotification.mockReset().mockResolvedValue(undefined);
 });
 
 function snap(data, id = 'f-1') {
@@ -165,6 +179,11 @@ describe('isFosterNearEnd / isFosterOverdue', () => {
   it('isFosterNearEnd: false se faltar muito', () => {
     expect(isFosterNearEnd('2027-01-01T00:00:00.000Z', new Date('2026-07-10T00:00:00.000Z'))).toBe(false);
   });
+  it('isFosterOverdue: o último dia ainda vale', () => {
+    const end = '2026-07-15T15:00:00.000Z'; // meio-dia em Brasília
+    expect(isFosterOverdue(end, new Date('2026-07-15T22:00:00.000Z'))).toBe(false);
+    expect(isFosterOverdue(end, new Date('2026-07-16T04:00:00.000Z'))).toBe(true);
+  });
   it('isFosterOverdue: true se já passou', () => {
     expect(isFosterOverdue('2020-01-01T00:00:00.000Z', new Date('2026-07-10T00:00:00.000Z'))).toBe(true);
   });
@@ -254,6 +273,40 @@ describe('proposeFosterPlacement', () => {
         { uid: 'u1' },
       ),
     ).rejects.toThrow(/end_date/);
+  });
+});
+
+describe('avisos do lar temporário', () => {
+  const pending = { status: 'pending', shelter_club_id: 'c1', foster_uid: 'u-foster', pet_id: 'p1', pet_name: 'Bento', proposed_by_uid: 'u-abrigo' };
+
+  it('proposta avisa a pessoa e nasce com ended_at null (o índice de grupo exige o campo)', async () => {
+    mockAddDoc.mockResolvedValue({ id: 'f-new' });
+    await proposeFosterPlacement({ ...validInput, pet_name: 'Bento' }, { uid: 'u-abrigo' });
+    expect(mockAddDoc.mock.calls[0][1]).toMatchObject({ ended_at: null, pet_name: 'Bento', proposed_by_uid: 'u-abrigo' });
+    expect(mockCreateNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'u-foster', link: '/perfil#lares-temporarios' }),
+    );
+  });
+
+  it('aceite e recusa avisam o abrigo; cancelamento do abrigo avisa a pessoa', async () => {
+    mockGetDoc.mockResolvedValue(snap(pending));
+    await acceptFosterPlacement('c1', 'f-1', {
+      terms_version: '1', signature_text: 'Maria', document_hash: 'abc',
+    }, { uid: 'u-foster' });
+    await cancelFosterPlacement('c1', 'f-1', '', { uid: 'u-foster' });
+    expect(mockNotifyUsers).toHaveBeenCalledTimes(2);
+    expect(mockNotifyUsers.mock.calls[0][0]).toEqual(['u-abrigo', 'u-equipe']);
+    expect(mockCreateNotification).not.toHaveBeenCalled();
+    await cancelFosterPlacement('c1', 'f-1', 'mudou', { uid: 'u-abrigo' });
+    expect(mockCreateNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('lista da pessoa traz as propostas sem resposta primeiro', async () => {
+    mockGetDocs.mockResolvedValue({ docs: [
+      { id: 'a', data: () => ({ status: 'ended', start_date: '2026-09-01' }) },
+      { id: 'b', data: () => ({ status: 'pending', start_date: '2026-01-01' }) },
+    ] });
+    expect((await listMyFosterPlacements('u-foster')).map((p) => p.id)).toEqual(['b', 'a']);
   });
 });
 

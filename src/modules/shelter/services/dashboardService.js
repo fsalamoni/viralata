@@ -170,7 +170,7 @@ export function subscribeDashboard(clubId, callback, options = {}) {
   // 4) Fosters (subcoleção do abrigo, ativos)
   const fostersQ = query(
     collection(db, CLUBS_COLLECTION, clubId, DASHBOARD_COLLECTIONS.FOSTERS),
-    where('status', '==', 'active'),
+    where('status', 'in', ['active', 'extended']),
     limit(500),
   );
   unsubscribers.push(

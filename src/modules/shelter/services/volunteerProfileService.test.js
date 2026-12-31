@@ -108,10 +108,10 @@ function missingSnap() {
 // ════════════════════════════════════════════════════════════════════
 
 describe('Enums', () => {
-  it('VOLUNTEER_SKILLS tem 6 valores', () => {
-    expect(VOLUNTEER_SKILLS.length).toBe(6);
+  it('VOLUNTEER_SKILLS tem 7 valores', () => {
+    expect(VOLUNTEER_SKILLS.length).toBe(7);
     expect(VOLUNTEER_SKILLS).toEqual([
-      'dog_walking', 'cat_socialization', 'transport', 'grooming', 'photography', 'events',
+      'dog_walking', 'cat_socialization', 'transport', 'grooming', 'photography', 'events', 'foster_home',
     ]);
   });
 

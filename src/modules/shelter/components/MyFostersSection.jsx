@@ -1,193 +1,134 @@
 /**
- * @fileoverview MyFostersSection — seção "Meus Lares Temporários" no
- * /perfil (TASK-133). Lista placements onde o usuário é o foster
- * (foster_uid), agrupados por status (ativo/encerrado/cancelado).
- *
- * Multi-tenant: collectionGroup query em `foster_placements`.
+ * @fileoverview MyFostersSection: "Meus lares temporários" em /perfil.
+ * Aqui a pessoa responde às propostas dos abrigos e acompanha os acolhimentos.
  */
-
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Home, Calendar, CheckCircle2, XCircle, Loader2, AlertCircle,
-  PawPrint, ChevronRight,
-} from 'lucide-react';
+import { CalendarRange, Home, PawPrint } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
-import { db } from '@/core/config/firebase';
-import { collection, query, where, orderBy, getDocs, limit } from 'firebase/firestore';
-import { logger } from '@/core/lib/logger';
-import { cn } from '@/core/lib/utils';
+import { confirmDialog } from '@/components/ui/confirm-provider';
+import { useToast } from '@/components/ui/use-toast';
+import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { FOSTER_TERMS_TEXT, FOSTER_TERMS_VERSION } from '@/modules/shelter/domain/legal/fosterTerms';
+import { useAcceptFoster, useCancelFoster, useMyFosters } from '@/modules/shelter/hooks/useFosters';
+import SingleAcceptanceDialog from '@/modules/shelter/components/legal/SingleAcceptanceDialog';
+import { FosterStatusBadge } from '@/modules/shelter/components/FostersList';
 
-const STATUS_META = {
-  active: { label: 'Ativo', icon: CheckCircle2, color: 'emerald' },
-  pending: { label: 'Pendente', icon: Calendar, color: 'amber' },
-  extended: { label: 'Prorrogado', icon: Calendar, color: 'blue' },
-  ended_returned: { label: 'Encerrado (devolvido)', icon: CheckCircle2, color: 'gray' },
-  ended_adopted: { label: 'Adotado direto', icon: PawPrint, color: 'purple' },
-  ended: { label: 'Encerrado', icon: CheckCircle2, color: 'gray' },
-  cancelled_by_foster: { label: 'Cancelado por você', icon: XCircle, color: 'red' },
-  cancelled_by_shelter: { label: 'Cancelado pelo abrigo', icon: XCircle, color: 'red' },
-};
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : 'sem data');
 
-function formatDate(iso) {
-  if (!iso) return '—';
-  try {
-    const d = typeof iso === 'string' ? new Date(iso) : iso?.toDate?.();
-    if (!d || Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
-  } catch {
-    return '—';
-  }
-}
-
-function FosterRow({ placement }) {
-  const status = STATUS_META[placement.status] || STATUS_META.active;
-  const Icon = status.icon;
+function FosterRow({ placement: p, onAccept, onDecline, busy }) {
+  const pet = p.pet_name || 'este pet';
   return (
     <li
-      className="flex items-center justify-between gap-3 p-3 rounded-md border border-border/40 hover:bg-muted/30"
-      data-testid={`foster-placement-${placement.id}`}
+      className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center ${p.status === 'pending' ? 'border-primary/40 bg-primary/5' : 'border-border'}`}
+      data-testid={`foster-placement-${p.id}`}
     >
-      <div className="flex-1 min-w-0 space-y-1">
-        <div className="flex items-center gap-2 flex-wrap">
-          <Badge
-            className={cn(
-              'text-xs',
-              status.color === 'emerald' && 'bg-emerald-100 text-emerald-800 border-emerald-300',
-              status.color === 'amber' && 'bg-amber-100 text-amber-800 border-amber-300',
-              status.color === 'blue' && 'bg-blue-100 text-blue-800 border-blue-300',
-              status.color === 'gray' && 'bg-gray-100 text-gray-800 border-gray-300',
-              status.color === 'red' && 'bg-red-100 text-red-800 border-red-300',
-              status.color === 'purple' && 'bg-purple-100 text-purple-800 border-purple-300',
-            )}
-          >
-            <Icon className="h-3 w-3 mr-1" />
-            {status.label}
-          </Badge>
-          {placement.pet_name && (
-            <span className="text-sm font-medium">
-              <PawPrint className="h-3 w-3 inline-block mr-1" />
-              {placement.pet_name}
-            </span>
-          )}
+      {p.pet_photo_url
+        ? <img src={p.pet_photo_url} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" loading="lazy" />
+        : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-muted"><PawPrint className="h-6 w-6 text-muted-foreground" aria-hidden="true" /></span>}
+      <div className="min-w-0 flex-1 space-y-1 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to={`/pet/${p.pet_id}`} className="font-semibold text-foreground hover:underline">{p.pet_name || 'Ver pet'}</Link>
+          {p.status !== 'pending' && <FosterStatusBadge status={p.status} />}
         </div>
-        <p className="text-xs text-muted-foreground">
-          {placement.shelter_name || placement.shelter_club_id} ·{' '}
-          {formatDate(placement.start_date)} → {formatDate(placement.end_date)}
+        <p className="text-muted-foreground">
+          {p.status === 'pending' && 'Proposta de '}
+          <Link to={`/organizacoes/${p.shelter_club_id}`} className="underline">{p.shelter_name || 'Ver abrigo'}</Link>
+        </p>
+        <p className="flex items-center gap-1.5 text-muted-foreground">
+          <CalendarRange className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {day(p.start_date)} a {day(p.end_date)}
         </p>
       </div>
-      {placement.pet_id && (
-        <Button asChild size="sm" variant="ghost">
-          <Link to={`/pet/${placement.pet_id}`}>
-            Ver pet <ChevronRight className="h-3 w-3 ml-1" />
-          </Link>
-        </Button>
+      {p.status === 'pending' && (
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={busy} onClick={() => onAccept(p)} aria-label={`Aceitar acolher ${pet}`}>Aceitar</Button>
+          <Button variant="outline" disabled={busy} onClick={() => onDecline(p)} aria-label={`Recusar acolher ${pet}`}>Não posso</Button>
+        </div>
       )}
     </li>
   );
 }
 
-function PlacementsList({ placements, status }) {
-  const filtered = placements.filter((p) => {
-    if (status === 'active') return ['active', 'extended', 'pending'].includes(p.status);
-    if (status === 'ended') return ['ended_returned', 'ended_adopted', 'ended'].includes(p.status);
-    if (status === 'cancelled') return ['cancelled_by_foster', 'cancelled_by_shelter'].includes(p.status);
-    return true;
-  });
-  if (filtered.length === 0) {
-    return (
-      <p className="text-xs text-muted-foreground italic px-3 py-2">
-        Nenhum nesta categoria.
-      </p>
-    );
-  }
-  return (
-    <ul className="space-y-1.5" aria-label={`Lares temporários ${status}`}>
-      {filtered.map((p) => <FosterRow key={p.id} placement={p} />)}
-    </ul>
-  );
-}
-
 export function MyFostersSection({ userUid }) {
-  const [placements, setPlacements] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (!userUid) return;
-    let cancelled = false;
-    setLoading(true);
-    (async () => {
-      try {
-        // collectionGroup query: lista placements onde foster_uid == userUid
-        const q = query(
-          collection(db, 'foster_placements'),
-          where('foster_uid', '==', userUid),
-          orderBy('start_date', 'desc'),
-          limit(50),
-        );
-        const snap = await getDocs(q);
-        if (cancelled) return;
-        const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setPlacements(items);
-        setLoading(false);
-      } catch (err) {
-        if (!cancelled) {
-          logger.warn('MyFostersSection', { err: String(err) });
-          setError(err.message);
-          setLoading(false);
-        }
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [userUid]);
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const { data: placements = [], isLoading, isError, refetch } = useMyFosters(userUid);
+  const accept = useAcceptFoster();
+  const decline = useCancelFoster();
+  const [accepting, setAccepting] = useState(null);
 
   if (!userUid) return null;
+  const actor = { uid: userUid, displayName: user?.displayName };
+
+  const handleDecline = async (p) => {
+    const ok = await confirmDialog({
+      title: `Avisar que não pode acolher ${p.pet_name || 'este pet'}?`,
+      description: 'O abrigo é avisado e procura outra pessoa.',
+      confirmLabel: 'Avisar o abrigo',
+      cancelLabel: 'Voltar',
+      destructive: false,
+    });
+    if (!ok) return;
+    try {
+      await decline.mutateAsync({ shelterClubId: p.shelter_club_id, fosterId: p.id, actor });
+      toast.success('O abrigo foi avisado.');
+    } catch (err) {
+      toast.error('Não foi possível responder', { description: String(err?.message || err) });
+    }
+  };
 
   return (
-    <section className="rounded-[24px] border-emerald-200" data-testid="my-fosters-section">
+    <section className="arena-section-card" data-testid="my-fosters-section">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex items-center gap-2 text-base font-bold">
-          <Home className="h-5 w-5 text-emerald-700" />
-          Meus Lares Temporários
+        <h3 className="arena-section-card-title flex items-center gap-2">
+          <Home className="h-5 w-5 text-primary" aria-hidden="true" /> Meus lares temporários
         </h3>
-        <p className="arena-section-card-description">
-          Pets que você acolheu ou está acolhendo temporariamente.
-        </p>
       </div>
-      <div className="arena-section-card-body p-6 pt-0 space-y-4">
-        {loading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-16 w-full" />
-          </div>
-        ) : error ? (
-          <div className="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-sm text-destructive" role="alert">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {error}
-          </div>
+      <div className="arena-section-card-body">
+        {isLoading ? (
+          <Skeleton className="h-20 w-full rounded-xl" />
+        ) : isError ? (
+          <p className="text-sm text-muted-foreground">
+            Não foi possível carregar.{' '}
+            <button type="button" className="underline" onClick={() => refetch()}>Tentar de novo</button>
+          </p>
         ) : placements.length === 0 ? (
           <EmptyState
             icon={Home}
             title="Você ainda não acolheu nenhum pet"
-            description="Quando você fizer um Lar Temporário pelo abrigo, os placements aparecerão aqui."
-            action={
-              <Button asChild>
-                <Link to="/lares-temporarios">Ver oportunidades de LT</Link>
-              </Button>
-            }
+            description="As propostas dos abrigos aparecem aqui."
+            action={<Button asChild><Link to="/lares-temporarios">Como ser lar temporário</Link></Button>}
           />
         ) : (
-          <div className="space-y-4">
-            <PlacementsList placements={placements} status="active" />
-            <PlacementsList placements={placements} status="ended" />
-            <PlacementsList placements={placements} status="cancelled" />
-          </div>
+          <ul className="space-y-3">
+            {placements.map((p) => (
+              <FosterRow key={p.id} placement={p} onAccept={setAccepting} onDecline={handleDecline} busy={decline.isPending} />
+            ))}
+          </ul>
         )}
       </div>
+
+      <SingleAcceptanceDialog
+        open={Boolean(accepting)}
+        onOpenChange={(open) => { if (!open) setAccepting(null); }}
+        title="Termo de lar temporário"
+        description={`Leia e assine para acolher ${accepting?.pet_name || 'o pet'}.`}
+        documentText={FOSTER_TERMS_TEXT}
+        documentVersion={FOSTER_TERMS_VERSION}
+        prefillSignature={user?.displayName || ''}
+        acceptButtonLabel="Assinar e aceitar"
+        onAccept={async ({ signature, documentHash, documentVersion }) => {
+          await accept.mutateAsync({
+            shelterClubId: accepting.shelter_club_id,
+            fosterId: accepting.id,
+            acceptance: { terms_version: documentVersion, signature_text: signature, document_hash: documentHash },
+            actor,
+          });
+          toast.success('Combinado!', { description: 'O abrigo foi avisado e vai falar com você sobre a entrega.' });
+        }}
+      />
     </section>
   );
 }

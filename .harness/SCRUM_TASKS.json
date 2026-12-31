@@ -19384,6 +19384,32 @@
       ],
       "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §17",
       "description": "Escalas, página pública do abrigo, comunidade, loja, denúncia, favoritos, tarefas e perfil passam a gravar e a mostrar dados reais com as rules de produção. Critério: cada ação conferida no emulador como a pessoa que usa a tela."
+    },
+    {
+      "type": "bug",
+      "category": "shelter",
+      "status": "in_review",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 267,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T03:00:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux",
+        "lar-temporario"
+      ],
+      "id": "TASK-985",
+      "priority": "high",
+      "title": "Lar temporário de ponta a ponta: o abrigo propõe, a pessoa responde",
+      "relatedTasks": [
+        "TASK-984"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §18",
+      "description": "O abrigo escolhe o pet, a pessoa e as datas; a pessoa recebe um aviso, lê o termo e aceita ou recusa no perfil; o abrigo prorroga e finaliza. Critério: fluxo inteiro no emulador, com as rules reais, no celular."
     }
   ],
   "definitionOfDone": [

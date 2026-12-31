@@ -20,6 +20,18 @@ export const FOSTER_STATUS = Object.freeze([
   'interrupted', // Animal voltou antes do prazo (problema)
 ]);
 
+export const FOSTER_STATUS_LABELS = Object.freeze({
+  pending: 'Aguardando resposta',
+  active: 'Em andamento',
+  extended: 'Prorrogado',
+  ended: 'Finalizado',
+  cancelled: 'Cancelado',
+  interrupted: 'Interrompido',
+});
+
+/** Ainda ocupam o pet e o lar. */
+export const FOSTER_LIVE_STATUSES = Object.freeze(['pending', 'active', 'extended']);
+
 // Estados terminais
 const TERMINAL_STATUSES = Object.freeze(['ended', 'cancelled', 'interrupted']);
 
@@ -154,6 +166,10 @@ export const fosterPlacementSchema = z.object({
 export const createFosterPlacementSchema = fosterProfileSchema.omit({
   terms_accepted_at: true, terms_version: true,
 }).extend({
+  // Cópias para exibição: quem recebe a proposta não lê o cadastro do abrigo.
+  pet_name: z.string().max(120).optional(),
+  pet_photo_url: z.string().max(1000).optional(),
+  shelter_name: z.string().max(200).optional(),
   shelter_club_id: z.string().min(1).max(128),
   pet_id: z.string().min(1).max(128),
   foster_uid: z.string().min(1).max(128),
@@ -168,6 +184,7 @@ export const createFosterPlacementSchema = fosterProfileSchema.omit({
 export const acceptFosterPlacementSchema = z.object({
   terms_version: z.string().min(1).max(20),  // versão do termo aceito
   signature_text: z.string().min(2).max(120), // nome digitado (substitui e-assinatura da Fase 18)
+  document_hash: z.string().max(128).nullish(), // SHA-256 do texto aceito
 }).strict();
 
 /**
@@ -236,8 +253,14 @@ export function isFosterNearEnd(endDate, now = new Date()) {
 }
 
 /**
- * Verifica se o placement está vencido.
+ * Verifica se o placement está vencido. As datas são gravadas ao meio-dia,
+ * então o prazo só vence quando o último dia termina.
  */
 export function isFosterOverdue(endDate, now = new Date()) {
-  return new Date(endDate) < now;
+  return new Date(endDate).getTime() + 12 * 60 * 60 * 1000 < now.getTime();
+}
+
+/** 'AAAA-MM-DD' do campo de data vira ISO ao meio-dia local: não muda de dia ao exibir. */
+export function fosterDateToIso(day) {
+  return new Date(`${day}T12:00:00`).toISOString();
 }

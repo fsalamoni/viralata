@@ -1195,3 +1195,24 @@ Portado das arenas do pickleball, atrás de `SHELTER_OPERATIONS_V1` (OFF). Aba
 - O saldo só muda na mesma transação de um movimento (garantido nas rules).
 - Leitura e escrita pedem a permissão `animals`; ser membro comum não basta.
 - Consumo nunca tira de lote vencido; vencido sai por "Perda ou descarte".
+
+## §19. Lar temporário de ponta a ponta (2026-12-31)
+
+| Causa raiz | Correção |
+|---|---|
+| "Quero ser lar temporário" levava a `/lares-temporarios/novo`, que não existe | Leva a `/voluntarios/seja?abrigo={id}&lar=1`, com a atividade `foster_home` já marcada |
+| O abrigo não tinha tela para propor (`useProposeFoster` sem uso) | `ProposeFosterDialog`: pet, pessoa e datas; a pessoa recebe um aviso |
+| Perfil e painel da pessoa liam a coleção raiz `foster_placements`, que não existe | `listMyFosterPlacements` lê `clubs/{id}/fosters` por `collectionGroup`, com o índice que já existia |
+| O aceite mandava `document_hash` para um schema `strict`: sempre dava erro | Campo aceito e gravado |
+| Filtro por status + `orderBy(start_date)` sem índice | Lista única, filtrada na tela |
+
+**Fluxo**: `pending` (abrigo propõe) → `active` ou `cancelled` (só a pessoa responde, em
+`/perfil#lares-temporarios`) → `extended` → `ended` (abrigo). Cada passo avisa o outro lado.
+
+**Rules** (`clubs/{id}/fosters`): só a pessoa aceita, e só altera a resposta; o abrigo não
+aceita no lugar dela; pet, pessoa e abrigo não mudam depois de criados.
+
+**Regra prática**: `ended_at` nasce `null`, porque o índice de grupo ignora documento sem o campo.
+
+**Saiu**: `/lares-temporarios/dashboard` (leva ao perfil), histórico público do lar e a lista
+pública de "vagas", que mostrava propostas já destinadas a alguém.

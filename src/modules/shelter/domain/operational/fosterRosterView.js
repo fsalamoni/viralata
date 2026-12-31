@@ -182,3 +182,32 @@ export function groupFosterHomes(placements) {
   rows.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   return rows;
 }
+
+/**
+ * Quem o abrigo pode convidar para acolher um pet: lares que já acolheram,
+ * voluntários ativos e a equipe. `offered` marca quem é ou se ofereceu para
+ * ser lar temporário. Quem saiu, pausou ou foi bloqueado fica de fora.
+ */
+export function listFosterPeople({ placements = [], volunteers = [], members = [] } = {}) {
+  const byUid = new Map(groupFosterHomes(placements).map((h) => [h.foster_uid, { ...h, uid: h.foster_uid, offered: true }]));
+  const [blank] = groupFosterHomes([{ foster_uid: 'x' }]);
+  const add = (uid, data) => {
+    if (uid && !byUid.has(uid)) {
+      byUid.set(uid, { ...blank, placements: [], placements_count: 0, ...data, id: uid, uid, foster_uid: uid });
+    }
+  };
+  for (const v of volunteers) {
+    if (v.status !== 'active') {
+      byUid.delete(v.volunteer_uid);
+      continue;
+    }
+    const contact = {
+      name: v.volunteer_name || '', email: v.volunteer_email || '', phone: v.volunteer_phone || '', address: v.volunteer_address || '',
+    };
+    add(v.volunteer_uid, { ...contact, offered: Boolean(v.skills?.includes('foster_home')) });
+  }
+  for (const m of members) add(m.user_id, { name: m.user_name || '', email: m.user_email || '', offered: false });
+  return [...byUid.values()]
+    .filter((p) => p.name)
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
