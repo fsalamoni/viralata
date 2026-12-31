@@ -77,6 +77,6 @@ export function lastMessagePreview(conversation) {
   const last = conversation?.last_message;
   if (!last) return 'Conversa iniciada';
   if (last.text && last.text.trim()) return last.text.trim();
-  if (last.has_attachments) return '📎 Anexo';
+  if (last.has_attachments) return 'Anexo';
   return 'Mensagem';
 }

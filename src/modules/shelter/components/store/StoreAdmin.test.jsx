@@ -38,6 +38,6 @@ describe('StoreAdmin', () => {
     ];
     render(<StoreAdmin clubId="c1" actor={{ uid: 'u1', name: 'Ana' }} />);
     expect(screen.getAllByText('Produtos').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/marketplace da plataforma/i)).toBeInTheDocument();
+    expect(screen.getByText(/no Mercado/i)).toBeInTheDocument();
   });
 });

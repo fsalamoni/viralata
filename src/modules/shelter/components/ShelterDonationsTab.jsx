@@ -18,7 +18,7 @@ import React, { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   Plus, CheckCircle2, HandCoins, Edit2, Trash2, Image as ImageIcon, FileText,
-  X, Receipt as ReceiptIcon, Eye, Package, Trash, Clock, AlertCircle,
+  X, Receipt as ReceiptIcon, Eye, Package, Trash, Clock, AlertCircle, Bone, Stethoscope, Pill,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -97,13 +97,15 @@ function itemTypeVariant(itemType) {
   }
 }
 
-function itemTypeIcon(itemType) {
-  switch (itemType) {
-    case SHELTER_DONATION_ITEM_TYPE.FOOD: return '🍖';
-    case SHELTER_DONATION_ITEM_TYPE.VETERINARY: return '🏥';
-    case SHELTER_DONATION_ITEM_TYPE.MEDICATION: return '💊';
-    default: return '📦';
-  }
+const ITEM_ICONS = {
+  [SHELTER_DONATION_ITEM_TYPE.FOOD]: Bone,
+  [SHELTER_DONATION_ITEM_TYPE.VETERINARY]: Stethoscope,
+  [SHELTER_DONATION_ITEM_TYPE.MEDICATION]: Pill,
+};
+
+function ItemIcon({ type }) {
+  const Icon = ITEM_ICONS[type] || Package;
+  return <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />;
 }
 
 /* ============================== Status badge ============================== */
@@ -215,7 +217,7 @@ function ShelterDonationCard({ donation, canManage, onEdit, onDelete, onAddFunds
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-lg" aria-hidden>{itemTypeIcon(donation.item_type)}</span>
+            <ItemIcon type={donation.item_type} />
             <h3 className="text-base font-semibold">{donation.title}</h3>
             <Badge variant={itemTypeVariant(donation.item_type)} className="rounded-full text-[10px]">
               {SHELTER_DONATION_ITEM_LABELS[donation.item_type] || donation.item_type}
@@ -232,7 +234,7 @@ function ShelterDonationCard({ donation, canManage, onEdit, onDelete, onAddFunds
             )}
             {donation.receipts_count > 0 && (
               <Badge variant="secondary" className="rounded-full text-[10px]">
-                {donation.receipts_count} comprov.{donation.receipts_count === 1 ? '' : 's'}
+                {donation.receipts_count} {donation.receipts_count === 1 ? 'comprovante' : 'comprovantes'}
               </Badge>
             )}
             {canManage && (
@@ -390,7 +392,7 @@ function ShelterDonationEditorDialog({ open, onOpenChange, clubId, donation }) {
                 <SelectLabel>Selecione</SelectLabel>
                 {Object.entries(SHELTER_DONATION_ITEM_LABELS).map(([value, label]) => (
                   <SelectItem key={value} value={value}>
-                    {itemTypeIcon(value)} {label}
+                    {label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -723,7 +725,7 @@ function ShelterReceiptsSection({ clubId }) {
           <ReceiptIcon className="h-4 w-4 text-primary" /> Comprovantes recebidos
         </h3>
         <p className="arena-section-card-description">
-          {receipts.length} comprov.{receipts.length === 1 ? '' : 's'} enviados.
+          {receipts.length} {receipts.length === 1 ? 'comprovante enviado' : 'comprovantes enviados'}.
         </p>
       </div>
       <div className="arena-section-card-body space-y-3 p-6 pt-0 sm:p-7 sm:pt-0">
@@ -761,7 +763,7 @@ function ShelterReceiptsSection({ clubId }) {
                     {(r.user_name || 'U').slice(0, 1).toUpperCase()}
                   </div>
                 )}
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_12rem]">
                   <p className="truncate text-sm font-semibold">{r.user_name}</p>
                   <p className="text-[11px] text-muted-foreground">
                     {r.file_name} · {formatDistanceToNow(new Date(r.created_at_ms || 0), { addSuffix: true, locale: ptBR })}

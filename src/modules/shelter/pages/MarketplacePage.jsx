@@ -23,6 +23,7 @@ import {
 import { useMarketplaceEnriched } from '@/modules/shelter/hooks/useShelterStore';
 import PublicProductDialog from '@/modules/shelter/components/store/PublicProductDialog';
 import CartButton from '@/modules/shelter/components/store/CartButton';
+import { plural } from '@/core/utils/plural';
 
 function MarketProductCard({ product, onOpen }) {
   const cover = product.images?.[0]?.url;
@@ -106,7 +107,7 @@ export default function MarketplacePage() {
         </div>
         {storeV2 && (
           <div className="flex items-center gap-2">
-            <Link to="/meus-pedidos" className="hidden text-sm font-medium text-primary hover:underline sm:inline">Meus pedidos</Link>
+            {user && <Link to="/meus-pedidos" className="whitespace-nowrap text-sm font-medium text-primary hover:underline">Meus pedidos</Link>}
             <CartButton />
           </div>
         )}
@@ -166,7 +167,7 @@ export default function MarketplacePage() {
         </div>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">{filtered.length} produto(s)</p>
+          <p className="text-xs text-muted-foreground">{plural(filtered.length, 'produto')}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {filtered.map((p) => <MarketProductCard key={`${p.club_id}-${p.id}`} product={p} onOpen={setSelected} />)}
           </div>

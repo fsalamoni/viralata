@@ -22,6 +22,8 @@ import { useToast } from '@/components/ui/use-toast';
 import { INTAKE_TYPES, ASILOMAR_STATUSES, CURRENT_LOCATIONS, CURRENT_LOCATION_LABELS } from '@/modules/shelter/domain/core/animal';
 import { useShelterAnimalProfile, useUpdateShelterAnimalProfile } from '@/modules/shelter/hooks/useShelterAnimalProfile';
 import { updateShelterAnimalProfile as _callService } from '@/modules/shelter/services/shelterAnimalService';
+import { toLocalInput } from '@/core/utils/time';
+import { plural } from '@/core/utils/plural';
 
 /**
  * @param {object} props
@@ -74,7 +76,7 @@ export function ShelterProfileForm({ petId, canEdit = false, actorUid }) {
       const res = await _callService(petId, delta, { uid: actorUid });
       toast({
         title: 'Perfil atualizado',
-        description: `${res.changed_fields.length} campo(s) atualizado(s).`,
+        description: `${plural(res.changed_fields.length, 'campo atualizado', 'campos atualizados')}.`,
       });
     } catch (err) {
       toast({
@@ -129,7 +131,7 @@ export function ShelterProfileForm({ petId, canEdit = false, actorUid }) {
             <Input
               id="rescue_date"
               type="datetime-local"
-              value={_isoToInput(draft.rescue_date)}
+              value={toLocalInput(draft.rescue_date || null)}
               onChange={(e) => handleChange('rescue_date', _inputToIso(e.target.value) || null)}
             />
           </div>
@@ -414,11 +416,6 @@ function _delta(oldObj, newObj) {
 
 function _isDirty(oldObj, newObj) {
   return Object.keys(_delta(oldObj, newObj)).length > 0;
-}
-
-function _isoToInput(iso) {
-  if (!iso) return '';
-  return iso.slice(0, 16); // YYYY-MM-DDTHH:MM
 }
 
 function _inputToIso(input) {

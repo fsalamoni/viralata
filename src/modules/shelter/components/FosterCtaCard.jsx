@@ -23,7 +23,7 @@ export function FosterCtaCard({ clubId, clubName }) {
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10">
           <HomeIcon className="h-6 w-6 text-accent" />
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <h3 className="text-base font-semibold text-foreground">Lar temporário</h3>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Acolha temporariamente pets de {clubName || 'este abrigo'} enquanto eles esperam por um lar definitivo.

@@ -72,7 +72,7 @@ export function MedicationsList({ petId, shelterClubId, canEdit = false, actor }
   };
 
   const handlePause = async (medId) => {
-    const reason = window.prompt('Motivo da pausa:');
+    const reason = await confirmDialog({ title: 'Pausar medicação?', input: 'Motivo da pausa', confirmLabel: 'Pausar', destructive: false });
     if (!reason) return;
     try {
       await pauseMutation.mutateAsync({ medId, reason, actor });
@@ -92,8 +92,7 @@ export function MedicationsList({ petId, shelterClubId, canEdit = false, actor }
   };
 
   const handleCancel = async (medId) => {
-    if (!(await confirmDialog({ title: 'Cancelar medicação?' }))) return;
-    const reason = window.prompt('Motivo do cancelamento:');
+    const reason = await confirmDialog({ title: 'Cancelar medicação?', input: 'Motivo do cancelamento', confirmLabel: 'Cancelar medicação', cancelLabel: 'Voltar' });
     if (!reason) return;
     try {
       await cancelMutation.mutateAsync({ medId, reason, actor });
@@ -104,7 +103,7 @@ export function MedicationsList({ petId, shelterClubId, canEdit = false, actor }
   };
 
   const handleComplete = async (medId) => {
-    if (!(await confirmDialog({ title: 'Marcar como concluída (ciclo finalizado)?' }))) return;
+    if (!(await confirmDialog({ title: 'Concluir medicação?', description: 'O ciclo de doses terminou.', confirmLabel: 'Concluir', destructive: false }))) return;
     try {
       await completeMutation.mutateAsync({ medId, actor });
       toast({ title: 'Medicação concluída.' });
@@ -171,7 +170,7 @@ export function MedicationsList({ petId, shelterClubId, canEdit = false, actor }
               return (
                 <li key={m.id} className="rounded-md border border-border p-3">
                   <div className="flex flex-wrap items-start gap-3">
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-[1_1_12rem] min-w-0">
                       <div className="flex flex-wrap items-center gap-2 mb-1">
                         <Badge className={STATUS_TONES[m.status] || ''}>
                           {MEDICATION_STATUS_LABELS[m.status] || m.status}
@@ -197,8 +196,8 @@ export function MedicationsList({ petId, shelterClubId, canEdit = false, actor }
                       </p>
                       {(m.administered_count != null || m.skipped_count != null) && (
                         <p className="text-xs text-muted-foreground mt-1">
-                          ✓ {m.administered_count || 0} administradas
-                          {(m.skipped_count || 0) > 0 && ` • ⏭ ${m.skipped_count} puladas`}
+                          {m.administered_count || 0} administradas
+                          {(m.skipped_count || 0) > 0 && ` · ${m.skipped_count} puladas`}
                         </p>
                       )}
                       {m.notes && (

@@ -4,45 +4,30 @@
  * perguntas ao abrigo e avaliações. SEM qualquer controle de gestão.
  */
 import React, { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Loader2, Star, MessageCircleQuestion, ShoppingCart, Truck, Package, Store, Copy, Check,
+  Star, MessageCircleQuestion, Truck, Package, Store,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
-} from '@/components/ui/select';
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { cn } from '@/core/lib/utils';
-import PixQr from '@/components/PixQr';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import {
-  DELIVERY_METHOD_LABEL, PAYMENT_METHOD, PAYMENT_METHOD_LABEL,
-  formatBRL, isInStock, ratingSummary,
+  DELIVERY_METHOD_LABEL, formatBRL, ratingSummary,
 } from '@/modules/shelter/domain/store/products';
 import {
   useProductReviews, useProductQuestions, useProductInteractions,
 } from '@/modules/shelter/hooks/useShelterStore';
-import * as storeSvc from '@/modules/shelter/services/shelterStoreService';
 import { ProductMediaGallery } from './ProductMediaField';
 import AddToCartButton from './AddToCartButton';
-
-/** Hook local para createOrder (a família principal é keyed por produto). */
-function useCreateOrder(clubId) {
-  const qc = useQueryClient();
-  const createOrder = useMutation({
-    mutationFn: ({ actor, payload }) => storeSvc.createOrder(clubId, actor, payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['store-orders', clubId] }),
-  });
-  return { createOrder };
-}
+import CheckoutDialog from './CheckoutDialog';
+import { plural } from '@/core/utils/plural';
 
 function fmtDate(v) {
   if (!v) return '';
@@ -62,22 +47,13 @@ function Stars({ value = 0, onChange, size = 'h-4 w-4' }) {
           disabled={!onChange}
           onClick={() => onChange?.(n)}
           className={cn(onChange && 'cursor-pointer')}
-          aria-label={`${n} estrela(s)`}
+          aria-label={`${plural(n, 'estrela')}`}
         >
           <Star className={cn(size, n <= value ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground')} />
         </button>
       ))}
     </div>
   );
-}
-
-function buildPaymentOptions(settings) {
-  const opts = [];
-  if (settings?.accepts_pix) opts.push(PAYMENT_METHOD.PIX);
-  if (settings?.accepts_to_arrange) opts.push(PAYMENT_METHOD.TO_ARRANGE);
-  if (settings?.external_checkout_url) opts.push(PAYMENT_METHOD.EXTERNAL_LINK);
-  if (settings?.accepts_cash_on_pickup) opts.push(PAYMENT_METHOD.CASH_ON_PICKUP);
-  return opts.length ? opts : [PAYMENT_METHOD.TO_ARRANGE];
 }
 
 export default function PublicProductDialog({ open, onOpenChange, clubId, product, settings, actor, clubName }) {
@@ -87,52 +63,27 @@ export default function PublicProductDialog({ open, onOpenChange, clubId, produc
   const { data: questions = [] } = useProductQuestions(clubId, productId, Boolean(open && productId));
   const { addReview, askQuestion } = useProductInteractions(clubId, productId);
 
-  const [mode, setMode] = useState('detail'); // detail | buy | done
-  const [order, setOrder] = useState({ name: actor?.name || '', contact: '', message: '', payment: '', shipping: '' });
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
   const [reviewForm, setReviewForm] = useState({ rating: 0, comment: '' });
   const [question, setQuestion] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  const { createOrder } = useCreateOrder(clubId);
 
   React.useEffect(() => {
     if (open) {
-      setMode('detail');
-      setOrder({ name: actor?.name || '', contact: '', message: '', payment: '', shipping: '' });
+      setCheckoutOpen(false);
       setReviewForm({ rating: 0, comment: '' });
       setQuestion('');
     }
-  }, [open, actor?.name]);
+  }, [open]);
 
   if (!product) return null;
   const rating = ratingSummary(reviews);
-  const stock = isInStock(product);
-  const payOpts = buildPaymentOptions(settings);
 
-  async function submitOrder(e) {
-    e?.preventDefault();
-    if (!actor?.uid) { toast.error('Faça login para comprar.'); return; }
-    if (order.name.trim().length < 2) { toast.error('Informe seu nome.'); return; }
-    if (order.contact.trim().length < 3) { toast.error('Informe um contato (WhatsApp/e-mail).'); return; }
-    setBusy(true);
-    try {
-      await createOrder.mutateAsync({
-        actor,
-        payload: {
-          items: [{ product_id: product.id, name: product.name, price_cents: product.price_cents, qty: 1, image_url: product.images?.[0]?.url }],
-          buyer_name: order.name.trim(),
-          contact: order.contact.trim(),
-          message: order.message.trim(),
-          payment_method: order.payment || payOpts[0],
-          shipping_address: order.shipping.trim(),
-          shelter_name: clubName,
-        },
-      });
-      setMode('done');
-    } catch (err) {
-      toast.error(err?.errors?.[0]?.message || err?.message || 'Não foi possível registrar o pedido.');
-    } finally { setBusy(false); }
+  // O item já está no carrinho; quem não entrou volta para esta página depois do login.
+  function handleBuy() {
+    if (actor?.uid) setCheckoutOpen(true);
+    else navigate('/login', { state: { from: location } });
   }
 
   async function submitReview() {
@@ -155,85 +106,19 @@ export default function PublicProductDialog({ open, onOpenChange, clubId, produc
     } catch (err) { toast.error(err?.message || 'Erro ao enviar pergunta'); }
   }
 
-  function copyPix() {
-    if (!settings?.pix_key) return;
-    navigator.clipboard?.writeText(settings.pix_key).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {});
+  if (checkoutOpen) {
+    return (
+      <CheckoutDialog
+        open={open}
+        onOpenChange={(next) => { if (!next) { setCheckoutOpen(false); onOpenChange(false); } }}
+        actor={actor}
+      />
+    );
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
-        {mode === 'done' ? (
-          <div className="space-y-4 py-2 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40">
-              <Check className="h-7 w-7" />
-            </div>
-            <DialogHeader>
-              <DialogTitle className="text-center">Pedido registrado!</DialogTitle>
-              <DialogDescription className="text-center">
-                O abrigo receberá seu pedido de <strong>{product.name}</strong> e entrará em contato.
-                Combine o pagamento e a entrega diretamente com o abrigo.
-              </DialogDescription>
-            </DialogHeader>
-            {(order.payment === PAYMENT_METHOD.PIX || (payOpts.includes(PAYMENT_METHOD.PIX) && !order.payment)) && settings?.pix_key && (
-              <div className="rounded-xl border border-border bg-muted/40 p-3 text-left text-sm">
-                <p className="font-semibold text-foreground">PIX{settings.pix_name ? ` — ${settings.pix_name}` : ''}</p>
-                <div className="mt-1 flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate rounded bg-background px-2 py-1 text-xs">{settings.pix_key}</code>
-                  <Button type="button" size="sm" variant="outline" onClick={copyPix}>
-                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  </Button>
-                </div>
-                <PixQr pixKey={settings.pix_key} name={settings.pix_name || clubName} amountCents={product.price_cents} />
-              </div>
-            )}
-            {order.payment === PAYMENT_METHOD.EXTERNAL_LINK && settings?.external_checkout_url && (
-              <Button asChild className="w-full"><a href={settings.external_checkout_url} target="_blank" rel="noopener noreferrer">Ir para o pagamento</a></Button>
-            )}
-            <DialogFooter><Button onClick={() => onOpenChange(false)}>Fechar</Button></DialogFooter>
-          </div>
-        ) : mode === 'buy' ? (
-          <form onSubmit={submitOrder} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>Comprar · {product.name}</DialogTitle>
-              <DialogDescription>{formatBRL(product.price_cents)} — o pagamento é combinado direto com o abrigo.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-1.5">
-              <Label htmlFor="o-name">Seu nome *</Label>
-              <Input id="o-name" value={order.name} onChange={(e) => setOrder((p) => ({ ...p, name: e.target.value }))} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="o-contact">Contato (WhatsApp/e-mail) *</Label>
-              <Input id="o-contact" value={order.contact} onChange={(e) => setOrder((p) => ({ ...p, contact: e.target.value }))} placeholder="(11) 90000-0000" />
-            </div>
-            {payOpts.length > 1 && (
-              <div className="space-y-1.5">
-                <Label>Forma de pagamento</Label>
-                <Select value={order.payment || payOpts[0]} onValueChange={(v) => setOrder((p) => ({ ...p, payment: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {payOpts.map((m) => <SelectItem key={m} value={m}>{PAYMENT_METHOD_LABEL[m]}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <div className="space-y-1.5">
-              <Label htmlFor="o-ship">Endereço/observação de entrega (opcional)</Label>
-              <Input id="o-ship" value={order.shipping} onChange={(e) => setOrder((p) => ({ ...p, shipping: e.target.value }))} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="o-msg">Mensagem ao abrigo (opcional)</Label>
-              <Textarea id="o-msg" rows={2} value={order.message} onChange={(e) => setOrder((p) => ({ ...p, message: e.target.value }))} />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setMode('detail')} disabled={busy}>Voltar</Button>
-              <Button type="submit" disabled={busy}>{busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null} Enviar pedido</Button>
-            </DialogFooter>
-          </form>
-        ) : (
           <div className="space-y-4">
             <DialogHeader>
               <DialogTitle>{product.name}</DialogTitle>
@@ -278,25 +163,20 @@ export default function PublicProductDialog({ open, onOpenChange, clubId, produc
                 )}
                 {product.lead_time_days != null && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-muted-foreground">
-                    <Package className="h-3 w-3" /> {product.lead_time_days} dia(s)
+                    <Package className="h-3 w-3" /> {plural(product.lead_time_days, 'dia')}
                   </span>
                 )}
               </div>
             )}
 
-            <Button className="w-full" disabled={!stock} onClick={() => setMode('buy')}>
-              <ShoppingCart className="mr-1.5 h-4 w-4" /> {stock ? 'Comprar' : 'Esgotado'}
-            </Button>
-
-            {storeV2 && (
-              <AddToCartButton
-                product={product}
-                clubId={clubId}
-                clubName={clubName}
-                className="w-full"
-                variant="outline"
-              />
-            )}
+            <AddToCartButton
+              product={product}
+              clubId={clubId}
+              clubName={clubName}
+              className="w-full"
+              onBuy={handleBuy}
+              showAdd={storeV2}
+            />
 
             {/* Perguntas */}
             <section className="space-y-2 border-t border-border pt-3">
@@ -312,7 +192,7 @@ export default function PublicProductDialog({ open, onOpenChange, clubId, produc
                     {q.answer && <p className="mt-1 text-muted-foreground"><span className="font-semibold text-primary">Abrigo:</span> {q.answer}</p>}
                   </li>
                 ))}
-                {questions.length === 0 && <li className="text-xs text-muted-foreground">Nenhuma pergunta ainda. Seja o primeiro.</li>}
+                {questions.length === 0 && <li className="text-xs text-muted-foreground">Nenhuma pergunta ainda.</li>}
               </ul>
             </section>
 
@@ -352,7 +232,6 @@ export default function PublicProductDialog({ open, onOpenChange, clubId, produc
               </section>
             )}
           </div>
-        )}
       </DialogContent>
     </Dialog>
   );

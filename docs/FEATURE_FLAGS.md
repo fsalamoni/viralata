@@ -21,7 +21,7 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_KANBAN);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 110 | 71 | 39 |
+| 111 | 71 | 40 |
 
 Marcos: cutover V3 + abrigo em 2026-08-30 (PR #253) ligou as 19 `v3_page_*` e
 as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
@@ -29,7 +29,7 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 `HOME_STATS_V1` e as flags de layout seguem OFF — rollout em
 `docs/AI_GUIDE/29-PROJETO-CONTINUIDADE-2026-Q4.md` (E4, E7, E8).
 
-## Flags OFF por default (39)
+## Flags OFF por default (40)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -57,6 +57,7 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 | `SHELTER_ACCOUNTABILITY_V1` | `shelter_accountability_v1` | OFF | Abrigos · prestação de contas completa | Acrescenta à prestação de contas: comprovante por lançamento (privado), estorno no lugar da exclusão, orçamento anual, importação de extrato OFX/CSV e relatório anual fechado com parecer. Requer SHELTER_FINANCE. Default OFF. | 1 |
 | `SHELTER_CERTIFICATES_V1` | `shelter_certificates_v1` | OFF | Abrigos · certidões e licenças | Aba em Configurações com certidões, licenças e mandato da diretoria, arquivo privado, histórico e aviso na Visão Geral 30 dias antes de vencer. Só para quem cuida do financeiro. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `SHELTER_CUTOVER` | `shelter_cutover` | OFF | Abrigos · cutover final | Migração final: clubs → shelters, remoção de feature flags, validação completa em produção. Liga só no final, depois de todas as outras fases validadas. | 5 |
+| `SHELTER_EVENTS_V1` | `shelter_events_v1` | OFF | Abrigo · Eventos da equipe | Reuniões, mutirões e confraternizações da equipe do abrigo, com resposta de presença, conversa e certificado em PDF. Aparece na Agenda para quem faz parte de um abrigo. Default OFF. | 1 |
 | `SHELTER_GODPARENTS_V1` | `shelter_godparents_v1` | OFF | Abrigos · padrinhos mensais | Aba em Financeiro com quem contribui todo mês, confirmação que já lança a receita e lembrete; convite na aba Doações da página pública. O PIX vai direto para o abrigo, sem cobrança automática. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `SHELTER_OPERATIONS_V1` | `shelter_operations_v1` | OFF | Abrigos · rotina e estoque | Aba no painel do abrigo com rotinas do dia (quem fez e quando), ordens de manutenção com local interditado, estoque com validade por lote e patrimônio com empréstimo a lares. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `SHELTER_QR_CHECKIN_V1` | `shelter_qr_checkin_v1` | OFF | Abrigos · presença por QR | Cartaz com QR em Voluntários > Participações; o voluntário registra a chegada e a saída pelo celular, inclusive em visita sem escala. Requer SHELTER_VOLUNTEER_PROFILE_V1. Default OFF. | 1 |

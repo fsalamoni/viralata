@@ -13,10 +13,11 @@ import {
   MEDICAL_RECORD_TYPES,
   MEDICAL_RECORD_LABELS,
 } from '@/modules/shelter/domain/clinical/medicalRecords';
+import { toLocalInput } from '@/core/utils/time';
 
 export function MedicalRecordForm({ onSubmit, onCancel, isSubmitting = false }) {
   const [type, setType] = useState('consultation');
-  const [examDate, setExamDate] = useState(new Date().toISOString().slice(0, 16));
+  const [examDate, setExamDate] = useState(() => toLocalInput());
   const [vetName, setVetName] = useState('');
   const [vetCrmv, setVetCrmv] = useState('');
   const [chief, setChief] = useState('');
@@ -45,14 +46,14 @@ export function MedicalRecordForm({ onSubmit, onCancel, isSubmitting = false }) 
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-md border border-border p-4 bg-zinc-50">
+    <form onSubmit={handleSubmit} className="space-y-3 rounded-md border border-border p-4 bg-muted/40">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="text-xs font-medium text-foreground block mb-1">Tipo</label>
           <select
             value={type}
             onChange={(e) => setType(e.target.value)}
-            className="w-full rounded-md border border-border bg-white px-2 py-1.5 text-sm"
+            className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
           >
             {MEDICAL_RECORD_TYPES.map((t) => (
               <option key={t} value={t}>{MEDICAL_RECORD_LABELS[t]}</option>
@@ -141,7 +142,7 @@ export function MedicalRecordForm({ onSubmit, onCancel, isSubmitting = false }) 
           <select
             value={paidBy}
             onChange={(e) => setPaidBy(e.target.value)}
-            className="w-full rounded-md border border-border bg-white px-2 py-1.5 text-sm"
+            className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm"
           >
             <option value="shelter">Abrigo</option>
             <option value="foster">Lar temporário</option>

@@ -196,7 +196,7 @@ export default function ChatWindow({ conversation, currentUserId, onBack, onClos
         ) : rendered.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center text-muted-foreground">
             <MessagesSquare className="mb-3 h-10 w-10 text-primary/40" />
-            <p className="text-sm">Nenhuma mensagem ainda. Diga olá! 👋</p>
+            <p className="text-sm">Nenhuma mensagem ainda. Diga olá!</p>
           </div>
         ) : (
           rendered.map((item) =>

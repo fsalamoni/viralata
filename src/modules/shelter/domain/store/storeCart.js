@@ -237,7 +237,7 @@ const BUILTIN_PROVIDERS = [
     isAvailable: (s) => Boolean(s?.accepts_pix && s?.pix_key),
     buildInstructions: (s) => ({
       type: PAYMENT_METHOD.PIX,
-      title: `PIX${s?.pix_name ? ` — ${s.pix_name}` : ''}`,
+      title: `Pix${s?.pix_name ? ` · ${s.pix_name}` : ''}`,
       pix_key: s?.pix_key || '',
       copyable: s?.pix_key || '',
       note: 'Envie o comprovante ao abrigo pelo contato informado.',

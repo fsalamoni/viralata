@@ -36,6 +36,7 @@ import {
   useShelterDocuments, useShelterDocumentMutations, useAcceptanceAnalytics,
 } from '@/modules/shelter/hooks/useShelterDocuments';
 import { DocumentEditorDialog } from './DocumentEditorDialog';
+import { plural } from '@/core/utils/plural';
 
 const STATUS_TONE = {
   [DOC_STATUS.DRAFT]: 'bg-amber-100 text-amber-900',
@@ -114,7 +115,7 @@ export function ShelterDocumentsCentral({ shelterClubId, actor }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <SummaryCard label="Documentos" value={summary.total} hint={`${summary.byStatus.published} publicado(s)`} />
+        <SummaryCard label="Documentos" value={summary.total} hint={`${plural(summary.byStatus.published, 'publicado')}`} />
         <SummaryCard label="Rascunhos" value={summary.byStatus.draft} />
         <SummaryCard label="Exigem aceite" value={summary.acceptanceRequired} />
         <SummaryCard label="Legais da plataforma" value={summary.platformLegalTotal} hint="Catálogo" />

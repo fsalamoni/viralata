@@ -132,6 +132,39 @@ export const ORDER_STATUS_LABEL = Object.freeze({
   [ORDER_STATUS.CANCELLED]: 'Cancelado',
 });
 
+/** Próximo passo de um pedido, na ordem em que o abrigo trabalha. */
+export const ORDER_NEXT_STEP = Object.freeze({
+  [ORDER_STATUS.PENDING]: { status: ORDER_STATUS.CONFIRMED, label: 'Confirmar pedido' },
+  [ORDER_STATUS.CONFIRMED]: { status: ORDER_STATUS.PAID, label: 'Pagamento recebido' },
+  [ORDER_STATUS.PAID]: { status: ORDER_STATUS.SHIPPED, label: 'Marcar como enviado' },
+  [ORDER_STATUS.SHIPPED]: { status: ORDER_STATUS.DELIVERED, label: 'Marcar como entregue' },
+});
+
+/** Pedido confirmado reserva estoque; pendente e cancelado, não. */
+export function orderHoldsStock(status) {
+  return status !== ORDER_STATUS.PENDING && status !== ORDER_STATUS.CANCELLED;
+}
+
+/**
+ * Campos de estoque do produto depois de tirar (`sign` -1) ou devolver (+1) os
+ * itens do pedido. `null` quando o produto não controla estoque.
+ */
+export function stockAfterOrder(product, items, sign) {
+  if (!product?.track_stock) return null;
+  const add = (value, qty) => Math.max(0, (Number(value) || 0) + sign * (Number(qty) || 0));
+  let stock = product.stock_quantity;
+  let variants = Array.isArray(product.variants) ? product.variants : null;
+  let variantChanged = false;
+  for (const it of items) {
+    const own = variants?.find((v) => v.id === it.variant_id && Number.isFinite(v.stock_quantity));
+    if (own) {
+      variants = variants.map((v) => (v === own ? { ...v, stock_quantity: add(v.stock_quantity, it.qty) } : v));
+      variantChanged = true;
+    } else stock = add(stock, it.qty);
+  }
+  return { ...(stock !== product.stock_quantity ? { stock_quantity: stock } : {}), ...(variantChanged ? { variants } : {}) };
+}
+
 export const ORDER_STATUS_ORDER = Object.freeze([
   ORDER_STATUS.PENDING, ORDER_STATUS.CONFIRMED, ORDER_STATUS.PAID,
   ORDER_STATUS.SHIPPED, ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED,

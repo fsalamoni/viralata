@@ -40,6 +40,9 @@ import { cn } from '@/core/lib/utils';
 import { logger } from '@/core/lib/logger';
 import { listPublicExhibitions } from '@/modules/shelter/services/exhibitionPublicService';
 import { listPublicMuralPosts } from '@/modules/communities/services/publicMuralService';
+import { useAvailableEvents, useMyClubs } from '@/modules/organizations/hooks/useClubs';
+import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
+import { FEATURE_FLAG } from '@/core/featureFlags';
 
 const ANIM = {
   hidden: { opacity: 0, y: 12 },
@@ -55,6 +58,7 @@ const stagger = { show: { transition: { staggerChildren: 0.08 } } };
 const TYPE_META = {
   exhibition: { label: 'Vitrine', icon: Heart, color: 'emerald' },
   community_event: { label: 'Comunidade', icon: PartyPopper, color: 'violet' },
+  club_event: { label: 'Equipe do abrigo', icon: Building2, color: 'violet' },
 };
 
 const TYPE_FILTERS = [
@@ -62,6 +66,7 @@ const TYPE_FILTERS = [
   { value: 'exhibition', label: 'Vitrines', icon: Heart },
   { value: 'community_event', label: 'Comunidades', icon: PartyPopper },
 ];
+const TEAM_FILTER = { value: 'club_event', label: 'Equipe do abrigo', icon: Building2 };
 
 const DATE_FILTERS = [
   { value: 'upcoming', label: 'Próximos', icon: Clock },
@@ -76,13 +81,22 @@ const POPULAR_CITIES = [
 
 const POPULAR_STATES = ['SP', 'RJ', 'MG', 'PR', 'RS', 'BA', 'DF', 'SC'];
 
+const NONE = [];
+
 // ============================================================================
 // UTILS
 // ============================================================================
 
 function getDateForItem(item, type) {
   if (type === 'exhibition') return item.datetime_start;
+  if (type === 'club_event') return item.starts_at;
   return item.event_date;
+}
+
+function linkFor(item, type) {
+  if (type === 'exhibition') return `/vitrines/${item.id}`;
+  if (type === 'club_event') return `/organizacoes/${item.club_id}/eventos/${item.id}`;
+  return `/comunidade/${item.community_id}/eventos/${item.id}`;
 }
 
 function toDate(iso) {
@@ -112,7 +126,8 @@ function formatDateLong(iso) {
 
 function isFuture(iso) {
   const d = toDate(iso);
-  return d && d >= new Date();
+  // O que começou hoje mais cedo ainda pode estar acontecendo.
+  return d && d >= new Date().setHours(0, 0, 0, 0);
 }
 
 function isToday(iso) {
@@ -166,9 +181,7 @@ function EventCard({ item, type, reduce }) {
   const Icon = meta.icon;
   const startKey = getDateForItem(item, type);
   const title = item.title || item.name || 'Evento';
-  const link = type === 'exhibition'
-    ? `/vitrines/${item.id}`
-    : `/comunidade/${item.community_id}/eventos/${item.id}`;
+  const link = linkFor(item, type);
   const days = daysFromNow(startKey);
   const today = isToday(startKey);
 
@@ -275,9 +288,7 @@ function FeaturedEvent({ item, type }) {
   const Icon = meta.icon;
   const startKey = getDateForItem(item, type);
   const title = item.title || item.name || 'Evento em destaque';
-  const link = type === 'exhibition'
-    ? `/vitrines/${item.id}`
-    : `/comunidade/${item.community_id}/eventos/${item.id}`;
+  const link = linkFor(item, type);
 
   return (
     <Link
@@ -418,21 +429,27 @@ export default function EventsUnifiedV3() {
     load();
   }, [load]);
 
+  // Eventos da equipe: só para quem faz parte de um abrigo ou foi convidado.
+  const teamEnabled = useFeatureFlag(FEATURE_FLAG.SHELTER_EVENTS_V1);
+  const { data: myClubs = NONE } = useMyClubs();
+  const { data: available = NONE } = useAvailableEvents();
+  const teamEvents = teamEnabled ? available : NONE;
+  const showTeam = teamEnabled && (myClubs.length > 0 || teamEvents.length > 0);
+
   // Combinar todos
   const allItems = useMemo(() => {
     const ex = (exhibitions || []).map((e) => ({ ...e, _type: 'exhibition' }));
     const ce = (communityEvents || []).map((p) => ({ ...p, _type: 'community_event' }));
-    return [...ex, ...ce];
-  }, [exhibitions, communityEvents]);
+    const te = teamEvents.map((e) => ({
+      ...e, _type: 'club_event', shelter_name: myClubs.find((c) => c.id === e.club_id)?.name,
+    }));
+    return [...ex, ...ce, ...te];
+  }, [exhibitions, communityEvents, teamEvents, myClubs]);
 
   // Stats
   const stats = useMemo(() => {
-    const now = new Date();
     const todayItems = allItems.filter((i) => isToday(getDateForItem(i, i._type)));
-    const upcomingItems = allItems.filter((i) => {
-      const d = toDate(getDateForItem(i, i._type));
-      return d && d >= now;
-    });
+    const upcomingItems = allItems.filter((i) => isFuture(getDateForItem(i, i._type)));
     const weekItems = upcomingItems.filter((i) => {
       const days = daysFromNow(getDateForItem(i, i._type));
       return days >= 0 && days <= 7;
@@ -447,7 +464,7 @@ export default function EventsUnifiedV3() {
 
   // Contagem por tipo
   const typeCount = useMemo(() => {
-    const counts = { all: allItems.length, exhibition: 0, community_event: 0 };
+    const counts = { all: allItems.length, exhibition: 0, community_event: 0, club_event: 0 };
     allItems.forEach((i) => {
       counts[i._type] = (counts[i._type] || 0) + 1;
     });
@@ -500,11 +517,12 @@ export default function EventsUnifiedV3() {
 
   // JSON-LD para SEO (ItemList de Events)
   const jsonLd = useMemo(() => {
-    if (!filtered.length) return null;
+    const publicItems = filtered.filter((i) => i._type !== 'club_event');
+    if (!publicItems.length) return null;
     return {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
-      itemListElement: filtered.slice(0, 10).map((item, idx) => {
+      itemListElement: publicItems.slice(0, 10).map((item, idx) => {
         const date = toDate(getDateForItem(item, item._type));
         return {
           '@type': 'ListItem',
@@ -624,6 +642,17 @@ export default function EventsUnifiedV3() {
         </div>
       </motion.section>
 
+      {teamEnabled && myClubs.length > 0 && (
+        <nav className="flex flex-wrap items-center gap-2" aria-label="Eventos da equipe">
+          <span className="text-sm text-muted-foreground">Eventos da equipe:</span>
+          {myClubs.map((club) => (
+            <Button key={club.id} asChild size="sm" variant="outline">
+              <Link to={`/organizacoes/${club.id}/eventos`}>{club.name}</Link>
+            </Button>
+          ))}
+        </nav>
+      )}
+
       {/* FEATURED EVENT */}
       {featured && !loading && !error && (
         <motion.section
@@ -655,7 +684,7 @@ export default function EventsUnifiedV3() {
           <div>
             <p className="mb-1.5 text-[10.5px] font-semibold text-muted-foreground">Tipo</p>
             <div className="flex flex-wrap gap-1.5">
-              {TYPE_FILTERS.map((f) => (
+              {(showTeam ? [...TYPE_FILTERS, TEAM_FILTER] : TYPE_FILTERS).map((f) => (
                 <TypeChip
                   key={f.value}
                   value={f.value}

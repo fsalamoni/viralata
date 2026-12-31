@@ -17,14 +17,17 @@
 import {
   collection, collectionGroup, doc, getDoc, getDocs, setDoc, addDoc,
   updateDoc, deleteDoc, query, where, orderBy, limit as fbLimit,
-  serverTimestamp, writeBatch,
+  runTransaction, serverTimestamp, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
+import { createNotification, notifyUsers } from '@/core/services/notificationService';
 import { getClub } from '@/modules/organizations/services/clubService';
+import { listClubStaffIds } from '@/modules/organizations/services/clubStaffService';
+import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';
 import {
-  PRODUCT_STATUS, ORDER_STATUS,
+  PRODUCT_STATUS, ORDER_STATUS, orderHoldsStock, stockAfterOrder,
   productCreateSchema, productEditSchema, storeSettingsSchema,
   reviewSchema, questionSchema, answerSchema, orderCreateSchema,
   splitProductData, slugify, genId,
@@ -65,6 +68,13 @@ async function _verifyTenant(clubId, id) {
     throw new Error('Acesso negado: produto pertence a outro abrigo');
   }
   return { id: snap.id, ...data };
+}
+
+/** Avisa quem cuida da loja (a mesma permissão das rules: animais). */
+async function notifyStore(clubId, view, title, message, actor) {
+  await notifyUsers(await listClubStaffIds(clubId, CLUB_PERMISSION.ANIMALS), {
+    title, message, link: `/organizacoes/${clubId}/admin?tab=store&loja=${view}`, actor,
+  });
 }
 
 // ─── Configurações da loja ──────────────────────────────────────────────────
@@ -265,6 +275,8 @@ export async function askQuestion(clubId, productId, actor, payload) {
     answered_at: null,
     created_at: serverTimestamp(),
   }));
+  notifyStore(clubId, 'products', 'Pergunta sobre um produto', parsed.question, actor)
+    .catch((err) => logger.warn('[shelterStoreService] aviso de pergunta', err));
   return { id: ref.id };
 }
 
@@ -322,25 +334,67 @@ export async function createOrder(clubId, actor, payload) {
     updated_at: now,
   }));
   createAuditLog({ action: 'store_order_created', clubId, uid: actor?.uid, metadata: { orderId: ref.id, total_cents: total } }).catch(() => {});
+  notifyStore(clubId, 'orders', 'Novo pedido na loja', `${parsed.buyer_name} pediu ${parsed.items.map((it) => `${it.qty}x ${it.name}`).join(', ')}.`, actor)
+    .catch((err) => logger.warn('[shelterStoreService] aviso de pedido', err));
   return { id: ref.id };
 }
 
+/** Aviso a quem comprou, a cada passo do pedido. */
+const BUYER_NOTICE = {
+  [ORDER_STATUS.CONFIRMED]: ['Pedido confirmado', 'confirmou seu pedido. Veja como pagar e receber.'],
+  [ORDER_STATUS.PAID]: ['Pagamento recebido', 'recebeu o pagamento do seu pedido.'],
+  [ORDER_STATUS.SHIPPED]: ['Pedido enviado', 'enviou seu pedido.'],
+  [ORDER_STATUS.DELIVERED]: ['Pedido entregue', 'marcou seu pedido como entregue.'],
+  [ORDER_STATUS.CANCELLED]: ['Pedido cancelado', 'cancelou seu pedido.'],
+};
+
+/**
+ * Muda a situação do pedido. Ao sair de "aguardando", tira os itens do estoque;
+ * ao cancelar (ou voltar), devolve o que tinha tirado (`stock_applied`).
+ */
 export async function setOrderStatus(clubId, orderId, actor, status) {
   if (!db) return;
   if (!Object.values(ORDER_STATUS).includes(status)) throw new Error('Status inválido');
-  const snap = await getDoc(orderRef(clubId, orderId));
-  if (!snap.exists()) throw new Error('Pedido não encontrado.');
-  const current = snap.data();
-  const activity = [
-    ...(Array.isArray(current.activity) ? current.activity : []),
-    {
-      id: genId('act'), type: 'status', at: new Date().toISOString(),
-      by_name: actor?.name || actor?.displayName || 'Gestor',
-      message: `Status: ${status}`,
-    },
-  ];
-  await updateDoc(orderRef(clubId, orderId), { status, activity, updated_at: serverTimestamp() });
+  const order = await runTransaction(db, async (tx) => {
+    const snap = await tx.get(orderRef(clubId, orderId));
+    if (!snap.exists()) throw new Error('Pedido não encontrado.');
+    const current = snap.data();
+    const holds = orderHoldsStock(status);
+    const take = holds && current.status === ORDER_STATUS.PENDING && !current.stock_applied;
+    const giveBack = !holds && current.stock_applied;
+    const patch = {
+      status,
+      updated_at: serverTimestamp(),
+      activity: [
+        ...(Array.isArray(current.activity) ? current.activity : []),
+        {
+          id: genId('act'), type: 'status', at: new Date().toISOString(),
+          by_name: actor?.name || actor?.displayName || 'Gestor',
+          message: `Status: ${status}`,
+        },
+      ],
+    };
+    if (take || giveBack) {
+      const items = current.items || [];
+      const ids = [...new Set(items.map((it) => it.product_id).filter(Boolean))];
+      const products = await Promise.all(ids.map((id) => tx.get(productRef(clubId, id))));
+      products.forEach((p) => {
+        if (!p.exists()) return;
+        const change = stockAfterOrder(p.data(), items.filter((it) => it.product_id === p.id), take ? -1 : 1);
+        if (change && Object.keys(change).length) tx.update(productRef(clubId, p.id), change);
+      });
+      patch.stock_applied = Boolean(take);
+    }
+    tx.update(orderRef(clubId, orderId), patch);
+    return current;
+  });
   createAuditLog({ action: 'store_order_status', clubId, uid: actor?.uid, metadata: { orderId, status } }).catch(() => {});
+  const notice = BUYER_NOTICE[status];
+  if (notice && order.status !== status && order.buyer_uid) {
+    createNotification({
+      userId: order.buyer_uid, title: notice[0], message: `${order.shelter_name || 'O abrigo'} ${notice[1]}`, link: '/meus-pedidos', actor,
+    }).catch((err) => logger.warn('[shelterStoreService] aviso ao comprador', err));
+  }
 }
 
 // ─── Marketplace da plataforma (agregação) ───────────────────────────────────

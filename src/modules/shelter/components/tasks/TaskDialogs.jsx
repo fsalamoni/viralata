@@ -14,8 +14,8 @@ import {
 } from '@/components/ui/dialog';
 import { TASK_PHASE, TASK_PHASE_LABEL } from '@/modules/shelter/domain/operational/tasks';
 import TaskAttachmentsField from './TaskAttachmentsField';
+import { todayISO } from '@/core/utils/time';
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
 
 /** Diálogo de criação de tarefa (fase Pendentes). */
 export function TaskCreateDialog({ open, onOpenChange, onCreate, uid, saving }) {
@@ -54,7 +54,7 @@ export function TaskCreateDialog({ open, onOpenChange, onCreate, uid, saving }) 
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="task-due">Prazo para conclusão (opcional)</Label>
-            <Input id="task-due" type="date" min={todayStr()} value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+            <Input id="task-due" type="date" min={todayISO()} value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label>Anexos (opcional)</Label>
@@ -158,7 +158,7 @@ export function TaskTransitionDialog({ open, onOpenChange, toPhase, taskTitle, o
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="tr-tp-due">Prazo esperado para retorno *</Label>
-                <Input id="tr-tp-due" type="date" min={todayStr()} value={data.expected_return_at || ''} onChange={(e) => set('expected_return_at', e.target.value)} />
+                <Input id="tr-tp-due" type="date" min={todayISO()} value={data.expected_return_at || ''} onChange={(e) => set('expected_return_at', e.target.value)} />
               </div>
             </>
           )}

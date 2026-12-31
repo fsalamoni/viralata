@@ -35,6 +35,7 @@ import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { useCommunities } from '@/modules/communities/hooks/useCommunities';
 import { getVisibleCommunityMap } from '@/modules/communities/domain/directory';
+import { plural } from '@/core/utils/plural';
 
 const RADIUS_OPTIONS = [5, 10, 25, 50, 100];
 
@@ -356,7 +357,7 @@ export default function ClubsDirectory() {
           </p>
 
           <div className="mt-4 border-t border-foreground/10 pt-4 text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground">{filtered.length}</span> abrigo(s) encontrado(s).
+            <span className="font-semibold text-foreground">{plural(filtered.length, 'abrigo')}</span>
           </div>
         </div>
       </section>
@@ -498,7 +499,7 @@ function ClubCard({ club, community, myRole, joinState = null, onRequest, reques
             </div>
             <div className="flex items-center gap-2">
               <Users className="h-4 w-4 shrink-0 text-primary" />
-              <span>{club.member_count || 0} membro(s)</span>
+              <span>{plural(club.member_count, 'membro')}</span>
             </div>
           </div>
 

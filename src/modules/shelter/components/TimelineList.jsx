@@ -18,10 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useToast } from '@/components/ui/use-toast';
-import {
-  TIMELINE_EVENT_LABELS,
-  TIMELINE_EVENT_ICONS,
-} from '@/modules/shelter/domain/core/timeline';
+import { TIMELINE_EVENT_LABELS } from '@/modules/shelter/domain/core/timeline';
 import {
   useTimeline,
   useAddTimelineEvent,
@@ -29,6 +26,30 @@ import {
 } from '@/modules/shelter/hooks/useTimeline';
 import { TimelineEventForm } from './TimelineEventForm';
 import { confirmDialog } from '@/components/ui/confirm-provider';
+import { ArrowLeftRight, Camera, ClipboardList, Heart, House, PawPrint, Pill, QrCode, RefreshCw, Scale, Stethoscope, StickyNote, Syringe, Undo2 } from 'lucide-react';
+
+const EVENT_ICONS = {
+  intake: House,
+  weight_measurement: Scale,
+  vaccine: Syringe,
+  deworming: Pill,
+  vet_visit: Stethoscope,
+  medication: Pill,
+  status_change: RefreshCw,
+  transfer: ArrowLeftRight,
+  microchip_registered: QrCode,
+  photo_added: Camera,
+  note: StickyNote,
+  asilomar_assessment: ClipboardList,
+  returned: Undo2,
+  adoption: Heart,
+  foster_start: House,
+};
+
+function EventIcon({ type }) {
+  const Icon = EVENT_ICONS[type] || PawPrint;
+  return <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />;
+}
 
 /**
  * @param {object} props
@@ -151,9 +172,7 @@ export function TimelineList({
                 key={ev.id}
                 className="flex gap-3 pb-3 border-b border-border last:border-0"
               >
-                <div className="text-2xl shrink-0" aria-hidden="true">
-                  {TIMELINE_EVENT_ICONS[ev.type] || '•'}
-                </div>
+                <EventIcon type={ev.type} />
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <Badge variant="secondary">

@@ -18,6 +18,7 @@ import {
   resolveSegmentUserIds,
   sendSegmentedBroadcast,
 } from '../services/broadcastService';
+import { plural } from '@/core/utils/plural';
 
 export function BroadcastComposer() {
   const { user } = useAuth();
@@ -39,7 +40,7 @@ export function BroadcastComposer() {
         return;
       }
       const ok = await confirmDialog({
-        title: `Enviar para ${ids.length} usuário(s)?`,
+        title: `Enviar para ${plural(ids.length, 'usuário')}?`,
         description: `Segmento: ${BROADCAST_SEGMENTS.find((s) => s.value === segment)?.label}${segment === 'city' ? ` (${city})` : ''}. Máximo por disparo: ${BROADCAST_MAX_RECIPIENTS}.`,
         destructive: false,
         confirmLabel: 'Enviar agora',
@@ -49,7 +50,7 @@ export function BroadcastComposer() {
         segment, city, title, message, link,
         actor: { uid: user?.uid, email: user?.email, displayName: user?.displayName },
       });
-      toast.success(`Notificação enviada para ${recipients} usuário(s).`);
+      toast.success(`Notificação enviada para ${plural(recipients, 'usuário')}.`);
       setTitle(''); setMessage(''); setLink('');
     } catch (err) {
       toast.error(err?.message || 'Falha ao enviar.');

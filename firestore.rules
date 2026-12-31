@@ -65,6 +65,18 @@ service cloud.firestore {
     function eventClubId(eventId) {
       return get(/databases/$(database)/documents/club_events/$(eventId)).data.club_id;
     }
+    // Quem cuida do evento: quem criou ou a administração do abrigo.
+    function isEventManager(eventId) {
+      let ev = get(/databases/$(database)/documents/club_events/$(eventId)).data;
+      return isAuth() && (ev.created_by == request.auth.uid || isClubOwnerOrAdmin(ev.club_id));
+    }
+    // Evento da equipe: todo membro vê. Evento privado: só quem foi convidado.
+    function canSeeEvent(eventId) {
+      let ev = get(/databases/$(database)/documents/club_events/$(eventId)).data;
+      return hasEventInvite(eventId)
+        || (ev.get('visibility', 'public') == 'public' && isClubMember(ev.club_id))
+        || isEventManager(eventId);
+    }
     // Permissão granular de um membro comum para editar os pets do clube
     // (admins já podem via isClubAdmin, independente desta flag).
     function canEditClubPets(clubId) {
@@ -1778,16 +1790,20 @@ service cloud.firestore {
       );
 
       match /dates/{dateId} {
-        allow read: if isClubMember(eventClubId(eventId)) || hasEventInvite(eventId) || isPlatformAdmin();
-        allow write: if isClubMember(eventClubId(eventId)) || isPlatformAdmin();
+        allow read: if canSeeEvent(eventId) || isPlatformAdmin();
+        allow write: if isEventManager(eventId) || isPlatformAdmin();
       }
       match /date_rsvps/{rsvpId} {
-        allow read: if isClubMember(eventClubId(eventId)) || hasEventInvite(eventId) || isPlatformAdmin();
-        allow write: if isClubMember(eventClubId(eventId)) || hasEventInvite(eventId) || isPlatformAdmin();
+        allow read: if canSeeEvent(eventId) || isPlatformAdmin();
+        // Cada pessoa responde só por si.
+        allow create, update: if canSeeEvent(eventId)
+          && request.resource.data.user_id == request.auth.uid
+          && rsvpId == request.resource.data.date_id + '_' + request.auth.uid;
+        allow delete: if isEventManager(eventId) || isPlatformAdmin();
       }
       match /messages/{messageId} {
-        allow read: if isClubMember(eventClubId(eventId)) || hasEventInvite(eventId) || isPlatformAdmin();
-        allow create: if isAuth() && (isClubMember(eventClubId(eventId)) || hasEventInvite(eventId))
+        allow read: if canSeeEvent(eventId) || isPlatformAdmin();
+        allow create: if canSeeEvent(eventId)
           && request.resource.data.sender_id == request.auth.uid;
         allow update: if isAuth() && resource.data.sender_id == request.auth.uid;
         allow delete: if isAuth() && (
@@ -1795,10 +1811,6 @@ service cloud.firestore {
           isClubOwnerOrAdmin(eventClubId(eventId)) ||
           isPlatformAdmin()
         );
-      }
-      match /participants/{participantId} {
-        allow read: if isClubMember(eventClubId(eventId)) || hasEventInvite(eventId) || isPlatformAdmin();
-        allow write: if isClubMember(eventClubId(eventId)) || hasEventInvite(eventId) || isPlatformAdmin();
       }
     }
 
@@ -1822,12 +1834,18 @@ service cloud.firestore {
         resource.data.user_id == request.auth.uid ||
         resource.data.invited_by == request.auth.uid ||
         isClubOwnerOrAdmin(resource.data.club_id) ||
+        isEventManager(resource.data.event_id) ||
         isPlatformAdmin()
       );
-      allow create: if isAuth() && (
-        request.resource.data.user_id == request.auth.uid ||
-        request.resource.data.invited_by == request.auth.uid
-      );
+      // Ninguém se convida para um evento privado: a pessoa responde ao que já
+      // pode ver, e quem cuida do evento convida os outros.
+      allow create: if isAuth()
+        && inviteId == request.resource.data.event_id + '_' + request.resource.data.user_id
+        && request.resource.data.club_id == eventClubId(request.resource.data.event_id)
+        && (
+          (request.resource.data.user_id == request.auth.uid && canSeeEvent(request.resource.data.event_id)) ||
+          (request.resource.data.invited_by == request.auth.uid && isEventManager(request.resource.data.event_id))
+        );
       allow update: if isAuth() && resource.data.user_id == request.auth.uid;
       allow delete: if isAuth() && (
         resource.data.user_id == request.auth.uid ||

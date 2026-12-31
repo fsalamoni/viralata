@@ -35,6 +35,7 @@ import {
 } from '@/modules/shelter/domain/legal/terms';
 import TermsAcceptanceModal from '@/modules/shelter/components/legal/TermsAcceptanceModal';
 import { logger } from '@/core/lib/logger';
+import { plural } from '@/core/utils/plural';
 
 const LEGAL_ALLOWED_PATHS = [
   '/onboarding',
@@ -157,7 +158,7 @@ export default function LegalGate({ children }) {
         types={pendingTypes}
         onAccept={handleAccept}
         title="Termos foram atualizados"
-        description={`Há ${pendingTypes.length} documento(s) legal(is) pendente(s) de aceite na versão atual. Por favor, leia e aceite para continuar usando a plataforma.`}
+        description={`Há ${plural(pendingTypes.length, 'documento legal', 'documentos legais')} aguardando seu aceite na versão atual. Por favor, leia e aceite para continuar usando a plataforma.`}
       />
     </>
   );

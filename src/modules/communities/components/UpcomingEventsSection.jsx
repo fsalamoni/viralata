@@ -51,7 +51,7 @@ export function UpcomingEventsSection({ userUid }) {
                 className="rounded-lg border border-border p-3 hover:bg-secondary/30 transition"
               >
                 <div className="flex flex-wrap items-start gap-2">
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-[1_1_12rem] min-w-0">
                     <p className="text-sm font-semibold text-foreground">
                       {ev.title || 'Evento'}
                     </p>

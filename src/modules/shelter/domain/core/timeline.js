@@ -262,25 +262,6 @@ export const TIMELINE_EVENT_LABELS = Object.freeze({
   foster_start: 'Início de lar temporário (pós-vitrine)',
 });
 
-export const TIMELINE_EVENT_ICONS = Object.freeze({
-  intake: '🏠',
-  weight_measurement: '⚖️',
-  vaccine: '💉',
-  deworming: '💊',
-  vet_visit: '🩺',
-  medication: '💊',
-  status_change: '🔄',
-  transfer: '↔️',
-  microchip_registered: '🔖',
-  photo_added: '📸',
-  note: '📝',
-  asilomar_assessment: '🏥',
-  deceased: '⚰️',
-  returned: '↩️',
-  adoption: '🎉',
-  foster_start: '🏡',
-});
-
 // ─── Helpers ────────────────────────────────────────────────────────────
 
 /**

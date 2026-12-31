@@ -17,6 +17,7 @@ import {
   FOSTER_PET_TYPES,
   FOSTER_PET_TYPE_LABELS,
 } from './foster.js';
+import { todayISO } from '@/core/utils/time';
 
 /** Placements ainda "vivos" (o lar segue vinculado ao abrigo). */
 const LIVE_STATUSES = Object.freeze(['pending', 'active', 'extended']);
@@ -31,7 +32,7 @@ function toDayString(value) {
 /** Data atual como `YYYY-MM-DD` (comparação por dia, sem fuso). */
 function todayString(now = new Date()) {
   if (!(now instanceof Date) || Number.isNaN(now.getTime())) return null;
-  return now.toISOString().slice(0, 10);
+  return todayISO(now);
 }
 
 /**

@@ -32,6 +32,7 @@ import {
 } from '@/modules/shelter/domain/documents/shelterDocuments';
 import { LEGAL_PAGES } from '@/modules/shelter/domain/legal';
 import { DocumentFormBuilder, DocumentFormPreview } from './DocumentFormBuilder';
+import { plural } from '@/core/utils/plural';
 
 function blankDraft() {
   return {
@@ -285,7 +286,7 @@ export function DocumentEditorDialog({ open, onOpenChange, doc, mutations, actor
             </div>
             {!isNew && Array.isArray(doc?.versions) && doc.versions.length > 0 && (
               <p className="mt-2 text-xs text-olive-600">
-                Versão atual: <Badge variant="secondary">v{doc.current_version}</Badge> · {doc.versions.length} versão(ões) registrada(s).
+                Versão atual: <Badge variant="secondary">v{doc.current_version}</Badge> · {plural(doc.versions.length, 'versão registrada', 'versões registradas')}.
               </p>
             )}
           </div>

@@ -1,6 +1,6 @@
 /**
  * @fileoverview OrderFulfillmentControls — controles de envio/rastreio de um
- * pedido (Loja v2, SHELTER_STORE_V2). Transportadora, código e URL de rastreio,
+ * pedido (Loja v2, SHELTER_STORE_V2). Transportadora, código e Link de rastreio,
  * previsão e observações; opção de marcar como enviado. Persiste no campo aditivo
  * `fulfillment` do pedido via useStoreOpsMutations. Montado só com a flag.
  */
@@ -48,7 +48,7 @@ export default function OrderFulfillmentControls({ clubId, order, actor }) {
   return (
     <div className="rounded-lg border border-border bg-muted/30 p-3">
       <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-        <Truck className="h-3.5 w-3.5" /> Envio e rastreio
+        <Truck className="h-3.5 w-3.5" /> Envio e rastreio (opcional)
       </p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="space-y-1">
@@ -60,7 +60,7 @@ export default function OrderFulfillmentControls({ clubId, order, actor }) {
           <Input id={`tcode-${order.id}`} value={trackingCode} onChange={(e) => setTrackingCode(e.target.value)} className="h-8" />
         </div>
         <div className="space-y-1">
-          <Label htmlFor={`turl-${order.id}`} className="text-[11px]">URL de rastreio</Label>
+          <Label htmlFor={`turl-${order.id}`} className="text-[11px]">Link de rastreio</Label>
           <Input id={`turl-${order.id}`} value={trackingUrl} onChange={(e) => setTrackingUrl(e.target.value)} placeholder="https://…" className="h-8" />
         </div>
         <div className="space-y-1">

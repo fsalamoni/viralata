@@ -1,11 +1,10 @@
 /**
  * @fileoverview AddToCartButton — botão "Adicionar ao carrinho" (Loja v2 ·
- * SHELTER_STORE_V2) com seletor de variação opcional. Aparece ao lado do fluxo
- * "Comprar" da v1; quando a flag está OFF, este componente simplesmente não é
- * montado (o gate fica em quem importa). Usa o store de carrinho local.
+ * SHELTER_STORE_V2) com seletor de variação opcional. Com `onBuy`, mostra antes
+ * o botão "Comprar", que põe o item no carrinho e segue para a finalização.
  */
 import React, { useMemo, useState } from 'react';
-import { ShoppingCart, Check } from 'lucide-react';
+import { Check, ShoppingBag, ShoppingCart } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,12 +16,13 @@ import {
   normalizeVariants, defaultVariant, variantPriceCents, variantInStock,
   productPriceRange,
 } from '@/modules/shelter/domain/store/storeAnalytics';
+import { cartLineKey } from '@/modules/shelter/domain/store/storeCart';
 import { useCart } from '@/modules/shelter/hooks/useShelterStoreV2';
 
 export default function AddToCartButton({
-  product, clubId, clubName, className, size, variant = 'outline', onAdded,
+  product, clubId, clubName, className, size, variant = 'outline', onAdded, onBuy, showAdd = true,
 }) {
-  const { add } = useCart();
+  const { add, cart } = useCart();
   const variants = useMemo(() => normalizeVariants(product), [product]);
   const [variantId, setVariantId] = useState(() => defaultVariant(product)?.id || '');
   const [justAdded, setJustAdded] = useState(false);
@@ -33,11 +33,11 @@ export default function AddToCartButton({
   const inStock = variants.length > 0 ? variantInStock(product, selected) : isInStock(product);
   const range = productPriceRange(product);
 
-  function handleAdd() {
-    if (!clubId) { toast.error('Loja indisponível.'); return; }
-    if (variants.length > 0 && !selected) { toast.error('Escolha uma variação.'); return; }
-    if (!inStock) { toast.error('Item esgotado.'); return; }
-    add({
+  function lineItem() {
+    if (!clubId) { toast.error('Loja indisponível.'); return null; }
+    if (variants.length > 0 && !selected) { toast.error('Escolha uma variação.'); return null; }
+    if (!inStock) { toast.error('Item esgotado.'); return null; }
+    return {
       club_id: clubId,
       club_name: clubName,
       product_id: product.id,
@@ -50,7 +50,20 @@ export default function AddToCartButton({
       stock_quantity: selected && Number.isFinite(selected.stock_quantity)
         ? selected.stock_quantity
         : product.stock_quantity,
-    }, 1);
+    };
+  }
+
+  function handleBuy() {
+    const item = lineItem();
+    if (!item) return;
+    if (!cart.items.some((line) => line.key === cartLineKey(item))) add(item, 1);
+    onBuy();
+  }
+
+  function handleAdd() {
+    const item = lineItem();
+    if (!item) return;
+    add(item, 1);
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1500);
     toast.success('Adicionado ao carrinho.');
@@ -83,7 +96,12 @@ export default function AddToCartButton({
           )}
         </div>
       )}
-      <Button
+      {onBuy && (
+        <Button type="button" size={size} className="w-full" disabled={!inStock} onClick={handleBuy}>
+          <ShoppingBag className="mr-1.5 h-4 w-4" /> {inStock ? 'Comprar' : 'Esgotado'}
+        </Button>
+      )}
+      {showAdd && (inStock || !onBuy) && <Button
         type="button"
         variant={justAdded ? 'default' : variant}
         size={size}
@@ -94,7 +112,7 @@ export default function AddToCartButton({
         {justAdded
           ? (<><Check className="mr-1.5 h-4 w-4" /> Adicionado</>)
           : (<><ShoppingCart className="mr-1.5 h-4 w-4" /> {inStock ? 'Adicionar ao carrinho' : 'Esgotado'}</>)}
-      </Button>
+      </Button>}
     </div>
   );
 }

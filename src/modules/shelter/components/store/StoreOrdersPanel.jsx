@@ -3,19 +3,21 @@
  * loja. Mostra comprador, itens, total, contato e permite avançar a situação.
  */
 import React, { useState } from 'react';
-import { ShoppingBag, ChevronDown } from 'lucide-react';
+import { ChevronDown, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
 } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/core/lib/utils';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import {
-  ORDER_STATUS, ORDER_STATUS_LABEL, ORDER_STATUS_ORDER,
-  PAYMENT_METHOD_LABEL, formatBRL,
+  ORDER_NEXT_STEP, ORDER_STATUS, ORDER_STATUS_LABEL, ORDER_STATUS_ORDER,
+  PAYMENT_METHOD_LABEL, formatBRL, orderHoldsStock,
 } from '@/modules/shelter/domain/store/products';
 import { useStoreOrders, useStoreMutations } from '@/modules/shelter/hooks/useShelterStore';
+import { WhatsAppLink, normalizePhoneToWhatsApp } from '@/modules/users/components/WhatsAppLink';
 import OrderFulfillmentControls from './OrderFulfillmentControls';
 
 function fmtDate(v) {
@@ -35,8 +37,18 @@ const STATUS_BADGE = {
   [ORDER_STATUS.CANCELLED]: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
 };
 
-function OrderCard({ order, onStatus, clubId, actor, showFulfillment }) {
-  const [open, setOpen] = useState(false);
+function Contact({ order }) {
+  if (normalizePhoneToWhatsApp(order.contact)) {
+    return <WhatsAppLink phone={order.contact} variant="inline" message={`Olá, ${order.buyer_name || ''}! Sobre o seu pedido na nossa loja: `} />;
+  }
+  return /^\S+@\S+$/.test(order.contact || '')
+    ? <a href={`mailto:${order.contact}`} className="font-medium text-primary hover:underline">{order.contact}</a>
+    : order.contact;
+}
+
+function OrderCard({ order, onStatus, busy, clubId, actor, showFulfillment }) {
+  const [open, setOpen] = useState(order.status === ORDER_STATUS.PENDING);
+  const next = ORDER_NEXT_STEP[order.status];
   return (
     <div className="rounded-xl border border-border bg-card p-3">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-3 text-left">
@@ -64,13 +76,17 @@ function OrderCard({ order, onStatus, clubId, actor, showFulfillment }) {
             ))}
           </ul>
           <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground sm:grid-cols-2">
-            <p><span className="font-medium text-foreground">Contato:</span> {order.contact}</p>
+            <p><span className="font-medium text-foreground">Contato:</span> <Contact order={order} /></p>
             {order.payment_method && <p><span className="font-medium text-foreground">Pagamento:</span> {PAYMENT_METHOD_LABEL[order.payment_method] || order.payment_method}</p>}
             {order.shipping_address && <p className="sm:col-span-2"><span className="font-medium text-foreground">Entrega:</span> {order.shipping_address}</p>}
             {order.message && <p className="sm:col-span-2"><span className="font-medium text-foreground">Mensagem:</span> {order.message}</p>}
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Atualizar situação:</span>
+          {order.status === ORDER_STATUS.PENDING && (
+            <p className="text-xs text-muted-foreground">Ao confirmar, os itens saem do estoque e a pessoa recebe um aviso com a forma de pagar.</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {next && <Button size="sm" disabled={busy} onClick={() => onStatus(order, next.status)}>{next.label}</Button>}
+            <span className="text-xs text-muted-foreground">{next ? 'ou mudar para:' : 'Mudar para:'}</span>
             <Select value={order.status} onValueChange={(v) => onStatus(order, v)}>
               <SelectTrigger className="h-8 w-[190px]"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -78,7 +94,7 @@ function OrderCard({ order, onStatus, clubId, actor, showFulfillment }) {
               </SelectContent>
             </Select>
           </div>
-          {showFulfillment && <OrderFulfillmentControls clubId={clubId} order={order} actor={actor} />}
+          {showFulfillment && orderHoldsStock(order.status) && <OrderFulfillmentControls clubId={clubId} order={order} actor={actor} />}
         </div>
       )}
     </div>
@@ -111,7 +127,7 @@ export default function StoreOrdersPanel({ clubId, actor }) {
   return (
     <div className="space-y-2">
       {orders.map((o) => (
-        <OrderCard key={o.id} order={o} onStatus={handleStatus} clubId={clubId} actor={actor} showFulfillment={storeV2} />
+        <OrderCard key={o.id} order={o} onStatus={handleStatus} busy={setOrderStatus.isPending} clubId={clubId} actor={actor} showFulfillment={storeV2} />
       ))}
     </div>
   );

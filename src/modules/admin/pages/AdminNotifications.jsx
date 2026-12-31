@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import PageHero from '@/components/PageHero';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { usePlatformSettings } from '@/core/lib/FeatureFlagsContext';
+import { plural } from '@/core/utils/plural';
 
 const READ_FILTERS = [
   { value: 'all', label: 'Todas' },
@@ -162,8 +163,8 @@ export default function AdminNotifications() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Badge variant="secondary">{filtered.length} resultado(s)</Badge>
-            <span>{notifications.length} notificação(ões) carregadas</span>
+            <Badge variant="secondary">{plural(filtered.length, 'resultado')}</Badge>
+            <span>{plural(notifications.length, 'notificação carregada', 'notificações carregadas')}</span>
           </div>
 
           <div className="arena-table-wrap">

@@ -184,7 +184,7 @@ export function VolunteersRoster({ shelterClubId, actor, canAbriho }) {
                   )}
                   {v.background_check_notes && (
                     <p className="text-xs text-muted-foreground mt-1">
-                      📝 {v.background_check_notes}
+                      Observação: {v.background_check_notes}
                     </p>
                   )}
                 </div>

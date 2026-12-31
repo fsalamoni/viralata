@@ -46,6 +46,7 @@ import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { isScheduled } from '@/modules/shelter/domain/operational/petOpsScheduling';
 import { parseTimestamp } from '@/core/utils/timestamp';
+import { plural } from '@/core/utils/plural';
 
 // ─── Whitelist / blacklist LGPD ────────────────────────────────────────
 
@@ -310,7 +311,7 @@ export function PublicHealthRecord({ petId, shelterClubId, maxResults = 50 }) {
           Saúde
         </h3>
         <p className="text-xs text-muted-foreground mt-1">
-          {totalPublic} registro(s) público(s) — apenas itens não sensíveis
+          {plural(totalPublic, 'registro público', 'registros públicos')}, sem informações sensíveis
           são exibidos (LGPD).
         </p>
       </div>

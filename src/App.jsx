@@ -83,6 +83,7 @@ const MarketplacePage = lazy(() => import('@/modules/shelter/pages/MarketplacePa
 const MyOrdersPage = lazy(() => import('@/modules/shelter/pages/MyOrdersPage'));
 const OrganizationAdminPanel = lazy(() => import('@/modules/organizations/pages/OrganizationAdminPanel'));
 const EventDetail = lazy(() => import('@/modules/organizations/pages/EventDetail'));
+const ClubEvents = lazy(() => import('@/modules/organizations/pages/ClubEvents'));
 
 // ─── Comunidades ──────────────────────────────────────────────────────────────
 const CommunitiesDirectory = lazy(() => import('@/modules/communities/pages/CommunitiesDirectory'));
@@ -258,10 +259,10 @@ function BannedGate({ children }) {
 
 function FullScreenSpinner() {
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-white">
-      <div className="flex flex-col items-center gap-3">
-        <div className="text-3xl">🐾</div>
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+    <div className="fixed inset-0 flex items-center justify-center bg-background">
+      <div role="status" className="flex flex-col items-center gap-3">
+        <div aria-hidden="true" className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <span className="sr-only">Carregando</span>
       </div>
     </div>
   );
@@ -458,9 +459,9 @@ export default function App() {
                 {/* Pública: é o link que o abrigo compartilha. As ações pedem login. */}
                 <Route path="/organizacoes/:orgId" element={withLayout('OrganizationDetail', OrganizationDetail)} />
                 {/* Marketplace da plataforma (PLATFORM_MARKETPLACE_V1). A página
-                    self-gate (retorna null com a flag OFF). Nav só em personas
-                    não-abrigo. */}
-                <Route path="/mercado" element={<ProtectedRoute>{withLayout('Marketplace', MarketplacePage)}</ProtectedRoute>} />
+                    self-gate (retorna null com a flag OFF). Aberta a visitantes:
+                    o login é pedido só ao comprar. */}
+                <Route path="/mercado" element={withLayout('Marketplace', MarketplacePage)} />
                 {/* Fase 7 (SHELTER_STORE_V2): acompanhamento de pedidos do comprador.
                     Página self-gate (retorna null com a flag OFF). */}
                 <Route path="/meus-pedidos" element={<ProtectedRoute>{withLayout('MyOrders', MyOrdersPage)}</ProtectedRoute>} />
@@ -468,6 +469,10 @@ export default function App() {
                 {/* Conversa e termo ficam em cada pedido de adoção do painel */}
                 <Route path="/abrigos/:shelterId/contracts" element={<ShelterApplicationsRedirect />} />
                 <Route path="/abrigos/:shelterId/interviews" element={<ShelterApplicationsRedirect />} />
+                <Route
+                  path="/organizacoes/:orgId/eventos"
+                  element={<ProtectedRoute>{withLayout('ClubEvents', ClubEvents)}</ProtectedRoute>}
+                />
                 <Route
                   path="/organizacoes/:orgId/eventos/:eventId"
                   element={<ProtectedRoute>{withLayout('EventDetail', EventDetail)}</ProtectedRoute>}

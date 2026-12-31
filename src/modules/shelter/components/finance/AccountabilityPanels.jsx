@@ -26,6 +26,7 @@ import { markImported } from '../../services/shelterAccountabilityService';
 import {
   useCloseYear, useGiveOpinion, useImportMovements, useReopenYear, useReverseEntry, useSaveBudget,
 } from '../../hooks/useShelterAccountability';
+import { plural } from '@/core/utils/plural';
 
 const brl = (value) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const TYPES = [['revenue', 'Receitas'], ['expense', 'Despesas']];
@@ -321,7 +322,7 @@ export function BankImportDialog({ clubId, entries, categories, closedYears, onC
   };
 
   const submit = async () => {
-    if (await run(importMovements, selected, `${selected.length} lançamento(s) importado(s).`)) onClose();
+    if (await run(importMovements, selected, `${plural(selected.length, 'lançamento importado', 'lançamentos importados')}.`)) onClose();
   };
 
   return (

@@ -7,9 +7,8 @@
  */
 import React, { useMemo, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
-import {
-  Loader2, ShoppingBag, Copy, Check, ExternalLink, PartyPopper,
-} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, Loader2, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,44 +22,14 @@ import {
 } from '@/components/ui/dialog';
 import { formatBRL } from '@/modules/shelter/domain/store/products';
 import { buildCheckoutView } from '@/modules/shelter/domain/store/storeOpsView';
-import { resolvePaymentInstructions } from '@/modules/shelter/domain/store/storeCart';
 import { getStoreSettings } from '@/modules/shelter/services/shelterStoreService';
 import { useCart, useCheckoutMutation } from '@/modules/shelter/hooks/useShelterStoreV2';
-import PixQr from '@/components/PixQr';
-
-function PaymentInstructions({ settings, methodId, amountCents, clubName }) {
-  const [copied, setCopied] = useState(false);
-  const ins = resolvePaymentInstructions(settings, methodId);
-  function copy() {
-    if (!ins.copyable) return;
-    navigator.clipboard?.writeText(ins.copyable).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {});
-  }
-  return (
-    <div className="rounded-lg bg-muted/50 p-2.5 text-xs">
-      <p className="font-semibold text-foreground">{ins.title}</p>
-      {ins.pix_key && (
-        <div className="mt-1 flex items-center gap-2">
-          <code className="truncate rounded bg-background px-1.5 py-0.5">{ins.pix_key}</code>
-          <button type="button" onClick={copy} className="inline-flex items-center gap-1 text-primary">
-            {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />} {copied ? 'Copiado' : 'Copiar'}
-          </button>
-        </div>
-      )}
-      {ins.pix_key && <PixQr pixKey={ins.pix_key} name={settings?.pix_name || clubName} amountCents={amountCents} />}
-      {ins.url && (
-        <a href={ins.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-primary">
-          <ExternalLink className="h-3 w-3" /> Abrir link de pagamento
-        </a>
-      )}
-      {ins.note && <p className="mt-1 text-muted-foreground">{ins.note}</p>}
-    </div>
-  );
-}
+import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import PaymentInstructions from './PaymentInstructions';
+import { plural } from '@/core/utils/plural';
 
 export default function CheckoutDialog({ open, onOpenChange, actor }) {
+  const { user, userProfile } = useAuth();
   const { cart, groups, clearShelter, isEmpty } = useCart();
   const clubIds = useMemo(() => groups.map((g) => g.club_id), [groups]);
 
@@ -82,17 +51,24 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
   const view = useMemo(() => buildCheckoutView(cart, settingsByClub), [cart, settingsByClub]);
   const checkout = useCheckoutMutation();
 
-  const [buyer, setBuyer] = useState({ name: actor?.name || '', contact: '', message: '' });
+  const known = {
+    name: actor?.name || userProfile?.platform_name || '',
+    contact: userProfile?.phone || user?.email || '',
+    address: '',
+    message: '',
+  };
+  const [buyer, setBuyer] = useState(known);
   const [payByClub, setPayByClub] = useState({});
   const [results, setResults] = useState(null);
 
   React.useEffect(() => {
     if (open) {
-      setBuyer({ name: actor?.name || '', contact: '', message: '' });
+      setBuyer(known);
       setPayByClub({});
       setResults(null);
     }
-  }, [open, actor?.name]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir, para não apagar o que a pessoa digitou
+  }, [open]);
 
   function payFor(group) {
     return payByClub[group.club_id] || group.paymentOptions[0]?.id;
@@ -108,7 +84,7 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
     // tela de sucesso perdia a chave PIX e caía em "a combinar".
     const paid = {};
     for (const g of view.groups) {
-      perShelter[g.club_id] = { payment_method: payFor(g) };
+      perShelter[g.club_id] = { payment_method: payFor(g), shipping_address: buyer.address.trim() };
       paid[g.club_id] = { settings: g.settings, methodId: payFor(g), amountCents: g.subtotal_cents, clubName: g.club_name };
     }
     try {
@@ -121,7 +97,7 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
       res.filter((r) => r.ok).forEach((r) => clearShelter(r.club_id));
       setResults(res.map((r) => ({ ...r, payment: paid[r.club_id] })));
       const okCount = res.filter((r) => r.ok).length;
-      if (okCount > 0) toast.success(`${okCount} pedido(s) enviados ao(s) abrigo(s).`);
+      if (okCount > 0) toast.success(`${plural(okCount, 'pedido enviado', 'pedidos enviados')}.`);
       if (res.some((r) => !r.ok)) toast.error('Alguns pedidos falharam. Tente novamente.');
     } catch (err) {
       toast.error(err?.message || 'Não foi possível finalizar a compra.');
@@ -136,8 +112,8 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
         {results ? (
           <div className="space-y-3">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2"><PartyPopper className="h-5 w-5 text-emerald-600" /> Pedido(s) registrado(s)</DialogTitle>
-              <DialogDescription>Acompanhe o andamento em “Meus pedidos”. O pagamento é combinado diretamente com cada abrigo.</DialogDescription>
+              <DialogTitle className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-success" /> {plural(results.filter((r) => r.ok).length, 'pedido enviado', 'pedidos enviados')}</DialogTitle>
+              <DialogDescription>O abrigo já foi avisado. Estes dados de pagamento ficam também em Meus pedidos.</DialogDescription>
             </DialogHeader>
             <ul className="space-y-2">
               {results.map((r) => (
@@ -151,13 +127,14 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
                       </div>
                     </>
                   ) : (
-                    <p className="text-xs text-rose-600">Falhou: {r.error || 'tente novamente'}</p>
+                    <p className="text-xs text-destructive">Falhou: {r.error || 'tente novamente'}</p>
                   )}
                 </li>
               ))}
             </ul>
             <DialogFooter>
-              <Button onClick={() => onOpenChange?.(false)}>Fechar</Button>
+              <Button variant="ghost" onClick={() => onOpenChange?.(false)}>Continuar comprando</Button>
+              <Button asChild><Link to="/meus-pedidos">Ver meus pedidos</Link></Button>
             </DialogFooter>
           </div>
         ) : (
@@ -166,8 +143,8 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
               <DialogTitle className="flex items-center gap-2"><ShoppingBag className="h-5 w-5 text-primary" /> Finalizar compra</DialogTitle>
               <DialogDescription>
                 {view.shelter_count > 1
-                  ? `Seu carrinho tem itens de ${view.shelter_count} abrigos — será criado um pedido para cada um.`
-                  : 'Confirme seus dados e o método de pagamento (combinado com o abrigo).'}
+                  ? `Há itens de ${view.shelter_count} abrigos: cada um recebe um pedido.`
+                  : 'O pagamento vai direto para o abrigo.'}
               </DialogDescription>
             </DialogHeader>
 
@@ -181,8 +158,12 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
                     <Input id="ck-name" value={buyer.name} onChange={(e) => setBuyer((b) => ({ ...b, name: e.target.value }))} placeholder="Nome completo" />
                   </div>
                   <div>
-                    <Label htmlFor="ck-contact">Contato (WhatsApp/e-mail)</Label>
+                    <Label htmlFor="ck-contact">WhatsApp ou e-mail</Label>
                     <Input id="ck-contact" value={buyer.contact} onChange={(e) => setBuyer((b) => ({ ...b, contact: e.target.value }))} placeholder="(00) 90000-0000 ou email@exemplo.com" />
+                  </div>
+                  <div>
+                    <Label htmlFor="ck-address">Endereço, se quiser receber em casa (opcional)</Label>
+                    <Input id="ck-address" autoComplete="street-address" value={buyer.address} onChange={(e) => setBuyer((b) => ({ ...b, address: e.target.value }))} placeholder="Rua, número, bairro, cidade e CEP" />
                   </div>
                   <div>
                     <Label htmlFor="ck-msg">Mensagem (opcional)</Label>
@@ -220,8 +201,9 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
                   ))}
                 </ul>
 
+                <p className="text-xs text-muted-foreground">Se houver frete, o abrigo combina com você antes de enviar.</p>
                 <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2">
-                  <span className="text-sm text-muted-foreground">Total ({view.count} item(ns))</span>
+                  <span className="text-sm text-muted-foreground">Total ({plural(view.count, 'item', 'itens')})</span>
                   <span className="text-lg font-extrabold text-foreground">{view.subtotal_label}</span>
                 </div>
               </>
@@ -231,7 +213,7 @@ export default function CheckoutDialog({ open, onOpenChange, actor }) {
               <Button type="button" variant="ghost" onClick={() => onOpenChange?.(false)} disabled={busy}>Cancelar</Button>
               <Button type="submit" disabled={busy || isEmpty}>
                 {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <ShoppingBag className="mr-1.5 h-4 w-4" />}
-                Enviar pedido(s)
+                Enviar pedido
               </Button>
             </DialogFooter>
           </form>

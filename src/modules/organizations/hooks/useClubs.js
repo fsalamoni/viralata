@@ -36,13 +36,10 @@ import {
   createClubEvent,
   updateClubEvent,
   deleteClubEvent,
-  listEventRsvps,
-  setEventRsvp,
   listEventInvites,
   listMyEventInvites,
   listAvailableEvents,
   inviteToEvent,
-  setMyEventResponse,
   removeEventInvite,
   listEventDates,
   addEventDate,
@@ -54,9 +51,6 @@ import {
   sendEventMessage,
   updateEventMessage,
   deleteEventMessage,
-  listEventParticipants,
-  addEventParticipant,
-  removeEventParticipant,
   listClubPosts,
   createClubPost,
   deleteClubPost,
@@ -423,20 +417,11 @@ export function useClubEvents(clubId) {
 
 /* -------------------- Event invites / participants ---------------------- */
 
-export function useEventInvites(eventId) {
+export function useEventInvites(eventId, enabled = true) {
   return useQuery({
     queryKey: ['event-invites', eventId],
     queryFn: () => listEventInvites(eventId),
-    enabled: !!eventId,
-  });
-}
-
-export function useMyEventInvites() {
-  const { user } = useAuth();
-  return useQuery({
-    queryKey: ['my-event-invites', user?.uid],
-    queryFn: () => (user?.uid ? listMyEventInvites(user.uid) : Promise.resolve([])),
-    enabled: !!user?.uid,
+    enabled: !!eventId && enabled,
   });
 }
 
@@ -458,18 +443,6 @@ export function useInviteToEvent(event) {
   return useMutation({
     mutationFn: (target) => inviteToEvent(event, target, user, userProfile),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['event-invites', event.id] }),
-  });
-}
-
-export function useSetEventResponse(event) {
-  const { user, userProfile } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (status) => setMyEventResponse(event, status, user, userProfile),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['event-invites', event.id] });
-      qc.invalidateQueries({ queryKey: ['my-event-invites'] });
-    },
   });
 }
 
@@ -495,7 +468,10 @@ export function useUpdateClubEvent(clubId) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ eventId, updates }) => updateClubEvent(eventId, updates, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-events', clubId] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['club-event'] });
+      qc.invalidateQueries({ queryKey: ['club-events', clubId] });
+    },
   });
 }
 
@@ -508,44 +484,22 @@ export function useDeleteClubEvent(clubId) {
   });
 }
 
-export function useEventRsvps(eventId) {
-  return useQuery({
-    queryKey: ['club-event-rsvps', eventId],
-    queryFn: () => listEventRsvps(eventId),
-    enabled: !!eventId,
-  });
-}
-
-export function useSetEventRsvp(eventId) {
-  const { user, userProfile } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ event, status }) => setEventRsvp(event, status, user, userProfile),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['club-event-rsvps', eventId] }),
-  });
-}
-
 export function useClubEvent(eventId) {
   return useQuery({
     queryKey: ['club-event', eventId],
     queryFn: () => getClubEvent(eventId),
     enabled: !!eventId,
-  });
-}
-
-export function useUpdateEvent(eventId) {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (updates) => updateClubEvent(eventId, updates, user),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['club-event', eventId] });
-      qc.invalidateQueries({ queryKey: ['club-events'] });
-    },
+    retry: false, // sem acesso ao evento: tentar de novo não muda a resposta
   });
 }
 
 /* ----------------------------- Event dates ------------------------------ */
+
+/** Mexeu nas datas, mexeu na data do evento e na agenda. */
+function refreshEventDates(qc, eventId) {
+  [['event-dates', eventId], ['club-event', eventId], ['club-events'], ['available-events']]
+    .forEach((queryKey) => qc.invalidateQueries({ queryKey }));
+}
 
 export function useEventDates(eventId) {
   return useQuery({
@@ -560,7 +514,7 @@ export function useAddEventDate(eventId) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data) => addEventDate(eventId, data, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['event-dates', eventId] }),
+    onSuccess: () => refreshEventDates(qc, eventId),
   });
 }
 
@@ -568,7 +522,7 @@ export function useUpdateEventDate(eventId) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ dateId, updates }) => updateEventDate(eventId, dateId, updates),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['event-dates', eventId] }),
+    onSuccess: () => refreshEventDates(qc, eventId),
   });
 }
 
@@ -577,7 +531,7 @@ export function useDeleteEventDate(eventId) {
   return useMutation({
     mutationFn: (dateId) => deleteEventDate(eventId, dateId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['event-dates', eventId] });
+      refreshEventDates(qc, eventId);
       qc.invalidateQueries({ queryKey: ['event-date-rsvps', eventId] });
     },
   });
@@ -591,12 +545,15 @@ export function useEventDateRsvps(eventId) {
   });
 }
 
-export function useSetEventDateRsvp(eventId) {
+export function useSetEventDateRsvp(event) {
   const { user, userProfile } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ dateId, status }) => setEventDateRsvp(eventId, dateId, status, user, userProfile),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['event-date-rsvps', eventId] }),
+    mutationFn: ({ dateId, status }) => setEventDateRsvp(event, dateId, status, user, userProfile),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['event-date-rsvps', event.id] });
+      qc.invalidateQueries({ queryKey: ['event-invites', event.id] });
+    },
   });
 }
 
@@ -633,33 +590,6 @@ export function useDeleteEventMessage(eventId) {
   return useMutation({
     mutationFn: (messageId) => deleteEventMessage(eventId, messageId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['event-messages', eventId] }),
-  });
-}
-
-/* ------------------------------ Participants ----------------------------- */
-
-export function useEventParticipants(eventId) {
-  return useQuery({
-    queryKey: ['event-participants', eventId],
-    queryFn: () => listEventParticipants(eventId),
-    enabled: !!eventId,
-  });
-}
-
-export function useAddEventParticipant(eventId) {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data) => addEventParticipant(eventId, data, user),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['event-participants', eventId] }),
-  });
-}
-
-export function useRemoveEventParticipant(eventId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (participantId) => removeEventParticipant(eventId, participantId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['event-participants', eventId] }),
   });
 }
 

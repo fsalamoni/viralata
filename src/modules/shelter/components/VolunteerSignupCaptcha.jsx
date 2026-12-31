@@ -124,7 +124,7 @@ export default function VolunteerSignupCaptcha({ onVerify, onError }) {
           role="status"
           data-testid="captcha-verified"
         >
-          ✓ Verificação de segurança concluída
+          Verificação de segurança concluída
         </p>
       )}
     </div>

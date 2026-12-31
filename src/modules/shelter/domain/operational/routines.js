@@ -8,6 +8,7 @@
  */
 import { z } from 'zod';
 import { genId } from './tasks';
+import { todayISO } from '@/core/utils/time';
 
 export const ROUTINE_KIND_LABEL = Object.freeze({
   opening: 'Abertura',
@@ -30,11 +31,7 @@ export const HISTORY_DAYS = 7;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const text = (max, label) => z.string().trim().max(max, `${label}: no máximo ${max} caracteres.`);
 
-/** 'AAAA-MM-DD' no fuso do aparelho. */
-export function todayISO(date = new Date()) {
-  const p = (n) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
-}
+export { todayISO };
 
 /** 'AAAA-MM-DD' + n dias, sem depender do fuso. */
 export function addDays(iso, n) {

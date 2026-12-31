@@ -50,7 +50,7 @@ export function AdoptionDisclaimers({ vices = VICES_REDIBITORIOS, value = {}, on
         <Shield className="h-4 w-4 text-amber-700" />
         <span className="text-amber-900">Sua aceitação é registrada no termo (Lei 14.063/2020) com IP, user-agent e timestamp.</span>
       </div>
-      {!allAccepted && required && <p className="mt-3 text-[11.5px] font-semibold text-amber-900" data-testid={`${testId}-warning`}>⚠️ Marque todos os checkboxes para prosseguir.</p>}
+      {!allAccepted && required && <p className="mt-3 text-[11.5px] font-semibold text-amber-900" data-testid={`${testId}-warning`}>Marque todos os itens para continuar.</p>}
     </aside>
   );
 }

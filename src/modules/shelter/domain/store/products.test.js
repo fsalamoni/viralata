@@ -4,7 +4,7 @@ import {
   formatBRL, toCents, centsToInput, unitProfitCents, profitMarginPct,
   isInStock, isProductPublic, ratingSummary, computeStoreStats,
   slugify, splitProductData, productCreateSchema, storeSettingsSchema,
-  orderCreateSchema, reviewSchema,
+  orderCreateSchema, reviewSchema, stockAfterOrder,
 } from './products';
 
 describe('store/products domain', () => {
@@ -96,5 +96,27 @@ describe('store/products domain', () => {
     expect(() => orderCreateSchema.parse({ items: [], buyer_name: 'Ana', contact: 'x' })).toThrow();
     expect(() => reviewSchema.parse({ rating: 9 })).toThrow();
     expect(reviewSchema.parse({ rating: 5 }).comment).toBe('');
+  });
+});
+
+describe('stockAfterOrder', () => {
+  const product = {
+    track_stock: true, stock_quantity: 5,
+    variants: [{ id: 'p', stock_quantity: 2 }, { id: 'g' }],
+  };
+
+  it('tira da variação que tem estoque próprio e do produto nas demais', () => {
+    expect(stockAfterOrder(product, [{ variant_id: 'p', qty: 1 }, { variant_id: 'g', qty: 2 }], -1)).toEqual({
+      stock_quantity: 3, variants: [{ id: 'p', stock_quantity: 1 }, { id: 'g' }],
+    });
+  });
+
+  it('devolve ao cancelar e nunca fica negativo', () => {
+    expect(stockAfterOrder({ track_stock: true, stock_quantity: 3 }, [{ qty: 2 }], 1)).toEqual({ stock_quantity: 5 });
+    expect(stockAfterOrder({ track_stock: true, stock_quantity: 1 }, [{ qty: 4 }], -1)).toEqual({ stock_quantity: 0 });
+  });
+
+  it('não mexe em produto sem controle de estoque', () => {
+    expect(stockAfterOrder({ track_stock: false, stock_quantity: 0 }, [{ qty: 1 }], -1)).toBeNull();
   });
 });

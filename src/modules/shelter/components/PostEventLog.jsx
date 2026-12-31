@@ -47,6 +47,7 @@ import {
 import { useLogPostEvent } from '@/modules/shelter/hooks/useExhibitions';
 import { useApplications } from '@/modules/shelter/hooks/useAdoptionApplications';
 import { useClubs } from '@/modules/organizations/hooks/useClubs';
+import { plural } from '@/core/utils/plural';
 
 const NOTES_MAX = 500;
 
@@ -205,7 +206,7 @@ export function PostEventLog({
         });
       } else {
         toast({
-          title: '✓ Destino registrado',
+          title: 'Destino registrado',
           description: `${POST_EVENT_OUTCOME_LABELS[parsed.data.outcome] || parsed.data.outcome} · pet ${parsed.data.pet_id}`,
         });
       }
@@ -360,7 +361,7 @@ export function PostEventLog({
           ) : (
             <p id={`${uid}-adopter-help`} className="mt-1 text-xs text-muted-foreground">
               {recentAdopters.length > 0
-                ? `Selecione da lista de ${recentAdopters.length} adotante(s) recente(s) ou cole o UID manualmente.`
+                ? `Selecione da lista de ${plural(recentAdopters.length, 'adotante recente', 'adotantes recentes')} ou cole o UID manualmente.`
                 : 'Cole o UID do adotante (encontre em applications recentes).'}
             </p>
           )}
@@ -404,7 +405,7 @@ export function PostEventLog({
           ) : (
             <p id={`${uid}-shelter-help`} className="mt-1 text-xs text-muted-foreground">
               {otherClubs.length > 0
-                ? `Lista de ${otherClubs.length} abrigo(s) cadastrado(s).`
+                ? `Lista de ${plural(otherClubs.length, 'abrigo cadastrado', 'abrigos cadastrados')}.`
                 : 'Nenhum outro abrigo disponível.'}
             </p>
           )}

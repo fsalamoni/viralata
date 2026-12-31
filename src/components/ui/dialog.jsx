@@ -40,8 +40,8 @@ export const DialogContent = React.forwardRef(({ className, children, ariaLabel,
       ref={ref}
       className={cn(
         // DS_V2 spec §3.6 — Modal
-        'fixed left-[50%] top-[50%] z-50 grid w-full max-w-[480px] translate-x-[-50%] translate-y-[-50%] gap-4',
-        'rounded-[24px] border bg-background p-8',
+        'fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-[480px] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto',
+        'rounded-[24px] border bg-background p-6',
         'shadow-[0_24px_60px_-28px_rgba(64,34,18,0.28)]',
         'duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out',
         className,

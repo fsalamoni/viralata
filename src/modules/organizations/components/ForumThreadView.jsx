@@ -39,6 +39,7 @@ import {
   useSetThreadPinned,
 } from '@/modules/organizations/hooks/useClubForum';
 import ForumPoll from './ForumPoll';
+import { plural } from '@/core/utils/plural';
 
 function timeAgo(ms) {
   if (!ms) return '';
@@ -196,7 +197,7 @@ export default function ForumThreadView({ clubId, threadId, isAdmin, onBack, onD
       {/* Comentários */}
       <div className="flex items-center gap-2 px-1 text-sm font-semibold text-foreground/80">
         <MessageSquare className="h-4 w-4 text-primary" />
-        {comments.length} comentário(s)
+        {plural(comments.length, 'comentário')}
       </div>
 
       {loadingComments ? (

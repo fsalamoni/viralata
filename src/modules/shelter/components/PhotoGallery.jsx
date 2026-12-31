@@ -28,6 +28,7 @@ import {
 } from '@/modules/shelter/hooks/useGallery';
 import { PhotoUploadForm } from './PhotoUploadForm';
 import { confirmDialog } from '@/components/ui/confirm-provider';
+import { plural } from '@/core/utils/plural';
 
 export function PhotoGallery({ petId, shelterClubId, canEdit = false, actor }) {
   const [tab, setTab] = useState('gallery');   // 'gallery' | 'trash'
@@ -89,8 +90,8 @@ export function PhotoGallery({ petId, shelterClubId, canEdit = false, actor }) {
             <h3 className="arena-section-card-title">Galeria de Fotos</h3>
             <p className="text-xs text-muted-foreground mt-1">
               {tab === 'gallery'
-                ? `${photos.length} foto(s) ${categoryFilter ? `(${PHOTO_CATEGORY_LABELS[categoryFilter]})` : ''}`
-                : `${trash.length} foto(s) na lixeira`}
+                ? `${plural(photos.length, 'foto')} ${categoryFilter ? `(${PHOTO_CATEGORY_LABELS[categoryFilter]})` : ''}`
+                : `${plural(trash.length, 'foto')} na lixeira`}
             </p>
           </div>
           <div className="flex gap-1">
@@ -225,7 +226,7 @@ export function PhotoGallery({ petId, shelterClubId, canEdit = false, actor }) {
                         )}
                         <p className="text-xs text-muted-foreground mt-1">
                           Deletada: {p.deleted_at?.slice(0, 10)}
-                          {remaining != null && ` • ${remaining} dia(s) para purge`}
+                          {remaining != null && ` • ${plural(remaining, 'dia')} para apagar de vez`}
                         </p>
                       </div>
                       {canEdit && (

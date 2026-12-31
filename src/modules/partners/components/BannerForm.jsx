@@ -299,7 +299,7 @@ export function BannerForm({ open, onOpenChange, partnerId, banner = null, onSub
           </Field>
 
           <p className="text-[10px] text-muted-foreground">
-            💡 Se não enviar banner mobile, o desktop será usado em todas as telas (com object-cover).
+            Sem a versão para celular, a imagem do computador aparece em todas as telas, com as bordas cortadas.
           </p>
         </form>
 
