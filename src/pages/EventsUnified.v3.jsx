@@ -168,7 +168,7 @@ function EventCard({ item, type, reduce }) {
   const title = item.title || item.name || 'Evento';
   const link = type === 'exhibition'
     ? `/vitrines/${item.id}`
-    : `/comunidades/${item.community_id}/eventos/${item.id}`;
+    : `/comunidade/${item.community_id}/eventos/${item.id}`;
   const days = daysFromNow(startKey);
   const today = isToday(startKey);
 
@@ -277,7 +277,7 @@ function FeaturedEvent({ item, type }) {
   const title = item.title || item.name || 'Evento em destaque';
   const link = type === 'exhibition'
     ? `/vitrines/${item.id}`
-    : `/comunidades/${item.community_id}/eventos/${item.id}`;
+    : `/comunidade/${item.community_id}/eventos/${item.id}`;
 
   return (
     <Link

@@ -26,12 +26,6 @@ const VERSION_LABEL = 'Versão 2.0 · 10 de julho de 2026';
 export default function PrivacyPolicy() {
   return (
     <div className="space-y-8">
-      <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 text-[13px] text-foreground">
-        <strong>Modo offline.</strong> Exibindo versão estática deste documento
-        (vigente desde 10 de julho de 2026). A versão canônica é editada
-        pela equipe jurídica via Firestore (LGPD Art. 50 — transparência).
-      </div>
-
       <section>
         <h2 className="text-xl font-bold text-foreground">1. Quem somos (controlador)</h2>
         <p className="mt-2 text-[14px] leading-[1.7] text-foreground">

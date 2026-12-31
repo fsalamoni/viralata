@@ -20,7 +20,9 @@ const RELATED = [
 export default function LegislationV3() {
   const { data, loading } = useLegalDoc(LEGAL_DOCS.LEGISLATION);
   const content = data?.content?.trim() ? data.content : null;
-  const showFallback = !content && !loading;
+  // Sem texto publicado no painel: a página do próprio app já tem cabeçalho.
+  if (!content && !loading) return <StaticLegislation />;
+
   const description = 'Legislação animal brasileira e posse responsável — Lei 9.605/98, Lei 14.064/20, LGPD.';
 
   return (
@@ -28,7 +30,7 @@ export default function LegislationV3() {
       title="Legislação Animal & Posse Responsável"
       description={description}
       markdown={content}
-      fallback={showFallback ? <StaticLegislation /> : null}
+      fallback={null}
       version={data?.version || '2.0.0'}
       author={data?.author || 'Equipe jurídica Viralata'}
       effectiveAt={data?.effectiveAt || '2026-07-10'}

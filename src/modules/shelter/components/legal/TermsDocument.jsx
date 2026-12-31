@@ -23,6 +23,7 @@ import {
   TERMS_TYPE_META,
   computeDocumentHash,
   getCurrentTermsVersion,
+  TERMS_PAGE_PATH,
 } from '@/modules/shelter/domain/legal/terms';
 
 /**
@@ -111,7 +112,7 @@ export default function TermsDocument({
             Versão {v} · {meta.short}
           </p>
         </div>
-        {meta.section_path && (
+        {TERMS_PAGE_PATH[termsType] && (
           <Button
             type="button"
             variant="ghost"
@@ -119,7 +120,7 @@ export default function TermsDocument({
             asChild
             className="text-primary"
           >
-            <Link to={meta.section_path} target="_blank" rel="noopener noreferrer">
+            <Link to={TERMS_PAGE_PATH[termsType]} target="_blank" rel="noopener noreferrer">
               <ScrollText className="h-4 w-4" />
               Ver termo completo
               <ExternalLink className="h-3 w-3" />

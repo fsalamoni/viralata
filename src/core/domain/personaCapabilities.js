@@ -84,14 +84,14 @@ const CAPABILITIES = {
   [PERSONA_TYPE.COMMUNITY_STAFF]: (scopeId) => (!scopeId ? EMPTY_CAPS : {
     topbarNav: [
       { label: 'Painel', to: `/comunidade/${scopeId}/admin`, icon: Home },
-      { label: 'Mural', to: `/comunidade/${scopeId}?tab=feed`, icon: MessageCircle },
-      { label: 'Eventos', to: `/comunidade/${scopeId}?tab=events`, icon: Calendar },
+      { label: 'Mural', to: `/comunidade/${scopeId}?tab=mural`, icon: MessageCircle },
+      { label: 'Eventos', to: `/comunidade/${scopeId}?tab=eventos`, icon: Calendar },
     ],
     headerCTAs: [],
     bottomNav: [
       { label: 'Painel', icon: Home, to: `/comunidade/${scopeId}/admin` },
-      { label: 'Mural', icon: MessageCircle, to: `/comunidade/${scopeId}?tab=feed` },
-      { label: 'Eventos', icon: Calendar, to: `/comunidade/${scopeId}?tab=events` },
+      { label: 'Mural', icon: MessageCircle, to: `/comunidade/${scopeId}?tab=mural` },
+      { label: 'Eventos', icon: Calendar, to: `/comunidade/${scopeId}?tab=eventos` },
       { label: 'Perfil', icon: User, to: '/perfil' },
     ],
   }),

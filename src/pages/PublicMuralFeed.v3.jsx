@@ -107,7 +107,7 @@ function PostCard({ post, reduce }) {
             </div>
             {post.community_id && (
               <Link
-                to={`/comunidades/${post.community_id}`}
+                to={`/comunidade/${post.community_id}`}
                 className="mt-0.5 inline-flex items-center gap-1 text-xs text-primary hover:underline"
               >
                 {post.community_name || 'Comunidade'}
@@ -187,7 +187,7 @@ function PostCard({ post, reduce }) {
             )}
           </div>
           <Button asChild variant="ghost" size="sm" className="h-7 text-xs">
-            <Link to={post.community_id ? `/comunidades/${post.community_id}` : '/comunidades'}>
+            <Link to={post.community_id ? `/comunidade/${post.community_id}` : '/comunidade'}>
               Ver
               <ChevronRight className="ml-0.5 h-3 w-3" aria-hidden="true" />
             </Link>

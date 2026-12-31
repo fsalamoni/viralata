@@ -72,6 +72,23 @@ export const ROLE_REQUIRED_TERMS = Object.freeze({
   donor: [TERMS_TYPE.DONOR],
 });
 
+/**
+ * Página do app com o texto de cada termo. O `section_path` de
+ * TERMS_TYPE_META aponta para endereços que nunca existiram, mas entra no hash
+ * dos aceites já gravados: por isso fica como está e os links usam este mapa.
+ */
+export const TERMS_PAGE_PATH = Object.freeze({
+  [TERMS_TYPE.GENERAL]: '/termos',
+  [TERMS_TYPE.PRIVACY]: '/politica-privacidade',
+  [TERMS_TYPE.CONDUCT]: '/legal/codigo-de-conduta',
+  [TERMS_TYPE.ADOPTER]: '/legal/termo-de-adocao',
+  [TERMS_TYPE.SHELTER]: '/legal/termo-adesao-abrigos',
+  [TERMS_TYPE.VOLUNTEER]: '/voluntarios/termo',
+  [TERMS_TYPE.FOSTER]: '/legal/termo-lar-temporario',
+  [TERMS_TYPE.DONOR]: '/legal/politica-de-doacoes',
+  [TERMS_TYPE.COOKIES]: '/legal/cookies',
+});
+
 /** Metadados de UI (label + descrição curta) para cada tipo de termo. */
 export const TERMS_TYPE_META = Object.freeze({
   [TERMS_TYPE.GENERAL]: {

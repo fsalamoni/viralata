@@ -20,8 +20,9 @@ const RELATED = [
 export default function TermsV3() {
   const { data, loading } = useLegalDoc(LEGAL_DOCS.TERMS);
   const content = data?.content?.trim() ? data.content : null;
-  // Se Firestore retornar vazio (offline) e não está mais carregando, usa fallback estático
-  const showFallback = !content && !loading;
+  // Sem texto publicado no painel: a página do próprio app já tem cabeçalho.
+  if (!content && !loading) return <StaticTerms />;
+
   const description = 'Termos de uso da plataforma Viralata — adoção responsável de pets.';
 
   return (
@@ -29,7 +30,7 @@ export default function TermsV3() {
       title="Termos de Uso"
       description={description}
       markdown={content}
-      fallback={showFallback ? <StaticTerms /> : null}
+      fallback={null}
       version={data?.version || '2.0.0'}
       author={data?.author || 'Equipe jurídica Viralata'}
       effectiveAt={data?.effectiveAt || '2026-07-10'}
