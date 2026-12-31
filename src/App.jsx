@@ -53,7 +53,6 @@ const CommunityEntry = lazy(() => import('@/pages/onboarding/CommunityEntry'));
 const DonorDashboard = lazy(() => import('@/pages/DonorDashboard'));
 const AdminPersonaView = lazy(() => import('@/modules/admin/pages/AdminPersonaView'));
 const BannedNotice = lazy(() => import('@/pages/BannedNotice'));
-const AdminDebugPage = lazy(() => import('@/pages/AdminDebugPage'));
 // BUG CRÍTICO-1 (2026-07-20): rota /public-debug foi REMOVIDA.
 // Renderizava OrganizationAdminPanel + KanbanPage + VolunteersRoster
 // sem auth, via ?debug=1 na URL. Removida por vazamento de UI admin.
@@ -338,11 +337,6 @@ export default function App() {
                 <Route path="/voluntarios/seja" element={withLayout('VolunteerSignup', VolunteerSignup)} />
                 <Route path="/voluntarios/termo" element={withLayout('VolunteerTermPreview', VolunteerTermPreview)} />
 
-                {/* Debug page (admin only) */}
-                <Route
-                  path="/admin-debug"
-                  element={<AdminRoute>{withLayout('AdminDebugPage', AdminDebugPage)}</AdminRoute>}
-                />
                 {/* Fase 19: páginas legais integrais sob /legal/*.
                     Flag-gated — se OFF, o viewer redireciona para a rota
                     legada correspondente. */}

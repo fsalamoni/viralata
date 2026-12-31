@@ -34,10 +34,10 @@ import {
 } from '../hooks/usePets';
 import { usePetPermissions } from '../hooks/usePetPermissions';
 import { usePetShareImage } from '../hooks/usePetShareImage';
-import { useMedications } from '@/modules/shelter/hooks/useMedications';
 
 // Hooks NOVOS V3
 import {
+  usePetMedications,
   usePetVetVisits,
   usePetTreatments,
   usePetCareLog,
@@ -190,7 +190,6 @@ export default function PetDetail() {
   const [editingHealthRecord, setEditingHealthRecord] = useState(null);
 
   // Hooks NOVOS
-  const { data: medications = [] } = useMedications(petId, pet?.owner_id);
   const { data: vetVisits = [], isLoading: isLoadingVetVisits } = usePetVetVisits(petId);
   const { data: treatments = [], isLoading: isLoadingTreatments } = usePetTreatments(petId);
   const { data: careLogs = [], isLoading: isLoadingCare } = usePetCareLog(petId);
@@ -209,6 +208,8 @@ export default function PetDetail() {
   const petPermissions = usePetPermissions(pet);
   const canManage = petPermissions.canEdit;
   const canEditHistory = canManage;
+  // Remédios são só de quem cuida do pet (firestore.rules): visitante nem pede a lista.
+  const { data: medications = [], isLoading: isLoadingMedications } = usePetMedications(canEditHistory ? petId : null);
 
   // Tab state — TASK-V3-PET-OPS-LOG: usa hash do URL (#history, #care, etc)
   // para permitir deep-link direto a partir da tabela operacional.
@@ -638,21 +639,21 @@ export default function PetDetail() {
         {/* ============================================================ */}
         <TabsContent value="health" className="mt-4 space-y-6">
           <div className="space-y-6">
-            <section>
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
-                  <Pill className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-                  Medicações contínuas
-                </h2>
-                {canEditHistory && (
+            {canEditHistory && (
+              <section>
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
+                    <Pill className="h-5 w-5 text-primary" aria-hidden="true" />
+                    Medicações
+                  </h2>
                   <Button size="sm" variant="outline" onClick={() => setMedOpen(true)}>
                     <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                     Nova
                   </Button>
-                )}
-              </div>
-              <PetMedications medications={medications} canEdit={canEditHistory} />
-            </section>
+                </div>
+                <PetMedications medications={medications} isLoading={isLoadingMedications} />
+              </section>
+            )}
 
             <section>
               <div className="mb-3 flex items-center justify-between">

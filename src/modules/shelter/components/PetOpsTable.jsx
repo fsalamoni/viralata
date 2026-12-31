@@ -29,17 +29,20 @@ import {
   recordStatus,
   proximityLabel,
   isUpcoming,
+  lasts,
   summarizeAlerts,
 } from '@/modules/shelter/domain/operational/petOpsScheduling';
 
 const STATUS_TONES = {
   done: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  ongoing: 'bg-primary/10 text-primary',
   scheduled: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300',
   overdue: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
 };
 
 const STATUS_FILTERS = [
-  { key: 'all', label: 'Todas' },
+  { key: 'all', label: 'Tudo' },
+  { key: PET_OPS_RECORD_STATUS.ONGOING, label: 'Em andamento' },
   { key: PET_OPS_RECORD_STATUS.DONE, label: 'Realizadas' },
   { key: PET_OPS_RECORD_STATUS.SCHEDULED, label: 'Agendadas' },
   { key: PET_OPS_RECORD_STATUS.OVERDUE, label: 'Atrasadas' },
@@ -76,6 +79,11 @@ export function PetOpsTable({
   const [sortKey, setSortKey] = useState('_date');
   const [sortDir, setSortDir] = useState('desc');
 
+  // Remédio e tratamento não são "realizados": seguem, pausam ou se encerram.
+  const statusLabel = (r) => (lasts(dateField) && r._status === PET_OPS_RECORD_STATUS.DONE
+    ? (r.status === 'paused' ? 'Pausado' : 'Encerrado')
+    : PET_OPS_STATUS_LABELS[r._status]);
+  const completeLabel = lasts(dateField) ? 'Encerrar' : 'Marcar como realizada';
   const alerts = useMemo(() => summarizeAlerts(records, new Date(), undefined, dateField), [records, dateField]);
 
   const rows = useMemo(() => {
@@ -183,14 +191,14 @@ export function PetOpsTable({
           />
         </div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por status">
-          {STATUS_FILTERS.map((f) => (
+          {STATUS_FILTERS.filter((f) => f.key !== (lasts(dateField) ? 'overdue' : 'ongoing')).map((f) => (
             <Button
               key={f.key}
               size="sm"
               variant={statusFilter === f.key ? 'default' : 'outline'}
               onClick={() => setStatusFilter(f.key)}
             >
-              {f.label}
+              {lasts(dateField) && f.key === PET_OPS_RECORD_STATUS.DONE ? 'Encerrados' : f.label}
             </Button>
           ))}
         </div>
@@ -261,13 +269,13 @@ export function PetOpsTable({
                       </TableCell>
                     ))}
                     <TableCell className="px-3 py-2.5">
-                      <Badge className={STATUS_TONES[r._status]}>{PET_OPS_STATUS_LABELS[r._status]}</Badge>
+                      <Badge className={STATUS_TONES[r._status]}>{statusLabel(r)}</Badge>
                     </TableCell>
                     {canManage && (onEdit || onDelete || onComplete) && (
                       <TableCell className="px-3 py-2.5">
                         <div className="flex items-center justify-end gap-1">
                           {onComplete && r._status !== PET_OPS_RECORD_STATUS.DONE && (
-                            <Button size="icon" variant="ghost" title="Marcar como realizada" aria-label="Marcar como realizada" onClick={() => onComplete(r)}>
+                            <Button size="icon" variant="ghost" title={completeLabel} aria-label={completeLabel} onClick={() => onComplete(r)}>
                               <Check className="h-4 w-4" />
                             </Button>
                           )}

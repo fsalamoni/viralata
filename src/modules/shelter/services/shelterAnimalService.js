@@ -12,6 +12,7 @@
  * @see docs/SHELTER_MGMT_ROADMAP.md § Fase 1
  */
 
+import { parseTimestamp } from '@/core/utils/timestamp';
 import { db } from '@/core/config/firebase';
 import { doc, getDoc, serverTimestamp, updateDoc, runTransaction } from 'firebase/firestore';
 import { logger } from '@/core/lib/logger';
@@ -176,7 +177,7 @@ export async function assignRescueNumber(petId, { clubId, species, actor, date }
   await ensureCanMutatePet(petId, actor);
 
   const code = speciesRescueCode(species);
-  const year = date ? new Date(date) : new Date();
+  const year = parseTimestamp(date) || new Date();
   const yy = String(year.getFullYear() % 100).padStart(2, '0');
   const counterId = `rescue-${code}-${yy}`;
   const counterRef = doc(db, CLUBS_COLLECTION, clubId, 'counters', counterId);

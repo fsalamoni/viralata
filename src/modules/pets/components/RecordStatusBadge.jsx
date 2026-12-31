@@ -19,6 +19,7 @@ import {
 } from '@/modules/shelter/domain/operational/petOpsScheduling';
 
 const TONE = {
+  ongoing: 'bg-primary/10 text-primary',
   scheduled: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300',
   overdue: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
 };

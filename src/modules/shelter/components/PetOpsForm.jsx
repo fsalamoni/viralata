@@ -83,8 +83,11 @@ export function PetOpsForm({ config, pets = [], record = null, defaultPetId = ''
     const data = {};
     for (const f of config.fields) {
       const raw = values[f.name];
-      // Não envia strings vazias em campos opcionais (evita sujar o doc).
-      if (raw === '' && !f.required) continue;
+      // Opcional vazio não entra no documento; se tinha valor e foi apagado, limpa.
+      if (raw === '' && !f.required) {
+        if (record?.[f.name]) data[f.name] = null;
+        continue;
+      }
       data[f.name] = typeof raw === 'string' ? raw.trim() : raw;
     }
     // Agendamento: marca scheduled_for = data do campo de data; limpa completed_at.
