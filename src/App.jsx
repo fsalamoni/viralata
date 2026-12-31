@@ -83,6 +83,7 @@ const MarketplacePage = lazy(() => import('@/modules/shelter/pages/MarketplacePa
 const MyOrdersPage = lazy(() => import('@/modules/shelter/pages/MyOrdersPage'));
 const OrganizationAdminPanel = lazy(() => import('@/modules/organizations/pages/OrganizationAdminPanel'));
 const EventDetail = lazy(() => import('@/modules/organizations/pages/EventDetail'));
+const ClubEvents = lazy(() => import('@/modules/organizations/pages/ClubEvents'));
 
 // ─── Comunidades ──────────────────────────────────────────────────────────────
 const CommunitiesDirectory = lazy(() => import('@/modules/communities/pages/CommunitiesDirectory'));
@@ -467,6 +468,10 @@ export default function App() {
                 {/* Conversa e termo ficam em cada pedido de adoção do painel */}
                 <Route path="/abrigos/:shelterId/contracts" element={<ShelterApplicationsRedirect />} />
                 <Route path="/abrigos/:shelterId/interviews" element={<ShelterApplicationsRedirect />} />
+                <Route
+                  path="/organizacoes/:orgId/eventos"
+                  element={<ProtectedRoute>{withLayout('ClubEvents', ClubEvents)}</ProtectedRoute>}
+                />
                 <Route
                   path="/organizacoes/:orgId/eventos/:eventId"
                   element={<ProtectedRoute>{withLayout('EventDetail', EventDetail)}</ProtectedRoute>}

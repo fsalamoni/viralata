@@ -42,6 +42,7 @@ import {
   CAMPAIGN_STATUS,
   LEDGER_TYPE,
 } from '../domain/constants.js';
+import { nextEventDate, overallRsvp } from '../domain/events.js';
 import { listClubStaffIds, publishMember } from './clubStaffService.js';
 
 const COL = CLUB_COLLECTIONS;
@@ -64,12 +65,8 @@ function memberDocId(clubId, userId) {
   return `${clubId}_${userId}`;
 }
 
-function rsvpDocId(eventId, userId) {
-  return `${eventId}_${userId}`;
-}
-
-function trimmed(value) {
-  return String(value ?? '').trim();
+function trimmed(value, max) {
+  return String(value ?? '').trim().slice(0, max);
 }
 
 /**
@@ -767,8 +764,7 @@ export async function createClubEvent(clubId, data, user) {
     description: trimmed(data.description),
     type: data.type || CLUB_EVENT_TYPE.SOCIAL,
     location: trimmed(data.location),
-    starts_at: data.starts_at || null,
-    recurring: !!data.recurring,
+    starts_at: toIso(data.starts_at),
     visibility,
     created_by: user.uid,
     created_by_name: data.created_by_name || user.displayName || user.email || '',
@@ -798,7 +794,7 @@ export async function createClubEvent(clubId, data, user) {
   // evento já mostre a data com local/horário e permita respostas por data.
   if (data.starts_at) {
     try {
-      await addEventDate(id, { club_id: clubId, date_time: data.starts_at, location: trimmed(data.location) }, user);
+      await addEventDate(id, { club_id: clubId, date_time: data.starts_at }, user);
     } catch (err) {
       logger.error('Falha ao criar a data inicial do evento:', err);
     }
@@ -809,7 +805,7 @@ export async function createClubEvent(clubId, data, user) {
       const memberIds = (await listClubMembers(clubId)).map((m) => m.user_id).filter(Boolean);
       const creatorName = data.created_by_name || user.displayName || user.email || 'Um membro';
       notifyUsers(memberIds, {
-        title: `Novo evento na organização: "${trimmed(data.title).slice(0, 60)}"`,
+        title: `Novo evento do abrigo: "${trimmed(data.title).slice(0, 60)}"`,
         message: `${creatorName} criou um evento. Toque para ver e responder.`,
         type: NOTIFICATION_TYPE.CLUB_EVENT_PUBLISHED,
         link: `/organizacoes/${clubId}/eventos/${id}`,
@@ -824,13 +820,11 @@ export async function createClubEvent(clubId, data, user) {
 }
 
 export async function updateClubEvent(eventId, updates, actor) {
-  const allowed = ['title', 'description', 'type', 'location', 'starts_at', 'recurring', 'visibility'];
+  const allowed = ['title', 'description', 'type', 'location', 'visibility'];
   const sanitized = {};
   allowed.forEach((key) => {
     if (updates[key] === undefined) return;
-    if (key === 'starts_at') sanitized[key] = updates[key] || null;
-    else if (key === 'type') sanitized[key] = updates[key];
-    else if (key === 'recurring') sanitized[key] = !!updates[key];
+    if (key === 'type') sanitized[key] = updates[key];
     else if (key === 'visibility') sanitized[key] = updates[key] === EVENT_VISIBILITY.PRIVATE ? EVENT_VISIBILITY.PRIVATE : EVENT_VISIBILITY.PUBLIC;
     else sanitized[key] = trimmed(updates[key]);
   });
@@ -889,12 +883,6 @@ export async function listAvailableEvents(userId, clubIds = []) {
   return result.sort((a, b) => String(a.starts_at || '').localeCompare(String(b.starts_at || '')));
 }
 
-export async function getMyEventInvite(eventId, userId) {
-  if (!db || !eventId || !userId) return null;
-  const snap = await getDoc(doc(db, COL.eventInvites, eventInviteId(eventId, userId)));
-  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
-}
-
 /**
  * Convida um usuário (do clube ou da plataforma) para o evento e notifica-o.
  * `target` = { user_id, user_name, user_photo, source }.
@@ -938,8 +926,8 @@ export async function inviteToEvent(event, target, inviter, profile) {
   return payload;
 }
 
-/** Resposta do próprio usuário (Vou/Talvez/Não vou) — cria ou atualiza o convite. */
-export async function setMyEventResponse(event, status, user, profile) {
+/** Resposta do próprio usuário (Vou/Talvez/Não vou): cria ou atualiza o convite. */
+async function setMyEventResponse(event, status, user, profile) {
   if (!user?.uid) throw new Error('Usuário não autenticado.');
   const id = eventInviteId(event.id, user.uid);
   await setDoc(
@@ -975,17 +963,14 @@ async function deleteSubcollection(eventId, sub) {
 }
 
 export async function deleteClubEvent(eventId, actor) {
-  // RSVPs legados e convites/participações (coleções de nível superior).
-  for (const colName of [COL.rsvps, COL.eventInvites]) {
-    try {
-      const snap = await getDocs(query(collection(db, colName), where('event_id', '==', eventId)));
-      if (!snap.empty) await commitInChunks(snap.docs.map((d) => ({ type: 'delete', ref: d.ref })));
-    } catch (err) {
-      logger.error(`Falha ao limpar ${colName} do evento:`, err);
-    }
+  try {
+    const snap = await getDocs(query(collection(db, COL.eventInvites), where('event_id', '==', eventId)));
+    if (!snap.empty) await commitInChunks(snap.docs.map((d) => ({ type: 'delete', ref: d.ref })));
+  } catch (err) {
+    logger.error('Falha ao limpar os convites do evento:', err);
   }
   // Limpa as subcoleções do evento (best-effort) antes de remover o documento.
-  for (const sub of [COL.eventDates, COL.eventDateRsvps, COL.eventMessages, COL.eventParticipants]) {
+  for (const sub of [COL.eventDates, COL.eventDateRsvps, COL.eventMessages]) {
     await deleteSubcollection(eventId, sub);
   }
   await deleteDoc(doc(db, COL.events, eventId));
@@ -1002,6 +987,21 @@ export async function listEventDates(eventId) {
     .sort((a, b) => String(a.date_time || '').localeCompare(String(b.date_time || '')));
 }
 
+/** `datetime-local` não tem fuso: grava o instante, para servidor e agenda lerem igual. */
+function toIso(value) {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toISOString() : null;
+}
+
+/** As datas mandam: `starts_at` do evento acompanha a próxima delas. */
+async function syncEventStart(eventId) {
+  const dates = await listEventDates(eventId);
+  await updateDoc(doc(db, COL.events, eventId), {
+    starts_at: nextEventDate(dates.map((d) => d.date_time)),
+    updated_at: serverTimestamp(),
+  });
+}
+
 export async function addEventDate(eventId, data, user) {
   if (!user?.uid) throw new Error('Usuário não autenticado.');
   const ref = doc(collection(db, COL.events, eventId, COL.eventDates));
@@ -1009,29 +1009,30 @@ export async function addEventDate(eventId, data, user) {
     id: ref.id,
     event_id: eventId,
     club_id: data.club_id || '',
-    date_time: data.date_time || null,
+    date_time: toIso(data.date_time),
     location: trimmed(data.location),
     note: trimmed(data.note),
     created_by: user.uid,
     created_at_ms: Date.now(),
     created_at: serverTimestamp(),
   });
+  await syncEventStart(eventId);
   return ref.id;
 }
 
 export async function updateEventDate(eventId, dateId, updates) {
-  const allowed = ['date_time', 'location', 'note'];
-  const sanitized = {};
-  allowed.forEach((key) => {
-    if (updates[key] === undefined) return;
-    sanitized[key] = key === 'date_time' ? (updates[key] || null) : trimmed(updates[key]);
+  await updateDoc(doc(db, COL.events, eventId, COL.eventDates, dateId), {
+    date_time: toIso(updates.date_time),
+    location: trimmed(updates.location),
+    note: trimmed(updates.note),
+    updated_at: serverTimestamp(),
   });
-  await updateDoc(doc(db, COL.events, eventId, COL.eventDates, dateId), { ...sanitized, updated_at: serverTimestamp() });
+  await syncEventStart(eventId);
 }
 
 export async function deleteEventDate(eventId, dateId) {
-  await clearEventDateData(eventId, dateId);
   await deleteDoc(doc(db, COL.events, eventId, COL.eventDates, dateId));
+  await syncEventStart(eventId);
 }
 
 /* ------------------------- Per-date RSVP -------------------------------- */
@@ -1042,10 +1043,11 @@ export async function listEventDateRsvps(eventId) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-export async function setEventDateRsvp(eventId, dateId, status, user, profile) {
+export async function setEventDateRsvp(event, dateId, status, user, profile) {
   if (!user?.uid) throw new Error('Usuário não autenticado.');
-  await setDoc(doc(db, COL.events, eventId, COL.eventDateRsvps, `${dateId}_${user.uid}`), {
-    event_id: eventId,
+  const answers = collection(db, COL.events, event.id, COL.eventDateRsvps);
+  await setDoc(doc(answers, `${dateId}_${user.uid}`), {
+    event_id: event.id,
     date_id: dateId,
     user_id: user.uid,
     user_name: profile?.platform_name || user.displayName || user.email || 'Usuário',
@@ -1053,6 +1055,9 @@ export async function setEventDateRsvp(eventId, dateId, status, user, profile) {
     status,
     updated_at: serverTimestamp(),
   });
+  // O convite acompanha as respostas: dele saem os lembretes e a lista de convidados.
+  const mine = await getDocs(query(answers, where('user_id', '==', user.uid)));
+  await setMyEventResponse(event, overallRsvp(mine.docs.map((d) => d.data().status), status), user, profile);
 }
 
 /* --------------------------- Event chat --------------------------------- */
@@ -1094,72 +1099,6 @@ export async function updateEventMessage(eventId, messageId, text) {
 
 export async function deleteEventMessage(eventId, messageId) {
   await deleteDoc(doc(db, COL.events, eventId, COL.eventMessages, messageId));
-}
-
-/* --------------------------- Participants -------------------------------- */
-
-export async function listEventParticipants(eventId) {
-  if (!db || !eventId) return [];
-  const snap = await getDocs(collection(db, COL.events, eventId, COL.eventParticipants));
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => (a.created_at_ms || 0) - (b.created_at_ms || 0));
-}
-
-export async function addEventParticipant(eventId, data, user) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
-  const name = trimmed(data.name);
-  if (!name) throw new Error('Informe o nome do participante.');
-  const ref = doc(collection(db, COL.events, eventId, COL.eventParticipants));
-  await setDoc(ref, {
-    id: ref.id,
-    event_id: eventId,
-    date_id: data.date_id || null,
-    name,
-    user_id: data.user_id || null,
-    photo_url: trimmed(data.photo_url),
-    source: data.source || 'guest',
-    added_by: user.uid,
-    created_at_ms: Date.now(),
-    created_at: serverTimestamp(),
-  });
-  return ref.id;
-}
-
-export async function removeEventParticipant(eventId, participantId) {
-  await deleteDoc(doc(db, COL.events, eventId, COL.eventParticipants, participantId));
-}
-
-/** Remove participantes associados a uma data do evento (ao excluí-la). */
-export async function clearEventDateData(eventId, dateId) {
-  if (!dateId) return;
-  try {
-    const parts = await getDocs(collection(db, COL.events, eventId, COL.eventParticipants));
-    const ops = parts.docs
-      .filter((d) => d.data().date_id === dateId)
-      .map((d) => ({ type: 'delete', ref: d.ref }));
-    if (ops.length > 0) await commitInChunks(ops);
-  } catch (err) {
-    logger.error('Falha ao limpar dados da data do evento:', err);
-  }
-}
-
-export async function listEventRsvps(eventId) {
-  if (!db || !eventId) return [];
-  const snap = await getDocs(query(collection(db, COL.rsvps), where('event_id', '==', eventId)));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-}
-
-export async function setEventRsvp(event, status, user, profile) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
-  await setDoc(doc(db, COL.rsvps, rsvpDocId(event.id, user.uid)), {
-    event_id: event.id,
-    club_id: event.club_id,
-    user_id: user.uid,
-    user_name: profile?.platform_name || user.displayName || user.email || 'Usuário',
-    status,
-    updated_at: serverTimestamp(),
-  });
 }
 
 /* --------------------------------- Posts -------------------------------- */

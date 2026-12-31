@@ -1,25 +1,17 @@
 import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import {
-  ArrowLeft,
-  CalendarDays,
-  MapPin,
-  Pencil,
-  Repeat,
-  MessageSquare,
-  Info,
-  Building2,
-  Users,
-  Globe,
-  Lock,
-} from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { ArrowLeft, CalendarDays, Lock, MapPin, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/ui/empty-state';
-import { useMyMembership, useClubEvent } from '@/modules/organizations/hooks/useClubs';
-import { eventTypeLabel, isPrivateEvent } from '@/modules/organizations/domain/constants';
+import { useConfirm } from '@/components/ui/confirm-provider';
+import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { useClub, useClubEvent, useDeleteClubEvent, useMyMembership } from '@/modules/organizations/hooks/useClubs';
+import { CLUB_ROLE, eventTypeLabel, isPrivateEvent } from '@/modules/organizations/domain/constants';
+import { formatEventDate } from '@/modules/organizations/domain/events';
+import { isClubOwner } from '@/modules/organizations/domain/permissions';
 import { EventFormDialog } from '@/modules/organizations/components/ClubEventsTab';
 import EventDatesPanel from '@/modules/organizations/components/EventDatesPanel';
 import EventParticipantsPanel from '@/modules/organizations/components/EventParticipantsPanel';
@@ -27,142 +19,107 @@ import EventChat from '@/modules/organizations/components/EventChat';
 import EventActions from '@/components/EventActions';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 
-function formatDateTime(value) {
-  if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
-
 export default function EventDetail() {
   const { orgId: clubId, eventId } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const confirmDialog = useConfirm();
+  const { data: club } = useClub(clubId);
   const { data: membership } = useMyMembership(clubId);
   const { data: event, isLoading, isError } = useClubEvent(eventId);
+  const deleteEvent = useDeleteClubEvent(clubId);
   const [editOpen, setEditOpen] = useState(false);
-  const [tab, setTab] = useState('detalhes');
-
-  // Hooks de classe dos wrappers. Devem ficar ANTES dos early-returns —
-  // chamá-los depois violaria as rules-of-hooks do React.
-  const loadingClass = useArenaPageClasses('arena-page mx-auto max-w-4xl space-y-6 px-5 py-6 pb-12');
-  const errorClass = useArenaPageClasses('arena-page mx-auto max-w-2xl px-5 py-6 pb-12');
-  const successClass = useArenaPageClasses('arena-page mx-auto max-w-4xl space-y-6 px-5 py-6 pb-12');
+  const pageClass = useArenaPageClasses('arena-page mx-auto max-w-3xl space-y-6 px-5 py-6 pb-12');
 
   if (isLoading) {
     return (
-      <div className={loadingClass}>
-        <Skeleton className="h-28 rounded-[2rem]" />
-        <Skeleton className="h-64 rounded-[2rem]" />
+      <div className={pageClass}>
+        <Skeleton className="h-28 rounded-3xl" />
+        <Skeleton className="h-64 rounded-3xl" />
       </div>
     );
   }
 
-  // O acesso é controlado pelas regras do Firestore: o evento só carrega para
-  // quem pode vê-lo (membro de evento público, convidado, criador ou admin).
-  // Se não carregou, é porque não existe ou o usuário não tem acesso.
+  // As regras do banco só entregam o evento a quem pode vê-lo.
   if (isError || !event) {
     return (
-      <div className={errorClass}>
+      <div className={pageClass}>
         <EmptyState
-          icon={membership ? CalendarDays : Building2}
-          title={membership ? 'Evento não encontrado' : 'Evento indisponível'}
-          description={
-            membership
-              ? 'O evento que você procura não existe ou foi removido.'
-              : 'Este evento é privado ou foi removido. Você precisa de um convite ou de ser membro do abrigo para acessá-lo.'
-          }
-          action={
-            <Button asChild>
-              <Link to={`/organizacoes/${clubId}`}>
-                Ir para o abrigo
-              </Link>
-            </Button>
-          }
+          icon={CalendarDays}
+          title="Evento não encontrado"
+          description="Ele foi removido ou é só para quem recebeu convite."
+          action={<Button asChild><Link to={`/organizacoes/${clubId}`}>Ir para o abrigo</Link></Button>}
         />
       </div>
     );
   }
 
-  const isPrivate = isPrivateEvent(event);
-  const when = formatDateTime(event.starts_at);
+  const canManage = event.created_by === user?.uid || isClubOwner(club, membership, user?.uid)
+    || membership?.role === CLUB_ROLE.ADMIN;
+
+  const handleDelete = async () => {
+    const ok = await confirmDialog({
+      title: 'Excluir evento?',
+      description: `"${event.title}" some para todos, com as respostas e a conversa.`,
+      confirmLabel: 'Excluir',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteEvent.mutateAsync(event.id);
+      toast.success('Evento excluído.');
+      navigate(`/organizacoes/${clubId}/eventos`, { replace: true });
+    } catch (err) {
+      toast.error(err.message || 'Não foi possível excluir o evento.');
+    }
+  };
 
   return (
-    <div className={successClass}>
+    <div className={pageClass}>
       <Button asChild variant="ghost" size="sm">
-        <Link to={`/organizacoes/${clubId}`}><ArrowLeft className="mr-1.5 h-4 w-4" /> Voltar para o abrigo</Link>
+        <Link to={`/organizacoes/${clubId}/eventos`}><ArrowLeft className="mr-1.5 h-4 w-4" /> Eventos da equipe</Link>
       </Button>
 
-      <section className="arena-panel-strong overflow-hidden rounded-[1.25rem] p-5 sm:rounded-[2rem] sm:p-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="success" className="rounded-full">{eventTypeLabel(event.type)}</Badge>
-              <Badge variant="secondary" className="rounded-full bg-white/15 text-white">
-                {isPrivate ? <Lock className="mr-1 h-3 w-3" /> : <Globe className="mr-1 h-3 w-3" />}
-                {isPrivate ? 'Privado' : 'Público'}
-              </Badge>
-              {event.recurring && (
-                <Badge variant="secondary" className="rounded-full bg-white/15 text-white">
-                  <Repeat className="mr-1 h-3 w-3" /> Recorrente
-                </Badge>
-              )}
-            </div>
-            <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl">{event.title}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-orange-50/85">
-              {when && <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4" /> {when}</span>}
-              {event.location && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" /> {event.location}</span>}
-            </div>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="shrink-0 border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white"
-            onClick={() => setEditOpen(true)}
-          >
-            <Pencil className="mr-1.5 h-4 w-4" /> Editar evento
-          </Button>
+      <section className="arena-panel-strong overflow-hidden rounded-3xl p-5 text-white sm:p-8">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary" className="border-0 bg-white/20 text-white">{eventTypeLabel(event.type)}</Badge>
+          {isPrivateEvent(event) && (
+            <Badge variant="secondary" className="border-0 bg-white/20 text-white"><Lock className="mr-1 h-3 w-3" /> Só convidados</Badge>
+          )}
         </div>
+        <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">{event.title}</h1>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/90">
+          <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 shrink-0" /> {formatEventDate(event.starts_at)}</span>
+          {event.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 shrink-0" /> {event.location}</span>}
+        </div>
+        {event.description && <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-white/90">{event.description}</p>}
         <EventActions
           className="mt-4"
-          id={event.id || eventId}
+          id={event.id}
           title={event.title}
           description={event.description}
           location={event.location}
           start={event.starts_at}
         />
-        {event.description && (
-          <p className="mt-4 max-w-2xl whitespace-pre-wrap text-sm leading-7 text-orange-50/85">{event.description}</p>
+        {canManage && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white" onClick={() => setEditOpen(true)}>
+              <Pencil className="mr-1.5 h-4 w-4" /> Editar
+            </Button>
+            <Button variant="ghost" size="sm" className="text-white hover:bg-white/20 hover:text-white" onClick={handleDelete} disabled={deleteEvent.isPending}>
+              <Trash2 className="mr-1.5 h-4 w-4" /> Excluir
+            </Button>
+          </div>
         )}
       </section>
 
-      <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="arena-admin-tabs">
-          <TabsTrigger value="detalhes" className="arena-tab-pill">
-            <Info className="mr-1.5 h-4 w-4" /> Detalhes e datas
-          </TabsTrigger>
-          <TabsTrigger value="participantes" className="arena-tab-pill"><Users className="mr-1.5 h-4 w-4" /> Participantes</TabsTrigger>
-          <TabsTrigger value="conversa" className="arena-tab-pill"><MessageSquare className="mr-1.5 h-4 w-4" /> Conversa</TabsTrigger>
-        </TabsList>
+      <EventDatesPanel event={event} canManage={canManage} clubName={club?.name || 'O abrigo'} />
+      {canManage && isPrivateEvent(event) && <EventParticipantsPanel event={event} clubId={clubId} />}
 
-        <TabsContent value="detalhes" className="mt-12 px-1 sm:mt-14">
-          {event.description && (
-            <section className="arena-section-card mb-4 rounded-xl">
-              <div className="arena-section-card-body p-6 sm:p-7">
-                <h3 className="mb-1 text-sm font-semibold text-foreground">Sobre o evento</h3>
-                <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{event.description}</p>
-              </div>
-            </section>
-          )}
-          <EventDatesPanel event={event} clubId={clubId} />
-        </TabsContent>
-
-        <TabsContent value="participantes" className="mt-12 px-1 sm:mt-14">
-          <EventParticipantsPanel event={event} clubId={clubId} />
-        </TabsContent>
-
-        <TabsContent value="conversa" className="mt-12 px-1 sm:mt-14">
-          <EventChat eventId={eventId} />
-        </TabsContent>
-      </Tabs>
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold text-foreground">Conversa</h2>
+        <EventChat eventId={eventId} />
+      </section>
 
       <EventFormDialog clubId={clubId} event={event} open={editOpen} onClose={() => setEditOpen(false)} />
     </div>

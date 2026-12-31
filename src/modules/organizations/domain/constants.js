@@ -194,8 +194,8 @@ export const EVENT_VISIBILITY = Object.freeze({
 });
 
 export const EVENT_VISIBILITY_LABELS = Object.freeze({
-  [EVENT_VISIBILITY.PUBLIC]: 'Público (todo o abrigo)',
-  [EVENT_VISIBILITY.PRIVATE]: 'Privado (somente convidados)',
+  [EVENT_VISIBILITY.PUBLIC]: 'Toda a equipe do abrigo',
+  [EVENT_VISIBILITY.PRIVATE]: 'Só quem eu convidar',
 });
 
 /** Trata a ausência do campo como público (compatibilidade com eventos antigos). */
@@ -425,7 +425,6 @@ export const CLUB_COLLECTIONS = Object.freeze({
   eventDates: 'dates',
   eventDateRsvps: 'date_rsvps',
   eventMessages: 'messages',
-  eventParticipants: 'participants',
 });
 
 /** Limites da prestação de contas. */
