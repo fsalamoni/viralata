@@ -252,6 +252,8 @@ export default function VolunteerSignup() {
   const [searchParams] = useSearchParams();
   const preselectedShelter = searchParams.get('abrigo');
   const [selectedShelter, setSelectedShelter] = useState(preselectedShelter || null);
+  // ?lar=1: veio para ser lar temporário; a atividade já chega marcada.
+  const wantsFoster = searchParams.get('lar') === '1';
   const [captchaToken, setCaptchaToken] = useState(null);
 
   const { data: profile, isLoading: isProfileLoading } = useVolunteerProfile(
@@ -264,7 +266,8 @@ export default function VolunteerSignup() {
 
   const hasAcceptedTerms = Boolean(profile?.terms_accepted_at)
     && profile?.terms_version === VOLUNTEER_TERMS_VERSION;
-  const hasProfile = Boolean(profile?.skills || profile?.availability);
+  const hasProfile = Boolean(profile?.skills || profile?.availability)
+    && (!wantsFoster || Boolean(profile?.skills?.includes('foster_home')));
 
   // Quem veio da página de um abrigo já escolheu: pula o passo da escolha.
   const afterProfile = clubs.some((c) => c.id === preselectedShelter) ? 'confirm' : 'shelter';
@@ -390,14 +393,16 @@ export default function VolunteerSignup() {
     <div className={wrapperClass}>
       <header className="space-y-2">
         <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-muted-foreground">
-          Inscrição de voluntário
+          {wantsFoster ? 'Lar temporário' : 'Inscrição de voluntário'}
         </div>
         <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground sm:text-3xl">
           <HeartHandshake className="h-6 w-6 text-primary" aria-hidden="true" />
-          Seja voluntário
+          {wantsFoster ? 'Seja lar temporário' : 'Seja voluntário'}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Leia o termo, conte como pode ajudar e escolha o abrigo.
+          {wantsFoster
+            ? 'Leia o termo e conte sobre você. Quando houver um pet, o abrigo manda uma proposta e você responde se pode.'
+            : 'Leia o termo, conte como pode ajudar e escolha o abrigo.'}
         </p>
       </header>
 
@@ -491,6 +496,7 @@ export default function VolunteerSignup() {
               actor={{ uid: user.uid, email: user.email }}
               existing={profile || null}
               onSaved={handleProfileSaved}
+              presetSkill={wantsFoster ? 'foster_home' : undefined}
             />
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
               <Button variant="ghost" size="sm" onClick={() => setStep('terms')}>

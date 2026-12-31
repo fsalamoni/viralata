@@ -10,15 +10,18 @@
  */
 
 import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc,
+  collection, collectionGroup, doc, getDoc, getDocs, addDoc, updateDoc,
   query, where, orderBy, serverTimestamp, limit,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
+import { createNotification, notifyUsers } from '@/core/services/notificationService';
+import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';
+import { listClubStaffIds } from '@/modules/organizations/services/clubStaffService';
 import { addTimelineEvent } from '@/modules/shelter/services/timelineService';
 import {
-  fosterPlacementSchema,
+  FOSTER_STATUS,
   createFosterPlacementSchema,
   acceptFosterPlacementSchema,
   extendFosterPlacementSchema,
@@ -32,27 +35,36 @@ const FOSTERS_SUBCOLLECTION = 'fosters';
 
 // ─── Read ───────────────────────────────────────────────────────────────
 
-/**
- * Lista placements do abrigo, com filtros opcionais.
- */
-export async function listFosterPlacements(shelterClubId, options = {}) {
+/** Lista os acolhimentos do abrigo, do mais recente para o mais antigo. */
+export async function listFosterPlacements(shelterClubId, { maxResults = 200 } = {}) {
   if (!db) return [];
   if (!shelterClubId) throw new Error('shelterClubId é obrigatório (multi-tenant)');
-  const { status, fosterUid, petId, maxResults = 100 } = options;
-
-  const constraints = [];
-  if (status) constraints.push(where('status', '==', status));
-  if (fosterUid) constraints.push(where('foster_uid', '==', fosterUid));
-  if (petId) constraints.push(where('pet_id', '==', petId));
-  constraints.push(orderBy('start_date', 'desc'));
-  constraints.push(limit(maxResults));
-
-  const q = query(
+  const snap = await getDocs(query(
     collection(db, CLUBS_COLLECTION, shelterClubId, FOSTERS_SUBCOLLECTION),
-    ...constraints,
-  );
-  const snap = await getDocs(q);
+    orderBy('start_date', 'desc'),
+    limit(maxResults),
+  ));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/**
+ * Acolhimentos da pessoa em todos os abrigos; propostas sem resposta primeiro.
+ * O filtro de status e o orderBy existem para usar o índice de grupo
+ * `fosters (foster_uid, status, ended_at)`; por isso `ended_at` nasce `null`.
+ */
+export async function listMyFosterPlacements(uid) {
+  if (!db || !uid) return [];
+  const snap = await getDocs(query(
+    collectionGroup(db, FOSTERS_SUBCOLLECTION),
+    where('foster_uid', '==', uid),
+    where('status', 'in', [...FOSTER_STATUS]),
+    orderBy('ended_at', 'desc'),
+    limit(100),
+  ));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => FOSTER_STATUS.indexOf(a.status) - FOSTER_STATUS.indexOf(b.status)
+      || String(b.start_date).localeCompare(String(a.start_date)));
 }
 
 export async function getFosterPlacement(shelterClubId, fosterId) {
@@ -62,6 +74,23 @@ export async function getFosterPlacement(shelterClubId, fosterId) {
   );
   if (!snap.exists()) return null;
   return { id: snap.id, ...snap.data() };
+}
+
+// ─── Avisos ─────────────────────────────────────────────────────────────
+
+const petLabel = (placement) => placement.pet_name || 'um pet';
+
+function notifyFoster(placement, title, message, actor) {
+  return createNotification({
+    userId: placement.foster_uid, title, message, link: '/perfil#lares-temporarios', actor,
+  });
+}
+
+async function notifyShelter(placement, title, message, actor) {
+  await notifyUsers(
+    [placement.proposed_by_uid, ...await listClubStaffIds(placement.shelter_club_id, CLUB_PERMISSION.ANIMALS)],
+    { title, message, link: `/organizacoes/${placement.shelter_club_id}/admin?tab=people:foster`, actor },
+  );
 }
 
 // ─── Create (proposta de LT) ───────────────────────────────────────────
@@ -106,10 +135,15 @@ export async function proposeFosterPlacement(input, actor) {
       shelter_club_id: parsed.shelter_club_id,
       pet_id: parsed.pet_id,
       foster_uid: parsed.foster_uid,
+      pet_name: parsed.pet_name || null,
+      pet_photo_url: parsed.pet_photo_url || null,
+      shelter_name: parsed.shelter_name || null,
+      proposed_by_uid: actor.uid,
       foster_profile_snapshot,
       start_date: parsed.start_date,
       end_date: parsed.end_date,
       status: 'pending',
+      ended_at: null,
       created_at: serverTimestamp(),
       updated_at: serverTimestamp(),
     },
@@ -130,6 +164,13 @@ export async function proposeFosterPlacement(input, actor) {
       err: String(err),
     });
   });
+
+  await notifyFoster(
+    parsed,
+    'Proposta de lar temporário',
+    `${parsed.shelter_name || 'Um abrigo'} pergunta se você pode acolher ${petLabel(parsed)}. Veja as datas e responda.`,
+    actor,
+  );
 
   return { id: ref.id, status: 'pending' };
 }
@@ -178,30 +219,16 @@ export async function acceptFosterPlacement(shelterClubId, fosterId, acceptance,
     status: 'active',
     foster_profile_snapshot: updatedProfile,
     signature_text: parsed.signature_text,
+    document_hash: parsed.document_hash || null,
     updated_at: serverTimestamp(),
   });
 
-  // Cria evento na timeline do pet
-  try {
-    await addTimelineEvent(
-      current.pet_id,
-      {
-        type: 'note',
-        event_date: now,
-        data: {
-          text: `Animal entrou em lar temporário (foster placement ${fosterId})`,
-          visibility: 'internal',
-        },
-      },
-      { uid: actor.uid, displayName: actor.displayName },
-      { shelterClubId },
-    );
-  } catch (err) {
-    logger.warn('fosterService.acceptFosterPlacement', {
-      msg: 'timeline event failed (non-blocking)',
-      err: String(err),
-    });
-  }
+  await notifyShelter(
+    current,
+    'Lar temporário aceito',
+    `${current.foster_profile_snapshot?.full_name || 'A pessoa'} aceitou acolher ${petLabel(current)}.`,
+    actor,
+  );
 
   await createAuditLog({
     action: 'foster_placement_accepted',
@@ -254,6 +281,13 @@ export async function extendFosterPlacement(shelterClubId, fosterId, extension, 
     details: { foster_id: fosterId, new_end_date: parsed.new_end_date, reason: parsed.reason },
   }).catch(() => {});
 
+  await notifyFoster(
+    current,
+    'Prazo do lar temporário mudou',
+    `O acolhimento de ${petLabel(current)} vai até ${new Date(parsed.new_end_date).toLocaleDateString('pt-BR')}. Motivo: ${parsed.reason}`,
+    actor,
+  );
+
   return { id: fosterId, status: 'extended', end_date: parsed.new_end_date };
 }
 
@@ -294,7 +328,7 @@ export async function endFosterPlacement(shelterClubId, fosterId, endData, actor
         type: 'note',
         event_date: now,
         data: {
-          text: `Lar temporário finalizado: ${parsed.reason}`,
+          text: `Lar temporário com ${current.foster_profile_snapshot?.full_name || 'pessoa voluntária'} finalizado: ${parsed.reason}`,
           visibility: 'internal',
         },
       },
@@ -313,6 +347,13 @@ export async function endFosterPlacement(shelterClubId, fosterId, endData, actor
     actor,
     details: { foster_id: fosterId, reason: parsed.reason, healthy: parsed.pet_returned_healthy },
   }).catch(() => {});
+
+  await notifyFoster(
+    current,
+    'Lar temporário finalizado',
+    `O acolhimento de ${petLabel(current)} terminou. Obrigado por ajudar!`,
+    actor,
+  );
 
   return { id: fosterId, status: 'ended' };
 }
@@ -337,7 +378,7 @@ export async function cancelFosterPlacement(shelterClubId, fosterId, reason, act
     status: 'cancelled',
     ended_at: new Date().toISOString(),
     ended_by_uid: actor.uid,
-    ended_reason: reason || 'Cancelado pelo abrigo',
+    ended_reason: reason || (actor.uid === current.foster_uid ? 'Recusado pela pessoa' : 'Cancelado pelo abrigo'),
     updated_at: serverTimestamp(),
   });
 
@@ -346,6 +387,22 @@ export async function cancelFosterPlacement(shelterClubId, fosterId, reason, act
     actor,
     details: { foster_id: fosterId, reason },
   }).catch(() => {});
+
+  if (actor.uid === current.foster_uid) {
+    await notifyShelter(
+      current,
+      'Lar temporário recusado',
+      `${current.foster_profile_snapshot?.full_name || 'A pessoa'} não pode acolher ${petLabel(current)} agora.`,
+      actor,
+    );
+  } else {
+    await notifyFoster(
+      current,
+      'Proposta de lar temporário cancelada',
+      `O abrigo cancelou a proposta para acolher ${petLabel(current)}.`,
+      actor,
+    );
+  }
 
   return { id: fosterId, status: 'cancelled' };
 }

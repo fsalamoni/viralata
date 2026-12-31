@@ -67,7 +67,7 @@ export const DialogHeader = ({ className, ...props }) => (
 );
 
 export const DialogFooter = ({ className, ...props }) => (
-  <div className={cn('flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2', className)} {...props} />
+  <div className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-0 sm:space-x-2', className)} {...props} />
 );
 
 export const DialogTitle = React.forwardRef(({ className, ...props }, ref) => (

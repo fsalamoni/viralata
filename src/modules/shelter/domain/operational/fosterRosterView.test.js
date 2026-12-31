@@ -11,6 +11,7 @@ import {
   fosterPetTypeLabels,
   fosterCapacitySummary,
   groupFosterHomes,
+  listFosterPeople,
 } from './fosterRosterView.js';
 
 const SEP = [{ start_date: '2026-09-01', end_date: '2026-09-30' }];
@@ -143,5 +144,20 @@ describe('groupFosterHomes', () => {
   it('defensivo: entradas inválidas e sem foster_uid são ignoradas', () => {
     expect(groupFosterHomes([null, {}, { status: 'active' }])).toEqual([]);
     expect(groupFosterHomes(undefined)).toEqual([]);
+  });
+});
+
+describe('listFosterPeople', () => {
+  it('junta lares, voluntários e equipe sem repetir e marca quem se ofereceu', () => {
+    const people = listFosterPeople({
+      placements: [{ foster_uid: 'a', status: 'active', foster_profile_snapshot: { full_name: 'Ana' } }],
+      volunteers: [
+        { volunteer_uid: 'b', volunteer_name: 'Bia', status: 'active', skills: ['foster_home'] },
+        { volunteer_uid: 'c', volunteer_name: 'Caio', status: 'active', skills: ['events'] },
+        { volunteer_uid: 'd', volunteer_name: 'Duda', status: 'blocked', skills: ['foster_home'] },
+      ],
+      members: [{ user_id: 'a', user_name: 'Ana' }, { user_id: 'e', user_name: 'Edu' }],
+    });
+    expect(people.map((p) => [p.uid, p.offered])).toEqual([['a', true], ['b', true], ['c', false], ['e', false]]);
   });
 });

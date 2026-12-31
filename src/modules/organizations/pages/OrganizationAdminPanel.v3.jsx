@@ -933,9 +933,9 @@ export default function OrganizationAdminPanelV3() {
         {activeGroupKey === 'people' && activeSubKey === 'foster' && shelterFoundation && shelterFoster && (
           <SafeTab label="foster">
             {shelterFosterV2 ? (
-              <FostersListV2 shelterClubId={orgId} canAbriho={canManageTeam} actor={{ uid: user?.uid, displayName: user?.displayName }} />
+              <FostersListV2 shelterClubId={orgId} canAbriho={canManageAnimals} actor={{ uid: user?.uid, displayName: user?.displayName }} />
             ) : (
-              <FostersList shelterClubId={orgId} canAbriho={canManageTeam} actor={{ uid: user?.uid, displayName: user?.displayName }} />
+              <FostersList shelterClubId={orgId} canAbriho={canManageAnimals} actor={{ uid: user?.uid, displayName: user?.displayName }} />
             )}
           </SafeTab>
         )}

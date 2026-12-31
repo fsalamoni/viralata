@@ -1260,20 +1260,34 @@ service cloud.firestore {
           // O próprio LT (foster_uid) pode ler seu placement
           resource.data.foster_uid == request.auth.uid
         );
-        allow create: if isAuth() && (
-          isPlatformAdmin() ||
-          isClubOwnerOrAdmin(clubId) ||
-          canEditClubPets(clubId) ||
-          hasClubPermission(clubId, 'animals')
-        );
-        allow update: if isAuth() && (
-          isPlatformAdmin() ||
-          isClubOwnerOrAdmin(clubId) ||
-          canEditClubPets(clubId) ||
-          hasClubPermission(clubId, 'animals') ||
-          // LT pode aceitar (pending → active) ou cancelar antes de começar
-          resource.data.foster_uid == request.auth.uid
-        );
+        allow create: if isAuth()
+          && request.resource.data.shelter_club_id == clubId
+          && request.resource.data.status == 'pending'
+          && (
+            isPlatformAdmin() ||
+            isClubOwnerOrAdmin(clubId) ||
+            canEditClubPets(clubId) ||
+            hasClubPermission(clubId, 'animals')
+          );
+        allow update: if isAuth()
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['shelter_club_id', 'foster_uid', 'pet_id'])
+          && (
+            // Só a própria pessoa aceita ou recusa, e só mexe na resposta.
+            (resource.data.foster_uid == request.auth.uid
+              && resource.data.status == 'pending'
+              && request.resource.data.status in ['active', 'cancelled']
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'status', 'foster_profile_snapshot', 'signature_text', 'document_hash',
+                'ended_at', 'ended_by_uid', 'ended_reason', 'updated_at'])) ||
+            // O abrigo gere o acolhimento, mas não aceita no lugar da pessoa.
+            (!(resource.data.status == 'pending' && request.resource.data.status in ['active', 'extended', 'ended'])
+              && (
+                isPlatformAdmin() ||
+                isClubOwnerOrAdmin(clubId) ||
+                canEditClubPets(clubId) ||
+                hasClubPermission(clubId, 'animals')
+              ))
+          );
         allow delete: if isAuth() && isPlatformAdmin();
       }
 

@@ -314,7 +314,12 @@ export async function joinShelterAsVolunteer(input, actor) {
   // Join IDEMPOTENTE: se o voluntário JÁ ESTÁ na rostagem, isso é sucesso
   // (não erro). Devolvemos o doc existente e o UI navega para o sucesso.
   if (existing && existing.data().status !== 'left') {
-    return { id: existing.id, ...existing.data(), _alreadyExisted: true };
+    const current = existing.data();
+    // Reinscrição atualiza o que o abrigo vê sobre a pessoa (ex.: virou lar temporário).
+    if (current.status !== 'blocked' && String(profile.skills || '') !== String(current.skills || '')) {
+      await updateDoc(ref, { skills: profile.skills || [], updated_at: serverTimestamp() });
+    }
+    return { id: existing.id, ...current, _alreadyExisted: true };
   }
 
   const now = new Date().toISOString();

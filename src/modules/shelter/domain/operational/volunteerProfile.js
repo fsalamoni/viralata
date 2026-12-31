@@ -25,6 +25,7 @@ export const VOLUNTEER_SKILLS = Object.freeze([
   'grooming',             // Banho e tosa
   'photography',          // Fotografia de pets
   'events',               // Apoio em eventos/feiras
+  'foster_home',          // Acolhe um pet em casa por um tempo
 ]);
 
 export const VOLUNTEER_SKILL_LABELS = Object.freeze({
@@ -34,6 +35,7 @@ export const VOLUNTEER_SKILL_LABELS = Object.freeze({
   grooming: 'Banho e tosa',
   photography: 'Fotografia de pets',
   events: 'Apoio em eventos/feiras',
+  foster_home: 'Lar temporário (acolher um pet em casa)',
 });
 
 /** Dias da semana (3 letras, padrão ISO 8601). */

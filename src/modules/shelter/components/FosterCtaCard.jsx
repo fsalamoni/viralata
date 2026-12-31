@@ -3,8 +3,8 @@
  * perfil público do abrigo (TASK-132).
  *
  * Renderizado na aba Geral do ClubDetail, gated pela flag
- * `shelter_foster_program_v1` (default OFF). CTA leva ao fluxo de
- * cadastro de LT com o abrigo pré-selecionado.
+ * `shelter_foster`. O botão leva à inscrição de voluntário com o abrigo e a
+ * atividade "lar temporário" já marcados.
  */
 
 import { Link } from 'react-router-dom';
@@ -34,7 +34,7 @@ export function FosterCtaCard({ clubId, clubName }) {
             <Link to="/lares-temporarios">Saiba mais</Link>
           </Button>
           <Button asChild size="sm">
-            <Link to={`/lares-temporarios/novo?abrigo=${clubId}`}>Quero ser lar temporário</Link>
+            <Link to={`/voluntarios/seja?abrigo=${clubId}&lar=1`}>Quero ser lar temporário</Link>
           </Button>
         </div>
       </div>

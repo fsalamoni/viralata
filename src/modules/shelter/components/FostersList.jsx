@@ -1,325 +1,187 @@
 /**
- * @fileoverview Componente: FostersList (Fase 7).
+ * @fileoverview FostersList: acolhimentos do abrigo em lar temporário.
+ * Propor, prorrogar, finalizar e cancelar; quem aceita ou recusa é a pessoa,
+ * em /perfil#lares-temporarios.
  *
- * Lista de placements de lar temporário com filtros, badges, ações
- * contextuais conforme o status.
- *
- * Feature flag: `shelter_foster` (default OFF).
+ * Feature flag: `shelter_foster`.
  */
-
-import { confirmDialog } from '@/components/ui/confirm-provider';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, CalendarRange, Home, PawPrint, Plus, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useToast } from '@/components/ui/use-toast';
+import { useClub } from '@/modules/organizations/hooks/useClubs';
 import {
-  FOSTER_STATUS,
+  FOSTER_LIVE_STATUSES,
+  FOSTER_STATUS_LABELS,
   isFosterNearEnd,
   isFosterOverdue,
-  fosterDurationDays,
 } from '@/modules/shelter/domain/operational/foster';
 import {
-  useFosters,
-  useAcceptFoster,
-  useExtendFoster,
-  useEndFoster,
-  useCancelFoster,
+  useCancelFoster, useEndFoster, useExtendFoster, useFosterPeople, useFosters,
 } from '@/modules/shelter/hooks/useFosters';
-import SingleAcceptanceDialog from '@/modules/shelter/components/legal/SingleAcceptanceDialog';
 import FosterActionDialog from '@/modules/shelter/components/FosterActionDialog';
-import {
-  FOSTER_TERMS_TEXT,
-  FOSTER_TERMS_VERSION,
-} from '@/modules/shelter/domain/legal/fosterTerms';
+import ProposeFosterDialog from '@/modules/shelter/components/ProposeFosterDialog';
 
-const STATUS_LABELS = {
-  pending: 'Aguardando aceite',
-  active: 'Ativo',
-  extended: 'Prorrogado',
-  ended: 'Finalizado',
-  cancelled: 'Cancelado',
-  interrupted: 'Interrompido',
-};
-const STATUS_BADGE = {
-  pending: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
-  active: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
-  extended: 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300',
-  ended: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  cancelled: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  interrupted: 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300',
-};
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : 'sem data');
 
-export function FostersList({ shelterClubId, actor, canAbriho = false, isFoster = false }) {
-  const [statusFilter, setStatusFilter] = useState(null);
-  const [acceptingFosterId, setAcceptingFosterId] = useState(null);
-const [actionContext, setActionContext] = useState(null); // { action, fosterId, currentEndDate? }
-  const { data: fosterList = [], isLoading } = useFosters(shelterClubId, {
-    status: statusFilter,
-  });
-  const acceptMutation = useAcceptFoster(shelterClubId);
-  const extendMutation = useExtendFoster(shelterClubId);
-  const endMutation = useEndFoster(shelterClubId);
-  const cancelMutation = useCancelFoster(shelterClubId);
-  const { toast } = useToast();
+export function FosterStatusBadge({ status }) {
+  const tone = {
+    pending: 'bg-primary/10 text-primary',
+    active: 'bg-accent/10 text-accent',
+    extended: 'bg-accent/10 text-accent',
+  }[status] || 'bg-muted text-muted-foreground';
+  return <Badge variant="outline" className={`border-transparent ${tone}`}>{FOSTER_STATUS_LABELS[status] || status}</Badge>;
+}
 
-  if (!shelterClubId) {
-    return <p className="text-sm text-muted-foreground">Selecione um abrigo.</p>;
-  }
-  if (isLoading) {
-    return (
-      <div className="arena-section-card">
-        <div className="arena-section-card-header">
-          <Skeleton className="h-5 w-40 rounded" />
-        </div>
-        <div className="arena-section-card-body space-y-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="rounded-xl border border-white/60 bg-white/60 p-4 shadow-sm">
-              <div className="space-y-2">
-                <div className="flex flex-wrap gap-2">
-                  <Skeleton className="h-5 w-28 rounded-full" />
-                  <Skeleton className="h-5 w-20 rounded-full" />
-                </div>
-                <Skeleton className="h-4 w-48 rounded" />
-                <Skeleton className="h-3 w-64 rounded" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  // Abre o modal de aceite do Termo de Lar Temporário (substitui o
-  // antigo window.prompt). Garante conformidade com a Lei 14.063/2020
-  // (assinatura eletrônica) + LGPD art. 37 (registro de operações).
-  const handleAcceptClick = (fosterId) => {
-    setAcceptingFosterId(fosterId);
-  };
-
-  const handleAcceptConfirm = async ({ signature, documentHash, documentVersion }) => {
-    if (!acceptingFosterId) return;
-    try {
-      await acceptMutation.mutateAsync({
-        fosterId: acceptingFosterId,
-        acceptance: {
-          terms_version: documentVersion,
-          signature_text: signature,
-          document_hash: documentHash,
-        },
-        actor,
-      });
-      toast({ title: '✓ Placement aceito. Termo de Lar Temporário registrado.' });
-      setAcceptingFosterId(null);
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-      throw err; // re-throw para o modal NAO fechar
-    }
-  };
-
-  const handleExtend = async (fosterId, currentEndDate) => {
-    setActionContext({ action: 'extend', fosterId, currentEndDate });
-  };
-
-  const handleEnd = async (fosterId) => {
-    setActionContext({ action: 'end', fosterId });
-  };
-
-  const handleCancel = async (fosterId) => {
-    setActionContext({ action: 'cancel', fosterId });
-  };
-
+function PlacementItem({ placement: f, canManage, onAction }) {
+  const running = f.status === 'active' || f.status === 'extended';
+  const overdue = running && isFosterOverdue(f.end_date);
+  const nearEnd = running && !overdue && isFosterNearEnd(f.end_date);
   return (
-    <>
-    <section className="arena-section-card">
-      <div className="arena-section-card-header">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="arena-section-card-title">Lares Temporários</h3>
-            <p className="text-xs text-muted-foreground mt-1">
-              {fosterList.length} placement(s) {statusFilter ? `com status ${STATUS_LABELS[statusFilter]}` : ''}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-1">
-            <Button
-              size="sm" variant={statusFilter === null ? 'default' : 'outline'}
-              onClick={() => setStatusFilter(null)}
-            >
-              Todos
-            </Button>
-            {FOSTER_STATUS.map((s) => (
-              <Button
-                key={s} size="sm"
-                variant={statusFilter === s ? 'default' : 'outline'}
-                onClick={() => setStatusFilter(s)}
-              >
-                {STATUS_LABELS[s]}
-              </Button>
-            ))}
-          </div>
+    <li className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-start">
+      {f.pet_photo_url
+        ? <img src={f.pet_photo_url} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" loading="lazy" />
+        : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-muted"><PawPrint className="h-6 w-6 text-muted-foreground" aria-hidden="true" /></span>}
+      <div className="min-w-0 flex-1 space-y-1 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to={`/pet/${f.pet_id}`} className="font-semibold text-foreground hover:underline">{f.pet_name || 'Ver pet'}</Link>
+          <FosterStatusBadge status={f.status} />
+          {(overdue || nearEnd) && (
+            <Badge variant="outline" className={overdue ? 'border-destructive/40 text-destructive' : 'border-primary/40 text-primary'}>
+              <AlertTriangle className="mr-1 h-3 w-3" aria-hidden="true" /> {overdue ? 'Prazo vencido' : 'Termina em até 7 dias'}
+            </Badge>
+          )}
         </div>
-      </div>
-      <div className="arena-section-card-body">
-        {fosterList.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-4 text-center">
-            Nenhum placement {statusFilter ? `com status ${STATUS_LABELS[statusFilter]}` : 'ainda'}.
-          </p>
-        ) : (
-          <ol className="space-y-3">
-            {fosterList.map((f) => {
-              const nearEnd = (f.status === 'active' || f.status === 'extended') &&
-                isFosterNearEnd(f.end_date);
-              const overdue = (f.status === 'active' || f.status === 'extended') &&
-                isFosterOverdue(f.end_date);
-              return (
-                <li key={f.id} className="arena-section-card">
-                  <div className="arena-section-card-body">
-                    <div className="flex flex-wrap items-start gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 mb-2">
-                          <Badge className={STATUS_BADGE[f.status] || ''}>
-                            {STATUS_LABELS[f.status] || f.status}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            pet: <code className="text-xs">{f.pet_id?.slice(0, 8)}…</code>
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            LT: <code className="text-xs">{f.foster_uid?.slice(0, 8)}…</code>
-                          </span>
-                          {nearEnd && (
-                            <Badge variant="outline" className="border-amber-300 text-amber-700 dark:border-amber-600 dark:text-amber-400">
-                              ⚠ Perto do fim
-                            </Badge>
-                          )}
-                          {overdue && (
-                            <Badge variant="outline" className="border-red-300 text-red-700 dark:border-red-600 dark:text-red-400">
-                              🚨 Vencido
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-sm text-foreground font-semibold mt-1">
-                          {f.foster_profile_snapshot?.full_name}
-                          {f.foster_profile_snapshot?.environment &&
-                            ` • ${f.foster_profile_snapshot.environment.replace(/_/g, ' ')}`}
-                        </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Início: {f.start_date?.slice(0, 10)}
-                        {' '}→{' '}
-                        Fim: {f.end_date?.slice(0, 10)}
-                        {f.original_end_date && ` (era ${f.original_end_date.slice(0, 10)})`}
-                        {' '}(
-                        {fosterDurationDays(f.start_date, f.end_date)} dias)
-                      </p>
-                      {f.foster_profile_snapshot?.terms_accepted_at && (
-                        <p className="text-xs text-muted-foreground mt-1">
-                          ✓ Termo aceito em {new Date(f.foster_profile_snapshot.terms_accepted_at).toLocaleString('pt-BR')}
-                          {' '}(v{f.foster_profile_snapshot.terms_version})
-                        </p>
-                      )}
-                      {f.foster_rating && (
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Avaliação do LT: {'⭐'.repeat(f.foster_rating)}
-                        </p>
-                      )}
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        {f.status === 'pending' && isFoster && (
-                          <Button size="sm" onClick={() => handleAcceptClick(f.id)}>
-                            Aceitar e assinar termo
-                          </Button>
-                        )}
-                        {(f.status === 'active' || f.status === 'extended') && canAbriho && (
-                          <>
-                            <Button size="sm" variant="outline" onClick={() => handleExtend(f.id, f.end_date)}>
-                              Prorrogar
-                            </Button>
-                            <Button size="sm" onClick={() => handleEnd(f.id)}>
-                              Finalizar
-                            </Button>
-                          </>
-                        )}
-                        {f.status === 'pending' && (canAbriho || isFoster) && (
-                          <Button size="sm" variant="ghost" onClick={() => handleCancel(f.id)}>
-                            Cancelar
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+        <p className="flex items-center gap-1.5 text-muted-foreground">
+          <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {f.foster_profile_snapshot?.full_name || 'Pessoa voluntária'}
+        </p>
+        <p className="flex items-center gap-1.5 text-muted-foreground">
+          <CalendarRange className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {day(f.start_date)} a {day(f.end_date)}{f.original_end_date ? ` (antes, ${day(f.original_end_date)})` : ''}
+        </p>
+        {f.foster_profile_snapshot?.terms_accepted_at && (
+          <p className="text-xs text-muted-foreground">Termo aceito em {day(f.foster_profile_snapshot.terms_accepted_at)}.</p>
         )}
+        {f.ended_reason && <p className="text-xs text-muted-foreground">Motivo: {f.ended_reason}</p>}
       </div>
-    </section>
-
-      {/* Modal do Termo de Lar Temporário — substitui o window.prompt.
-          Atende Guia de Implementação Legal v2 §4.2 e Lei 14.063/2020. */}
-      <FosterActionDialog
-        open={!!actionContext}
-        onOpenChange={(open) => { if (!open) setActionContext(null); }}
-        action={actionContext?.action}
-        fosterId={actionContext?.fosterId}
-        currentEndDate={actionContext?.currentEndDate}
-        submitting={
-          actionContext?.action === 'extend' ? extendMutation.isPending :
-          actionContext?.action === 'end' ? endMutation.isPending :
-          actionContext?.action === 'cancel' ? cancelMutation.isPending : false
-        }
-        onSubmit={async (result) => {
-          if (!result) return;
-          if (actionContext.action === 'extend') {
-            try {
-              await extendMutation.mutateAsync({
-                fosterId: actionContext.fosterId,
-                extension: { new_end_date: result.new_end_date, reason: result.reason },
-                actor,
-              });
-              toast({ title: 'Prazo prorrogado.' });
-            } catch (err) {
-              toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-            }
-          } else if (actionContext.action === 'end') {
-            try {
-              await endMutation.mutateAsync({
-                fosterId: actionContext.fosterId,
-                endData: { reason: result.reason, pet_returned_healthy: result.pet_returned_healthy },
-                actor,
-              });
-              toast({ title: 'Placement finalizado.' });
-            } catch (err) {
-              toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-            }
-          } else if (actionContext.action === 'cancel') {
-            try {
-              await cancelMutation.mutateAsync({
-                fosterId: actionContext.fosterId,
-                reason: result.reason,
-                actor,
-              });
-              toast({ title: 'Placement cancelado.' });
-            } catch (err) {
-              toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-            }
-          }
-        }}
-      />
-
-      <SingleAcceptanceDialog
-        open={!!acceptingFosterId}
-        onOpenChange={(open) => { if (!open) setAcceptingFosterId(null); }}
-        title="Termo de Responsabilidade de Lar Temporário (LT)"
-        description="Antes de iniciar o acolhimento, leia integralmente o termo. Sua assinatura eletrônica será registrada no audit_log com hash do documento, IP, data e versão."
-        documentText={FOSTER_TERMS_TEXT}
-        documentVersion={FOSTER_TERMS_VERSION}
-        prefillSignature={actor?.displayName || ''}
-        acceptButtonLabel="Aceitar e iniciar acolhimento"
-        onAccept={handleAcceptConfirm}
-      />
-  </>
+      {canManage && (running || f.status === 'pending') && (
+        <div className="flex flex-wrap gap-2 sm:flex-col">
+          {running ? (
+            <>
+              <Button size="sm" variant="outline" onClick={() => onAction('extend', f)}>Prorrogar</Button>
+              <Button size="sm" onClick={() => onAction('end', f)}>Finalizar</Button>
+            </>
+          ) : (
+            <Button size="sm" variant="outline" onClick={() => onAction('cancel', f)}>Cancelar proposta</Button>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
-// Default export para React.lazy() (mantém named export acima para imports diretos/testes).
+export function FostersList({ shelterClubId, actor, canAbriho: canManage = false }) {
+  const { toast } = useToast();
+  const { data: placements = [], isLoading, isError, refetch } = useFosters(shelterClubId);
+  const { data: club } = useClub(shelterClubId);
+  const { people } = useFosterPeople(shelterClubId);
+  const extend = useExtendFoster(shelterClubId);
+  const end = useEndFoster(shelterClubId);
+  const cancel = useCancelFoster();
+  const [proposing, setProposing] = useState(false);
+  const [showPast, setShowPast] = useState(false);
+  const [target, setTarget] = useState(null); // { action, placement }
+
+  const live = placements.filter((p) => FOSTER_LIVE_STATUSES.includes(p.status));
+  const past = placements.filter((p) => !FOSTER_LIVE_STATUSES.includes(p.status));
+
+  // O diálogo mostra o erro e continua aberto quando a gravação falha.
+  const handleAction = async (result) => {
+    const base = { fosterId: target.placement.id, actor };
+    if (target.action === 'extend') {
+      await extend.mutateAsync({ ...base, extension: result });
+      toast.success('Prazo prorrogado.');
+    } else if (target.action === 'end') {
+      await end.mutateAsync({ ...base, endData: result });
+      toast.success('Lar temporário finalizado.');
+    } else {
+      await cancel.mutateAsync({ ...base, shelterClubId, reason: result.reason });
+      toast.success('Proposta cancelada.');
+    }
+  };
+
+  const proposeButton = canManage && (
+    <Button onClick={() => setProposing(true)}>
+      <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> Propor lar temporário
+    </Button>
+  );
+  const renderItems = (items) => (
+    <ul className="space-y-3">
+      {items.map((f) => (
+        <PlacementItem key={f.id} placement={f} canManage={canManage} onAction={(action, placement) => setTarget({ action, placement })} />
+      ))}
+    </ul>
+  );
+
+  return (
+    <section className="arena-section-card">
+      <div className="arena-section-card-header flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="arena-section-card-title">Pets em lar temporário</h3>
+          <p className="arena-section-card-description">Escolha o pet e a pessoa. Ela recebe um aviso e responde.</p>
+        </div>
+        {live.length > 0 && proposeButton}
+      </div>
+      <div className="arena-section-card-body space-y-4">
+        {isLoading ? (
+          <div className="space-y-3" aria-busy="true" aria-label="Carregando lares temporários">
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+          </div>
+        ) : isError ? (
+          <p className="text-sm text-muted-foreground">
+            Não foi possível carregar.{' '}
+            <button type="button" className="underline" onClick={() => refetch()}>Tentar de novo</button>
+          </p>
+        ) : live.length === 0 ? (
+          <EmptyState icon={Home} title="Nenhum pet em lar temporário agora" action={proposeButton || undefined} />
+        ) : renderItems(live)}
+
+        {past.length > 0 && (
+          <>
+            <Button variant="ghost" size="sm" aria-expanded={showPast} onClick={() => setShowPast((v) => !v)}>
+              {showPast ? 'Esconder encerrados' : `Ver encerrados (${past.length})`}
+            </Button>
+            {showPast && renderItems(past)}
+          </>
+        )}
+      </div>
+
+      {proposing && (
+        <ProposeFosterDialog
+          shelterClubId={shelterClubId}
+          shelterName={club?.name}
+          people={people}
+          placements={placements}
+          actor={actor}
+          onClose={() => setProposing(false)}
+        />
+      )}
+      <FosterActionDialog
+        open={Boolean(target)}
+        onOpenChange={(open) => { if (!open) setTarget(null); }}
+        action={target?.action}
+        foster={target?.placement}
+        currentEndDate={target?.placement.end_date}
+        submitting={extend.isPending || end.isPending || cancel.isPending}
+        onSubmit={handleAction}
+      />
+    </section>
+  );
+}
+
 export default FostersList;

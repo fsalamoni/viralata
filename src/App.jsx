@@ -35,14 +35,12 @@ const LegalPageViewer = lazy(() => import('@/pages/legal/LegalPageViewer'));
 const SearchPage = lazy(() => import('@/pages/SearchPage'));
 const PublicExhibitions = lazy(() => import('@/pages/PublicExhibitions'));
 const EventsUnified = lazy(() => import('@/pages/EventsUnified'));
-const FosterDashboard = lazy(() => import('@/pages/FosterDashboard'));
 // AdopterDashboard é export nomeado (não default) → interop com React.lazy.
 const AdopterDashboard = lazy(() =>
   import('@/modules/adopter/pages/AdopterDashboard').then((m) => ({ default: m.AdopterDashboard })),
 );
 const PublicExhibitionDetail = lazy(() => import('@/pages/PublicExhibitionDetail'));
 const PublicFosterPrograms = lazy(() => import('@/pages/PublicFosterPrograms'));
-const PublicFosterHistory = lazy(() => import('@/pages/PublicFosterHistory'));
 const PublicMuralFeed = lazy(() => import('@/pages/PublicMuralFeed'));
 const PageNotFound = lazy(() => import('@/pages/PageNotFound'));
 
@@ -339,11 +337,7 @@ export default function App() {
                 <Route path="/busca" element={<AdopterGate>{withLayout('SearchPage', SearchPage)}</AdopterGate>} />
                 <Route path="/vitrines" element={withLayout('PublicExhibitions', PublicExhibitions)} />
                 <Route path="/eventos" element={withLayout('EventsUnified', EventsUnified)} />
-                {/* BUG CRÍTICO-3 (2026-07-20): rota foster dashboard agora exige auth */}
-                <Route
-                  path="/lares-temporarios/dashboard"
-                  element={<ProtectedRoute>{withLayout('FosterDashboard', FosterDashboard)}</ProtectedRoute>}
-                />
+                <Route path="/lares-temporarios/dashboard" element={<Navigate to="/perfil#lares-temporarios" replace />} />
                 {/* TASK-339: painel unificado do adotante (auto-gated pela flag
                     SHELTER_ADOPTER_DASHBOARD_V1; exibe aviso "em breve" se OFF). */}
                 <Route
@@ -354,7 +348,7 @@ export default function App() {
                   path="/abrigo/:clubId/onboarding"
                   element={<ShelterPanelRedirect />}
                 />
-                <Route path="/lares-temporarios/:uid/historico" element={withLayout('PublicFosterHistory', PublicFosterHistory)} />
+                <Route path="/lares-temporarios/*" element={<Navigate to="/lares-temporarios" replace />} />
                 {/* BUG CRÍTICO-2 (2026-07-20): rota shelter admin dashboard agora exige auth */}
                 <Route
                   path="/abrigos/:clubId/admin/dashboard"

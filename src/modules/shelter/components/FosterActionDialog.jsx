@@ -23,6 +23,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { isAfter, parseISO, addDays } from 'date-fns';
+import { fosterDateToIso } from '@/modules/shelter/domain/operational/foster';
 
 // ─── Schemas de validação ─────────────────────────────────────────────
 
@@ -89,7 +90,7 @@ function ExtendForm({ currentEndDate, onSubmit, submitting }) {
         }
       } catch { /* ignore */ }
     }
-    onSubmit({ new_end_date: `${newEnd}T00:00:00.000Z`, reason });
+    onSubmit({ new_end_date: fosterDateToIso(newEnd), reason });
   };
 
   return (
@@ -197,7 +198,7 @@ function EndForm({ onSubmit, submitting }) {
           Cancelar
         </Button>
         <Button type="submit" disabled={submitting} className="min-h-[44px]">
-          <Heart className="mr-2 h-4 w-4" /> Finalizar placement
+          <Heart className="mr-2 h-4 w-4" /> Finalizar
         </Button>
       </DialogFooter>
     </form>
@@ -251,7 +252,7 @@ function CancelForm({ onSubmit, submitting }) {
           disabled={submitting}
           className="min-h-[44px]"
         >
-          <X className="mr-2 h-4 w-4" /> Cancelar placement
+          <X className="mr-2 h-4 w-4" /> Cancelar proposta
         </Button>
       </DialogFooter>
     </form>
@@ -282,14 +283,14 @@ export function FosterActionDialog({
   if (!action) return null;
 
   const titles = {
-    extend: 'Prorrogar prazo do placement',
-    end: 'Finalizar placement',
-    cancel: 'Cancelar placement',
+    extend: 'Prorrogar o lar temporário',
+    end: 'Finalizar lar temporário',
+    cancel: 'Cancelar proposta',
   };
   const descriptions = {
     extend: `Defina a nova data final e o motivo da prorrogação${foster?.pet_name ? ` do pet ${foster.pet_name}` : ''}.`,
     end: `Registre o motivo do término e indique se o animal voltou saudável${foster?.pet_name ? ` (${foster.pet_name})` : ''}.`,
-    cancel: `Tem certeza que deseja cancelar este placement${foster?.pet_name ? ` (${foster.pet_name})` : ''}? Esta ação é definitiva.`,
+    cancel: `Cancelar esta proposta de lar temporário${foster?.pet_name ? ` (${foster.pet_name})` : ''}? Esta ação é definitiva.`,
   };
 
   const handleSubmit = async (result) => {

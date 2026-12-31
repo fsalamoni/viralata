@@ -21,6 +21,7 @@
  *                 o componente não dispara o refetch interno.
  *  - `readOnly` — se true, esconde os botões de save/aceite.
  *  - `onSaved`  — callback após save bem-sucedido.
+ *  - `presetSkill` — habilidade já marcada para quem chega por um convite.
  *
  * Feature flag: `shelter_volunteer_profile_v1` (default OFF).
  */
@@ -56,7 +57,7 @@ const EMPTY_AVAILABILITY = {
   end_time: '12:00',
 };
 
-export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, onSaved }) {
+export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, onSaved, presetSkill }) {
   const isV1Enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEER_PROFILE_V1);
   const fetchFromHook = useVolunteerProfile(existing ? null : uid);
   const profile = existing ?? fetchFromHook.data;
@@ -65,7 +66,8 @@ export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, o
   const acceptTermsMutation = useAcceptVolunteerTerms(uid);
   const { toast } = useToast();
 
-  const [skills, setSkills] = useState(() => existing?.skills || []);
+  const withPreset = (list) => (presetSkill && !list.includes(presetSkill) ? [...list, presetSkill] : list);
+  const [skills, setSkills] = useState(() => withPreset(existing?.skills || []));
   const [availability, setAvailability] = useState(() => existing?.availability || []);
   const [radiusKm, setRadiusKm] = useState(() => (existing?.radius_km != null ? String(existing.radius_km) : ''));
   const [transportAvailable, setTransportAvailable] = useState(() => Boolean(existing?.transport_available));
@@ -75,7 +77,7 @@ export function VolunteerProfileForm({ uid, actor, existing, readOnly = false, o
 
   useEffect(() => {
     if (!existing && profile) {
-      setSkills(profile.skills || []);
+      setSkills(withPreset(profile.skills || []));
       setAvailability(profile.availability || []);
       setRadiusKm(profile.radius_km != null ? String(profile.radius_km) : '');
       setTransportAvailable(Boolean(profile.transport_available));
