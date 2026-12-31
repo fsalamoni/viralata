@@ -1,6 +1,7 @@
 /**
  * O abrigo cuida de um pet pelo celular: acha na lista, registra a vacina (que
- * o público vê) e a consulta (que não vê), corrige o cadastro e tira da busca.
+ * o público vê) e a consulta (que não vê), corrige o cadastro, tira da busca e
+ * registra a adoção, que aparece no relatório.
  */
 import { expect, test } from '@playwright/test';
 import { acceptTerms, signIn } from './people.mjs';
@@ -41,4 +42,18 @@ test('o abrigo registra, corrige e tira o pet da busca', async ({ browser }) => 
   await visitor.goto('/feed');
   await expect(visitor.getByRole('link', { name: /Mel/ }).first()).toBeVisible();
   await expect(visitor.getByRole('link', { name: /Nina/ })).toHaveCount(0);
+
+  await gabi.goto('/organizacoes/abrigo-sol/admin?tab=numbers');
+  const adoptions = gabi.getByTestId('shelter-report').getByRole('listitem').filter({ hasText: /Adoções,/ });
+  const before = Number((await adoptions.innerText()).match(/\d+/)[0]);
+  await gabi.goto('/organizacoes/abrigo-sol/admin?tab=ops_adoptions');
+  await gabi.getByRole('button', { name: 'Novo registro' }).click();
+  await gabi.getByRole('combobox', { name: /Pet/ }).click();
+  await gabi.getByRole('option', { name: /Nina Rosa/ }).click();
+  await gabi.getByLabel(/^Adotante/).fill('Família Souza');
+  await gabi.getByRole('button', { name: 'Salvar' }).click();
+  await expect(gabi.getByText('Família Souza').first()).toBeVisible();
+  await gabi.goto('/organizacoes/abrigo-sol/admin?tab=numbers');
+  await expect(adoptions).toContainText(String(before + 1));
+  await expect(gabi.getByText(/Faltam os dados/)).toHaveCount(0);
 });

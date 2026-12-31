@@ -51,7 +51,6 @@ export const ADMIN_MENU = [
         icon: BarChart2,
         needs: 'animals',
         flags: [F.SHELTER_REPORTS],
-        views: [{ key: 'reports', label: 'Relatórios' }, { key: 'indicators', label: 'Indicadores' }],
       },
     ],
   },
@@ -128,6 +127,8 @@ const RENAMED = {
   operational: 'animals',
   people: 'team',
   engagement: 'feed',
+  reports: 'numbers',
+  indicators: 'numbers',
 };
 
 /**

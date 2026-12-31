@@ -36,7 +36,7 @@ const FOSTERS_SUBCOLLECTION = 'fosters';
 // ─── Read ───────────────────────────────────────────────────────────────
 
 /** Lista os acolhimentos do abrigo, do mais recente para o mais antigo. */
-export async function listFosterPlacements(shelterClubId, { maxResults = 200 } = {}) {
+export async function listFosterPlacements(shelterClubId, { maxResults = 1000 } = {}) {
   if (!db) return [];
   if (!shelterClubId) throw new Error('shelterClubId é obrigatório (multi-tenant)');
   const snap = await getDocs(query(

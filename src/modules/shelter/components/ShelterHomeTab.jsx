@@ -1,16 +1,13 @@
 /** Início do painel do abrigo: primeiro o que precisa de atenção hoje, depois os números. */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, FileCheck, Heart, HandCoins, Handshake, Home, ListTodo, MessageCircle, MessageSquareWarning,
+  AlertTriangle, CheckCircle2, ChevronRight, FileCheck, Heart, HandCoins, Handshake, Home, ListTodo, MessageCircle, MessageSquareWarning,
   PackageOpen, PawPrint, Pill, Store, UserPlus,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/core/lib/utils';
-import { plural } from '@/core/utils/plural';
-import { computeShelterStats } from '@/modules/organizations/domain/shelterOverviewStats';
-import { CURRENT_LOCATION_LABELS } from '@/modules/shelter/domain/core/animal';
 import { useShelterToday } from '@/modules/shelter/hooks/useShelterToday';
 
 const ICON = {
@@ -21,8 +18,6 @@ const ICON = {
   receipts: HandCoins, godparents: HandCoins, orders: Store,
   certificates: FileCheck, certificates_ending: FileCheck, sponsors: Handshake, sponsors_ending: Handshake,
 };
-const STATUS_LABEL = { available: 'Disponíveis', in_process: 'Em processo', adopted: 'Adotados', unavailable: 'Indisponíveis' };
-const SPECIES_LABEL = { dog: 'Cachorros', cat: 'Gatos', rabbit: 'Coelhos', bird: 'Pássaros', other: 'Outros' };
 
 const card = 'rounded-2xl border border-border bg-card';
 
@@ -98,43 +93,20 @@ function FirstSteps({ has }) {
   );
 }
 
-function Breakdown({ title, rows, total }) {
-  return (
-    <div>
-      <h3 className="mb-2 text-sm font-bold text-foreground">{title}</h3>
-      <ul className="space-y-2">
-        {rows.map(([label, value]) => (
-          <li key={label} className="text-xs">
-            <div className="mb-1 flex justify-between">
-              <span className="font-medium text-foreground">{label}</span>
-              <span className="tabular-nums text-muted-foreground">{value}</span>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((value / total) * 100)}%` }} />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-const rowsOf = (counts, labels) => Object.entries(counts)
-  .filter(([, value]) => value > 0)
-  .sort((a, b) => b[1] - a[1])
-  .map(([key, value]) => [labels[key] || key, value]);
-
-function Numbers({ pets, canSeeRequests }) {
-  const stats = useMemo(() => computeShelterStats(pets), [pets]);
+function Numbers({ pets, has }) {
+  const count = (status) => pets.filter((p) => (p.status || 'available') === status).length;
   const main = [
-    ['Animais', stats.total, 'animals'],
-    ['Disponíveis', stats.available, 'animals'],
-    ['Em processo', stats.inProcess, canSeeRequests ? 'applications' : 'animals'],
-    ['Adotados', stats.adopted, 'animals'],
+    ['Animais', pets.length, 'animals'],
+    ['Disponíveis', count('available'), 'animals'],
+    ['Em processo', count('in_process'), has('applications') ? 'applications' : 'animals'],
+    ['Adotados', count('adopted'), 'animals'],
   ];
   return (
     <section aria-labelledby="numbers-title">
-      <h2 id="numbers-title" className="mb-3 text-lg font-bold text-foreground">Números do abrigo</h2>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 id="numbers-title" className="text-lg font-bold text-foreground">Números do abrigo</h2>
+        {has('numbers') && <Link to="?tab=numbers" className="shrink-0 text-sm font-semibold text-primary hover:underline">Ver relatórios</Link>}
+      </div>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {main.map(([label, value, tab]) => (
           <li key={label}>
@@ -145,31 +117,6 @@ function Numbers({ pets, canSeeRequests }) {
           </li>
         ))}
       </ul>
-      {stats.total > 0 && (
-        <details className={cn(card, 'group mt-3')}>
-          <summary className="flex min-h-[2.75rem] cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-            Ver mais números
-            <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <div className="space-y-5 border-t border-border p-4">
-            <ul className="space-y-1 text-sm text-muted-foreground">
-              <li>{plural(stats.newLast30, 'animal cadastrado', 'animais cadastrados')} nos últimos 30 dias.</li>
-              <li>{plural(stats.neutered, 'animal castrado', 'animais castrados')}, de {stats.total}.</li>
-              {stats.avgStayDays != null && <li>Tempo médio no abrigo: {plural(stats.avgStayDays, 'dia')}.</li>}
-              {stats.longest?.id && (
-                <li>
-                  Há mais tempo no abrigo: <Link className="font-semibold text-primary underline" to={`/pets/${stats.longest.id}`}>{stats.longest.name || 'Animal'}</Link>, {plural(stats.longest.days, 'dia')}.
-                </li>
-              )}
-            </ul>
-            <div className="grid gap-5 sm:grid-cols-3">
-              <Breakdown title="Por situação" rows={rowsOf(stats.byStatus, STATUS_LABEL)} total={stats.total} />
-              <Breakdown title="Por espécie" rows={rowsOf(stats.bySpecies, SPECIES_LABEL)} total={stats.total} />
-              <Breakdown title="Por local" rows={rowsOf(stats.byLocation, { ...CURRENT_LOCATION_LABELS, unknown: 'Não informado' })} total={stats.total} />
-            </div>
-          </div>
-        </details>
-      )}
     </section>
   );
 }
@@ -184,7 +131,7 @@ export default function ShelterHomeTab({ clubId, pets = NONE, loadingPets = fals
       {empty && <FirstSteps has={has} />}
       {showToday && <Today clubId={clubId} has={has} pets={pets} />}
       {loadingPets && <Skeleton className="h-24 rounded-2xl" />}
-      {!loadingPets && !empty && <Numbers pets={pets} canSeeRequests={has('applications')} />}
+      {!loadingPets && !empty && <Numbers pets={pets} has={has} />}
     </div>
   );
 }

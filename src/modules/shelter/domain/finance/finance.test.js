@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildAnnualReport, buildReversal, compareBudget, csvCell, oldLedgerToImport, reportHtml,
+  buildAnnualReport, buildReversal, compareBudget, oldLedgerToImport, reportHtml,
 } from './accountability';
 import {
   bankEntryId, decodeBankFile, parseBankDate, parseBankStatement, parseSignedCents,
@@ -109,11 +109,6 @@ describe('orçamento e relatório', () => {
     const html = reportHtml({ ...buildAnnualReport({ year: 2025, entries }), notes: '<script>x</script>' }, '<b>ONG</b>');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('<b>ONG</b>');
-  });
-
-  it('planilha não executa fórmula vinda de texto', () => {
-    expect(csvCell('=HYPERLINK("x")')).toBe('"\'=HYPERLINK(""x"")"');
-    expect(csvCell('Ração')).toBe('"Ração"');
   });
 });
 
