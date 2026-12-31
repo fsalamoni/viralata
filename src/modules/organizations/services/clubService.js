@@ -42,8 +42,13 @@ import {
   CAMPAIGN_STATUS,
   LEDGER_TYPE,
 } from '../domain/constants.js';
+import { listClubStaffIds, publishMember } from './clubStaffService.js';
 
 const COL = CLUB_COLLECTIONS;
+
+// A entrada na equipe já valeu; a cópia pública é refeita no próximo acesso.
+const publishQuietly = (clubId, userId) => publishMember(clubId, userId)
+  .catch((err) => logger.warn('publishMember', { clubId, err: String(err) }));
 
 function eventInviteId(eventId, userId) {
   return `${eventId}_${userId}`;
@@ -138,6 +143,7 @@ export async function createClub(creator, profile, data) {
   batch.set(clubRef, payload);
   batch.set(memberRef, memberPayload(id, creator, profile, CLUB_ROLE.ADMIN));
   await batch.commit();
+  await publishQuietly(id, creator.uid);
 
   await createAuditLog({ action: 'club_created', actor: creator, details: { club_id: id, name: payload.name } });
   logger.info('club_created', { id });
@@ -258,6 +264,7 @@ export async function deleteClub(id, actor) {
     { col: COL.campaigns, field: 'club_id' },
     { col: COL.ledger, field: 'club_id' },
     { col: COL.inviteCodes, field: 'club_id' },
+    { col: COL.publicMembers, field: 'club_id' },
     { col: COL.members, field: 'club_id' },
   ];
   for (const { col, field } of subcollections) {
@@ -322,6 +329,7 @@ export async function joinClubByCode(code, user, profile) {
   batch.set(memberRef, member);
   batch.update(clubRef, { member_count: increment(1), updated_at: serverTimestamp() });
   await batch.commit();
+  await publishQuietly(club.id, user.uid);
   await createAuditLog({ action: 'club_member_joined', actor: user, details: { club_id: club.id } });
   return club;
 }
@@ -342,6 +350,7 @@ export async function leaveClub(clubId, user, profile) {
   const clubRef = doc(db, COL.clubs, clubId);
   const batch = writeBatch(db);
   batch.delete(memberRef);
+  batch.delete(doc(db, COL.publicMembers, memberDocId(clubId, user.uid)));
   batch.update(clubRef, { member_count: increment(-1), updated_at: serverTimestamp() });
   await batch.commit();
   await createAuditLog({ action: 'club_member_left', actor: user, details: { club_id: clubId } });
@@ -365,6 +374,7 @@ export async function setMemberRole(clubId, member, role, actor) {
   // role, então sem isso o membro rebaixado continuaria com acesso de admin.
   if (role !== CLUB_ROLE.ADMIN) updates.permissions = {};
   await updateDoc(doc(db, COL.members, memberDocId(clubId, member.user_id)), updates);
+  await publishQuietly(clubId, member.user_id);
   // TASK-351: targetUserId = admin agindo sobre outro membro
   await createAuditLog({
     action: role === CLUB_ROLE.ADMIN ? 'club_admin_added' : 'club_admin_removed',
@@ -393,6 +403,7 @@ export async function setMemberPermissions(clubId, member, permissions, actor) {
     permissions: sanitized,
     updated_at: serverTimestamp(),
   });
+  await publishQuietly(clubId, member.user_id);
   // TASK-351: targetUserId = admin agindo sobre outro membro
   await createAuditLog({
     action: 'club_member_permissions_updated',
@@ -414,6 +425,7 @@ export async function removeMember(clubId, member, actor) {
     if (admins.length <= 1) throw new Error('Não é possível remover o último administrador.');
   }
   await deleteDoc(doc(db, COL.members, memberDocId(clubId, member.user_id)));
+  await publishQuietly(clubId, member.user_id);
   // Convite pendente ou código conhecido permitiriam voltar sem nova aprovação.
   const codes = await getDocs(query(collection(db, COL.inviteCodes), where('club_id', '==', clubId)));
   await Promise.all([
@@ -446,6 +458,8 @@ export async function updateMemberProfile(clubId, member, input, actor) {
   });
   sanitized.updated_at = serverTimestamp();
   await updateDoc(doc(db, COL.members, memberDocId(clubId, member.user_id)), sanitized);
+  // Sem `publishQuietly`: se falhar, quem ocultou o telefone precisa saber.
+  await publishMember(clubId, member.user_id);
   // TASK-351: targetUserId = admin ou próprio membro editando outro perfil
   await createAuditLog({
     action: 'club_member_profile_updated',
@@ -456,12 +470,6 @@ export async function updateMemberProfile(clubId, member, input, actor) {
 }
 
 /* ------------------ Join requests & membership invites ------------------ */
-
-/** Uids dos administradores de um clube (para notificações). */
-async function listClubAdminIds(clubId) {
-  const members = await listClubMembers(clubId).catch(() => []);
-  return members.filter((m) => m.role === CLUB_ROLE.ADMIN).map((m) => m.user_id).filter(Boolean);
-}
 
 /**
  * Não-membro pede para ingressar no clube. Cria (ou reaproveita) o pedido
@@ -489,7 +497,7 @@ export async function requestToJoinClub(club, user, profile) {
     updated_at: serverTimestamp(),
   });
 
-  const adminIds = await listClubAdminIds(club.id);
+  const adminIds = await listClubStaffIds(club.id);
   notifyUsers(adminIds, {
     title: `${requesterName} pediu para entrar em "${trimmed(club.name).slice(0, 50)}"`,
     message: 'Toque para aprovar ou recusar o pedido na administração da organização.',
@@ -540,12 +548,13 @@ export async function approveJoinRequest(request, actor) {
     responded_by: actor?.uid || null,
     updated_at: serverTimestamp(),
   }).catch(() => {});
+  await publishQuietly(request.club_id, request.user_id);
   await updateDoc(doc(db, COL.clubs, request.club_id), { member_count: increment(1), updated_at: serverTimestamp() }).catch(() => {});
   notifyUsers([request.user_id], {
     title: `Pedido aprovado: você agora é membro de "${trimmed(request.club_name).slice(0, 50)}"`,
     message: 'Toque para abrir a organização e ver eventos, mural e fórum.',
     type: NOTIFICATION_TYPE.CLUB_JOIN_APPROVED,
-    link: `/comunidade/${request.club_id}`,
+    link: `/organizacoes/${request.club_id}`,
     actor,
   });
   // TASK-351: targetUserId = admin aprovando ingresso de request.user_id
@@ -563,7 +572,7 @@ export async function rejectJoinRequest(request, actor) {
     title: `Seu pedido para "${trimmed(request.club_name).slice(0, 50)}" não foi aprovado`,
     message: 'Você pode falar com um administrador da organização para mais informações.',
     type: NOTIFICATION_TYPE.CLUB_JOIN_REJECTED,
-    link: `/comunidade/${request.club_id}`,
+    link: `/organizacoes/${request.club_id}`,
     actor,
   });
   // TASK-351: targetUserId = admin rejeitando ingresso de request.user_id
@@ -645,6 +654,7 @@ export async function acceptClubInvite(invite, user, profile) {
   if (!invite?.club_id) throw new Error('Convite inválido.');
   // O próprio convidado cria sua associação (regra permite user_id==uid && member).
   await setDoc(doc(db, COL.members, memberDocId(invite.club_id, user.uid)), memberPayload(invite.club_id, user, profile, CLUB_ROLE.MEMBER));
+  await publishQuietly(invite.club_id, user.uid);
   await updateDoc(doc(db, COL.memberInvites, memberDocId(invite.club_id, user.uid)), {
     status: MEMBER_INVITE_STATUS.ACCEPTED,
     updated_at: serverTimestamp(),
