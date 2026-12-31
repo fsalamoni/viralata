@@ -1,6 +1,6 @@
 # Feature Flags — Viralata
 
-> **Gerado automaticamente** por `scripts/generate-feature-flags-doc.cjs` em 2026-12-30.
+> **Gerado automaticamente** por `scripts/generate-feature-flags-doc.cjs` em 2026-12-31.
 > Não edite à mão: rode o script e commite. Validação: `node scripts/audit-feature-flags.cjs`.
 >
 > Fonte de verdade: `DEFAULT_FEATURE_FLAGS` em `src/core/featureFlags.js` e
@@ -21,7 +21,7 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_KANBAN);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 106 | 71 | 35 |
+| 107 | 71 | 36 |
 
 Marcos: cutover V3 + abrigo em 2026-08-30 (PR #253) ligou as 19 `v3_page_*` e
 as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
@@ -29,7 +29,7 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 `HOME_STATS_V1` e as flags de layout seguem OFF — rollout em
 `docs/AI_GUIDE/29-PROJETO-CONTINUIDADE-2026-Q4.md` (E4, E7, E8).
 
-## Flags OFF por default (35)
+## Flags OFF por default (36)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -56,6 +56,7 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 | `PLATFORM_MARKETPLACE_V1` | `platform_marketplace_v1` | OFF | Plataforma · Marketplace geral (/mercado) | Compila os produtos públicos de todas as lojas dos abrigos numa vitrine única em /mercado, com filtros e ordenação (abrigo, cidade, estado, categoria, preço). Aparece na navegação de todas as personas exceto o acesso de abrigo. Requer `shelter_store_v1` para haver produtos a agregar. Aditivo — desligada, a rota e o item de menu | 1 |
 | `SHELTER_ACCOUNTABILITY_V1` | `shelter_accountability_v1` | OFF | Abrigos · prestação de contas completa | Acrescenta à prestação de contas: comprovante por lançamento (privado), estorno no lugar da exclusão, orçamento anual, importação de extrato OFX/CSV e relatório anual fechado com parecer. Requer SHELTER_FINANCE. Default OFF. | 1 |
 | `SHELTER_CUTOVER` | `shelter_cutover` | OFF | Abrigos · cutover final | Migração final: clubs → shelters, remoção de feature flags, validação completa em produção. Liga só no final, depois de todas as outras fases validadas. | 5 |
+| `SHELTER_OPERATIONS_V1` | `shelter_operations_v1` | OFF | Abrigos · rotina e estoque | Aba no painel do abrigo com rotinas do dia (quem fez e quando), ordens de manutenção com local interditado e estoque com validade por lote. Requer SHELTER_FOUNDATION. Default OFF. | 1 |
 | `STANDARDIZED_PAGE_LAYOUT` | `standardized_page_layout` | OFF | Layout-padrão das páginas (largura + espaçamento) | Quando ligada, todas as páginas autenticadas passam a usar o mesmo wrapper raiz (`arena-page mx-auto max-w-6xl px-5 py-6 pb-12 space-y-6`) — 1152px de largura, 24px de padding lateral e vertical, 24px de gap entre seções. Resolve a inconsistência histórica entre páginas com max-w-3xl/4xl/5xl/6xl, | 2 |
 | `V4_PERSONA_ADOPTER` | `v4_persona_adopter` | OFF | V4 Personas · Adotante (D-PERSONA-MULTI, D-PERSONA-FEED-EXCLUSIVE-ADOPTER) | Persona 1 — Adotante (legacy). Pode ver o feed de pets para adoção. Já é default para qualquer user com profile_completed. Esta flag existe para consistência com as outras 5 personas e para permitir rollback individual. SÓ funciona se V4_PERSONA_ENABLED = true. | 1 |
 | `V4_PERSONA_COMMUNITY_STAFF` | `v4_persona_community_staff` | OFF | V4 Personas · Membro de Comunidade | Persona 4 — Membro de comunidade. Pode gerenciar 1+ comunidades. Estrutura análoga a shelter_staff (multi-community). Entrada por CommunityEntry. | 1 |
