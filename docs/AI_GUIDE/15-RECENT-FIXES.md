@@ -1619,3 +1619,24 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 ### Janelas (`components/ui/dialog.jsx`)
 - Toda janela entrava deslizando do canto: a animação começava em `translate(0, 0)`, e o centro é `translate(-50%, -50%)`. Agora abre no lugar.
 - Dentro de uma janela, bloco com `overflow-x-auto` encolhe até sumir quando a janela atinge a altura máxima (item de grade com rolagem tem altura mínima zero). Usar `min-h-fit`.
+
+---
+
+## §49. Abrigos, voluntariado e conta da pessoa (2026-12-31)
+
+### O que não funcionava
+- **Convite para a equipe**: quem abria a página do abrigo via um botão parado, "Você foi convidado". Só dava para aceitar pelo sino.
+- **Lista de abrigos**: abria filtrada pela cidade da pessoa num raio de 25 km, quase sempre vazia, e falha de carregamento parecia "nenhum abrigo".
+- **Pedidos de adoção em três telas**: a abrigos no perfil, a tutores em "Meus interesses" (até 30 pets, sem avisar) e números sem lista no "Meu painel".
+- **Preferências**: desligar o e-mail travava as escolhas que também valem para o celular. "Resumo semanal" e "Novidades" não existem no servidor.
+- **Voluntários**: a página prometia declaração de horas em PDF, que não existia.
+
+### Como ficou
+- `/organizacoes`: todos os abrigos, os da cidade da pessoa primeiro, com busca e o vínculo que ela tem em cada um (`domain/directory.js`).
+- `/entrar/abrigo` e `/entrar/comunidade` usam a mesma tela (`GroupEntry`). O convite se aceita ou recusa ali e na página do abrigo (`TeamInvite`).
+- `/meu-painel` é **Minhas adoções**: ver `modules/11-ADOPTER.md`. A flag `SHELTER_ADOPTER_DASHBOARD_V1` saiu, porque só escondia a página.
+- `/perfil` é uma lista de atalhos, com o que espera resposta em cima. As âncoras das abas antigas redirecionam.
+- `/preferencias` junta avisos, aparência, baixar dados e excluir conta. Está em `LEGAL_ALLOWED_PATHS`: quem recusa os termos precisa conseguir excluir a conta.
+- Declaração de horas em PDF na agenda do voluntário, com a flag `VOLUNTEER_HOURS_PDF_V1` (desligada).
+- `/organizacoes/hub`, `/meus-interesses` e `/dashboard/doador` redirecionam.
+- Pedidos da loja chamam-se **Minhas compras**, para não confundir com pedidos de adoção. A rota continua `/meus-pedidos`.
