@@ -44,7 +44,8 @@ test('sem conta: do feed ao pet, e pedir adoção leva para a entrada', async ({
 async function acceptTerms(page) {
   const dialog = page.getByRole('dialog', { name: 'Termos foram atualizados' });
   await expect(dialog).toBeVisible();
-  for (const box of await dialog.getByRole('checkbox').all()) await box.check();
+  // 3 termos, 3 caixas cada. Sem .all(): ele não espera, e o diálogo pisca enquanto a página carrega.
+  for (let i = 0; i < 9; i += 1) await dialog.getByRole('checkbox').nth(i).check();
   await dialog.getByRole('button', { name: 'Continuar' }).click();
   await expect(dialog).toHaveCount(0);
   await page.getByRole('button', { name: 'Recusar não essenciais' }).click();

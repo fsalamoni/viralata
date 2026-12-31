@@ -22,7 +22,7 @@ export default defineConfig({
   expect: { timeout: 20_000 },
   workers: 2,
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 1 : 0,
+  retries: 0, // o banco de teste guarda o que a primeira tentativa gravou
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
     ...devices['Pixel 5'],
