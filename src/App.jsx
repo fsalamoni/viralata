@@ -103,6 +103,7 @@ const CreateReport = lazy(() => import('@/modules/reports/pages/CreateReport'));
 const Profile = lazy(() => import('@/pages/Profile'));
 const Preferences = lazy(() => import('@/pages/Preferences'));
 // TASK-266: página dedicada /perfil/voluntario
+const ShelterOmbud = lazy(() => import('@/pages/ShelterOmbud'));
 const VolunteerPresence = lazy(() => import('@/pages/VolunteerPresence'));
 const VolunteerProfile = lazy(() => import('@/pages/VolunteerProfile'));
 // TASK-130: página individual do pedido de adoção (timeline).
@@ -458,6 +459,7 @@ export default function App() {
                 />
                 {/* Pública: é o link que o abrigo compartilha. As ações pedem login. */}
                 <Route path="/organizacoes/:orgId" element={withLayout('OrganizationDetail', OrganizationDetail)} />
+                <Route path="/organizacoes/:orgId/ouvidoria" element={withLayout('ShelterOmbud', ShelterOmbud)} />
                 {/* Marketplace da plataforma (PLATFORM_MARKETPLACE_V1). A página
                     self-gate (retorna null com a flag OFF). Aberta a visitantes:
                     o login é pedido só ao comprar. */}

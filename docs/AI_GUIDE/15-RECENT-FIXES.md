@@ -1380,3 +1380,13 @@ Atrás de `SHELTER_ANNOUNCEMENTS_V1` (OFF). Engajamento, "Comunicados", só para
 - **Ajuda** (`HELP_CENTER_V1`, desligada): textos em `HELP_SECTIONS`, `src/pages/Help.jsx`. Mudou um fluxo, atualizar a resposta.
 - **Instalar o app**: `InstallAppButton`. `usePwaInstall` só chama `preventDefault` quando há um botão na tela; sem isso o convite do navegador sumiria para todo mundo.
 - **Botão em cabeçalho escuro**: `PageHero` põe a classe `dark` em volta das ações, e as cores do tema se ajustam sozinhas.
+
+---
+
+## §32. Ouvidoria anônima (2026-12-31)
+
+Atrás de `SHELTER_OMBUD_V1` (OFF). Página `/organizacoes/:orgId/ouvidoria`, com link na aba Sobre; respostas em Engajamento, "Ouvidoria".
+
+- `clubs/{id}/ombud_reports/{protocolo}`: o id é o protocolo de 16 caracteres sorteado no aparelho. Quem tem o protocolo acompanha; só a administração lista.
+- **A conta de quem envia nunca é gravada**, nem na auditoria: as rules recusam qualquer campo fora da lista. Não acrescentar uid em `sendReport`.
+- O texto enviado não muda depois; a administração só altera estado e resposta.
