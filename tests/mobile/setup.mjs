@@ -92,6 +92,14 @@ export default async function setup() {
   await put(`club_members/ninho-azul_${cida}`, {
     club_id: 'ninho-azul', user_id: cida, user_name: PEOPLE.cida.name, role: 'admin', joined_at: now,
   });
+  const olga = PEOPLE.olga.session.localId;
+  await put('clubs/vila-pata', {
+    id: 'vila-pata', name: 'Vila Pata', description: 'Abrigo de bairro.', city: 'Canoas', state: 'RS',
+    created_by: olga, directory_status: 'active', member_count: 1, created_at: now,
+  });
+  await put(`club_members/vila-pata_${olga}`, {
+    club_id: 'vila-pata', user_id: olga, user_name: PEOPLE.olga.name, role: 'admin', joined_at: now,
+  });
   await put('communities/turma-sol', {
     id: 'turma-sol', name: 'Turma do Sol', description: 'Quem passeia com os cães do abrigo.', city: 'Porto Alegre', state: 'RS',
     kind: 'community', visibility: 'public', owner_id: PEOPLE.gil.session.localId, member_count: 0, created_at: now, updated_at: now,
@@ -111,6 +119,7 @@ export default async function setup() {
   });
   await put('pets/mel', pet('Mel', { pet_seq: 1 }));
   await put('pets/nina', pet('Nina', { pet_seq: 2, photos: ['/pwa-192.png'] }));
+  await put('pets/tufao', pet('Tufão', { pet_seq: 3, owner_id: 'vila-pata', created_by: olga }));
   await terminate(db);
   // Os testes rodam em outro processo: as sessões seguem por variável de ambiente.
   process.env.MOBILE_SESSIONS = JSON.stringify(Object.fromEntries(

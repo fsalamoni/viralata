@@ -39,7 +39,7 @@ const joinByCode = (db, club, uid, code) => {
 };
 
 console.log('== o que precisa continuar funcionando');
-await ok('criar abrigo', () => createClub(dona, 'c1', 'dona'));
+await createClub(root, 'c1', 'dona');
 await ok('admin cria código', () => setDoc(C(dona, 'ABCD2345'), { club_id: 'c1', created_by: 'dona' }));
 await ok('admin consulta o código do abrigo', () => getDocs(query(collection(dona, 'club_invite_codes'), where('club_id', '==', 'c1'))));
 await ok('quem tem o código encontra o abrigo', () => getDoc(C(ana, 'ABCD2345')));
@@ -75,7 +75,7 @@ await no('membro comum lista o código do abrigo', () => getDocs(query(collectio
 await no('criar código para abrigo alheio', () => setDoc(C(intruso, 'INTR2345'), { club_id: 'c1', created_by: 'intruso' }));
 await no('convidar a si mesmo', () => setDoc(I(intruso, 'c1', 'intruso'), invite('c1', 'intruso', 'intruso')));
 
-await createClub(intruso, 'c2', 'intruso');
+await createClub(root, 'c2', 'intruso');
 await setDoc(C(intruso, 'MEUC2345'), { club_id: 'c2', created_by: 'intruso' });
 await no('usar o código do próprio abrigo em outro', () => joinByCode(intruso, 'c1', 'intruso', 'MEUC2345'));
 await no('redirecionar o próprio código', () => updateDoc(C(intruso, 'MEUC2345'), { club_id: 'c1' }));
@@ -95,8 +95,21 @@ await ok('admin gera outro código', () => deleteDoc(C(dona, 'ABCD2345')));
 await no('código antigo deixa de valer', () => joinByCode(davi, 'c1', 'davi', 'ABCD2345'));
 
 await setDoc(doc(root, 'clubs/org_sp'), { created_by: 'dona' });
-await createClub(intruso, 'org', 'intruso');
+await createClub(root, 'org', 'intruso');
 await no('ID ambíguo com `_`', () => setDoc(doc(intruso, 'club_members/org_sp_intruso'), member('org', 'sp_intruso', { role: 'admin' })));
+
+console.log('== id de abrigo ou animal excluído não volta para outra conta');
+const [clara, marcos] = [as('claraUid0001'), as('marcosUid0001')];
+const pet = (owner, extra = {}) => ({ title: 'Mel', owner_id: owner, owner_type: 'user', ...extra });
+await ok('criar abrigo', () => createClub(clara, 'claraUidAbrigo000001', 'claraUid0001'));
+await ok('criar animal', () => setDoc(doc(clara, 'pets/claraUidAnimal000001'), pet('claraUid0001')));
+await ok('criar animal no abrigo', () => setDoc(doc(clara, 'pets/claraUidAnimal000002'), pet('claraUidAbrigo000001', { owner_type: 'organization' })));
+await ok('excluir o animal', () => deleteDoc(doc(clara, 'pets/claraUidAnimal000001')));
+await ok('excluir o abrigo', () => deleteDoc(doc(clara, 'clubs/claraUidAbrigo000001')));
+await no('outra conta recria o abrigo', () => createClub(marcos, 'claraUidAbrigo000001', 'marcosUid0001'));
+await no('outra conta recria o animal', () => setDoc(doc(marcos, 'pets/claraUidAnimal000001'), pet('marcosUid0001')));
+await no('outra conta recria um id antigo, sem prefixo', () => createClub(marcos, 'Zq81kdPw0sLm3nXyT7ab', 'marcosUid0001'));
+await no('id curto', () => setDoc(doc(marcos, 'pets/mel'), pet('marcosUid0001')));
 
 console.log('== comunidades (mesma ideia, entrada aberta)');
 const CM = (db, com, uid) => doc(db, 'community_members', `${com}_${uid}`);

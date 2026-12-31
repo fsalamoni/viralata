@@ -5,6 +5,10 @@ service cloud.firestore {
     // ─── Helpers ─────────────────────────────────────────────────────────────
     function isAuth() { return request.auth != null; }
     function isOwner(uid) { return isAuth() && request.auth.uid == uid; }
+    // O id de um abrigo ou animal excluído continua em links antigos, e o que
+    // ficou guardado sob ele voltaria a abrir para quem o recriasse. Por isso o
+    // id novo começa com o uid de quem cria (`newOwnedId`, no app).
+    function startsWithOwnUid(id) { return id[0:8] == request.auth.uid[0:8]; }
     function isPlatformAdmin() {
       return isAuth() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'platform_admin';
     }
@@ -444,7 +448,7 @@ service cloud.firestore {
       allow read: if true; // Feed público
       // owner_id pode ser o uid do próprio usuário ou o id de uma organização
       // da qual ele é admin (owner_type == 'organization') — nunca de terceiros.
-      allow create: if isAuth() && (
+      allow create: if isAuth() && startsWithOwnUid(petId) && (
         request.resource.data.owner_id == request.auth.uid ||
         (request.resource.data.owner_type == 'organization' && (
           isClubOwnerOrAdmin(request.resource.data.owner_id) ||
@@ -1077,7 +1081,7 @@ service cloud.firestore {
     match /clubs/{clubId} {
       allow read: if true; // Diretório e detalhe públicos
       // Selo de um abrigo excluído não pode ser herdado por quem recriar o mesmo id.
-      allow create: if isAuth() && request.resource.data.created_by == request.auth.uid
+      allow create: if isAuth() && startsWithOwnUid(clubId) && request.resource.data.created_by == request.auth.uid
         && !exists(/databases/$(database)/documents/club_verifications/$(clubId));
       // `created_by` é o proprietário (dono de todas as permissões, protegido
       // contra remoção/rebaixamento — ver domain/permissions.js) e não pode

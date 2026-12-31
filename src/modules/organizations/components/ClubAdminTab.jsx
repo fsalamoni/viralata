@@ -21,6 +21,7 @@ export default function ClubAdminTab({ club }) {
       toast.success('Abrigo excluído.');
       navigate('/organizacoes');
     } catch (err) {
+      setConfirmDelete(false);
       toast.error(err.message || 'Não foi possível excluir o abrigo.');
     }
   };
@@ -33,7 +34,7 @@ export default function ClubAdminTab({ club }) {
         <div className="arena-section-card-header">
           <div>
             <h2 className="arena-section-card-title text-destructive">Zona de risco</h2>
-            <p className="arena-section-card-description">Excluir o abrigo remove membros, eventos e mural. Não dá para desfazer.</p>
+            <p className="arena-section-card-description">Excluir o abrigo remove membros, eventos e mural. Antes, registre o destino de cada animal. Não dá para desfazer.</p>
           </div>
         </div>
         <div className="arena-section-card-body">

@@ -25,11 +25,15 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { newOwnedId } from '@/core/utils/ownedId';
 import { personName } from '@/core/utils/person';
+import { plural } from '@/core/utils/plural';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
 import { notifyUsers, NOTIFICATION_TYPE, NOTIFICATION_ACTION_KIND, NOTIFICATION_ACTION_STATE } from '@/core/services/notificationService';
 import { CLUB_DIRECTORY_STATUS, isClubPubliclyVisible } from '@/modules/communities/domain/directory';
+import { isAdoptable } from '@/modules/pets/domain/petSummary';
+import { getPetsByOwner } from '@/modules/pets/services/petService';
 import {
   CLUB_COLLECTIONS, CLUB_ROLE, CLUB_PERMISSION_KEYS, CLUB_EVENT_TYPE,
   EVENT_CHAT_LIMITS, EVENT_VISIBILITY, INVITE_STATUS, INVITE_SOURCE,
@@ -97,7 +101,7 @@ export async function createClub(creator, profile, data) {
   if (!creator?.uid) throw new Error('Entre na sua conta para continuar.');
   if (!trimmed(data.name)) throw new Error('Diga o nome do abrigo.');
 
-  const id = doc(collection(db, COL.clubs)).id;
+  const id = newOwnedId(COL.clubs, creator.uid);
   const payload = {
     id,
     name: trimmed(data.name),
@@ -244,6 +248,11 @@ export async function regenerateInviteCode(id, actor) {
 }
 
 export async function deleteClub(id, actor) {
+  // Sem o abrigo, o anúncio continuaria na busca sem ninguém para responder.
+  const waiting = (await getPetsByOwner(id)).filter(isAdoptable).length;
+  if (waiting) {
+    throw new Error(`Este abrigo ainda tem ${plural(waiting, 'animal', 'animais')} para adoção. Registre o que aconteceu com cada um ou exclua os cadastros e tente de novo.`);
+  }
   // Remove eventos e posts ANTES dos membros: a regra de segurança para
   // excluí-los exige que o ator ainda seja admin (sua associação precisa
   // existir). Membros são removidos por último, depois o clube.
@@ -254,15 +263,15 @@ export async function deleteClub(id, actor) {
     { col: COL.campaigns, field: 'club_id' },
     { col: COL.ledger, field: 'club_id' },
     { col: COL.inviteCodes, field: 'club_id' },
+    { col: COL.joinRequests, field: 'club_id' },
+    { col: COL.memberInvites, field: 'club_id' },
     { col: COL.publicMembers, field: 'club_id' },
     { col: COL.members, field: 'club_id' },
   ];
   for (const { col, field } of subcollections) {
     try {
       const snap = await getDocs(query(collection(db, col), where(field, '==', id)));
-      const batch = writeBatch(db);
-      snap.docs.forEach((d) => batch.delete(d.ref));
-      if (!snap.empty) await batch.commit();
+      await commitInChunks(snap.docs.map((d) => ({ type: 'delete', ref: d.ref })));
     } catch (err) {
       logger.error(`Falha ao limpar ${col} do clube ${id}:`, err);
     }
