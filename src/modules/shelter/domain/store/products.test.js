@@ -13,6 +13,9 @@ describe('store/products domain', () => {
     expect(toCents('12,90')).toBe(1290);
     expect(toCents('1.234,56')).toBe(123456);
     expect(toCents(9.9)).toBe(990);
+    expect(toCents('30.00')).toBe(3000);
+    expect(toCents('12.5')).toBe(1250);
+    expect(toCents('1.234')).toBe(123400);
     expect(centsToInput(1290)).toBe('12,90');
   });
 

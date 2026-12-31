@@ -1323,3 +1323,18 @@ Portado do cofre de certidões das federações do pickleball, atrás de
 - **Contraste abaixo do mínimo** na página do pet e nas listas de abrigos e comunidades.
 - **Teste no celular a cada PR**: `npm run test:mobile` (workflow `mobile.yml`) sobe Auth e Firestore de teste com as `firestore.rules` reais e percorre as páginas públicas (sem rolagem lateral, axe sem falha séria) e o pedido de adoção até o abrigo recebê-lo. Local: Java 21 ou superior.
 - **Primeira abertura baixava 928 KB de código** (comprimido) porque `manualChunks` juntava gráficos, PDF e markdown em `vendor`. Agora só React, rotas e React Query ficam ali, e a entrada baixa 422 KB. Não voltar a pôr "todo o resto" num pacote só.
+
+---
+
+## §27. Padrinhos do abrigo (2026-12-31)
+
+Portado das mensalidades de clube do pickleball, atrás de `SHELTER_GODPARENTS_V1` (OFF). Painel, Financeiro, "Padrinhos"; convite na aba Doações da página pública.
+
+| Coleção (em `clubs/{id}`) | Uso |
+|---|---|
+| `godparent_settings/main` | convite público: aberto ou não, chave PIX e valor sugerido |
+| `godparents/{uid ou id}` | quem contribui; pelo site o id é a conta da pessoa, pela equipe não há conta |
+
+- O PIX vai direto para o abrigo. Não há cobrança nem baixa automática: a pessoa avisa que pagou e **só o financeiro confirma** (garantido nas rules).
+- Confirmar lança a receita na prestação de contas; desfazer estorna. Vale o valor de quando a pessoa avisou (`amountOf`), não o combinado atual.
+- Excluir a conta encerra e tira nome e telefone dos cadastros (índice de grupo `godparents`).

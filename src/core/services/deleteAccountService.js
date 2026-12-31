@@ -235,6 +235,16 @@ export const STEPS = {
     }));
   },
 
+  // ── Padrinhos: encerra; os meses pagos ficam, sem dados pessoais ──
+  async godparent(uid) {
+    const pledges = (await getDocs(
+      query(collectionGroup(db, 'godparents'), where('user_uid', '==', uid), orderBy('name')),
+    )).docs;
+    await writeAll(pledges, rename({
+      status: 'ended', name: ANONYMIZED_NAME, phone: '', updated_by: uid, updated_at_ms: Date.now(),
+    }));
+  },
+
   // ── Perfil ──
   async privateProfile(uid) {
     await deleteDoc(doc(db, 'pet_radars', uid));

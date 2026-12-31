@@ -31,6 +31,7 @@ import ShelterStorePublicTab from '@/modules/shelter/components/store/ShelterSto
 import ShelterMuralPublicBlock from '@/modules/shelter/components/ShelterMuralPublicBlock';
 import VolunteerCtaCard from '@/modules/shelter/components/VolunteerCtaCard';
 import FosterCtaCard from '@/modules/shelter/components/FosterCtaCard';
+import GodparentCard from '@/modules/shelter/components/GodparentCard';
 import PublicGallerySection from '@/modules/shelter/components/PublicGallerySection';
 import { getClub } from '../services/clubService';
 import {
@@ -244,6 +245,7 @@ export default function ClubDetail() {
           </TabsContent>
 
           <TabsContent value="donations" className="mt-6 outline-none">
+            <GodparentCard clubId={orgId} club={club} />
             <ClubDonationsTab clubId={orgId} club={club} membership={membership} canManage={false} />
           </TabsContent>
 

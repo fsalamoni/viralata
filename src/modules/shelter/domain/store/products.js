@@ -160,7 +160,9 @@ export function formatBRL(cents) {
 export function toCents(value) {
   if (value == null || value === '') return 0;
   if (typeof value === 'number') return Math.round(value * 100);
-  const normalized = String(value).trim().replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
+  const text = String(value).replace(/\s/g, '');
+  // Teclado de celular às vezes só tem ponto: "30.00" são 30 reais; "1.234" são mil.
+  const normalized = /^\d+\.\d{1,2}$/.test(text) ? text : text.replace(/\./g, '').replace(',', '.');
   const n = Number.parseFloat(normalized);
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 }

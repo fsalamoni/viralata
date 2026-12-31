@@ -109,6 +109,8 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   SHELTER_OPERATIONS_V1: 'shelter_operations_v1',
   // Certidões e licenças com aviso de vencimento. Default OFF.
   SHELTER_CERTIFICATES_V1: 'shelter_certificates_v1',
+  // Padrinhos: contribuição mensal combinada, por PIX direto. Default OFF.
+  SHELTER_GODPARENTS_V1: 'shelter_godparents_v1',
   // BUG-15 fix (2026-07-20): Dashboard pessoal do admin do abrigo
   // (rota /abrigos/:clubId/admin/dashboard). Lê tasks kanban (collectionGroup
   // kanban_cards), applications (adoption_workflow), pets cadastrados e
@@ -507,6 +509,14 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
       + 'arquivo privado, histórico e aviso na Visão Geral 30 dias antes de '
       + 'vencer. Só para quem cuida do financeiro. Requer SHELTER_FOUNDATION. '
       + 'Default OFF.',
+  },
+  [SHELTER_FEATURE_FLAG.SHELTER_GODPARENTS_V1]: {
+    label: 'Abrigos · padrinhos mensais',
+    description:
+      'Aba em Financeiro com quem contribui todo mês, confirmação que já lança '
+      + 'a receita e lembrete; convite na aba Doações da página pública. O PIX '
+      + 'vai direto para o abrigo, sem cobrança automática. Requer '
+      + 'SHELTER_FOUNDATION. Default OFF.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_OPERATIONS_V1]: {
     label: 'Abrigos · rotina e estoque',
