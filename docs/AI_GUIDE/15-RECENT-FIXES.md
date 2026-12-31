@@ -1446,3 +1446,14 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 - `clubs/{id}/sponsors/{id}`: acordo, contato e prazo, só para o financeiro.
 - `clubs/{id}/public_sponsors/{id}`: nome, logo, site e término de quem aceitou aparecer. Os dois mudam no mesmo lote.
 - Aviso na Visão Geral 30 dias antes do término; renovar soma um ano. Dinheiro recebido continua sendo lançado em Prestação.
+
+---
+
+## §38. Parceiros e banners refeitos (2026-12-31)
+
+- **Nunca tinha funcionado**: `storage.rules` não conhecia o caminho das imagens, então nenhum banner pôde ser criado (0 em produção). Das 7 posições oferecidas, só uma existia em alguma tela. Vistas, cliques, datas e limites também não valiam.
+- **Agora**: uma tela em `/admin/parceiros` e o componente `PartnerBanner` na lista de pets, na página do pet e na da comunidade. Mapa em `modules/06-PARTNERS.md`.
+- **Regras do banco**: o cadastro do parceiro (contato, anotações) só a administração lê; o público lê só banner ativo; a contagem não guarda conta, aparelho nem página de quem viu.
+- **`/pet/:petId` é `PetDetailView.jsx`**. `PetDetail.jsx` atende `/pets/:petId`, de quem administra o pet.
+- **`AdSlot`** (anúncio de rede) não mostra mais a caixa "Espaço para parceiros" quando não há rede configurada.
+- `ADMIN_PARTNER_SPACES_V1` deixou de ser lida: a tela é da administração e não precisa de chave.
