@@ -1,139 +1,80 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  POST_STATUS,
-  normalizeTagList,
-  normalizeMentions,
-  parseScheduledFor,
-  normalizeMuralPostInput,
-  isValidPostStatus,
+  POST_STATUS, derivePostStatus, filterMuralPosts, normalizeMuralPostInput, postDateMs, publicMuralPosts, sortMuralPosts, statusFields,
 } from './mural.js';
 
-describe('shelter/mural domain', () => {
-  describe('normalizeTagList', () => {
-    it('trims, lowercases, strips #, dedups and caps count', () => {
-      const tags = normalizeTagList(['  Adoção ', '#adoção', 'MUTIRÃO', 'vacina', 'vacina']);
-      expect(tags).toEqual(['adoção', 'mutirão', 'vacina']);
-    });
+const NOW = new Date('2026-08-28T12:00:00Z').getTime();
+const DAY = 86400000;
+const ids = (posts) => posts.map((p) => p.id);
+const normalize = (input) => normalizeMuralPostInput({ title: 'R', ...input }, NOW);
 
-    it('accepts a comma-separated string', () => {
-      expect(normalizeTagList('gato, cachorro , gato')).toEqual(['gato', 'cachorro']);
-    });
-
-    it('caps at TAGS_MAX (8)', () => {
-      const many = normalizeTagList(Array.from({ length: 20 }, (_, i) => `t${i}`));
-      expect(many).toHaveLength(8);
-    });
-
-    it('returns [] for junk input', () => {
-      expect(normalizeTagList(null)).toEqual([]);
-      expect(normalizeTagList(42)).toEqual([]);
-    });
+describe('situação', () => {
+  it('publicação antiga, sem status, está no ar', () => {
+    expect(derivePostStatus({ title: 'x' }, NOW)).toBe(POST_STATUS.PUBLISHED);
   });
 
-  describe('normalizeMentions', () => {
-    it('dedups by uid then name and keeps {uid,name}', () => {
-      const m = normalizeMentions([
-        { uid: 'u1', name: 'Ana' },
-        { uid: 'u1', name: 'Ana repetida' },
-        { name: 'Bruno' },
-        { name: 'Bruno' },
-        'Carla',
-      ]);
-      expect(m).toEqual([
-        { uid: 'u1', name: 'Ana' },
-        { uid: '', name: 'Bruno' },
-        { uid: '', name: 'Carla' },
-      ]);
-    });
-
-    it('drops empty entries and non-arrays', () => {
-      expect(normalizeMentions('x')).toEqual([]);
-      expect(normalizeMentions([{ uid: '', name: '' }, null])).toEqual([]);
-    });
+  it('a agendada entra no ar sozinha na hora marcada', () => {
+    const post = { status: 'scheduled', scheduled_for: NOW };
+    expect(derivePostStatus(post, NOW - 1)).toBe(POST_STATUS.SCHEDULED);
+    expect(derivePostStatus(post, NOW)).toBe(POST_STATUS.PUBLISHED);
   });
 
-  describe('parseScheduledFor', () => {
-    it('passes through finite ms', () => {
-      expect(parseScheduledFor(1000)).toBe(1000);
-    });
-    it('parses ISO strings and Date', () => {
-      const iso = '2030-01-01T10:00:00.000Z';
-      const ms = new Date(iso).getTime();
-      expect(parseScheduledFor(iso)).toBe(ms);
-      expect(parseScheduledFor(new Date(iso))).toBe(ms);
-    });
-    it('returns null for empty/invalid', () => {
-      expect(parseScheduledFor('')).toBeNull();
-      expect(parseScheduledFor(null)).toBeNull();
-      expect(parseScheduledFor('not-a-date')).toBeNull();
-    });
+  it('data à frente agenda, data passada ou vazia publica, e o rascunho guarda a data', () => {
+    expect(normalize({ scheduled_for: NOW + DAY })).toMatchObject({ status: 'scheduled', scheduled_for: NOW + DAY });
+    expect(normalize({ scheduled_for: NOW - DAY })).toMatchObject({ status: 'published', scheduled_for: null });
+    expect(normalize({ status: 'draft', scheduled_for: NOW + DAY })).toMatchObject({ status: 'draft', scheduled_for: NOW + DAY });
+    expect(normalize({ status: 'archived' }).status).toBe('archived');
+    expect(normalize({ status: 'qualquer' }).status).toBe('published');
   });
 
-  describe('isValidPostStatus', () => {
-    it('accepts known and rejects unknown', () => {
-      expect(isValidPostStatus('draft')).toBe(true);
-      expect(isValidPostStatus('published')).toBe(true);
-      expect(isValidPostStatus('nope')).toBe(false);
-    });
+  it('o formulário não mexe em fixada nem em marcadores antigos', () => {
+    expect(normalize({ pinned: true, tags: ['a'] })).not.toHaveProperty('pinned');
+    expect(normalize({ pinned: true, tags: ['a'] })).not.toHaveProperty('tags');
+  });
+});
+
+describe('data da publicação', () => {
+  it('conta do dia em que saiu, não do dia em que foi escrita', () => {
+    expect(postDateMs({ created_at_ms: 1 })).toBe(1);
+    expect(postDateMs({ created_at_ms: 1, status: 'scheduled', scheduled_for: 5 })).toBe(5);
+    expect(postDateMs({ created_at_ms: 1, status: 'published', published_at_ms: 7 })).toBe(7);
   });
 
-  describe('normalizeMuralPostInput', () => {
-    const now = new Date('2026-08-28T12:00:00Z').getTime();
+  it('publicar rascunho usa agora; arquivar e voltar mantém a data', () => {
+    const draft = { status: 'draft', created_at_ms: 1 };
+    expect(statusFields(draft, 'published', NOW)).toEqual({ status: 'published', scheduled_for: null, published_at_ms: NOW });
+    const live = { status: 'scheduled', scheduled_for: NOW - DAY, created_at_ms: 1 };
+    const archived = { ...live, ...statusFields(live, 'archived', NOW) };
+    expect(archived.published_at_ms).toBe(NOW - DAY);
+    expect(statusFields(archived, 'published', NOW).published_at_ms).toBe(NOW - DAY);
+  });
+});
 
-    it('defaults to published with additive fields empty', () => {
-      const out = normalizeMuralPostInput({ title: 'Oi', content: 'texto' }, now);
-      expect(out.status).toBe(POST_STATUS.PUBLISHED);
-      expect(out.tags).toEqual([]);
-      expect(out.mentions).toEqual([]);
-      expect(out.pinned).toBe(false);
-      expect(out.scheduled_for).toBeNull();
-      // herda hasContent/allow_* de normalizePostInput
-      expect(out.hasContent).toBe(true);
-      expect(out.allow_interaction).toBeDefined();
-    });
+describe('lista', () => {
+  const posts = [
+    { id: 'velha', title: 'Mutirão de adoção', created_at_ms: NOW - 5 * DAY },
+    { id: 'nova', content: 'Precisamos de ração', created_at_ms: NOW - DAY, tags: ['doação'] },
+    { id: 'fixada', created_at_ms: NOW - 9 * DAY, pinned: true, pinned_at: NOW - DAY },
+    { id: 'fixada-agora', created_at_ms: NOW - 20 * DAY, pinned: true, pinned_at: NOW },
+    { id: 'rascunho', status: 'draft', created_at_ms: NOW },
+    { id: 'futura', status: 'scheduled', scheduled_for: NOW + DAY, created_at_ms: NOW },
+    { id: 'arquivada', status: 'archived', created_at_ms: NOW },
+  ];
 
-    it('keeps a draft as draft even with a future scheduled_for', () => {
-      const future = now + 86400000;
-      const out = normalizeMuralPostInput(
-        { title: 'R', status: 'draft', scheduled_for: future }, now,
-      );
-      expect(out.status).toBe(POST_STATUS.DRAFT);
-      expect(out.scheduled_for).toBeNull();
-    });
+  it('o público vê só o que está no ar, com as fixadas no topo', () => {
+    expect(ids(publicMuralPosts(posts, NOW))).toEqual(['fixada-agora', 'fixada', 'nova', 'velha']);
+    expect(publicMuralPosts(undefined, NOW)).toEqual([]);
+  });
 
-    it('promotes to scheduled when a future date is given', () => {
-      const future = now + 86400000;
-      const out = normalizeMuralPostInput(
-        { title: 'R', status: 'published', scheduled_for: future }, now,
-      );
-      expect(out.status).toBe(POST_STATUS.SCHEDULED);
-      expect(out.scheduled_for).toBe(future);
-    });
+  it('busca sem acento em título, texto e marcadores', () => {
+    expect(ids(filterMuralPosts(posts, { search: 'ADOCAO' }, NOW))).toEqual(['velha']);
+    expect(ids(filterMuralPosts(posts, { search: 'doacao' }, NOW))).toEqual(['nova']);
+    expect(ids(filterMuralPosts(posts, { status: 'draft' }, NOW))).toEqual(['rascunho']);
+  });
 
-    it('publishes a scheduled post whose date is already in the past', () => {
-      const past = now - 1000;
-      const out = normalizeMuralPostInput(
-        { title: 'R', status: 'scheduled', scheduled_for: past }, now,
-      );
-      expect(out.status).toBe(POST_STATUS.PUBLISHED);
-      expect(out.scheduled_for).toBeNull();
-    });
-
-    it('falls back to published for an invalid status', () => {
-      const out = normalizeMuralPostInput({ title: 'R', status: 'weird' }, now);
-      expect(out.status).toBe(POST_STATUS.PUBLISHED);
-    });
-
-    it('normalizes tags/mentions/pinned', () => {
-      const out = normalizeMuralPostInput({
-        title: 'R',
-        tags: ['#Adoção', 'adoção', 'Vacina'],
-        mentions: [{ uid: 'u1', name: 'Ana' }],
-        pinned: true,
-      }, now);
-      expect(out.tags).toEqual(['adoção', 'vacina']);
-      expect(out.mentions).toEqual([{ uid: 'u1', name: 'Ana' }]);
-      expect(out.pinned).toBe(true);
-    });
+  it('ordenar não muda a lista recebida', () => {
+    const before = ids(posts);
+    sortMuralPosts(posts);
+    expect(ids(posts)).toEqual(before);
   });
 });

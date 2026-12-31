@@ -1536,3 +1536,24 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 - **Planilhas**: `core/utils/csv.js` (`;` entre colunas, acentos e vírgula decimal). A da prestação de contas abria no Excel em português com tudo numa coluna.
 - **Imprimir**: o conteúdo fica em `#print-area`; no papel sai a tabela em vez do gráfico.
 - **Teste**: `tests/mobile/manage-pet.spec.js` registra uma adoção e confere que o relatório soma mais uma.
+
+---
+
+## §45. Denúncias e mural do abrigo (2026-12-31)
+
+### Denúncias
+- **`/denuncias/nova`**: telefones de emergência antes do formulário, formulário curto e "Suas denúncias" com a situação de cada uma. `?ver=<id>` reabre o documento para imprimir ou salvar em PDF.
+- **Fotos em pasta fechada**: `reportService` grava em `reports/{uid}/photos/`. Antes iam para `uploads/`, que é pública. As antigas continuam lá.
+- **Código da denúncia**: `reportCode` (8 letras do id) aparece para quem denuncia e para a administração.
+- **`window.scrollTo` em `useEffect`**: usar chaves. O Chrome novo devolve uma Promise, e o React tenta chamá-la na limpeza.
+
+### Mural
+- **Um cartão só**: `components/mural/MuralPost.jsx` serve à página do abrigo e ao painel. Escrever fica em `MuralComposer.jsx`; gravar, em `useMuralActions(clubId)`.
+- **Blocos `match` repetidos se somam**: havia dois para `club_posts`, e o primeiro deixava qualquer pessoa da equipe publicar sem a permissão `feed`. Ficou só o que confere a permissão.
+- **Excluir**: publicação com curtida ou comentário não saía nunca. Agora sai com os comentários, em lote.
+- **Situação e data**: `derivePostStatus` decide rascunho, agendada, no ar ou arquivada. Publicar um rascunho conta a data a partir daquele momento. Editar não solta do topo nem republica o que estava arquivado.
+- **Saíram**: "Mencionar membros" (não avisava ninguém) e o campo de tags. Tags antigas continuam visíveis e na busca.
+- **`photo-picker`** (`src/components/ui`): escolher e tirar fotos, igual na denúncia e no mural.
+
+### Testes no celular
+- `reports`, `mural` e `team-events` (presença por data). A conta que administra a plataforma nos testes usa o e-mail que o app reconhece: só o papel no perfil não abre `/admin`.

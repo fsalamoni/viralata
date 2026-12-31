@@ -258,13 +258,6 @@ export const POST_INTERACTION = Object.freeze({
   BOTH: 'both',           // curtidas e comentários
 });
 
-export const POST_INTERACTION_LABELS = Object.freeze({
-  [POST_INTERACTION.NONE]: 'Nenhuma interação',
-  [POST_INTERACTION.LIKES]: 'Apenas curtidas',
-  [POST_INTERACTION.COMMENTS]: 'Apenas comentários',
-  [POST_INTERACTION.BOTH]: 'Curtidas e comentários',
-});
-
 /** Estado de um comprovante de contribuição. */
 export const RECEIPT_STATUS = Object.freeze({
   PENDING: 'pending',     // enviado pelo usuário, ainda não visto

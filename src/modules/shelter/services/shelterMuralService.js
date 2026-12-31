@@ -1,186 +1,95 @@
 /**
- * Serviço do Mural V2 do abrigo (ROADMAP · Fase 4).
- *
- * Escreve nos MESMOS documentos `club_posts` do mural atual, apenas com campos
- * ADITIVOS (`status`, `scheduled_for`, `pinned`, `pinned_at`, `tags`,
- * `mentions`, `moderation.hidden_comment_ids`). Nenhuma coleção nova é criada
- * e nenhuma regra do Firestore precisa mudar: o caminho de update de posts já
- * permite que owner/admin ou quem tem a permissão `feed` grave campos extras
- * (não há `hasOnly()` nesse ramo). Com a flag OFF este serviço não é chamado.
- *
- * As checagens de permissão são feitas na UI e reforçadas pelas regras do
- * Firestore no servidor. Aqui garantimos apenas payload saneado e trilha de
- * auditoria.
+ * Publicações do mural do abrigo (`club_posts`): criar, editar, mudar a situação,
+ * fixar, excluir e ocultar comentários. Curtir, comentar e listar ficam em
+ * `clubFeedService`. Quem pode: administração ou permissão `feed` (rules).
  */
-
 import {
-  collection,
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  serverTimestamp,
-  arrayUnion,
-  arrayRemove,
+  collection, doc, getDocs, setDoc, updateDoc, query, where, serverTimestamp, arrayUnion, arrayRemove, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { createAuditLog } from '@/core/services/auditService';
-import { CLUB_COLLECTIONS } from '@/modules/organizations/domain/constants';
-import { normalizeMuralPostInput, POST_STATUS } from '@/modules/shelter/domain/engagement/mural';
+import { CLUB_COLLECTIONS as COL } from '@/modules/organizations/domain/constants';
+import {
+  POST_STATUS, derivePostStatus, normalizeMuralPostInput, statusFields,
+} from '@/modules/shelter/domain/engagement/mural';
 
-const COL = CLUB_COLLECTIONS;
-
-function authorFields(user, profile) {
-  return {
-    author_id: user.uid,
-    author_name:
-      profile?.platform_name || profile?.full_name || user.displayName || user.email || 'Membro',
-    author_photo: profile?.photo_url || user.photoURL || '',
-  };
+function requireUser(user) {
+  if (!user?.uid) throw new Error('Entre na sua conta para cuidar do mural.');
 }
 
-/** Campos avançados (aditivos) derivados do input normalizado. */
-function advancedFields(norm, now) {
-  return {
-    status: norm.status,
-    scheduled_for: norm.scheduled_for ?? null,
-    tags: norm.tags,
-    mentions: norm.mentions,
-    pinned: norm.pinned,
-    ...(norm.pinned ? { pinned_at: now } : {}),
-  };
+function clean(input, now) {
+  const { hasContent, ...fields } = normalizeMuralPostInput(input, now);
+  if (!hasContent) throw new Error('Escreva um título, uma mensagem ou ponha uma foto.');
+  return fields;
 }
-
-/* ============================== Criação / edição ============================== */
 
 export async function createMuralPost(clubId, input, user, profile, now = Date.now()) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
-  const norm = normalizeMuralPostInput(input, now);
-  if (!norm.hasContent) throw new Error('Escreva um título, uma mensagem ou anexe uma imagem.');
-
-  const id = doc(collection(db, COL.posts)).id;
-  const payload = {
-    id,
+  requireUser(user);
+  const fields = clean(input, now);
+  const ref = doc(collection(db, COL.posts));
+  await setDoc(ref, {
+    id: ref.id,
     club_id: clubId,
-    ...authorFields(user, profile),
-    title: norm.title,
-    content: norm.content,
-    attachments: norm.attachments,
-    allow_likes: norm.allow_likes,
-    allow_comments: norm.allow_comments,
-    allow_interaction: norm.allow_interaction,
+    author_id: user.uid,
+    author_name: profile?.platform_name || profile?.full_name || user.displayName || 'Equipe do abrigo',
+    author_photo: profile?.photo_url || user.photoURL || '',
+    ...fields,
     likes_count: 0,
     comments_count: 0,
-    ...advancedFields(norm, now),
     created_at_ms: now,
     created_at: serverTimestamp(),
-  };
-  await setDoc(doc(db, COL.posts, id), payload);
-  await createAuditLog({
-    action: 'club_mural_post_created',
-    actor: user,
-    details: { club_id: clubId, post_id: id, status: norm.status, scheduled: !!norm.scheduled_for },
   });
-  return id;
+  await createAuditLog({ action: 'club_mural_post_created', actor: user, details: { club_id: clubId, post_id: ref.id, status: fields.status } });
+  return ref.id;
 }
 
-export async function updateMuralPost(postId, input, user, now = Date.now()) {
-  if (!user?.uid) throw new Error('Usuário não autenticado.');
-  const norm = normalizeMuralPostInput(input, now);
-  if (!norm.hasContent) throw new Error('Escreva uma mensagem ou anexe uma imagem.');
-  const sanitized = {
-    title: norm.title,
-    content: norm.content,
-    attachments: norm.attachments,
-    allow_likes: norm.allow_likes,
-    allow_comments: norm.allow_comments,
-    allow_interaction: norm.allow_interaction,
-    ...advancedFields(norm, now),
+export async function updateMuralPost(post, input, user, now = Date.now()) {
+  requireUser(user);
+  const fields = clean(input, now);
+  const wasPublic = derivePostStatus(post, now) === POST_STATUS.PUBLISHED;
+  await updateDoc(doc(db, COL.posts, post.id), {
+    ...fields,
+    ...(fields.status === POST_STATUS.PUBLISHED && statusFields(post, fields.status, now)),
+    // Mexer no rascunho não é "editado": ninguém viu a versão anterior.
+    ...(wasPublic && { edited: true }),
     updated_at: serverTimestamp(),
-    edited: true,
-  };
-  await updateDoc(doc(db, COL.posts, postId), sanitized);
-  await createAuditLog({
-    action: 'club_mural_post_updated',
-    actor: user,
-    details: { post_id: postId, status: norm.status },
   });
+  await createAuditLog({ action: 'club_mural_post_updated', actor: user, details: { post_id: post.id, status: fields.status } });
 }
 
-/* ============================== Fixar / arquivar / publicar ============================== */
+/** Publica agora, arquiva ou devolve à página. */
+export async function setPostStatus(post, status, user, now = Date.now()) {
+  requireUser(user);
+  await updateDoc(doc(db, COL.posts, post.id), { ...statusFields(post, status, now), updated_at: serverTimestamp() });
+  await createAuditLog({ action: 'club_mural_post_status_changed', actor: user, details: { post_id: post.id, status } });
+}
 
-export async function setPostPinned(postId, pinned, actor, now = Date.now()) {
-  if (!actor?.uid) throw new Error('Usuário não autenticado.');
-  await updateDoc(doc(db, COL.posts, postId), {
-    pinned: !!pinned,
-    ...(pinned ? { pinned_at: now } : { pinned_at: null }),
-    updated_at: serverTimestamp(),
-  });
-  await createAuditLog({
-    action: pinned ? 'club_mural_post_pinned' : 'club_mural_post_unpinned',
-    actor,
-    details: { post_id: postId },
-  });
+export async function setPostPinned(post, pinned, user, now = Date.now()) {
+  requireUser(user);
+  await updateDoc(doc(db, COL.posts, post.id), { pinned, pinned_at: pinned ? now : null, updated_at: serverTimestamp() });
+  await createAuditLog({ action: pinned ? 'club_mural_post_pinned' : 'club_mural_post_unpinned', actor: user, details: { post_id: post.id } });
 }
 
 /**
- * Muda o `status` de um post. Ao publicar (a partir de rascunho/agendado)
- * limpa `scheduled_for`. Usado por arquivar/desarquivar/publicar.
+ * Exclui a publicação e os comentários dela. As curtidas só guardam ids e as
+ * rules só deixam cada pessoa apagar a sua: sem a publicação, não aparecem.
  */
-export async function setPostStatus(postId, status, actor) {
-  if (!actor?.uid) throw new Error('Usuário não autenticado.');
-  if (!Object.values(POST_STATUS).includes(status)) throw new Error('Status inválido.');
-  const patch = { status, updated_at: serverTimestamp() };
-  if (status === POST_STATUS.PUBLISHED) patch.scheduled_for = null;
-  await updateDoc(doc(db, COL.posts, postId), patch);
-  await createAuditLog({
-    action: 'club_mural_post_status_changed',
-    actor,
-    details: { post_id: postId, status },
-  });
+export async function deleteMuralPost(post, user) {
+  requireUser(user);
+  const comments = await getDocs(query(collection(db, COL.postComments), where('post_id', '==', post.id)));
+  // ponytail: um lote do Firestore leva 500 escritas; quebrar em lotes se um mural passar disso.
+  const batch = writeBatch(db);
+  comments.docs.forEach((d) => batch.delete(d.ref));
+  batch.delete(doc(db, COL.posts, post.id));
+  await batch.commit();
+  await createAuditLog({ action: 'club_post_deleted', actor: user, details: { club_id: post.club_id, post_id: post.id } });
 }
 
-export function archivePost(postId, actor) {
-  return setPostStatus(postId, POST_STATUS.ARCHIVED, actor);
-}
-
-export function publishPost(postId, actor) {
-  return setPostStatus(postId, POST_STATUS.PUBLISHED, actor);
-}
-
-/* ============================== Moderação de comentários ============================== */
-
-export async function hideComment(postId, commentId, actor) {
-  if (!actor?.uid) throw new Error('Usuário não autenticado.');
-  if (!commentId) throw new Error('Comentário inválido.');
+export async function setCommentHidden(postId, commentId, hidden, user) {
+  requireUser(user);
   await updateDoc(doc(db, COL.posts, postId), {
-    'moderation.hidden_comment_ids': arrayUnion(commentId),
+    'moderation.hidden_comment_ids': hidden ? arrayUnion(commentId) : arrayRemove(commentId),
     updated_at: serverTimestamp(),
   });
-  await createAuditLog({
-    action: 'club_mural_comment_hidden',
-    actor,
-    details: { post_id: postId, comment_id: commentId },
-  });
-}
-
-export async function unhideComment(postId, commentId, actor) {
-  if (!actor?.uid) throw new Error('Usuário não autenticado.');
-  if (!commentId) throw new Error('Comentário inválido.');
-  await updateDoc(doc(db, COL.posts, postId), {
-    'moderation.hidden_comment_ids': arrayRemove(commentId),
-    updated_at: serverTimestamp(),
-  });
-  await createAuditLog({
-    action: 'club_mural_comment_unhidden',
-    actor,
-    details: { post_id: postId, comment_id: commentId },
-  });
-}
-
-/** Lê um post (helper para revalidação otimista quando necessário). */
-export async function getMuralPost(postId) {
-  if (!db || !postId) return null;
-  const snap = await getDoc(doc(db, COL.posts, postId));
-  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  await createAuditLog({ action: hidden ? 'club_mural_comment_hidden' : 'club_mural_comment_unhidden', actor: user, details: { post_id: postId, comment_id: commentId } });
 }

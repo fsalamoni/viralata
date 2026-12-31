@@ -268,7 +268,7 @@ export default function Layout({ children, currentPageName }) {
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link to="/radar" className="flex items-center gap-2 cursor-pointer">
-                        <Radar className="w-4 h-4" /> Radar de Pets
+                        <Radar className="w-4 h-4" /> Radar de pets
                       </Link>
                     </DropdownMenuItem>
                     {helpEnabled && (
@@ -280,7 +280,7 @@ export default function Layout({ children, currentPageName }) {
                     )}
                     <DropdownMenuItem asChild>
                       <Link to="/denuncias/nova" className="flex items-center gap-2 cursor-pointer text-destructive">
-                        <AlertTriangle className="w-4 h-4" /> Fazer Denúncia
+                        <AlertTriangle className="w-4 h-4" /> Fazer denúncia
                       </Link>
                     </DropdownMenuItem>
                     {isPlatformAdmin && (

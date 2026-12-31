@@ -20,12 +20,14 @@ async function signUp({ email, name }) {
   return body;
 }
 
-/** Os nomes das flags vêm do próprio app. */
-async function allFlagsOn() {
+/** Os nomes das flags e a conta que administra a plataforma vêm do próprio app. */
+async function appFacts() {
   const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
   const { DEFAULT_FEATURE_FLAGS } = await vite.ssrLoadModule('/src/core/featureFlags.js');
+  const { PLATFORM_OWNER_EMAIL } = await vite.ssrLoadModule('/src/modules/admin/services/adminUsersService.js');
   await vite.close();
-  return Object.fromEntries(Object.keys(DEFAULT_FEATURE_FLAGS).map((key) => [key, true]));
+  const flags = Object.fromEntries(Object.keys(DEFAULT_FEATURE_FLAGS).map((key) => [key, true]));
+  return { flags, ownerEmail: PLATFORM_OWNER_EMAIL };
 }
 
 export default async function setup() {
@@ -35,12 +37,14 @@ export default async function setup() {
   const put = (path, data) => setDoc(doc(db, path), data);
   const now = serverTimestamp();
 
-  await put('platform_settings/global', { feature_flags: await allFlagsOn(), feature_flags_version: 999 });
+  const { flags, ownerEmail } = await appFacts();
+  PEOPLE.zoe.email = ownerEmail;
+  await put('platform_settings/global', { feature_flags: flags, feature_flags_version: 999 });
   for (const person of Object.values(PEOPLE)) {
     const account = await signUp(person);
     person.session = account;
     await put(`users/${account.localId}`, {
-      uid: account.localId, email: person.email, full_name: person.name, platform_name: person.name, role: 'user',
+      uid: account.localId, email: person.email, full_name: person.name, platform_name: person.name, role: person.role || 'user',
       city: 'Porto Alegre', state: 'RS', housing_type: 'house_with_yard', daily_walks: 'long', budget_level: 'moderate',
       lgpd_consent: true, lgpd_consent_at: now, profile_completed: true, created_at: now,
     });
@@ -63,6 +67,12 @@ export default async function setup() {
   await put(`club_members/abrigo-sol_${iva}`, {
     club_id: 'abrigo-sol', user_id: iva, user_name: PEOPLE.iva.name, role: 'member', permissions: { finance: true }, joined_at: now,
   });
+  for (const [who, permissions] of [['duda', { feed: true }], ['noa', {}], ['bel', {}]]) {
+    const uid = PEOPLE[who].session.localId;
+    await put(`club_members/abrigo-sol_${uid}`, {
+      club_id: 'abrigo-sol', user_id: uid, user_name: PEOPLE[who].name, role: 'member', permissions, joined_at: now,
+    });
+  }
   const lia = PEOPLE.lia.session.localId;
   const help = { skills: ['dog_walking'], availability: [{ day_of_week: 'sat', start_time: '08:00', end_time: '12:00' }] };
   const term = { terms_accepted_at: '2026-12-01T12:00:00.000Z', terms_version: '2026-07-10-v2', signature_text: PEOPLE.lia.name };

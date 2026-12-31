@@ -172,7 +172,7 @@ export default function OrganizationAdminPanel() {
     volunteers: () => <VolunteersAdminTab view={view.key} shelterClubId={orgId} club={club} currentUserUid={user?.uid} />,
     foster: () => <FostersAdminTab shelterClubId={orgId} canAbriho actor={person} />,
     operations: () => <ShelterOperationsTab clubId={orgId} isAdmin={isAdmin} />,
-    feed: () => <ClubMuralTab clubId={orgId} club={club} membership={membership} canManageFeed />,
+    feed: () => <ClubMuralTab clubId={orgId} />,
     chat: () => <ClubChatAdminTab club={club} />,
     exhibitions: () => <ExhibitionsManager shelterClubId={orgId} actor={person} />,
     events: () => <ClubEventsTab clubId={orgId} />,

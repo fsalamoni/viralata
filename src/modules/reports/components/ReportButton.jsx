@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { createContentReport } from '../services/reportService';
+import { useCreateContentReport } from '../hooks/useReports';
 
 const OTHER = 'Outro motivo';
 const PET_REASONS = [
@@ -43,7 +43,7 @@ export function ReportButton({ type, targetId, targetName, excerpt, authorId, sh
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
-  const [sending, setSending] = useState(false);
+  const report = useCreateContentReport();
 
   if (authorId && authorId === user?.uid) return null;
 
@@ -52,19 +52,18 @@ export function ReportButton({ type, targetId, targetName, excerpt, authorId, sh
       toast.error('Conte qual é o motivo.');
       return;
     }
-    setSending(true);
     try {
-      await createContentReport({
+      await report.mutateAsync({
         type, targetId, targetName, excerpt, reason, details, path: location.pathname,
-      }, user);
-      toast.success('Denúncia enviada. Obrigado por ajudar a manter a plataforma segura.');
+      });
+      toast.success('Denúncia enviada. A administração vai analisar.', {
+        action: { label: 'Acompanhar', onClick: () => navigate('/denuncias/nova') },
+      });
       setOpen(false);
       setReason('');
       setDetails('');
     } catch {
       toast.error('Não foi possível enviar. Tente novamente.');
-    } finally {
-      setSending(false);
     }
   }
 
@@ -133,8 +132,8 @@ export function ReportButton({ type, targetId, targetName, excerpt, authorId, sh
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-            <Button onClick={send} disabled={!reason || sending} aria-busy={sending}>
-              {sending ? 'Enviando...' : 'Enviar denúncia'}
+            <Button onClick={send} disabled={!reason || report.isPending} aria-busy={report.isPending}>
+              {report.isPending ? 'Enviando…' : 'Enviar denúncia'}
             </Button>
           </DialogFooter>
         </DialogContent>
