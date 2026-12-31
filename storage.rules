@@ -72,6 +72,17 @@ service firebase.storage {
         && (request.resource.contentType.matches('image/.*')
             || request.resource.contentType.matches('video/.*'));
     }
+    // Comprovantes da prestação de contas: podem trazer nome, CPF e dados de
+    // conta. A equipe abre pelo link com token, guardado em
+    // clubs/{clubId}/shelter_ledger_receipts, que só o financeiro lê.
+    match /shelter_receipts/{userId}/{clubId}/{fileName} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && resource == null
+        && request.resource.size < 20 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*')
+            || request.resource.contentType.matches('application/pdf'));
+    }
     // Avatares de usuários
     match /users/{userId}/{allPaths=**} {
       allow read: if true;

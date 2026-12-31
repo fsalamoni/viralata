@@ -969,7 +969,7 @@ export default function OrganizationAdminPanelV3() {
           <ShelterDonationsTab clubId={orgId} canManage={canManageDonations} />
         )}
         {activeGroupKey === 'finance' && activeSubKey === 'shelter_finance' && (
-          <ShelterFinanceTab clubId={orgId} clubName={club?.name} canManage={canManageDonations} />
+          <ShelterFinanceTab clubId={orgId} clubName={club?.name} canManage={canManageFinance} isAdmin={isAdmin} />
         )}
         {activeGroupKey === 'finance' && activeSubKey === 'finance' && (
           <SafeTab label="finance">

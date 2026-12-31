@@ -21,7 +21,7 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_KANBAN);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 105 | 71 | 34 |
+| 106 | 71 | 35 |
 
 Marcos: cutover V3 + abrigo em 2026-08-30 (PR #253) ligou as 19 `v3_page_*` e
 as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
@@ -29,7 +29,7 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 `HOME_STATS_V1` e as flags de layout seguem OFF — rollout em
 `docs/AI_GUIDE/29-PROJETO-CONTINUIDADE-2026-Q4.md` (E4, E7, E8).
 
-## Flags OFF por default (34)
+## Flags OFF por default (35)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -54,6 +54,7 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 | `PAGE_HERO_ENABLED` | `page_hero_enabled` | OFF | Cabeçalho-padrão das páginas (PageHero) | Quando ligada, as páginas que usam `<PageHero>` passam a renderizar o card gradiente laranja→rosa (a cor-padrão da plataforma) com o título da página dentro do card. A Home, a capa da ONG (`ClubDetail`) e a capa de comunidade têm padrões visuais próprios e não são afetadas. Desligada, cada `<PageHero>` | 1 |
 | `PIX_QR_V1` | `pix_qr_v1` | OFF | PIX · QR Code e copia e cola | Gera o QR Code e o código copia e cola a partir da chave PIX já cadastrada, nas doações e na loja. Não processa pagamento: o dinheiro vai direto para a chave da ONG. Default OFF. | 1 |
 | `PLATFORM_MARKETPLACE_V1` | `platform_marketplace_v1` | OFF | Plataforma · Marketplace geral (/mercado) | Compila os produtos públicos de todas as lojas dos abrigos numa vitrine única em /mercado, com filtros e ordenação (abrigo, cidade, estado, categoria, preço). Aparece na navegação de todas as personas exceto o acesso de abrigo. Requer `shelter_store_v1` para haver produtos a agregar. Aditivo — desligada, a rota e o item de menu | 1 |
+| `SHELTER_ACCOUNTABILITY_V1` | `shelter_accountability_v1` | OFF | Abrigos · prestação de contas completa | Acrescenta à prestação de contas: comprovante por lançamento (privado), estorno no lugar da exclusão, orçamento anual, importação de extrato OFX/CSV e relatório anual fechado com parecer. Requer SHELTER_FINANCE. Default OFF. | 1 |
 | `SHELTER_CUTOVER` | `shelter_cutover` | OFF | Abrigos · cutover final | Migração final: clubs → shelters, remoção de feature flags, validação completa em produção. Liga só no final, depois de todas as outras fases validadas. | 5 |
 | `STANDARDIZED_PAGE_LAYOUT` | `standardized_page_layout` | OFF | Layout-padrão das páginas (largura + espaçamento) | Quando ligada, todas as páginas autenticadas passam a usar o mesmo wrapper raiz (`arena-page mx-auto max-w-6xl px-5 py-6 pb-12 space-y-6`) — 1152px de largura, 24px de padding lateral e vertical, 24px de gap entre seções. Resolve a inconsistência histórica entre páginas com max-w-3xl/4xl/5xl/6xl, | 2 |
 | `V4_PERSONA_ADOPTER` | `v4_persona_adopter` | OFF | V4 Personas · Adotante (D-PERSONA-MULTI, D-PERSONA-FEED-EXCLUSIVE-ADOPTER) | Persona 1 — Adotante (legacy). Pode ver o feed de pets para adoção. Já é default para qualquer user com profile_completed. Esta flag existe para consistência com as outras 5 personas e para permitir rollback individual. SÓ funciona se V4_PERSONA_ENABLED = true. | 1 |
@@ -95,7 +96,7 @@ as flags `SHELTER_*` de produto. `shelter_cutover` (chave de migração),
 | `SHELTER_EXHIBITION_WORKFLOW_V1` | `shelter_exhibition_workflow_v1` | **ON** | Abrigos · vitrines e eventos (workflow completo) | Workflow completo de vitrines / eventos da Fase 11: cadastro da vitrine (título, local, janela), coalizão entre abrigos (co-organizadores + pets externos), escalas de trabalho por turno/role, e log do destino de cada animal pós-evento (voltou/adotado/transferido/óbito). State machine com | 6 |
 | `SHELTER_EXHIBITIONS` | `shelter_exhibitions` | **ON** | Abrigos · vitrines e eventos | Eventos de exposição onde abrigos levam animais. Coalizão entre múltiplos abrigos + pets externos. Registro do destino de cada animal pós-evento. | 2 |
 | `SHELTER_FCM_V1` | `shelter_fcm_v1` | **ON** | Abrigos · push notifications (FCM v1) | Firebase Cloud Messaging: service worker registra FCM token em `users/{uid}.fcm_tokens[]`; Cloud Function sendPushNotification onCall com type + link. Triggers: onCreate adoption_workflow (→ abrigo), onUpdate adoption_workflow.status (→ adotante), onCreate kanban_tasks (→ assignee). Permissão pedida após 1ª | 1 |
-| `SHELTER_FINANCE` | `shelter_finance` | **ON** | Abrigos · prestação de contas | Lançamentos de entrada/saída do abrigo, saldo agregado por período, gráfico de evolução temporal e exportação CSV pública (LGPD Art. 18 V — transparência financeira). Coleção `clubs/{clubId}/shelter_ledger`. | 3 |
+| `SHELTER_FINANCE` | `shelter_finance` | **ON** | Abrigos · prestação de contas | Lançamentos de entrada/saída do abrigo, saldo agregado por período, gráfico de evolução temporal e exportação CSV pública (LGPD Art. 18 V — transparência financeira). Coleção `clubs/{clubId}/shelter_ledger`. | 5 |
 | `SHELTER_FOSTER` | `shelter_foster` | **ON** | Abrigos · lares temporários | Cadastro de LTs com histórico de animais. Indicador de adoção direta pelo LT sem passar pelo workflow completo. | 4 |
 | `SHELTER_FOSTER_DASHBOARD_V1` | `shelter_foster_dashboard_v1` | **ON** | Abrigos · painel pessoal do Lar Temporário | Painel pessoal do Lar Temporário (rota /lares-temporarios/dashboard). Mostra os pets sob a minha guarda agora, os próximos fins de placement (7 dias) e o histórico de adoções realizadas via LT, com as ações de marcar como devolvido e encerrar o acolhimento (com avaliação e feedback). Com a flag OFF, a rota exibe o aviso "em rollout gradual". | 1 |
 | `SHELTER_FOSTER_PUBLIC_HISTORY_V1` | `shelter_foster_public_history_v1` | **ON** | Abrigos · histórico público do LT | Página pública /lares-temporarios/:uid/historico com pets que passaram pelo LT (consent_to_show_history=true). Exibe foto + nome + status final de cada pet. | 1 |

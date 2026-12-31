@@ -239,7 +239,7 @@ export default function OrganizationAdminPanel() {
       tabs.push({ key: 'shelter_donations', label: 'Campanhas', icon: TAB_ICONS.donations, permission: 'donations' });
     }
     if (shelterFoundation && shelterFinance) {
-      tabs.push({ key: 'shelter_finance', label: 'Prestação', icon: TAB_ICONS.finance, permission: 'donations' });
+      tabs.push({ key: 'shelter_finance', label: 'Prestação', icon: TAB_ICONS.finance, permission: 'finance' });
     }
     return tabs;
   }, [shelterFoundation, shelterDashboard, shelterKanban, shelterExhibitions, shelterVolunteers, shelterVolunteerProfileV1, shelterHealthRecords, shelterMedication, shelterPetTimeline, shelterFoster, canViewVolunteers, shelterDonations, shelterFinance]);
@@ -565,7 +565,7 @@ export default function OrganizationAdminPanel() {
             <ShelterDonationsTab clubId={orgId} canManage={canManageDonations} />
           )}
           {activeSubKey === 'shelter_finance' && (
-            <ShelterFinanceTab clubId={orgId} clubName={club?.name} canManage={canManageDonations} />
+            <ShelterFinanceTab clubId={orgId} clubName={club?.name} canManage={canManageFinance} isAdmin={isAdmin} />
           )}
           {activeSubKey === 'finance' && <ClubFinanceTab clubId={orgId} canManage={canManageFinance} />}
           {activeSubKey === 'reports' && showReportsTab && (

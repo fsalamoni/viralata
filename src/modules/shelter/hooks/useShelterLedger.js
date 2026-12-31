@@ -33,19 +33,12 @@ export function useCreateShelterLedgerEntry(clubId) {
   });
 }
 
-export function useDeleteShelterLedgerEntry() {
+export function useDeleteShelterLedgerEntry(clubId) {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (entryId) => deleteShelterLedgerEntry(entryId, user),
-    onMutate: async (entryId) => {
-      // Optimistic delete
-      await qc.cancelQueries({ queryKey: ['shelter-ledger'] });
-      return null;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['shelter-ledger'] });
-    },
+    mutationFn: (entryId) => deleteShelterLedgerEntry(clubId, entryId, user),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['shelter-ledger', clubId] }),
   });
 }
 
@@ -66,21 +59,19 @@ export function useCreateShelterLedgerCategory(clubId) {
   });
 }
 
-export function useUpdateShelterLedgerCategory() {
-  const { user } = useAuth();
+export function useUpdateShelterLedgerCategory(clubId) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ categoryId, updates }) =>
-      updateShelterLedgerCategory(categoryId, updates, user),
+      updateShelterLedgerCategory(clubId, categoryId, updates),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['shelter-ledger-categories'] }),
   });
 }
 
-export function useDeleteShelterLedgerCategory() {
-  const { user } = useAuth();
+export function useDeleteShelterLedgerCategory(clubId) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (categoryId) => deleteShelterLedgerCategory(categoryId, user),
+    mutationFn: (categoryId) => deleteShelterLedgerCategory(clubId, categoryId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['shelter-ledger-categories'] }),
   });
 }

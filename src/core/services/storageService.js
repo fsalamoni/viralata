@@ -142,9 +142,10 @@ const ACCEPTED_ATTACHMENT_RE = /^(image\/|application\/pdf)/;
 /**
  * Faz upload de um anexo (imagem OU PDF) para `uploads/{uid}/{folder}/...`.
  * Usado nos anexos de tarefas do abrigo (documentos/imagens). Retorna
- * `{ url, path, name, size, content_type }`.
+ * `{ url, path, name, size, content_type }`. `uploads/` é de leitura pública:
+ * documento sensível usa outra `root`, com regra própria em storage.rules.
  */
-export async function uploadFile(rawFile, { uid, folder = 'attachments', onProgress } = {}) {
+export async function uploadFile(rawFile, { uid, folder = 'attachments', root = 'uploads', onProgress } = {}) {
   const file = await stripImageMetadata(rawFile);
   return new Promise((resolve, reject) => {
     if (!storage) { reject(new Error('Armazenamento indisponível neste ambiente.')); return; }
@@ -158,10 +159,10 @@ export async function uploadFile(rawFile, { uid, folder = 'attachments', onProgr
       reject(new Error(`Arquivo muito grande (máx. ${Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MB).`));
       return;
     }
-    const path = `uploads/${uid}/${folder}/${Date.now()}-${sanitizeName(file.name)}`;
+    const path = `${root}/${uid}/${folder}/${Date.now()}-${sanitizeName(file.name)}`;
     const task = uploadBytesResumable(ref(storage, path), file, {
       contentType: file.type,
-      cacheControl: 'public, max-age=31536000, immutable',
+      cacheControl: root === 'uploads' ? 'public, max-age=31536000, immutable' : 'private, max-age=3600',
     });
     task.on(
       'state_changed',

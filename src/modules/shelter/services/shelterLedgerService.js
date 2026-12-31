@@ -22,7 +22,6 @@
 import {
   collection,
   doc,
-  getDoc,
   getDocs,
   setDoc,
   deleteDoc,
@@ -101,15 +100,9 @@ function ledgerCategoriesCol(clubId) {
 
 export async function listShelterLedgerEntries(clubId) {
   if (!db || !clubId) return [];
-  try {
-    const snap = await getDocs(
-      query(ledgerCol(clubId), orderBy('date', 'desc')),
-    );
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch (err) {
-    logger.warn('listShelterLedgerEntries', { clubId, err: String(err) });
-    return [];
-  }
+  // Sem catch: "falhou" não pode parecer "não há lançamentos".
+  const snap = await getDocs(query(ledgerCol(clubId), orderBy('date', 'desc')));
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id }));
 }
 
 export async function createShelterLedgerEntry(clubId, data, user) {
@@ -141,22 +134,14 @@ export async function createShelterLedgerEntry(clubId, data, user) {
   return id;
 }
 
-export async function deleteShelterLedgerEntry(entryId, actor) {
-  if (!db || !entryId) return;
-  // We need clubId to delete — but Firestore doc path is in entryId
-  // entryId format: clubs/{clubId}/shelter_ledger/{id}
-  try {
-    const snap = await getDoc(doc(db, entryId));
-    if (!snap.exists()) return;
-    await deleteDoc(doc(db, entryId));
-    await createAuditLog({
-      action: 'shelter_ledger_entry_deleted',
-      actor,
-      details: { entry_id: entryId },
-    }).catch(() => {});
-  } catch (err) {
-    logger.warn('deleteShelterLedgerEntry', { entryId, err: String(err) });
-  }
+export async function deleteShelterLedgerEntry(clubId, entryId, actor) {
+  if (!clubId || !entryId) throw new Error('Lançamento não encontrado.');
+  await deleteDoc(doc(ledgerCol(clubId), entryId));
+  await createAuditLog({
+    action: 'shelter_ledger_entry_deleted',
+    actor,
+    details: { club_id: clubId, entry_id: entryId },
+  }).catch(() => {});
 }
 
 /* ============================== Categorias customizadas ============================== */
@@ -194,7 +179,7 @@ export async function createShelterLedgerCategory(clubId, data, user) {
   return id;
 }
 
-export async function updateShelterLedgerCategory(categoryId, updates, actor) {
+export async function updateShelterLedgerCategory(clubId, categoryId, updates) {
   const allowed = ['label'];
   const sanitized = {};
   allowed.forEach((key) => {
@@ -202,10 +187,9 @@ export async function updateShelterLedgerCategory(categoryId, updates, actor) {
       sanitized[key] = trimmed(updates[key]);
     }
   });
-  await setDoc(doc(db, categoryId), sanitized, { merge: true }).catch(() => {});
+  await setDoc(doc(ledgerCategoriesCol(clubId), categoryId), sanitized, { merge: true });
 }
 
-export async function deleteShelterLedgerCategory(categoryId, actor) {
-  if (!db || !categoryId) return;
-  await deleteDoc(doc(db, categoryId)).catch(() => {});
+export async function deleteShelterLedgerCategory(clubId, categoryId) {
+  await deleteDoc(doc(ledgerCategoriesCol(clubId), categoryId));
 }
