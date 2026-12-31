@@ -49,17 +49,16 @@ function Aviso({ tone = 'warning', children }) {
 export default function Login() {
   const {
     signInWithGoogle, isAuthenticated, isLoadingAuth, authError,
-    isAuthAvailable, authUnavailableReason, isProfileComplete,
+    isAuthAvailable, authUnavailableReason,
   } = useAuth();
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const from = getReturnTo(useLocation());
 
   useEffect(() => {
-    if (isAuthenticated) {
-      navigate(isProfileComplete ? from : '/onboarding', { replace: true, state: { from } });
-    }
-  }, [isAuthenticated, isProfileComplete, navigate, from]);
+    // Cadastro que falta é cobrado pelo OnboardingGate (App.jsx).
+    if (isAuthenticated) navigate(from, { replace: true });
+  }, [isAuthenticated, navigate, from]);
 
   const entrar = async () => {
     setBusy(true);

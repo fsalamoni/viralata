@@ -271,7 +271,6 @@ export default function PetDetail() {
   if (pet.status === 'adopted') blockedReasons.push('Este pet já foi adotado.');
   else if (pet.status === 'in_process') blockedReasons.push('Este pet está em processo de adoção.');
   if (!user) blockedReasons.push('Faça login para demonstrar interesse.');
-  else if (userProfile && userProfile.profile_completed === false) blockedReasons.push('Complete seu perfil de adotante.');
   if (alreadyInterested) blockedReasons.push('Você já demonstrou interesse neste pet.');
 
   const petName = pet.title || pet.name || 'este pet';
@@ -628,11 +627,6 @@ export default function PetDetail() {
                       <li key={i} className="flex gap-2"><span className="text-highlight">•</span> {r}</li>
                     ))}
                   </ul>
-                  {pet.status === 'available' && !userProfile?.profile_completed && user && (
-                    <Button asChild variant="outline" size="sm" className="mt-2">
-                      <Link to="/onboarding">Completar perfil de adotante</Link>
-                    </Button>
-                  )}
                 </section>
               )}
             </div>

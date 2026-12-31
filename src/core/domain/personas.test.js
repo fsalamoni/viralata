@@ -220,9 +220,9 @@ describe('personas (V4)', () => {
         .toBe('/organizacoes/c1/admin');
     });
 
-    it('persona sem onboarding → tela de cadastro da persona', () => {
-      expect(personaEntryRoute({ type: PERSONA_TYPE.ADOPTER, hasOnboarding: false })).toBe('/onboarding/adotante');
-      expect(personaEntryRoute({ type: PERSONA_TYPE.DONOR, hasOnboarding: false })).toBe('/onboarding/doador');
+    it('sem vínculo → tela de entrada; adotante e doador vão direto', () => {
+      expect(personaEntryRoute({ type: PERSONA_TYPE.ADOPTER, hasOnboarding: false })).toBe('/feed');
+      expect(personaEntryRoute({ type: PERSONA_TYPE.DONOR, hasOnboarding: false })).toBe('/meus-pets');
       expect(personaEntryRoute({ type: PERSONA_TYPE.SHELTER_STAFF, hasOnboarding: false })).toBe('/entrar/abrigo');
       expect(personaEntryRoute({ type: PERSONA_TYPE.COMMUNITY_STAFF, hasOnboarding: false })).toBe('/entrar/comunidade');
       expect(personaEntryRoute({ type: PERSONA_TYPE.VOLUNTEER, hasOnboarding: false })).toBe('/voluntarios/seja');
