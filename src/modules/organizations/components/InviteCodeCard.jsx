@@ -1,74 +1,64 @@
-import React, { useState } from 'react';
+/** Convite por link: quem abre entra na equipe sem precisar de aprovação. */
 import { toast } from 'sonner';
-import { Check, Copy, RefreshCw } from 'lucide-react';
+import { Copy, RefreshCw, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { confirmDialog } from '@/components/ui/confirm-provider';
 import { useClipboard } from '@/core/lib/useClipboard';
 import { useClubInviteCode, useRegenerateInviteCode } from '@/modules/organizations/hooks/useClubs';
 
-/** Código de convite do abrigo: gerar, copiar e trocar. */
 export default function InviteCodeCard({ club }) {
-  const { copy, copied } = useClipboard();
+  const { copy } = useClipboard();
   const { data: code, isLoading, isError } = useClubInviteCode(club.id);
   const regenerate = useRegenerateInviteCode(club.id);
-  const [confirmRegen, setConfirmRegen] = useState(false);
+  const url = `${window.location.origin}/entrar/abrigo?codigo=${code}`;
 
-  const handleRegenerate = async () => {
+  const generate = async () => {
+    if (code && !(await confirmDialog({
+      title: 'Trocar o convite?',
+      description: 'O link e o código atuais deixam de funcionar.',
+      confirmLabel: 'Trocar',
+    }))) return;
     try {
-      const next = await regenerate.mutateAsync();
-      toast.success(`Novo código gerado: ${next}`);
-      setConfirmRegen(false);
-    } catch (err) {
-      toast.error(err?.code === 'permission-denied'
-        ? 'Só um administrador pode gerar o código.'
-        : 'Não foi possível gerar novo código.');
+      await regenerate.mutateAsync();
+      toast.success(code ? 'Convite trocado.' : 'Convite criado.');
+    } catch {
+      toast.error('Não foi possível criar o convite. Tente de novo.');
     }
   };
+  // Fechar a janela de compartilhar também rejeita a promise: não é erro.
+  const share = () => navigator.share({ title: club.name, text: `Venha para a equipe de ${club.name} na Viralata:`, url }).catch(() => {});
 
   return (
     <section className="arena-section-card">
       <div className="arena-section-card-header">
-        <div>
-          <h3 className="arena-section-card-title">Código de convite</h3>
-          <p className="arena-section-card-description">Quem tem este código entra na equipe sem precisar de aprovação.</p>
-        </div>
+        <h3 className="arena-section-card-title">Chamar pelo link</h3>
+        <p className="arena-section-card-description">Quem abre o link entra na equipe na hora. Depois você diz o que a pessoa pode fazer.</p>
       </div>
       <div className="arena-section-card-body space-y-3">
-        {isLoading && <p className="text-sm text-muted-foreground">Carregando código...</p>}
-        {isError && <p className="text-sm text-destructive">Não foi possível carregar o código. Recarregue a página.</p>}
+        {isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
+        {isError && <p className="text-sm text-destructive">Não foi possível carregar o convite. Recarregue a página.</p>}
         {!isLoading && !isError && !code && (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Nenhum código ativo. Remover um membro desativa o código, e os antigos, de 6 caracteres, não valem mais.
-            </p>
-            <Button size="sm" onClick={handleRegenerate} disabled={regenerate.isPending}>
-              <RefreshCw className="mr-1.5 h-4 w-4" /> Gerar código
-            </Button>
-          </>
+          <Button onClick={generate} disabled={regenerate.isPending}>Criar convite</Button>
         )}
         {code && (
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="rounded-md border border-primary/10 bg-secondary/40 px-4 py-2 text-lg font-bold tracking-[0.25em] text-foreground">
-              {code}
-            </code>
-            <Button variant="outline" size="sm" onClick={() => copy(code, 'Código copiado!')}>
-              {copied ? <Check className="mr-1.5 h-4 w-4" /> : <Copy className="mr-1.5 h-4 w-4" />} Copiar
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setConfirmRegen(true)} disabled={regenerate.isPending}>
-              <RefreshCw className="mr-1.5 h-4 w-4" /> Gerar novo
-            </Button>
-          </div>
+          <>
+            <div className="flex flex-wrap gap-2">
+              {navigator.share && (
+                <Button onClick={share}><Share2 className="mr-1.5 h-4 w-4" aria-hidden="true" /> Enviar convite</Button>
+              )}
+              <Button variant={navigator.share ? 'outline' : 'default'} onClick={() => copy(url, 'Link copiado.')}>
+                <Copy className="mr-1.5 h-4 w-4" aria-hidden="true" /> Copiar link
+              </Button>
+              <Button variant="ghost" onClick={generate} disabled={regenerate.isPending}>
+                <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Trocar
+              </Button>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Para ditar por telefone, o código é <strong className="tracking-widest text-foreground">{code}</strong>.
+            </p>
+          </>
         )}
       </div>
-      <ConfirmDialog
-        open={confirmRegen}
-        onOpenChange={setConfirmRegen}
-        title="Gerar novo código"
-        description="O código atual deixará de funcionar. Deseja continuar?"
-        confirmLabel="Gerar novo"
-        loading={regenerate.isPending}
-        onConfirm={handleRegenerate}
-      />
     </section>
   );
 }

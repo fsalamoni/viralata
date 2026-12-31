@@ -1,9 +1,10 @@
 /**
- * @fileoverview Testes: volunteerRosterView (Fase 2 — SHELTER_VOLUNTEERS_V2).
+ * @fileoverview Testes: volunteerRosterView.
  */
 
 import { describe, it, expect } from 'vitest';
 import {
+  filterVolunteers,
   jsDayToCode,
   isVolunteerAvailableOn,
   isVolunteerAvailableToday,
@@ -110,5 +111,31 @@ describe('volunteerActivityLabels', () => {
     expect(volunteerActivityLabels(undefined)).toEqual([]);
     expect(volunteerActivityLabels(null)).toEqual([]);
     expect(volunteerActivityLabels('dog_walking')).toEqual([]);
+  });
+});
+
+describe('filterVolunteers', () => {
+  const monday = new Date(2026, 0, 5, 10);
+  const slot = [{ day_of_week: 'mon', start_time: '08:00', end_time: '12:00' }];
+  const people = [
+    { id: 'a', volunteer_name: 'Ana', status: 'active', availability: slot, skills: ['dog_walking'] },
+    { id: 'b', volunteer_name: 'José', status: 'active', skills: ['transport'] },
+    { id: 'c', volunteer_name: 'Caio', status: 'paused', availability: slot },
+    { id: 'd', volunteer_name: 'Duda', status: 'blocked' },
+    { id: 'e', volunteer_name: 'Eva', status: 'left', availability: slot },
+  ];
+  const ids = (options) => filterVolunteers(people, options, monday).map((v) => v.id).join('');
+
+  it('"Todos" esconde só quem saiu', () => expect(ids()).toBe('abcd'));
+  it('"Podem hoje" é quem está na ativa e tem o dia marcado', () => expect(ids({ filter: 'today' })).toBe('a'));
+  it('separa por situação', () => {
+    expect(ids({ filter: 'paused' })).toBe('c');
+    expect(ids({ filter: 'blocked' })).toBe('d');
+    expect(ids({ filter: 'left' })).toBe('e');
+  });
+  it('combina ajuda e nome, sem exigir acento', () => {
+    expect(ids({ skill: 'dog_walking' })).toBe('a');
+    expect(ids({ search: 'jose' })).toBe('b');
+    expect(ids({ search: 'jose', skill: 'dog_walking' })).toBe('');
   });
 });

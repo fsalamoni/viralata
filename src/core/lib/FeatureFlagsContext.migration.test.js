@@ -138,12 +138,12 @@ describe('CUTOVER 2026-08-30 — Critério 3 (força a versão mais nova ON uma 
     // persistido, inclusive as flags da versão nova em false.
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
-      [SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS_V2]: false,
+      [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: false,
       [SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION]: false,
       [SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored, CUTOVER_NEWEST_VERSION - 1);
-    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS_V2]).toBe(true);
+    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]).toBe(true);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_FOUNDATION]).toBe(true);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]).toBe(true);
     // Todas as flags do cutover terminam em true.
@@ -155,11 +155,11 @@ describe('CUTOVER 2026-08-30 — Critério 3 (força a versão mais nova ON uma 
   it('NÃO força (respeita o admin) quando appliedVersion >= CUTOVER_NEWEST_VERSION', () => {
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
-      [SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS_V2]: false,
+      [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: false,
       [SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored, CUTOVER_NEWEST_VERSION);
-    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS_V2]).toBe(false);
+    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]).toBe(false);
     expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_STORE_V2]).toBe(false);
   });
 
@@ -200,9 +200,9 @@ describe('CUTOVER 2026-08-30 — Critério 3 (força a versão mais nova ON uma 
   it('appliedVersion ausente (undefined) trata como 0 → cutover aplica', () => {
     const stored = {
       ...DEFAULT_FEATURE_FLAGS,
-      [SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS_V2]: false,
+      [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: false,
     };
     const migrated = migrateLegacyFlagsForTest(stored);
-    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS_V2]).toBe(true);
+    expect(migrated[SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]).toBe(true);
   });
 });

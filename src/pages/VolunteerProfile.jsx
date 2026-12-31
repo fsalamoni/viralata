@@ -5,8 +5,10 @@
  */
 import { useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Building2, ChevronRight, Heart, HeartHandshake } from 'lucide-react';
+import { Building2, Heart, HeartHandshake } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-provider';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import PageHero from '@/components/PageHero';
@@ -14,7 +16,9 @@ import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { useClubs } from '@/modules/organizations/hooks/useClubs';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
-import { useUserVolunteerRosters, useVolunteerProfile } from '@/modules/shelter/hooks/useVolunteerProfile';
+import {
+  useUpdateShelterVolunteer, useUserVolunteerRosters, useVolunteerProfile, useWithdrawVolunteerConsent,
+} from '@/modules/shelter/hooks/useVolunteerProfile';
 import { MyTasksSection } from '@/modules/shelter/components/MyTasksSection';
 import { VolunteerAgenda } from '@/modules/shelter/components/VolunteerAgenda';
 import { VolunteerProfileForm } from '@/modules/shelter/components/VolunteerProfileForm';
@@ -32,6 +36,71 @@ function Section({ id, title, children }) {
       <h2 id={`${id}-title`} className="text-lg font-bold text-foreground">{title}</h2>
       {children}
     </section>
+  );
+}
+
+const CHECK_AGENDA = 'Se tiver uma escala marcada, combine antes com o abrigo.';
+
+/** Um abrigo em que a pessoa ajuda: ela mesma pausa, volta e sai. */
+function MyShelter({ roster, name, actor }) {
+  const update = useUpdateShelterVolunteer(roster.shelter_club_id);
+  const setStatus = async (status, success) => {
+    try {
+      await update.mutateAsync({ volunteerUid: actor.uid, input: { status }, actor });
+      toast.success(success);
+    } catch (err) {
+      toast.error(err?.message || 'Não foi possível salvar. Tente de novo.');
+    }
+  };
+  const leave = async () => {
+    const ok = await confirmDialog({
+      title: `Sair do voluntariado em ${name}?`,
+      description: `O abrigo é avisado. ${CHECK_AGENDA} Para voltar, é só se inscrever de novo.`,
+      confirmLabel: 'Sair',
+    });
+    if (ok) setStatus('left', 'Você saiu. Obrigado pela ajuda!');
+  };
+
+  return (
+    <li className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4">
+      <Building2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+      <span className="min-w-0 flex-1 basis-40">
+        <Link to={`/organizacoes/${roster.shelter_club_id}`} className="block truncate font-semibold text-foreground hover:text-primary hover:underline">{name}</Link>
+        <span className="block text-sm text-muted-foreground">{STATUS_LABELS[roster.status]}</span>
+      </span>
+      {roster.status !== 'blocked' && (
+        <span className="flex gap-2">
+          {roster.status === 'active'
+            ? <Button size="sm" variant="outline" disabled={update.isPending} onClick={() => setStatus('paused', 'Inscrição pausada. As escalas deste abrigo somem até você voltar.')}>Pausar</Button>
+            : <Button size="sm" disabled={update.isPending} onClick={() => setStatus('active', 'Que bom ter você de volta!')}>Voltar a ajudar</Button>}
+          <Button size="sm" variant="ghost" disabled={update.isPending} onClick={leave}>Sair</Button>
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** Sai de todos os abrigos e desfaz o aceite do termo. */
+function EndVolunteering({ actor }) {
+  const withdraw = useWithdrawVolunteerConsent(actor.uid);
+  const end = async () => {
+    const ok = await confirmDialog({
+      title: 'Encerrar seu voluntariado?',
+      description: `Você sai de todos os abrigos e o aceite do termo deixa de valer. ${CHECK_AGENDA} Para voltar, é só se inscrever de novo.`,
+      confirmLabel: 'Encerrar',
+    });
+    if (!ok) return;
+    try {
+      await withdraw.mutateAsync({ input: { scope: 'all' }, actor });
+      toast.success('Voluntariado encerrado. Obrigado por toda a ajuda!');
+    } catch (err) {
+      toast.error(err?.message || 'Não foi possível encerrar. Tente de novo.');
+    }
+  };
+  return (
+    <Button variant="ghost" size="sm" className="text-muted-foreground" disabled={withdraw.isPending} onClick={end}>
+      Encerrar meu voluntariado
+    </Button>
   );
 }
 
@@ -64,6 +133,8 @@ export default function VolunteerProfile() {
   }
 
   const isVolunteer = rosters.length > 0;
+  // Quem encerrou o voluntariado volta ao começo: precisa aceitar o termo de novo.
+  const signedUp = Boolean(profile && !profile.consent_withdrawn_at);
   const actor = {
     uid: user.uid,
     email: user.email,
@@ -92,13 +163,13 @@ export default function VolunteerProfile() {
       {enabled && !isVolunteer && (
         <EmptyState
           icon={HeartHandshake}
-          title={profile ? 'Falta escolher um abrigo' : 'Você ainda não se inscreveu'}
-          description={profile
+          title={signedUp ? 'Falta escolher um abrigo' : 'Você ainda não se inscreveu'}
+          description={signedUp
             ? 'Seu perfil está salvo. Escolha onde quer ajudar para ver as escalas.'
             : 'A inscrição tem termo, perfil e escolha do abrigo.'}
           action={(
             <Button asChild size="lg">
-              <Link to="/voluntarios/seja">{profile ? 'Escolher abrigo' : 'Quero ser voluntário'}</Link>
+              <Link to="/voluntarios/seja">{signedUp ? 'Escolher abrigo' : 'Quero ser voluntário'}</Link>
             </Button>
           )}
         />
@@ -121,21 +192,7 @@ export default function VolunteerProfile() {
           <Section id="shelters" title="Abrigos onde atuo">
             <ul className="space-y-2">
               {rosters.map((r) => (
-                <li key={r.shelter_club_id}>
-                  <Link
-                    to={`/organizacoes/${r.shelter_club_id}`}
-                    className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/50"
-                  >
-                    <Building2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-foreground">
-                        {shelterNames.get(r.shelter_club_id) || 'Abrigo'}
-                      </span>
-                      <span className="block text-sm text-muted-foreground">{STATUS_LABELS[r.status]}</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                  </Link>
-                </li>
+                <MyShelter key={r.shelter_club_id} roster={r} name={shelterNames.get(r.shelter_club_id) || 'Abrigo'} actor={actor} />
               ))}
             </ul>
             <Button asChild variant="outline" size="sm">
@@ -145,9 +202,10 @@ export default function VolunteerProfile() {
         </>
       )}
 
-      {enabled && profile && (
+      {enabled && signedUp && (
         <Section id="perfil" title="Meu perfil de voluntário">
           <VolunteerProfileForm uid={user.uid} actor={actor} existing={profile} />
+          <EndVolunteering actor={actor} />
         </Section>
       )}
     </div>

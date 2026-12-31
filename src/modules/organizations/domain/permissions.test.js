@@ -13,6 +13,8 @@ import {
   hasAnyClubPermission,
   effectiveClubPermissions,
   canReplyInClubChat,
+  canManageClubTeam,
+  canEditMember,
 } from '@/modules/organizations/domain/permissions';
 import { CLUB_PERMISSION, CLUB_ROLE, CLUB_PERMISSION_KEYS } from '@/modules/organizations/domain/constants';
 
@@ -189,6 +191,22 @@ describe('canReplyInClubChat', () => {
 
   it('visitante NÃO pode responder', () => {
     expect(canReplyInClubChat(modernOrg, null, visitor)).toBe(false);
+  });
+});
+
+describe('cuidar da equipe', () => {
+  const withTeam = { user_id: member, role: CLUB_ROLE.MEMBER, permissions: { [CLUB_PERMISSION.TEAM]: true } };
+
+  it('é do proprietário e de quem administra, como nas rules', () => {
+    expect(canManageClubTeam(legacyOrg, null, owner)).toBe(true);
+    expect(canManageClubTeam(modernOrg, adminMembership, admin)).toBe(true);
+    expect(canManageClubTeam(modernOrg, withTeam, member)).toBe(false);
+  });
+
+  it('ninguém muda o proprietário', () => {
+    expect(canEditMember(modernOrg, ownerMembership, adminMembership, admin)).toBe(false);
+    expect(canEditMember(modernOrg, withTeam, adminMembership, admin)).toBe(true);
+    expect(canEditMember(modernOrg, withTeam, memberWithAnimalPerm, member)).toBe(false);
   });
 });
 

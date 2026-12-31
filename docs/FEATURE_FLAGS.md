@@ -21,7 +21,7 @@ const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_REPORTS);
 
 | Total | ON por default | OFF por default |
 |---|---|---|
-| 53 | 23 | 30 |
+| 52 | 22 | 30 |
 
 As páginas redesenhadas (V3) deixaram de ter flag em 2026-12-31: só existe uma
 versão de cada tela. `V4_PERSONA_*` e `PLATFORM_MARKETPLACE_V1` seguem OFF por
@@ -62,7 +62,7 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `V4_PERSONA_VOLUNTEER` | `v4_persona_volunteer` | OFF | Perfis de uso: voluntário | Menus para quem é voluntário em um ou mais abrigos. Depende de Perfis de uso. | 1 |
 | `V4_PERSONA_VOLUNTEER_POOL` | `v4_persona_volunteer_pool` | OFF | — | — | 1 |
 
-## Flags ON por default (23)
+## Flags ON por default (22)
 
 | Flag | Key | Default | Label | Descrição | Arquivos que leem |
 |---|---|---|---|---|---|
@@ -86,6 +86,5 @@ padrão; quem liga é o admin em `/admin/flags`.
 | `SHELTER_SMART_SEARCH` | `shelter_smart_search` | **ON** | Abrigos: busca geral | Uma busca só para pets, pessoas, lares e vitrines do abrigo. | 4 |
 | `SHELTER_STORE_V1` | `shelter_store_v1` | **ON** | Abrigos: loja | Produtos, pedidos, perguntas e avaliações. Cada abrigo decide se abre a sua ao público. | 2 |
 | `SHELTER_STORE_V2` | `shelter_store_v2` | **ON** | Abrigos: loja com carrinho | Carrinho, pedidos, entrega, variações de produto e números de venda. Depende da Loja. | 1 |
-| `SHELTER_VOLUNTEER_PROFILE_V1` | `shelter_volunteer_profile_v1` | **ON** | Abrigos: voluntários | Perfil, equipe de cada abrigo e turnos com chegada e saída. | 6 |
+| `SHELTER_VOLUNTEER_PROFILE_V1` | `shelter_volunteer_profile_v1` | **ON** | Abrigos: voluntários | Perfil, equipe de cada abrigo e turnos com chegada e saída. | 3 |
 | `SHELTER_VOLUNTEERS` | `shelter_volunteers` | **ON** | Abrigos: aba de voluntários | Mostra a aba no painel do abrigo. Depende de Voluntários. | 1 |
-| `SHELTER_VOLUNTEERS_V2` | `shelter_volunteers_v2` | **ON** | Abrigos: voluntários com agenda | Quem está disponível hoje, contatos e convite para virar equipe. Depende de Voluntários. | 1 |

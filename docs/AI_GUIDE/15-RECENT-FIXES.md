@@ -1507,3 +1507,19 @@ Portado dos contratos e patrocinadores das federações do pickleball, atrás de
 - **`ErrorState` ignora `action`**: usar `onRetry`. O painel ficava sem botão quando a leitura falhava.
 - **Pedidos de entrada** só são legíveis por quem administra; quem tem só a permissão de equipe não os vê em "Para resolver hoje".
 - **Teste**: `tests/mobile/shelter-panel.spec.js`, com uma pessoa que só tem a permissão de financeiro.
+
+---
+
+## §43. Equipe e voluntários (2026-12-31)
+
+- **Permissões da equipe** são só as chaves que as rules conhecem: `animals`, `volunteers`, `feed`, `donations` e `finance`, com os textos em `organizations/domain/memberPermissions.js`. As cinco subpermissões `volunteers:*` e "gerenciar equipe" para membro comum eram gravadas, mas nada as lia. Cuidar da equipe é de quem administra (`canManageClubTeam`).
+- **Administrador**: o interruptor "Administrar o abrigo" chama `setMemberRole`. Antes nenhuma tela promovia alguém, e quem criou o abrigo não conseguia sair. Promover apaga `permissions` (sem o mapa, administrador pode tudo); rebaixar grava `{}`.
+- **Linha de pessoa**: `users/components/PersonRow.jsx` (`<details>`) e `ContactLinks`, usados por equipe, voluntários, lares e página pública.
+- **Convite por link**: `/entrar/abrigo?codigo=XXXXXXXX`. A administração é avisada quando alguém entra.
+- **Cópia da ajuda**: o abrigo não lê `volunteer_profile`, só a cópia em `clubs/{id}/volunteers`. Salvar o perfil agora leva `skills` e `availability` para os abrigos em que a pessoa está ativa ou em pausa; antes, a lista mostrava os dias da inscrição para sempre.
+- **Situação do voluntário**: a própria pessoa pausa, volta, sai e encerra em `/perfil/voluntario`, e o abrigo é avisado. Bloqueado só volta a ativo: sair e se inscrever de novo desfazia o bloqueio. Encerrar tudo ignora abrigos que bloquearam a pessoa, porque um item recusado pelas rules derrubava o lote.
+- **Excluir voluntário** saiu da tela: as rules só deixam a administração da plataforma apagar, então o botão sempre falhava. "Marcar que saiu" resolve.
+- **Telefone com DDD 55** era tratado como código do país e dava "Telefone inválido".
+- **Barra de baixo**: item com `needs` em `personaCapabilities.js` some para quem não tem a permissão.
+- **Flag retirada**: `shelter_volunteers_v2`.
+- **Teste**: `tests/mobile/team-volunteers.spec.js`.

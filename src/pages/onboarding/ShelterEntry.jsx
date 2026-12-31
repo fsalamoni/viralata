@@ -15,7 +15,7 @@
  */
 
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Key, Building2, ArrowRight, Loader2, AlertCircle, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,8 +40,10 @@ export function ShelterEntry() {
   const { data: myClubs = [], isLoading: loadingClubs } = useMyClubs({
     enabled: Boolean(enabled && user?.uid),
   });
-  const [mode, setMode] = useState(null); // null | 'code' | 'create'
-  const [code, setCode] = useState('');
+  // Quem abre o link de convite (`?codigo=`) já chega com o código preenchido.
+  const invited = useSearchParams()[0].get('codigo') || '';
+  const [mode, setMode] = useState(invited ? 'code' : null); // null | 'code'
+  const [code, setCode] = useState(invited);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -115,14 +117,16 @@ export function ShelterEntry() {
           Entrar no abrigo
         </h1>
         <p className="mt-3 text-base text-muted-foreground sm:text-lg">
-          {myClubs.length > 0
-            ? 'Escolha um dos seus abrigos para abrir o painel — ou vincule-se a outro por código, ou crie um novo.'
-            : 'Você já faz parte de um abrigo? Informe o código de convite. Ou crie um novo.'}
+          {mode === 'code'
+            ? invited ? 'Você recebeu um convite para a equipe. Toque em Entrar para aceitar.' : 'Digite o código que o abrigo enviou.'
+            : myClubs.length > 0
+              ? 'Escolha um dos seus abrigos, entre em outro com um código ou crie um novo.'
+              : 'Entre na equipe de um abrigo com o código de convite ou crie um novo.'}
         </p>
       </header>
 
       {error && (
-        <div className="mb-6 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+        <div className="mb-6 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{error}</span>
         </div>
@@ -147,7 +151,7 @@ export function ShelterEntry() {
                   {club.logo_url ? (
                     <img src={club.logo_url} alt="" className="h-11 w-11 shrink-0 rounded-xl border border-primary/10 object-cover" />
                   ) : (
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white" aria-hidden="true">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden="true">
                       <Building2 className="h-5 w-5" />
                     </span>
                   )}
@@ -158,9 +162,7 @@ export function ShelterEntry() {
                     <span className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground">
                       {[club.city, club.state].filter(Boolean).join(' / ') || 'Abrir painel'}
                       {club.my_role && (
-                        <Badge variant={club.my_role === 'admin' ? 'warning' : 'success'} className="rounded-full uppercase tracking-[0.1em]">
-                          {club.my_role === 'admin' ? 'Admin' : 'Membro'}
-                        </Badge>
+                        <Badge variant="outline">{club.my_role === 'admin' ? 'Administra' : 'Equipe'}</Badge>
                       )}
                     </span>
                   </span>
@@ -171,7 +173,7 @@ export function ShelterEntry() {
           </ul>
           <div className="mt-6 flex items-center gap-3">
             <span className="h-px flex-1 bg-border" />
-            <span className="text-xs font-medium text-muted-foreground">ou vincule-se a outro abrigo</span>
+            <span className="text-xs font-medium text-muted-foreground">ou entre em outro abrigo</span>
             <span className="h-px flex-1 bg-border" />
           </div>
         </section>
@@ -192,13 +194,13 @@ export function ShelterEntry() {
             className="flex flex-col items-start gap-3 rounded-2xl border-2 border-border bg-card p-6 text-left transition hover:border-primary"
             data-testid="shelter-entry-code"
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white" aria-hidden="true">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden="true">
               <Key className="h-6 w-6" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-foreground">Inserir código</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Recebeu um código de convite? Cole aqui para se vincular a um abrigo existente.
+                Recebeu um código? Use aqui para entrar na equipe do abrigo.
               </p>
             </div>
           </button>
@@ -210,13 +212,13 @@ export function ShelterEntry() {
             className="flex flex-col items-start gap-3 rounded-2xl border-2 border-border bg-card p-6 text-left transition hover:border-primary disabled:opacity-50"
             data-testid="shelter-entry-create"
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-sky-600 text-white" aria-hidden="true">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden="true">
               <Building2 className="h-6 w-6" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-foreground">Criar novo abrigo</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Vai representar uma ONG ou loja? Configure um abrigo do zero.
+                Cuida de uma ONG, abrigo ou protetores? Comece aqui.
               </p>
             </div>
             {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -255,7 +257,7 @@ export function ShelterEntry() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Vinculando...
+                  Entrando…
                 </>
               ) : (
                 <>

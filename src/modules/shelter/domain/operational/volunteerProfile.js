@@ -79,7 +79,7 @@ const TERMINAL_SHELTER_STATUSES = Object.freeze(['left']);
 const VALID_SHELTER_STATUS_TRANSITIONS = Object.freeze({
   active: ['paused', 'blocked', 'left'],
   paused: ['active', 'blocked', 'left'],
-  blocked: ['active', 'left'],
+  blocked: ['active'], // sair e se inscrever de novo desfaria o bloqueio
   left: [],
 });
 
@@ -235,7 +235,7 @@ export const shelterVolunteerRosterSchema = z.object({
   terms_accepted_at: z.string().datetime().optional(),
   terms_version: z.string().max(20).optional(),
   signature_text: z.string().max(120).optional(),
-  // ── Fase 2 (SHELTER_VOLUNTEERS_V2) — campos ADITIVOS/opcionais ──────
+  // ── Fase 2 — campos ADITIVOS/opcionais ──────
   // Snapshot das habilidades/atividades e da disponibilidade do perfil
   // global, capturado no join (o abrigo NÃO lê users/{uid}/volunteer_profile
   // diretamente). Retrocompatível: rostagens antigas simplesmente não os têm.
@@ -282,7 +282,7 @@ export const updateShelterVolunteerSchema = z.object({
   background_check_notes: z.string().max(1000).optional(),
   exit_reason: z.enum(VOLUNTEER_EXIT_REASONS).optional(),
   exit_note: z.string().max(500).optional(),
-  // Fase 2 (SHELTER_VOLUNTEERS_V2): endereço administrado pelo abrigo (aditivo).
+  // Fase 2: endereço administrado pelo abrigo (aditivo).
   volunteer_address: z.string().max(240).optional(),
 }).strict();
 

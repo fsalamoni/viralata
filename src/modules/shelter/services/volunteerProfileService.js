@@ -15,12 +15,15 @@
  */
 
 import {
-  collection, collectionGroup, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+  collection, collectionGroup, doc, getDoc, getDocs, setDoc, updateDoc,
   query, where, orderBy, limit, serverTimestamp, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
 import { safeCreateAuditLog } from '@/core/services/auditService';
+import { notifyUsers } from '@/core/services/notificationService';
+import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';
+import { listClubStaffIds } from '@/modules/organizations/services/clubStaffService';
 import {
   upsertVolunteerProfileSchema,
   acceptVolunteerTermsSchema,
@@ -68,6 +71,19 @@ export async function getVolunteerProfile(uid) {
 }
 
 /**
+ * O abrigo não lê o perfil, só a cópia feita na inscrição. Mudou a ajuda ou os
+ * dias, a cópia vai junto; sem isso a lista mostraria a disponibilidade antiga.
+ */
+async function copyHelpToShelters(uid, { skills, availability }) {
+  const help = { ...(skills && { skills }), ...(availability && { availability }) };
+  if (Object.keys(help).length === 0) return;
+  const rosters = await listUserVolunteerRosters(uid);
+  await Promise.all(rosters
+    .filter((r) => ['active', 'paused'].includes(r.status))
+    .map((r) => updateDoc(shelterVolunteerRef(r.shelter_club_id, uid), { ...help, updated_at: serverTimestamp() })));
+}
+
+/**
  * Cria ou atualiza (parcial) o perfil global do voluntário.
  * Apenas o próprio `uid` pode escrever.
  *
@@ -96,6 +112,9 @@ export async function upsertVolunteerProfile(uid, input, actor) {
   }
 
   await setDoc(ref, update, { merge: true });
+  await copyHelpToShelters(uid, parsed).catch((err) => {
+    logger.warn('volunteerProfileService.upsertVolunteerProfile', { msg: 'cópia para os abrigos falhou', err: String(err) });
+  });
 
   await safeCreateAuditLog({
     action: prev ? 'volunteer_profile_updated' : 'volunteer_profile_created',
@@ -161,6 +180,8 @@ export async function acceptVolunteerTerms(uid, acceptance, actor) {
     document_hash,
     signature_text: parsed.signature_text,  // D-VOLUNTEER-SIGNATURE: required by firestore.rules create validator
     signature_hash_input: `${parsed.signature_text}|${parsed.terms_version}|${now}`,  // audit trail
+    // Quem tinha encerrado o voluntariado e aceita de novo está de volta.
+    ...(prev?.consent_withdrawn_at && { consent_withdrawn_at: null, deleted_at: null }),
     updated_at: serverTimestamp(),
   };
   if (!current.exists()) {
@@ -311,13 +332,16 @@ export async function joinShelterAsVolunteer(input, actor) {
     });
     existing = null;
   }
+  // O abrigo não lê o perfil: leva uma cópia de como e quando a pessoa ajuda.
+  const help = { skills: profile.skills || [], availability: profile.availability || [] };
   // Join IDEMPOTENTE: se o voluntário JÁ ESTÁ na rostagem, isso é sucesso
   // (não erro). Devolvemos o doc existente e o UI navega para o sucesso.
   if (existing && existing.data().status !== 'left') {
     const current = existing.data();
     // Reinscrição atualiza o que o abrigo vê sobre a pessoa (ex.: virou lar temporário).
-    if (current.status !== 'blocked' && String(profile.skills || '') !== String(current.skills || '')) {
-      await updateDoc(ref, { skills: profile.skills || [], updated_at: serverTimestamp() });
+    const copied = { skills: current.skills || [], availability: current.availability || [] };
+    if (current.status !== 'blocked' && JSON.stringify(help) !== JSON.stringify(copied)) {
+      await updateDoc(ref, { ...help, updated_at: serverTimestamp() });
     }
     return { id: existing.id, ...current, _alreadyExisted: true };
   }
@@ -326,12 +350,14 @@ export async function joinShelterAsVolunteer(input, actor) {
   if (existing) {
     const back = {
       status: 'active',
+      status_changed_by: actor.uid,
       joined_at: now,
       left_at: null,
       exit_at: null,
       terms_accepted_at: profile.terms_accepted_at,
       terms_version: parsed.terms_version,
       signature_text: parsed.signature_text,
+      ...help,
       updated_at: serverTimestamp(),
     };
     await updateDoc(ref, back);
@@ -350,21 +376,10 @@ export async function joinShelterAsVolunteer(input, actor) {
     terms_accepted_at: profile.terms_accepted_at,
     terms_version: parsed.terms_version,
     signature_text: parsed.signature_text,
+    ...help,
     created_at: serverTimestamp(),
     updated_at: serverTimestamp(),
   };
-
-  // Fase 2 (SHELTER_VOLUNTEERS_V2): snapshot ADITIVO das atividades (skills) e
-  // disponibilidade (availability) do perfil global — o abrigo não lê
-  // users/{uid}/volunteer_profile diretamente (LGPD/defense-in-depth). Só é
-  // gravado quando o perfil tem os dados; ausência = rostagem legada (sem
-  // impacto na UI atual). Retrocompatível e inofensivo com a flag OFF.
-  if (Array.isArray(profile.skills) && profile.skills.length > 0) {
-    doc_data.skills = profile.skills;
-  }
-  if (Array.isArray(profile.availability) && profile.availability.length > 0) {
-    doc_data.availability = profile.availability;
-  }
 
   try {
     await setDoc(ref, doc_data);
@@ -400,14 +415,30 @@ export async function joinShelterAsVolunteer(input, actor) {
   return { id: parsed.volunteer_uid, ...doc_data };
 }
 
+const OWN_STATUS_NOTICE = {
+  paused: 'pausou o voluntariado',
+  active: 'voltou ao voluntariado',
+  left: 'saiu do voluntariado',
+};
+
+/** A própria pessoa pausou, voltou ou saiu: avisa quem cuida dos voluntários. */
+async function notifyShelterOfOwnStatus(shelterClubId, volunteer, status, actor) {
+  await notifyUsers(await listClubStaffIds(shelterClubId, CLUB_PERMISSION.VOLUNTEERS), {
+    title: `${volunteer.volunteer_name || 'Uma pessoa'} ${OWN_STATUS_NOTICE[status]}`,
+    message: 'Confira se há escalas com essa pessoa.',
+    link: `/organizacoes/${shelterClubId}/admin?tab=roster`,
+    actor,
+  });
+}
+
 /**
  * Atualiza status da rostagem OU background check de um voluntário.
- * Apenas o abrigo pode chamar.
+ * Quem cuida dos voluntários pode tudo; a própria pessoa pausa, volta e sai.
  *
  * @param {string} shelterClubId
  * @param {string} volunteerUid
  * @param {object} input - {status?, background_check_status?, background_check_notes?}
- * @param {object} actor - {uid} deve ser admin do abrigo
+ * @param {object} actor - {uid} equipe do abrigo ou a própria pessoa
  */
 export async function updateShelterVolunteer(shelterClubId, volunteerUid, input, actor) {
   if (!db) throw new Error('Firebase não disponível');
@@ -431,6 +462,8 @@ export async function updateShelterVolunteer(shelterClubId, volunteerUid, input,
   if (parsed.status && parsed.status !== prev.status) {
     assertValidVolunteerStatusTransition(prev.status, parsed.status);
     update.status = parsed.status;
+    // O gatilho do servidor não sabe quem escreveu: com isto, não avisa a pessoa do que ela mesma fez.
+    update.status_changed_by = actor.uid;
     if (parsed.status === 'left') {
       const now = new Date().toISOString();
       update.left_at = now;
@@ -455,7 +488,6 @@ export async function updateShelterVolunteer(shelterClubId, volunteerUid, input,
     update.background_check_notes = parsed.background_check_notes;
   }
 
-  // Fase 2 (SHELTER_VOLUNTEERS_V2): endereço administrado pelo abrigo (aditivo).
   if (parsed.volunteer_address !== undefined) {
     update.volunteer_address = parsed.volunteer_address;
   }
@@ -466,6 +498,9 @@ export async function updateShelterVolunteer(shelterClubId, volunteerUid, input,
   }
 
   await updateDoc(ref, update);
+  if (update.status && actor.uid === volunteerUid) {
+    await notifyShelterOfOwnStatus(shelterClubId, prev, update.status, actor);
+  }
 
   await safeCreateAuditLog({
     action: 'volunteer_roster_updated',
@@ -483,25 +518,6 @@ export async function updateShelterVolunteer(shelterClubId, volunteerUid, input,
   });
 
   return { id: volunteerUid, ...prev, ...update };
-}
-
-/**
- * Voluntário sai do abrigo (ou abrigo o remove). Status → 'left'.
- * Aceita feedback de saída opcional (TASK-242, LGPD Art. 18 IX):
- * `exit_reason` (city_change | time | personal | other) e `exit_note`.
- */
-export async function leaveShelter(shelterClubId, volunteerUid, actor, feedback = {}) {
-  const { exit_reason, exit_note } = feedback || {};
-  return updateShelterVolunteer(
-    shelterClubId,
-    volunteerUid,
-    {
-      status: 'left',
-      ...(exit_reason ? { exit_reason } : {}),
-      ...(exit_note ? { exit_note } : {}),
-    },
-    actor,
-  );
 }
 
 /**
@@ -589,13 +605,15 @@ export async function withdrawVolunteerConsent(uid, input, actor) {
       // orderBy usa o índice de grupo que já existe; sem ele a consulta é recusada.
       query(collectionGroup(db, 'volunteers'), where('volunteer_uid', '==', uid), orderBy('volunteer_name')),
     );
-    if (!rostersSnap.empty) {
+    // Quem já saiu fica como está. O bloqueio é do abrigo: as rules não deixam a
+    // pessoa mexer nele, e um só recusado derrubaria a saída de todos os outros.
+    const leaving = rostersSnap.docs.filter((d) => ['active', 'paused'].includes(d.data().status));
+    if (leaving.length > 0) {
       const batch = writeBatch(db);
-      rostersSnap.docs.forEach((d) => {
-        const prev = d.data();
-        if (prev.status === 'left') return; // já saiu, não reescreve
+      leaving.forEach((d) => {
         batch.update(d.ref, {
           status: 'left',
+          status_changed_by: actor.uid,
           left_reason: 'consent_withdrawn',
           left_at: now,
           left_by: actor.uid,
@@ -603,7 +621,8 @@ export async function withdrawVolunteerConsent(uid, input, actor) {
         });
       });
       await batch.commit();
-      rostersUpdated = rostersSnap.size;
+      rostersUpdated = leaving.length;
+      await Promise.all(leaving.map((d) => notifyShelterOfOwnStatus(d.data().shelter_club_id, d.data(), 'left', actor)));
     }
   }
 
@@ -626,35 +645,4 @@ export async function withdrawVolunteerConsent(uid, input, actor) {
   });
 
   return { ok: true, scope, profileTouched, rostersUpdated, timestamp: now };
-}
-
-/**
- * Remove o doc do roster (hard delete). Apenas platform_admin.
- */
-export async function deleteShelterVolunteer(shelterClubId, volunteerUid, actor) {
-  if (!db) throw new Error('Firebase não disponível');
-  if (!actor?.uid) throw new Error('actor.uid é obrigatório');
-
-  const ref = shelterVolunteerRef(shelterClubId, volunteerUid);
-  const current = await getDoc(ref);
-  if (!current.exists()) return { id: volunteerUid, deleted: false };
-  const prev = current.data();
-  if (prev.shelter_club_id !== shelterClubId) {
-    throw new Error('Cross-tenant access blocked.');
-  }
-
-  await deleteDoc(ref);
-
-  await safeCreateAuditLog({
-    action: 'volunteer_roster_deleted',
-    actor,
-    details: { shelter_club_id: shelterClubId, volunteer_uid: volunteerUid },
-  }).catch((err) => {
-    logger.warn('volunteerProfileService.deleteShelterVolunteer', {
-      msg: 'audit failed (non-blocking — see [AUDIT_FAILURE] in logger.error)',
-      err: String(err),
-    });
-  });
-
-  return { id: volunteerUid, deleted: true };
 }

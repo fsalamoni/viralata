@@ -1,7 +1,8 @@
 /**
- * @fileoverview Domínio (view helpers): Voluntários v2 (Fase 2 — SHELTER_VOLUNTEERS_V2).
+ * @fileoverview Domínio (view helpers): lista de voluntários do abrigo.
  *
- * Funções PURAS (sem React/Firebase) para a tabela rica de voluntários:
+ * Funções PURAS (sem React/Firebase):
+ *  - filtros da lista ("quem posso chamar hoje?");
  *  - "disponível hoje" derivado da `availability` (dia da semana atual);
  *  - resumo do período de disponibilidade (dias + faixa de horário);
  *  - rótulos das atividades a que o voluntário se dispõe (skills).
@@ -16,6 +17,7 @@ import {
   VOLUNTEER_DAY_LABELS,
   VOLUNTEER_SKILL_LABELS,
 } from './volunteerProfile.js';
+import { normalizeText } from '../search.js';
 
 /** Rótulos curtos dos dias da semana (para chips/resumos compactos). */
 export const VOLUNTEER_DAY_SHORT_LABELS = Object.freeze({
@@ -123,4 +125,26 @@ export function volunteerActivityLabels(skills) {
   return skills
     .filter((s) => typeof s === 'string' && VOLUNTEER_SKILL_LABELS[s])
     .map((s) => VOLUNTEER_SKILL_LABELS[s]);
+}
+
+/** Filtros da lista, na ordem em que aparecem. */
+export const VOLUNTEER_FILTERS = Object.freeze([
+  { key: 'all', label: 'Todos' },
+  { key: 'today', label: 'Podem hoje' },
+  { key: 'paused', label: 'Pausados' },
+  { key: 'blocked', label: 'Bloqueados' },
+  { key: 'left', label: 'Saíram' },
+]);
+
+/** "Todos" não inclui quem saiu; os demais filtros são a própria situação. */
+export function filterVolunteers(volunteers, { filter = 'all', skill = '', search = '' } = {}, now = new Date()) {
+  const term = normalizeText(search).trim();
+  const matches = (v) => {
+    if (filter === 'all') return v.status !== 'left';
+    if (filter === 'today') return v.status === 'active' && isVolunteerAvailableToday(v.availability, now);
+    return v.status === filter;
+  };
+  return (volunteers || []).filter((v) => matches(v)
+    && (!skill || Boolean(v.skills?.includes(skill)))
+    && normalizeText(v.volunteer_name).includes(term));
 }

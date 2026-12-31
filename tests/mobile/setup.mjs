@@ -53,7 +53,7 @@ export default async function setup() {
   await put(`club_members/abrigo-sol_${dona}`, {
     club_id: 'abrigo-sol', user_id: dona, user_name: PEOPLE.dona.name, role: 'admin', joined_at: now,
   });
-  for (const who of ['caio', 'rui', 'gabi']) {
+  for (const who of ['caio', 'rui', 'gabi', 'nara']) {
     const uid = PEOPLE[who].session.localId;
     await put(`club_members/abrigo-sol_${uid}`, {
       club_id: 'abrigo-sol', user_id: uid, user_name: PEOPLE[who].name, role: 'admin', joined_at: now,
@@ -62,6 +62,14 @@ export default async function setup() {
   const iva = PEOPLE.iva.session.localId;
   await put(`club_members/abrigo-sol_${iva}`, {
     club_id: 'abrigo-sol', user_id: iva, user_name: PEOPLE.iva.name, role: 'member', permissions: { finance: true }, joined_at: now,
+  });
+  const lia = PEOPLE.lia.session.localId;
+  const help = { skills: ['dog_walking'], availability: [{ day_of_week: 'sat', start_time: '08:00', end_time: '12:00' }] };
+  const term = { terms_accepted_at: '2026-12-01T12:00:00.000Z', terms_version: '2026-07-10-v2', signature_text: PEOPLE.lia.name };
+  await put(`users/${lia}/volunteer_profile/main`, { ...help, ...term });
+  await put(`clubs/abrigo-sol/volunteers/${lia}`, {
+    shelter_club_id: 'abrigo-sol', volunteer_uid: lia, volunteer_name: PEOPLE.lia.name, status: 'active',
+    background_check_status: 'not_required', joined_at: '2026-12-01T12:00:00.000Z', ...help, ...term,
   });
   const pet = (name, more) => ({
     name, title: name, species: 'dog', size: 'medium', age_group: 'adult', gender: 'female', status: 'available', vaccinated: 'yes',

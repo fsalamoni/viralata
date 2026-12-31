@@ -1,171 +1,101 @@
-import React, { useMemo, useState } from 'react';
+/**
+ * Chamar para a equipe quem já usa a Viralata: buscar pelo nome e convidar em
+ * um toque. A pessoa recebe um aviso e decide.
+ */
+import { useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Search, UserPlus, Users, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import { useChatUserDirectory } from '@/modules/chat/hooks/useChat';
 import {
-  useClubMembers,
-  useClubInvites,
-  useInviteMembersToClub,
-  useCancelClubInvite,
+  useCancelClubInvite, useClubInvites, useClubMembers, useInviteMemberToClub,
 } from '@/modules/organizations/hooks/useClubs';
-import { plural } from '@/core/utils/plural';
+import { normalizeText } from '@/modules/shelter/domain/search';
 
-/**
- * Adicionar membros: lista navegável de TODOS os usuários da
- * plataforma, com busca, seleção múltipla e convite em lote. Os convidados
- * recebem um aviso no sino e decidem aceitar ou recusar.
- */
+const MIN_SEARCH = 2;
+const MAX_RESULTS = 8;
+
 export function ClubAddMembers({ club }) {
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState({}); // { uid: athlete }
-  const { data: athletes = [], isLoading } = useChatUserDirectory();
+  const term = normalizeText(search).trim();
+  const searching = term.length >= MIN_SEARCH;
+  const { data: people = [], isLoading, isError } = useChatUserDirectory({ enabled: searching });
   const { data: members = [] } = useClubMembers(club.id);
   const { data: invites = [] } = useClubInvites(club.id);
-  const inviteMany = useInviteMembersToClub(club);
+  const invite = useInviteMemberToClub(club);
   const cancelInvite = useCancelClubInvite(club.id);
 
-  const memberIds = useMemo(() => new Set(members.map((m) => m.user_id)), [members]);
-  const invitedIds = useMemo(() => new Set(invites.map((i) => i.user_id)), [invites]);
+  const taken = new Set([...members, ...invites].map((m) => m.user_id));
+  const found = searching
+    ? people.filter((p) => p.platform_name && !taken.has(p.id) && normalizeText(`${p.platform_name} ${p.city || ''}`).includes(term))
+    : [];
 
-  const memberName = (a) => a.platform_name || 'Usuário';
-
-  // Disponíveis = todos os perfis menos quem já é membro ou já tem convite.
-  const available = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return athletes
-      .filter((a) => a.id && !memberIds.has(a.id) && !invitedIds.has(a.id))
-      .filter((a) => {
-        if (!q) return true;
-        const hay = `${memberName(a)} ${a.city || ''}`.toLowerCase();
-        return hay.includes(q);
-      })
-      .sort((a, b) => memberName(a).localeCompare(memberName(b), 'pt-BR'));
-  }, [athletes, memberIds, invitedIds, search]);
-
-  const toggle = (a) => setSelected((p) => {
-    const n = { ...p };
-    if (n[a.id]) delete n[a.id];
-    else n[a.id] = a;
-    return n;
-  });
-
-  const handleInviteSelected = async () => {
-    const targets = Object.values(selected).map((a) => ({
-      user_id: a.id,
-      user_name: memberName(a),
-      photo_url: a.photo_url || '',
-    }));
+  const run = async (promise, success) => {
     try {
-      const { invited, failed } = await inviteMany.mutateAsync(targets);
-      setSelected({});
-      if (invited > 0) toast.success(`${plural(invited, 'convite enviado', 'convites enviados')}.${failed ? ` ${plural(failed, 'falhou', 'falharam')}.` : ''}`);
-      else toast.error('Não foi possível enviar os convites.');
+      await promise;
+      toast.success(success);
     } catch (err) {
-      toast.error(err.message || 'Não foi possível convidar.');
-    }
-  };
-
-  const handleCancel = async (inv) => {
-    try {
-      await cancelInvite.mutateAsync(inv);
-      toast.success('Convite cancelado.');
-    } catch (err) {
-      toast.error(err.message || 'Não foi possível cancelar o convite.');
+      toast.error(err?.message || 'Não foi possível concluir. Tente de novo.');
     }
   };
 
   return (
-    <section className="arena-section-card rounded-xl">
+    <section className="arena-section-card">
       <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title flex items-center gap-2 text-base"><UserPlus className="h-4 w-4" /> Adicionar membros</h3>
-        <p className="arena-section-card-description">Selecione usuários da plataforma e envie convites. Eles recebem um aviso e decidem aceitar.</p>
+        <h3 className="arena-section-card-title">Chamar quem já usa a Viralata</h3>
+        <p className="arena-section-card-description">A pessoa recebe um aviso e decide se aceita.</p>
       </div>
-      <div className="arena-section-card-body space-y-3 p-6 pt-0 sm:p-7 sm:pt-0">
+      <div className="arena-section-card-body space-y-4">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filtrar por nome ou cidade"
-            className="pl-9"
-          />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input type="search" aria-label="Buscar pessoa" placeholder="Buscar pelo nome ou cidade" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
 
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">Carregando usuários…</p>
-        ) : available.length === 0 ? (
-          <div className="flex items-center gap-2 rounded-lg bg-secondary/40 px-3 py-4 text-sm text-muted-foreground">
-            <Users className="h-4 w-4 shrink-0" />
-            {search.trim() ? 'Nenhum usuário encontrado para esse filtro.' : 'Todos os usuários já são membros ou já foram convidados.'}
-          </div>
-        ) : (
-          <div className="max-h-80 space-y-1.5 overflow-y-auto rounded-lg border border-border p-1.5">
-            {available.map((a) => {
-              const isSel = !!selected[a.id];
-              return (
-                <button
-                  type="button"
-                  key={a.id}
-                  onClick={() => toggle(a)}
-                  className={`flex w-full items-center gap-3 rounded-lg border p-2.5 text-left transition-colors ${
-                    isSel ? 'border-primary/40 bg-primary/5' : 'border-transparent hover:bg-secondary/40'
-                  }`}
-                >
-                  <div className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isSel ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background'}`}>
-                    {isSel && <Check className="h-3 w-3" />}
-                  </div>
-                  {a.photo_url ? (
-                    <img src={a.photo_url} alt="" className="h-8 w-8 shrink-0 rounded-full border border-primary/10 object-cover" />
-                  ) : (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-medium text-secondary-foreground">
-                      {(memberName(a)[0] || 'U').toUpperCase()}
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium text-foreground">{memberName(a)}</div>
-                    <div className="truncate text-xs text-muted-foreground">
-                      {[a.city, a.state].filter(Boolean).join(' / ')}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {Object.keys(selected).length > 0 && (
-          <div className="flex items-center justify-between rounded-xl bg-primary/10 px-4 py-3">
-            <span className="text-sm font-semibold text-primary">{plural(Object.keys(selected).length, 'selecionado')}</span>
-            <Button size="sm" onClick={handleInviteSelected} disabled={inviteMany.isPending}>
-              {inviteMany.isPending ? 'Enviando...' : 'Enviar convites'}
-            </Button>
+        {searching && (
+          <div aria-live="polite">
+            {isLoading && <p className="text-sm text-muted-foreground">Buscando…</p>}
+            {isError && <p className="text-sm text-destructive">Não foi possível buscar. Tente de novo.</p>}
+            {!isLoading && !isError && found.length === 0 && (
+              <p className="text-sm text-muted-foreground">Ninguém encontrado. Se a pessoa ainda não tem conta, envie o link de convite.</p>
+            )}
+            <ul className="divide-y divide-border">
+              {found.slice(0, MAX_RESULTS).map((p) => (
+                <li key={p.id} className="flex items-center gap-3 py-2">
+                  <UserAvatar name={p.platform_name} photoUrl={p.photo_url} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-foreground">{p.platform_name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{[p.city, p.state].filter(Boolean).join(', ')}</span>
+                  </span>
+                  <Button
+                    size="sm"
+                    disabled={invite.isPending}
+                    onClick={() => run(invite.mutateAsync({ user_id: p.id, user_name: p.platform_name, photo_url: p.photo_url || '' }), `Convite enviado para ${p.platform_name}.`)}
+                  >
+                    Convidar
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            {found.length > MAX_RESULTS && <p className="pt-2 text-xs text-muted-foreground">Há mais resultados. Escreva mais um pedaço do nome.</p>}
           </div>
         )}
 
         {invites.length > 0 && (
-          <div className="mt-6">
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Convites pendentes ({invites.length})</h4>
-            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+          <div>
+            <h4 className="text-sm font-semibold text-foreground">Convites sem resposta ({invites.length})</h4>
+            <ul className="divide-y divide-border">
               {invites.map((inv) => (
-                <div key={inv.id} className="flex items-center justify-between rounded-lg border border-border p-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    {inv.photo_url ? (
-                      <img src={inv.photo_url} alt="" className="h-6 w-6 shrink-0 rounded-full object-cover" />
-                    ) : (
-                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-medium text-secondary-foreground">
-                        {(inv.user_name?.[0] || 'U').toUpperCase()}
-                      </div>
-                    )}
-                    <span className="truncate text-sm text-foreground">{inv.user_name}</span>
-                  </div>
-                  <Button size="sm" variant="ghost" className="h-7 px-2 text-destructive hover:text-destructive" onClick={() => handleCancel(inv)} disabled={cancelInvite.isPending}>
-                    <X className="h-3.5 w-3.5" />
+                <li key={inv.id} className="flex items-center gap-3 py-2">
+                  <UserAvatar name={inv.user_name} photoUrl={inv.photo_url} />
+                  <span className="min-w-0 flex-1 truncate text-sm text-foreground">{inv.user_name}</span>
+                  <Button size="sm" variant="ghost" disabled={cancelInvite.isPending} onClick={() => run(cancelInvite.mutateAsync(inv), 'Convite cancelado.')}>
+                    Cancelar
                   </Button>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         )}
       </div>

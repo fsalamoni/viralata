@@ -1,237 +1,257 @@
 /**
- * @fileoverview Componente: VolunteersRoster (Fase 13).
- *
- * Lista de voluntários do abrigo, com filtros por status, badges de
- * background check, ações (pausar, retomar, bloquear, aprovar BG check).
- *
- * Feature flag: `shelter_volunteer_profile_v1` (default OFF, ENFORCED at runtime).
+ * Voluntários do abrigo: uma linha por pessoa, que abre com contato, ajuda
+ * oferecida e ações. Os filtros respondem "quem posso chamar hoje?".
  */
-
-import { confirmDialog } from '@/components/ui/confirm-provider';
-import { Users } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { EmptyState } from '@/components/ui/empty-state';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
+import { Edit2, HeartHandshake, MapPin, UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
+import { ErrorState } from '@/components/ErrorState';
 import { Badge } from '@/components/ui/badge';
-import { useToast } from '@/components/ui/use-toast';
+import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-provider';
 import {
-  VOLUNTEER_SHELTER_STATUS,
-  VOLUNTEER_BG_CHECK_STATUS,
-  canVolunteerParticipate,
-} from '@/modules/shelter/domain/operational/volunteerProfile';
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { parseTimestamp } from '@/core/utils/timestamp';
+import { cn } from '@/core/lib/utils';
+import { ContactLinks, PersonRow } from '@/modules/users/components/PersonRow';
+import { VOLUNTEER_SKILL_LABELS } from '@/modules/shelter/domain/operational/volunteerProfile';
 import {
-  useShelterVolunteers,
-  useUpdateShelterVolunteer,
-  useLeaveShelter,
-  useDeleteShelterVolunteer,
-} from '@/modules/shelter/hooks/useVolunteerProfile';
-import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
-import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
-import { useClub, useMyMembership } from '@/modules/organizations/hooks/useClubs';
-import { useAuth } from '@/core/lib/FirebaseAuthContext';
-import {
-  canManageVolunteers,
-  canManageVolunteerStatus,
-  canManageVolunteerBG,
-  canDeleteVolunteer,
-} from '@/modules/organizations/domain/permissions';
+  VOLUNTEER_FILTERS, availabilityPeriodSummary, filterVolunteers, isVolunteerAvailableToday, volunteerActivityLabels,
+} from '@/modules/shelter/domain/operational/volunteerRosterView';
+import { useShelterVolunteers, useUpdateShelterVolunteer } from '@/modules/shelter/hooks/useVolunteerProfile';
 
-const SHELTER_STATUS_LABELS = {
-  active: 'Ativo', paused: 'Pausado', blocked: 'Bloqueado', left: 'Saiu',
+const STATUS_BADGE = { paused: 'Pausado', blocked: 'Bloqueado', left: 'Saiu' };
+const CHECK_TEXT = {
+  not_required: 'não pedida',
+  pending: 'aguardando a sua resposta',
+  approved: 'aprovada',
+  rejected: 'recusada',
 };
-const SHELTER_STATUS_TONES = {
-  active: 'bg-green-100 text-green-900',
-  paused: 'bg-amber-100 text-amber-900',
-  blocked: 'bg-red-100 text-red-900',
-  left: 'bg-zinc-100 text-zinc-700',
-};
-const BG_CHECK_LABELS = {
-  not_required: 'Não exigido',
-  pending: 'Pendente',
-  approved: 'Aprovado',
-  rejected: 'Rejeitado',
-};
-const BG_CHECK_TONES = {
-  not_required: 'bg-zinc-100 text-zinc-700',
-  pending: 'bg-amber-100 text-amber-900',
-  approved: 'bg-green-100 text-green-900',
-  rejected: 'bg-red-100 text-red-900',
-};
+const SEARCH_FROM = 8;
 
-export function VolunteersRoster({ shelterClubId, actor, canAbriho }) {
-  const isV1Enabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEER_PROFILE_V1);
-  const [statusFilter, setStatusFilter] = useState(null);
-  const { data: volunteers = [], isLoading, isError, refetch } = useShelterVolunteers(shelterClubId, { status: statusFilter });
+/**
+ * @param {object} props
+ * @param {string} props.shelterClubId
+ * @param {{uid: string}} props.actor
+ * @param {boolean} props.canInvite quem cuida da equipe pode chamar o voluntário para ela
+ * @param {Set<string>} props.memberIds quem já está na equipe
+ * @param {(volunteer: object) => Promise<unknown>} props.onInvite
+ */
+export function VolunteersRoster({ shelterClubId, actor, canInvite, memberIds, onInvite }) {
+  const { data: volunteers = [], isLoading, isError, refetch } = useShelterVolunteers(shelterClubId);
+  const [filter, setFilter] = useState('all');
+  const [skill, setSkill] = useState('');
+  const [search, setSearch] = useState('');
 
-  const updateMutation = useUpdateShelterVolunteer(shelterClubId, null); // sobrescrito por item
-  const leaveMutation = useLeaveShelter(shelterClubId);
-  const deleteMutation = useDeleteShelterVolunteer(shelterClubId);
-  const { toast } = useToast();
-
-  const { data: club } = useClub(shelterClubId);
-  const { data: membership } = useMyMembership(shelterClubId);
-  const { user } = useAuth();
-  const uid = user?.uid;
-  const perm = canAbriho === undefined ? canManageVolunteers(club, membership, uid) : Boolean(canAbriho);
-  const canManageStatus = canManageVolunteerStatus(club, membership, uid);
-  const canManageBG = canManageVolunteerBG(club, membership, uid);
-  const canDeleteVol = canDeleteVolunteer(club, membership, uid);
-
-  if (!isV1Enabled) return null;
-  if (!shelterClubId) return <p className="text-sm text-muted-foreground">Selecione um abrigo.</p>;
   if (isLoading) {
     return (
       <div className="space-y-2" aria-busy="true" aria-label="Carregando voluntários">
-        <Skeleton className="h-16 w-full rounded-lg" />
-        <Skeleton className="h-16 w-full rounded-lg" />
-        <Skeleton className="h-16 w-full rounded-lg" />
+        <Skeleton className="h-14 w-full rounded-xl" />
+        <Skeleton className="h-14 w-full rounded-xl" />
+        <Skeleton className="h-14 w-full rounded-xl" />
       </div>
     );
   }
-  if (isError) {
+  if (isError) return <ErrorState title="Não foi possível carregar os voluntários" onRetry={refetch} />;
+
+  const invite = `${window.location.origin}/voluntarios/seja?abrigo=${shelterClubId}`;
+  const copyInvite = () => navigator.clipboard.writeText(invite)
+    .then(() => toast.success('Link copiado.', { description: 'Envie para quem quer ajudar.' }))
+    .catch(() => toast.info('Copie o link:', { description: invite }));
+
+  if (volunteers.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        Não foi possível carregar os voluntários.{' '}
-        <button type="button" className="underline" onClick={() => refetch()}>Tentar de novo</button>
-      </p>
+      <EmptyState
+        icon={HeartHandshake}
+        title="Nenhum voluntário ainda"
+        description="Envie o link de inscrição para quem quer ajudar. Quem se inscrever aparece aqui."
+        action={<Button onClick={copyInvite}>Copiar link de inscrição</Button>}
+      />
     );
   }
 
-  const handleBgCheck = async (volunteerUid, newStatus) => {
-    try {
-      await updateMutation.mutateAsync({
-        input: { background_check_status: newStatus },
-        actor,
-      });
-      toast({ title: `Background check → ${BG_CHECK_LABELS[newStatus]}` });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  const handleStatusChange = async (volunteerUid, newStatus) => {
-    try {
-      await updateMutation.mutateAsync({ input: { status: newStatus }, actor });
-      toast({ title: `Status → ${SHELTER_STATUS_LABELS[newStatus]}` });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
-
-  const handleRemove = async (volunteerUid) => {
-    if (!(await confirmDialog({ title: 'Remover este voluntário da rostagem? (hard delete, use com cuidado)' }))) return;
-    try {
-      await deleteMutation.mutateAsync({ volunteerUid, actor });
-      toast({ title: 'Voluntário removido.' });
-    } catch (err) {
-      toast({ title: 'Erro', description: String(err?.message || err), variant: 'destructive' });
-    }
-  };
+  const count = (key) => filterVolunteers(volunteers, { filter: key }).length;
+  const filters = VOLUNTEER_FILTERS.filter(({ key }) => key === 'all' || key === filter || count(key) > 0);
+  const skills = Object.keys(VOLUNTEER_SKILL_LABELS).filter((key) => volunteers.some((v) => v.skills?.includes(key)));
+  const shown = filterVolunteers(volunteers, { filter, skill, search });
 
   return (
-    <section className="arena-section-card">
-      <div className="arena-section-card-header">
-        <h3 className="arena-section-card-title">Voluntários ({volunteers.length})</h3>
-        <div className="flex gap-2 flex-wrap pt-2">
-          <Button
-            size="sm"
-            variant={statusFilter === null ? 'default' : 'outline'}
-            onClick={() => setStatusFilter(null)}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {filters.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
+            className={cn(
+              'min-h-[2.5rem] rounded-full border px-3 text-sm font-medium',
+              filter === key ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground hover:border-primary/40',
+            )}
           >
-            Todos
-          </Button>
-          {VOLUNTEER_SHELTER_STATUS.map((s) => (
-            <Button
-              key={s}
-              size="sm"
-              variant={statusFilter === s ? 'default' : 'outline'}
-              onClick={() => setStatusFilter(s)}
-            >
-              {SHELTER_STATUS_LABELS[s]}
-            </Button>
-          ))}
-        </div>
-      </div>
-      <div className="arena-section-card-body">
-        {volunteers.length === 0 ? (
-          <EmptyState
-            icon={Users}
-            title="Nenhum voluntário ainda"
-            description="Compartilhe a página do abrigo ou o link /voluntarios/seja para receber as primeiras inscrições."
-          />
-        ) : (
-          <ul className="space-y-3">
-            {volunteers.map((v) => (
-              <li key={v.id} className="border rounded p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <strong className="text-sm">{v.volunteer_name}</strong>
-                    <Badge className={SHELTER_STATUS_TONES[v.status]}>
-                      {SHELTER_STATUS_LABELS[v.status]}
-                    </Badge>
-                    <Badge className={BG_CHECK_TONES[v.background_check_status]}>
-                      BG: {BG_CHECK_LABELS[v.background_check_status]}
-                    </Badge>
-                    {canVolunteerParticipate(v) ? (
-                      <Badge className="bg-blue-100 text-blue-900">Pode participar</Badge>
-                    ) : (
-                      <Badge className="bg-zinc-100 text-zinc-700">Não pode participar</Badge>
-                    )}
-                  </div>
-                  {v.volunteer_email && (
-                    <p className="text-xs text-muted-foreground mt-1">{v.volunteer_email}</p>
-                  )}
-                  {v.background_check_notes && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Observação: {v.background_check_notes}
-                    </p>
-                  )}
-                </div>
-                {perm && v.status !== 'left' && (
-                  <div className="flex gap-1 flex-wrap">
-                    {canManageBG && v.background_check_status === 'pending' && (
-                      <>
-                        <Button size="sm" variant="outline" onClick={() => handleBgCheck(v.id, 'approved')}>
-                          Aprovar BG
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => handleBgCheck(v.id, 'rejected')}>
-                          Rejeitar BG
-                        </Button>
-                      </>
-                    )}
-                    {canManageStatus && v.status === 'active' && (
-                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(v.id, 'paused')}>
-                        Pausar
-                      </Button>
-                    )}
-                    {canManageStatus && v.status === 'paused' && (
-                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(v.id, 'active')}>
-                        Retomar
-                      </Button>
-                    )}
-                    {canManageStatus && v.status === 'active' && (
-                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(v.id, 'blocked')}>
-                        Bloquear
-                      </Button>
-                    )}
-                    {canManageStatus && (
-                      <Button size="sm" variant="ghost" onClick={() => handleStatusChange(v.id, 'left')}>
-                        Marcar saída
-                      </Button>
-                    )}
-                    {canDeleteVol && (
-                      <Button size="sm" variant="ghost" className="text-red-700" onClick={() => handleRemove(v.id)}>
-                        Excluir
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+            {label} ({count(key)})
+          </button>
+        ))}
+        {skills.length > 1 && (
+          <select
+            aria-label="Filtrar pelo que a pessoa faz"
+            value={skill}
+            onChange={(e) => setSkill(e.target.value)}
+            className="min-h-[2.5rem] min-w-0 max-w-full rounded-full border border-border bg-background px-3 text-sm"
+          >
+            <option value="">Qualquer ajuda</option>
+            {skills.map((key) => <option key={key} value={key}>{VOLUNTEER_SKILL_LABELS[key]}</option>)}
+          </select>
         )}
+        <Button size="sm" variant="outline" className="min-h-[2.5rem] sm:ml-auto" onClick={copyInvite}>
+          <UserPlus className="mr-1.5 h-4 w-4" aria-hidden="true" /> Copiar link de inscrição
+        </Button>
       </div>
-    </section>
+      {volunteers.length > SEARCH_FROM && (
+        <Input type="search" aria-label="Buscar voluntário" placeholder="Buscar pelo nome" value={search} onChange={(e) => setSearch(e.target.value)} />
+      )}
+
+      {shown.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Ninguém com esse filtro.</p>
+      ) : (
+        <ul className="space-y-2">
+          {shown.map((v) => (
+            <Volunteer
+              key={v.id}
+              volunteer={v}
+              shelterClubId={shelterClubId}
+              actor={actor}
+              isMember={memberIds.has(v.id)}
+              onInvite={canInvite && !memberIds.has(v.id) ? () => onInvite(v) : null}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
+
+function Volunteer({ volunteer: v, shelterClubId, actor, isMember, onInvite }) {
+  const update = useUpdateShelterVolunteer(shelterClubId);
+  const [editingAddress, setEditingAddress] = useState(false);
+  const name = v.volunteer_name || 'esta pessoa';
+  const activities = volunteerActivityLabels(v.skills);
+  const period = availabilityPeriodSummary(v.availability);
+  const check = v.background_check_status || 'not_required';
+  const accepted = parseTimestamp(v.terms_accepted_at);
+  const gone = v.status === 'left';
+
+  const save = async (input, success) => {
+    try {
+      await update.mutateAsync({ volunteerUid: v.id, input, actor });
+      toast.success(success);
+      return true;
+    } catch (err) {
+      toast.error(err?.message || 'Não foi possível salvar. Tente de novo.');
+      return false;
+    }
+  };
+  const block = async () => {
+    const ok = await confirmDialog({ title: `Bloquear ${name}?`, description: 'A pessoa deixa de ver e de entrar nas escalas do abrigo. Dá para desbloquear depois.', confirmLabel: 'Bloquear' });
+    if (ok) save({ status: 'blocked' }, 'Pessoa bloqueada.');
+  };
+  const leave = async () => {
+    const ok = await confirmDialog({ title: `${name} saiu do voluntariado?`, description: 'A pessoa sai da lista. Se quiser voltar, ela mesma se inscreve de novo.', confirmLabel: 'Sim, saiu' });
+    if (ok) save({ status: 'left' }, 'Saída registrada.');
+  };
+  const action = (label, onClick, props) => (
+    <Button size="sm" variant="outline" disabled={update.isPending} onClick={onClick} {...props}>{label}</Button>
+  );
+
+  return (
+    <PersonRow
+      name={v.volunteer_name}
+      photoUrl={v.volunteer_photo_url}
+      summary={[period, activities.join(', ')].filter(Boolean).join(' · ') || 'Ainda não disse como quer ajudar'}
+      badges={(
+        <>
+          {STATUS_BADGE[v.status] && <Badge variant="outline">{STATUS_BADGE[v.status]}</Badge>}
+          {v.status === 'active' && isVolunteerAvailableToday(v.availability) && <Badge className="border-transparent bg-success/10 text-success">Pode hoje</Badge>}
+          {!gone && check === 'pending' && <Badge className="border-transparent bg-primary/10 text-primary">Checagem pendente</Badge>}
+          {isMember && <Badge variant="outline">Também é da equipe</Badge>}
+        </>
+      )}
+    >
+      <ContactLinks phone={v.volunteer_phone} email={v.volunteer_email} />
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{v.volunteer_address || 'Endereço não anotado'}</span>
+        {!gone && (
+          <button type="button" className="inline-flex min-h-[2rem] items-center gap-1 font-medium text-primary hover:underline" onClick={() => setEditingAddress(true)}>
+            <Edit2 className="h-3 w-3" aria-hidden="true" /> {v.volunteer_address ? 'Mudar' : 'Anotar'}
+          </button>
+        )}
+      </p>
+      {accepted && (
+        <p className="text-xs text-muted-foreground">
+          <Link to="/voluntarios/termo" className="underline">Termo de voluntariado</Link> aceito em {accepted.toLocaleDateString('pt-BR')}
+        </p>
+      )}
+
+      {!gone && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">Checagem de antecedentes: {CHECK_TEXT[check]}</span>
+          {check === 'not_required' && action('Pedir checagem', () => save({ background_check_status: 'pending' }, 'Enquanto a checagem não for aprovada, a pessoa não entra em escalas.'), { variant: 'ghost' })}
+          {check === 'pending' && action('Aprovar', () => save({ background_check_status: 'approved' }, 'Checagem aprovada.'))}
+          {check === 'pending' && action('Recusar', () => save({ background_check_status: 'rejected' }, 'Checagem recusada.'))}
+          {['approved', 'rejected'].includes(check) && action('Rever', () => save({ background_check_status: 'pending' }, 'Checagem reaberta.'), { variant: 'ghost' })}
+          {v.background_check_notes && <span className="basis-full text-xs text-muted-foreground">Observação: {v.background_check_notes}</span>}
+        </div>
+      )}
+
+      {!gone && (
+        <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+          {onInvite && action('Chamar para a equipe', onInvite)}
+          {v.status === 'active' && action('Pausar', () => save({ status: 'paused' }, 'Voluntariado pausado.'))}
+          {v.status === 'paused' && action('Retomar', () => save({ status: 'active' }, 'De volta à ativa.'))}
+          {v.status === 'blocked' && action('Desbloquear', () => save({ status: 'active' }, 'Pessoa desbloqueada.'))}
+          {v.status !== 'blocked' && action('Bloquear', block, { variant: 'ghost', className: 'text-destructive' })}
+          {v.status !== 'blocked' && action('Marcar que saiu', leave, { variant: 'ghost' })}
+        </div>
+      )}
+
+      {editingAddress && (
+        <AddressDialog
+          name={name}
+          initial={v.volunteer_address || ''}
+          pending={update.isPending}
+          onClose={() => setEditingAddress(false)}
+          onSave={async (address) => { if (await save({ volunteer_address: address }, 'Endereço salvo.')) setEditingAddress(false); }}
+        />
+      )}
+    </PersonRow>
+  );
+}
+
+function AddressDialog({ name, initial, pending, onClose, onSave }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Endereço de {name}</DialogTitle>
+          <DialogDescription>Só quem cuida dos voluntários e a própria pessoa veem.</DialogDescription>
+        </DialogHeader>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave(value.trim()); }}>
+          <Input aria-label="Endereço" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Rua, número, bairro, cidade" maxLength={240} />
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+            <Button type="submit" disabled={pending}>Salvar</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default VolunteersRoster;

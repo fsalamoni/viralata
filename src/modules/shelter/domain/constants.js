@@ -95,16 +95,6 @@ export const SHELTER_FEATURE_FLAG = Object.freeze({
   // inline na UI. Default OFF. Fundação das Fases 1–3 (Pessoas). Ver
   // docs/ROADMAP_SHELTER_ADMIN_V2.md.
   SHELTER_ACTIONABLE_NOTIFICATIONS_V1: 'shelter_actionable_notifications_v1',
-  // ROADMAP V2 · Fase 2 — Pessoas · Voluntários. Enriquece a aba "Voluntários":
-  // deixa explícito que voluntário é um "membro" TRANSITÓRIO (não permanente),
-  // que pode ser PROMOVIDO a membro por quem tem atribuição; adiciona convite/
-  // promoção por notificação (aceitar/recusar inline via Fase 0), tabela rica
-  // (atividades a que se dispõe, "disponível hoje", período, contato/endereço),
-  // referência dos blocos de permissão concedíveis e status/link do termo de
-  // voluntariado. Com a flag OFF, a rostagem de voluntários atual é renderizada
-  // sem alteração. Default OFF. Depende das Fases 0 e 1. Ver
-  // docs/ROADMAP_SHELTER_ADMIN_V2.md.
-  SHELTER_VOLUNTEERS_V2: 'shelter_volunteers_v2',
 
   // Fase 6 — Documentos do abrigo. Central de documentos (nova sub-aba em
   // Configurações) que unifica formulários, termos e contratos do abrigo com
@@ -250,10 +240,6 @@ export const SHELTER_FEATURE_FLAG_META = Object.freeze({
   [SHELTER_FEATURE_FLAG.SHELTER_ACTIONABLE_NOTIFICATIONS_V1]: {
     label: 'Responder convite pelo sino',
     description: 'Aceitar ou recusar um convite sem sair da tela.',
-  },
-  [SHELTER_FEATURE_FLAG.SHELTER_VOLUNTEERS_V2]: {
-    label: 'Abrigos: voluntários com agenda',
-    description: 'Quem está disponível hoje, contatos e convite para virar equipe. Depende de Voluntários.',
   },
   [SHELTER_FEATURE_FLAG.SHELTER_DOCUMENTS_V1]: {
     label: 'Abrigos: documentos',

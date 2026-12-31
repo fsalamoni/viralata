@@ -64,11 +64,9 @@ export const CLUB_ROLE_LABELS = Object.freeze({
 });
 
 /**
- * Permissões granulares do painel de administração da organização.
- * O proprietário (`clubs.created_by`) sempre tem as 5, de forma implícita e
- * não editável pela UI. Um administrador comum sem `permissions` explícito
- * também é tratado como tendo todas (compatibilidade com admins criados
- * antes desta granularidade existir) — ver `domain/permissions.js`.
+ * O que um membro da equipe pode fazer no painel. São as chaves que as rules
+ * conferem (`hasClubPermission`), mais `team`, que vem junto com o papel de
+ * administrador (ver `domain/permissions.js`).
  */
 export const CLUB_PERMISSION = Object.freeze({
   ANIMALS: 'animals',
@@ -76,36 +74,10 @@ export const CLUB_PERMISSION = Object.freeze({
   DONATIONS: 'donations',
   FEED: 'feed',
   TEAM: 'team',
-  // TASK-231: granular volunteer permissions. O escopo raiz é
-  // `volunteers` (chave usada em firestore.rules via hasClubPermission).
-  // As sub-permissões (`:read`, `:manage_status`, `:bg_check`, `:bulk`,
-  // `:delete`) são consultadas apenas client-side via hasClubPermission(
-  // membership, 'volunteers:manage_status') e similares — Firestore
-  // rules tratam a chave raiz `volunteers` como booleana única
-  // (granularidade extra fica para o painel de equipe, não para rules).
   VOLUNTEERS: 'volunteers',
-  VOLUNTEERS_READ: 'volunteers:read',
-  VOLUNTEERS_MANAGE_STATUS: 'volunteers:manage_status',
-  VOLUNTEERS_BG_CHECK: 'volunteers:bg_check',
-  VOLUNTEERS_BULK: 'volunteers:bulk',
-  VOLUNTEERS_DELETE: 'volunteers:delete',
 });
 
 export const CLUB_PERMISSION_KEYS = Object.freeze(Object.values(CLUB_PERMISSION));
-
-export const CLUB_PERMISSION_LABELS = Object.freeze({
-  [CLUB_PERMISSION.ANIMALS]: 'Gerenciar animais',
-  [CLUB_PERMISSION.FINANCE]: 'Prestação de contas',
-  [CLUB_PERMISSION.DONATIONS]: 'Chamados de doação',
-  [CLUB_PERMISSION.FEED]: 'Publicar no mural',
-  [CLUB_PERMISSION.TEAM]: 'Gerenciar equipe',
-  [CLUB_PERMISSION.VOLUNTEERS]: 'Voluntários (geral)',
-  [CLUB_PERMISSION.VOLUNTEERS_READ]: 'Voluntários — apenas ler',
-  [CLUB_PERMISSION.VOLUNTEERS_MANAGE_STATUS]: 'Voluntários — pausar/retomar/bloquear',
-  [CLUB_PERMISSION.VOLUNTEERS_BG_CHECK]: 'Voluntários — aprovar/rejeitar background check',
-  [CLUB_PERMISSION.VOLUNTEERS_BULK]: 'Voluntários — importação/exportação em massa',
-  [CLUB_PERMISSION.VOLUNTEERS_DELETE]: 'Voluntários — remover definitivamente',
-});
 
 /** Estado de um pedido de ingresso (não-membro pede para entrar na organização). */
 export const JOIN_REQUEST_STATUS = Object.freeze({
@@ -223,11 +195,11 @@ export const PRIVACY_LEVEL = Object.freeze({
   PRIVATE: 'private',       // visível apenas para o próprio membro
 });
 
+/** As opções da tela. `followers` alcança as mesmas pessoas que `members`. */
 export const PRIVACY_LEVEL_LABELS = Object.freeze({
-  [PRIVACY_LEVEL.PUBLIC]: 'Público (toda a plataforma)',
-  [PRIVACY_LEVEL.FOLLOWERS]: 'Apenas seguidores / membros do abrigo',
-  [PRIVACY_LEVEL.MEMBERS]: 'Apenas para a equipe do abrigo',
-  [PRIVACY_LEVEL.PRIVATE]: 'Apenas para mim',
+  [PRIVACY_LEVEL.PUBLIC]: 'Todos veem',
+  [PRIVACY_LEVEL.MEMBERS]: 'Só a equipe vê',
+  [PRIVACY_LEVEL.PRIVATE]: 'Só a própria pessoa vê',
 });
 
 /** Ordem de "abertura" (do mais aberto para o mais restrito) para
@@ -264,17 +236,6 @@ export const MEMBER_FIELD = Object.freeze({
   TITLE: 'title',
   BIO: 'bio',
   HISTORY: 'history',
-});
-
-export const MEMBER_FIELD_LABELS = Object.freeze({
-  [MEMBER_FIELD.FULL_NAME]: 'Nome completo',
-  [MEMBER_FIELD.PHOTO]: 'Foto',
-  [MEMBER_FIELD.PHONE]: 'Telefone',
-  [MEMBER_FIELD.EMAIL]: 'E-mail',
-  [MEMBER_FIELD.WHATSAPP]: 'WhatsApp',
-  [MEMBER_FIELD.TITLE]: 'Função / cargo',
-  [MEMBER_FIELD.BIO]: 'Descrição',
-  [MEMBER_FIELD.HISTORY]: 'Histórico no abrigo',
 });
 
 /** Quais campos do member são visíveis por padrão em cada nível de privacidade. */

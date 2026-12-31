@@ -8,13 +8,15 @@
 
 import { useMemo, useState } from 'react';
 import {
-  Check, Copy, Home, Mail, MapPin, MessageCircle, Phone, Plus, Trash2,
+  Check, Copy, Home, MapPin, Plus, Trash2,
 } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 import { Skeleton } from '@/components/ui/skeleton';
+import { UserAvatar } from '@/components/ui/user-avatar';
+import { ContactLinks } from '@/modules/users/components/PersonRow';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -53,10 +55,6 @@ const ENV_LABELS = {
   shelter_facility: 'Instalação tipo abrigo',
 };
 
-function initials(name) {
-  return String(name || 'L').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || 'L';
-}
-
 export function FostersAdminTab({ shelterClubId, actor, canAbriho = false }) {
   const { data: placements = [], isLoading, isError, refetch } = useFosters(shelterClubId);
 
@@ -82,12 +80,14 @@ export function FostersAdminTab({ shelterClubId, actor, canAbriho = false }) {
 
   const handlePromote = async (home) => {
     if (memberIds.has(home.foster_uid)) {
-      toast({ title: 'Este lar já é membro da equipe.' });
+      toast({ title: 'Esta pessoa já é da equipe.' });
       return;
     }
     if (!(await confirmDialog({
-      title: `Promover "${home.name || 'lar temporário'}" a membro permanente?`,
-      description: 'Um convite será enviado por notificação. A pessoa aceita ou recusa no próprio sino. Ao aceitar, torna-se membro e pode receber atribuições.',
+      title: `Chamar ${home.name || 'esta pessoa'} para a equipe?`,
+      description: 'A pessoa recebe um aviso e decide se aceita. Depois, em Pessoas, você diz o que ela pode fazer no painel.',
+      confirmLabel: 'Enviar convite',
+      destructive: false,
     }))) return;
     try {
       await inviteMember.mutateAsync({
@@ -96,7 +96,7 @@ export function FostersAdminTab({ shelterClubId, actor, canAbriho = false }) {
         user_email: home.email || '',
         photo_url: '',
       });
-      toast({ title: 'Convite enviado', description: 'O lar temporário receberá uma notificação para aceitar ou recusar.' });
+      toast({ title: 'Convite enviado.' });
     } catch (err) {
       toast({ title: 'Não foi possível convidar', description: String(err?.message || err), variant: 'destructive' });
     }
@@ -125,7 +125,7 @@ export function FostersAdminTab({ shelterClubId, actor, canAbriho = false }) {
           <div>
             <h3 className="arena-section-card-title">Quem pode acolher ({homes.length})</h3>
             <p className="arena-section-card-description">
-              Voluntários que recebem um pet em casa por um tempo. Para dar acesso ao painel, promova a membro.
+              Voluntários que recebem um pet em casa por um tempo.
             </p>
           </div>
           <Button size="sm" variant="outline" onClick={() => copyFosterInvite(shelterClubId, toast)}>
@@ -198,7 +198,6 @@ function HomeCard({ home, isMember, canManage, canPromote, promoting, onPropose,
   const period = fosterAvailabilityPeriodSummary(home.availability_dates);
   const petTypes = fosterPetTypeLabels(home.accepted_pet_types);
   const capacity = fosterCapacitySummary(home.capacity);
-  const phone = String(home.phone || '').replace(/\D/g, '');
   const details = [
     ENV_LABELS[home.environment],
     capacity,
@@ -208,13 +207,11 @@ function HomeCard({ home, isMember, canManage, canPromote, promoting, onPropose,
   return (
     <li className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-sm">
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground" aria-hidden="true">
-          {initials(home.name)}
-        </div>
+        <UserAvatar name={home.name} size="md" />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-semibold text-foreground">{home.name}</p>
-            {isMember && <Badge variant="outline">Também é membro</Badge>}
+            {isMember && <Badge variant="outline">Também é da equipe</Badge>}
             {isFosterAvailableToday(home.availability_dates) && (
               <Badge variant="outline" className="border-transparent bg-accent/10 text-accent">Disponível hoje</Badge>
             )}
@@ -229,23 +226,7 @@ function HomeCard({ home, isMember, canManage, canPromote, promoting, onPropose,
               <MapPin className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" /> {home.address}
             </p>
           )}
-          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-            {phone && (
-              <a href={`https://wa.me/${phone.length > 11 ? phone : `55${phone}`}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-                <MessageCircle className="h-3 w-3" aria-hidden="true" /> WhatsApp
-              </a>
-            )}
-            {phone && (
-              <a href={`tel:${phone}`} className="inline-flex items-center gap-1 text-primary hover:underline">
-                <Phone className="h-3 w-3" aria-hidden="true" /> {home.phone}
-              </a>
-            )}
-            {home.email && (
-              <a href={`mailto:${home.email}`} className="inline-flex items-center gap-1 text-primary hover:underline">
-                <Mail className="h-3 w-3" aria-hidden="true" /> E-mail
-              </a>
-            )}
-          </div>
+          <ContactLinks phone={home.phone} email={home.email} />
           {home.terms_accepted_at && (
             <p className="flex items-center gap-1 text-xs text-muted-foreground">
               <Check className="h-3 w-3 text-accent" aria-hidden="true" />
@@ -261,7 +242,7 @@ function HomeCard({ home, isMember, canManage, canPromote, promoting, onPropose,
             <Button size="sm" variant="outline" onClick={onEdit}>Disponibilidade</Button>
           )}
           {canPromote && !isMember && (
-            <Button size="sm" variant="ghost" onClick={onPromote} disabled={promoting}>Promover a membro</Button>
+            <Button size="sm" variant="ghost" onClick={onPromote} disabled={promoting}>Chamar para a equipe</Button>
           )}
         </div>
       )}
@@ -369,7 +350,7 @@ function AvailabilityEditorDialog({ home, pending, onClose, onSave }) {
                   type="button"
                   size="icon"
                   variant="ghost"
-                  className="text-muted-foreground hover:text-red-700"
+                  className="text-muted-foreground hover:text-destructive"
                   title="Remover janela"
                   onClick={() => removeWindow(i)}
                 >
@@ -421,7 +402,7 @@ function AvailabilityEditorDialog({ home, pending, onClose, onSave }) {
             </div>
           </div>
 
-          {error && <p className="text-xs text-red-700">{error}</p>}
+          {error && <p className="text-xs text-destructive">{error}</p>}
         </div>
 
         <DialogFooter>

@@ -23,7 +23,7 @@ import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { useClub, useMyMembership } from '../hooks/useClubs';
 import { CLUB_PERMISSION } from '../domain/constants';
 import {
-  canReplyInClubChat, canViewVolunteersRoster, hasAnyClubPermission, hasClubPermission, isClubOwner,
+  canManageClubTeam, canManageVolunteers, canReplyInClubChat, hasAnyClubPermission, hasClubPermission, isClubOwner,
 } from '../domain/permissions';
 import { resolveTab, visibleMenu } from '../domain/adminTabs';
 import AdminNav from '../components/AdminNav';
@@ -88,10 +88,11 @@ export default function OrganizationAdminPanel() {
   useEffect(() => {
     if (isLoading || failed || !isAuthenticated || !club) return;
     if (!canAccess) {
-      toast.error('Você não tem permissão para administrar este abrigo.');
+      if (membership) toast.info('Você já faz parte da equipe.', { duration: 10_000, description: 'O painel abre quando alguém da administração disser o que você pode fazer.' });
+      else toast.error('Você não tem permissão para administrar este abrigo.');
       navigate(`/organizacoes/${orgId}`, { replace: true });
     }
-  }, [isLoading, failed, isAuthenticated, club, canAccess, navigate, orgId]);
+  }, [isLoading, failed, isAuthenticated, club, membership, canAccess, navigate, orgId]);
 
   if (isLoading) {
     return (
@@ -141,9 +142,9 @@ export default function OrganizationAdminPanel() {
     feed: allowed(CLUB_PERMISSION.FEED),
     donations: allowed(CLUB_PERMISSION.DONATIONS),
     finance: allowed(CLUB_PERMISSION.FINANCE),
-    team: allowed(CLUB_PERMISSION.TEAM),
+    team: canManageClubTeam(club, membership, user?.uid),
     chat: canReplyInClubChat(club, membership, user?.uid),
-    volunteers: canViewVolunteersRoster(club, membership, user?.uid),
+    volunteers: canManageVolunteers(club, membership, user?.uid),
   }, isOn);
   const { group, tab, view } = resolveTab(searchParams.get('tab'), menu);
   const has = (key) => menu.some((g) => g.tabs.some((t) => t.key === key));
@@ -168,8 +169,8 @@ export default function OrganizationAdminPanel() {
     adoptions: () => <PetOpsTab key={view.key} variant={view.variant} shelterClubId={orgId} canManage />,
     numbers: () => (view.key === 'indicators' ? <IndicatorsTab clubId={orgId} /> : <ReportsTab clubId={orgId} />),
     tasks: () => <TasksBoard clubId={orgId} actor={actor} canManage={isAdmin || allowed(CLUB_PERMISSION.ANIMALS)} />,
-    team: () => <ClubTeamTab club={club} viewerMembership={membership} viewerUid={user?.uid} />,
-    volunteers: () => <VolunteersAdminTab shelterClubId={orgId} club={club} membership={membership} currentUserUid={user?.uid} />,
+    team: () => <ClubTeamTab club={club} />,
+    volunteers: () => <VolunteersAdminTab view={view.key} shelterClubId={orgId} club={club} currentUserUid={user?.uid} />,
     foster: () => <FostersAdminTab shelterClubId={orgId} canAbriho actor={person} />,
     operations: () => <ShelterOperationsTab clubId={orgId} isAdmin={isAdmin} />,
     feed: () => <ClubMuralTab clubId={orgId} club={club} membership={membership} canManageFeed />,

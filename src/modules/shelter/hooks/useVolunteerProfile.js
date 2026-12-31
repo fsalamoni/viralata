@@ -16,10 +16,8 @@ import {
   listShelterVolunteers,
   getShelterVolunteer,
   updateShelterVolunteer,
-  leaveShelter,
   listUserVolunteerRosters,
   withdrawVolunteerConsent,
-  deleteShelterVolunteer,
 } from '@/modules/shelter/services/volunteerProfileService';
 
 const STALE_TIME_MS = 30_000;
@@ -44,6 +42,7 @@ export function useUpsertVolunteerProfile(uid) {
     mutationFn: ({ input, actor }) => upsertVolunteerProfile(uid, input, actor),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['volunteer-profile', uid] });
+      qc.invalidateQueries({ queryKey: ['shelter-volunteers'] });
     },
   });
 }
@@ -92,30 +91,21 @@ export function useJoinShelterAsVolunteer() {
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['shelter-volunteers', data.shelter_club_id] });
       qc.invalidateQueries({ queryKey: ['shelter-volunteer', data.shelter_club_id, data.volunteer_uid] });
+      qc.invalidateQueries({ queryKey: ['user-volunteer-rosters', data.volunteer_uid] });
     },
   });
 }
 
-export function useUpdateShelterVolunteer(shelterClubId, volunteerUid) {
+/** Pelo abrigo (qualquer mudança) ou pela própria pessoa (pausar, voltar, sair). */
+export function useUpdateShelterVolunteer(shelterClubId) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ input, actor }) =>
+    mutationFn: ({ volunteerUid, input, actor }) =>
       updateShelterVolunteer(shelterClubId, volunteerUid, input, actor),
-    onSuccess: () => {
+    onSuccess: (_, { volunteerUid }) => {
       qc.invalidateQueries({ queryKey: ['shelter-volunteers', shelterClubId] });
       qc.invalidateQueries({ queryKey: ['shelter-volunteer', shelterClubId, volunteerUid] });
-    },
-  });
-}
-
-export function useLeaveShelter(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ volunteerUid, actor, exit_reason, exit_note }) =>
-      leaveShelter(shelterClubId, volunteerUid, actor, { exit_reason, exit_note }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['shelter-volunteers', shelterClubId] });
-      qc.invalidateQueries({ queryKey: ['user-volunteer-rosters'] });
+      qc.invalidateQueries({ queryKey: ['user-volunteer-rosters', volunteerUid] });
     },
   });
 }
@@ -147,16 +137,6 @@ export function useWithdrawVolunteerConsent(uid) {
       qc.invalidateQueries({ queryKey: ['volunteer-profile', uid] });
       qc.invalidateQueries({ queryKey: ['user-volunteer-rosters', uid] });
       qc.invalidateQueries({ queryKey: ['shelter-volunteers'] });
-    },
-  });
-}
-
-export function useDeleteShelterVolunteer(shelterClubId) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ volunteerUid, actor }) => deleteShelterVolunteer(shelterClubId, volunteerUid, actor),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['shelter-volunteers', shelterClubId] });
     },
   });
 }
