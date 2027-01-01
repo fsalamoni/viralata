@@ -32,7 +32,7 @@ test('convite por link, acesso a voluntários e pausa', async ({ browser }) => {
   await expect(teo.getByText('Pausado', { exact: true })).toBeVisible();
   // A barra de baixo só mostra o que a pessoa pode abrir.
   const bar = teo.getByRole('navigation', { name: 'Navegação inferior (mobile)' });
-  await expect(bar.getByRole('link')).toHaveText(['Painel', 'Mural', 'Perfil']);
+  await expect(bar.getByRole('link')).toHaveText(['Início', 'Voluntários', 'Tarefas']);
 
   const lia = await browser.newPage();
   await signIn(lia, 'lia');

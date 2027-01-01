@@ -100,6 +100,19 @@ export default async function setup() {
   await put(`club_members/vila-pata_${olga}`, {
     club_id: 'vila-pata', user_id: olga, user_name: PEOPLE.olga.name, role: 'admin', joined_at: now,
   });
+  // Cuida de um abrigo e de uma comunidade: troca de lugar pelo seletor.
+  const ravi = PEOPLE.ravi.session.localId;
+  await put('clubs/patas-rio', {
+    id: 'patas-rio', name: 'Patas do Rio', description: 'Resgate na beira do rio.', city: 'Canoas', state: 'RS',
+    created_by: ravi, directory_status: 'active', member_count: 1, created_at: now,
+  });
+  await put(`club_members/patas-rio_${ravi}`, {
+    club_id: 'patas-rio', user_id: ravi, user_name: PEOPLE.ravi.name, role: 'admin', joined_at: now,
+  });
+  await put('communities/vizinhos-rio', {
+    id: 'vizinhos-rio', name: 'Vizinhos do Rio', description: 'Quem ajuda no bairro.', city: 'Canoas', state: 'RS',
+    kind: 'community', visibility: 'public', owner_id: ravi, member_count: 1, created_at: now, updated_at: now,
+  });
   await put('communities/turma-sol', {
     id: 'turma-sol', name: 'Turma do Sol', description: 'Quem passeia com os cães do abrigo.', city: 'Porto Alegre', state: 'RS',
     kind: 'community', visibility: 'public', owner_id: PEOPLE.gil.session.localId, member_count: 0, created_at: now, updated_at: now,

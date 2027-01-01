@@ -103,6 +103,13 @@ export const FEATURE_FLAG = Object.freeze({
   OFFLINE_BANNER_V1: 'offline_banner_v1', // faixa "sem conexão"
   CHAT_BLOCK_V1: 'chat_block_v1',         // bloquear uma pessoa nas conversas
 
+  /**
+   * Um seletor só, "Onde você está", e menus por lugar (área da pessoa, abrigos,
+   * comunidades, Administração). Substitui os três seletores e a troca de acesso
+   * sem aviso. Depende de V4_PERSONA_ENABLED. Ver core/domain/places.js.
+   */
+  PLACES_V1: 'places_v1',
+
   // ─── V4 · PERSONAS (separa plataforma em 6 acessos dedicados) ─────────
   // D-PERSONA-FLAG-GRADUAL (2026-08-03): cada flag = 1 sub-fase.
   // Default OFF em todas — owner liga quando estiver pronto.
@@ -189,6 +196,10 @@ export const FEATURE_FLAG_META = Object.freeze({
     label: 'Conversas: bloquear uma pessoa',
     description: 'Quem bloqueia para de receber mensagens daquela pessoa e pode desbloquear quando quiser. Grupos e conversas com abrigos não mudam.',
   },
+  [FEATURE_FLAG.PLACES_V1]: {
+    label: 'Lugares: seletor único e menus novos',
+    description: 'Um seletor mostra onde a pessoa está (Minha área, cada abrigo, cada comunidade, Administração) e cada lugar tem o seu menu. Substitui os botões de trocar perfil e de trocar abrigo. Depende de Perfis de uso.',
+  },
   [FEATURE_FLAG.EVENT_ACTIONS_V1]: {
     label: 'Eventos: como chegar e agenda',
     description: 'Rota no mapa e botão de adicionar à agenda nos eventos e nas feiras de adoção.',
@@ -268,6 +279,7 @@ export const DEFAULT_FEATURE_FLAGS = Object.freeze({
   [FEATURE_FLAG.PIX_QR_V1]: false,
   [FEATURE_FLAG.OFFLINE_BANNER_V1]: false,
   [FEATURE_FLAG.CHAT_BLOCK_V1]: false,
+  [FEATURE_FLAG.PLACES_V1]: false,
 
   // ─── V4 PERSONAS — TODAS default OFF (D-PERSONA-FLAG-GRADUAL) ────────
   [FEATURE_FLAG.V4_PERSONA_ENABLED]: false,

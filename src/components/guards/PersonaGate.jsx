@@ -3,6 +3,8 @@
  *
  * Envolve uma rota e:
  *  - Se flag V4_PERSONA_ENABLED está OFF: passa transparente
+ *  - Se os lugares estão ligados (`places_v1`): também passa. Não há acesso a
+ *    trocar, e cada página confere sozinha o vínculo com o abrigo
  *  - Se persona ativa tem permissão para a rota: passa
  *  - Se a pessoa TEM o acesso exigido, mas outro está ativo: troca sozinho
  *    (a troca não pede confirmação, ver D-PERSONA-SWITCH-NO-CONFIRM)
@@ -22,6 +24,7 @@ import { useActivePersona } from '@/core/hooks/useActivePersona';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
+import { usePlacesEnabled } from '@/core/hooks/usePlaces';
 import { isPlatformAdminFromProfile } from '@/core/services/personaService';
 import { SELF_SERVICE_PERSONAS } from '@/core/domain/personas';
 import { logger } from '@/core/lib/logger';
@@ -81,7 +84,8 @@ export function PersonaGate({
   fallback,
   requireOnboarding = false,
 }) {
-  const enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
+  const places = usePlacesEnabled();
+  const enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED) && !places;
   const { user, userProfile, isLoadingAuth } = useAuth();
   const {
     active, available, setActive, enablePersona, isLoading: isLoadingPersona,

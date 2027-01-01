@@ -192,7 +192,7 @@ export async function listMyClubs(userId) {
     memberships.map(async (membership) => {
       if (byId.has(membership.club_id)) return; // dono já incluído
       const club = await getClub(membership.club_id);
-      if (club) byId.set(membership.club_id, { ...club, my_role: membership.role });
+      if (club) byId.set(membership.club_id, { ...club, my_role: membership.role, my_permissions: membership.permissions });
     }),
   );
   return Array.from(byId.values());

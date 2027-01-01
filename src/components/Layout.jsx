@@ -24,6 +24,10 @@ import { logger } from '@/core/lib/logger';
 import { personaEntryRoute } from '@/core/domain/personas';
 import { PersonaTopbarNav, PersonaHeaderCTAs, PersonaMobileNav } from '@/components/nav/PersonaTopbar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import AccountMenuItems from '@/components/nav/AccountMenuItems';
+import { PlaceBottomBar, PlaceMobileNav, PlaceTopNav } from '@/components/nav/PlaceNav';
+import PlaceSwitcher from '@/components/nav/PlaceSwitcher';
+import { usePlacesEnabled } from '@/core/hooks/usePlaces';
 import ThemeMenu from '@/components/ThemeMenu';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
@@ -67,6 +71,7 @@ export default function Layout({ children, currentPageName }) {
   const { settings } = usePlatformSettings();
   // V4 (2026-08-03): flag global V4 personas
   const v4PersonaEnabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
+  const places = usePlacesEnabled();
   const helpEnabled = useFeatureFlag(FEATURE_FLAG.HELP_CENTER_V1);
   const storeEnabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_STORE_V1);
   const [uiPrefs] = useUiPreferences();
@@ -153,9 +158,9 @@ export default function Layout({ children, currentPageName }) {
 
           {/* Nav Desktop — adaptada à persona quando a V4 está ligada;
               caso contrário, o NAV_ITEMS clássico (mesmo p/ todos). */}
-          {v4PersonaEnabled ? (
-            <PersonaTopbarNav />
-          ) : (
+          {places && <PlaceTopNav />}
+          {!places && v4PersonaEnabled && <PersonaTopbarNav />}
+          {!v4PersonaEnabled && (
             <nav className="hidden items-center gap-1 lg:flex">
               {NAV_ITEMS.filter((item) => !item.auth || isAuthenticated).map(({ label, to }) => (
                 <Link
@@ -175,13 +180,14 @@ export default function Layout({ children, currentPageName }) {
           )}
 
           {/* Ações direita */}
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            {places && isAuthenticated && <PlaceSwitcher />}
             {/* V4 (2026-08-03): controles de persona no TopBar. Montados
                 SÓ com a flag mestre V4_PERSONA_ENABLED ligada — assim, com
                 a V4 desligada (default), nenhum hook/query de persona roda
                 (ex.: useUserVolunteerRosters não dispara para todo usuário).
                 Cada componente ainda self-gate na sua própria sub-flag. */}
-            {v4PersonaEnabled && (
+            {v4PersonaEnabled && !places && (
               <>
                 {/* PersonaSwitcher — aparece só se user tem 2+ personas. */}
                 <PersonaSwitcher
@@ -202,15 +208,14 @@ export default function Layout({ children, currentPageName }) {
                 <VolunteerShelterPicker />
               </>
             )}
-            {/* Dark mode toggle — sempre visível */}
-            <ThemeMenu />
+            {/* Com os lugares, o tema de quem entrou fica no menu da conta. */}
+            {!(places && isAuthenticated) && <ThemeMenu />}
             {isAuthenticated ? (
               <>
                 {/* CTA do header: adaptado à persona quando a V4 está ligada
                     (ex.: "Cadastrar pet" só para Doador); clássico caso off. */}
-                {v4PersonaEnabled ? (
-                  <PersonaHeaderCTAs />
-                ) : (
+                {v4PersonaEnabled && !places && <PersonaHeaderCTAs />}
+                {!v4PersonaEnabled && (
                   <Button asChild size="sm" className="hidden sm:inline-flex">
                     <Link to="/pets/new">{settings.ui_labels.header_create_pet_cta}</Link>
                   </Button>
@@ -220,79 +225,83 @@ export default function Layout({ children, currentPageName }) {
                 <NotificationsMenu />
 
                 {/* Avatar / Menu */}
-                <DropdownMenu>
+                <DropdownMenu modal={!places}>
                   <DropdownMenuTrigger asChild>
-                    <button className="flex items-center gap-2 rounded-full focus:outline-none focus:ring-2 focus:ring-ring">
+                    <button aria-label="Sua conta" className="flex shrink-0 items-center gap-2 rounded-full focus:outline-none focus:ring-2 focus:ring-ring">
                       <Avatar className="w-8 h-8 ring-2 ring-white">
                         <AvatarImage src={photoURL} />
                         <AvatarFallback className="text-xs">{initials}</AvatarFallback>
                       </Avatar>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuContent align="end" className={places ? 'max-h-[80vh] w-64 overflow-y-auto' : 'w-52'}>
                     <div className="px-3 py-2">
                       <p className="text-sm font-medium truncate">{displayName}</p>
                       <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
                     </div>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link to="/perfil" className="flex items-center gap-2 cursor-pointer">
-                        <User className="w-4 h-4" /> Meu perfil
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/meu-painel" className="flex items-center gap-2 cursor-pointer">
-                        <Heart className="w-4 h-4" /> Minhas adoções
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/meus-pets" className="flex items-center gap-2 cursor-pointer">
-                        <PawPrint className="w-4 h-4" /> Meus pets
-                      </Link>
-                    </DropdownMenuItem>
-                    {storeEnabled && (
-                      <DropdownMenuItem asChild>
-                        <Link to="/meus-pedidos" className="flex items-center gap-2 cursor-pointer">
-                          <ShoppingBag className="w-4 h-4" /> Minhas compras
-                        </Link>
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem asChild>
-                      <Link to="/radar" className="flex items-center gap-2 cursor-pointer">
-                        <Radar className="w-4 h-4" /> Radar de pets
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/preferencias" className="flex items-center gap-2 cursor-pointer">
-                        <Settings className="w-4 h-4" /> Preferências
-                      </Link>
-                    </DropdownMenuItem>
-                    {helpEnabled && (
-                      <DropdownMenuItem asChild>
-                        <Link to="/ajuda" className="flex items-center gap-2 cursor-pointer">
-                          <LifeBuoy className="w-4 h-4" /> Ajuda
-                        </Link>
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem asChild>
-                      <Link to="/denuncias/nova" className="flex items-center gap-2 cursor-pointer text-destructive">
-                        <AlertTriangle className="w-4 h-4" /> Fazer denúncia
-                      </Link>
-                    </DropdownMenuItem>
-                    {isPlatformAdmin && (
+                    {places ? <AccountMenuItems onSignOut={handleSignOut} /> : (
                       <>
-                        <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
-                          <Link to="/admin" className="flex items-center gap-2 cursor-pointer text-accent">
-                            <Shield className="w-4 h-4" /> Administração
+                          <Link to="/perfil" className="flex items-center gap-2 cursor-pointer">
+                            <User className="w-4 h-4" /> Meu perfil
                           </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link to="/meu-painel" className="flex items-center gap-2 cursor-pointer">
+                            <Heart className="w-4 h-4" /> Minhas adoções
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link to="/meus-pets" className="flex items-center gap-2 cursor-pointer">
+                            <PawPrint className="w-4 h-4" /> Meus pets
+                          </Link>
+                        </DropdownMenuItem>
+                        {storeEnabled && (
+                          <DropdownMenuItem asChild>
+                            <Link to="/meus-pedidos" className="flex items-center gap-2 cursor-pointer">
+                              <ShoppingBag className="w-4 h-4" /> Minhas compras
+                            </Link>
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem asChild>
+                          <Link to="/radar" className="flex items-center gap-2 cursor-pointer">
+                            <Radar className="w-4 h-4" /> Radar de pets
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link to="/preferencias" className="flex items-center gap-2 cursor-pointer">
+                            <Settings className="w-4 h-4" /> Preferências
+                          </Link>
+                        </DropdownMenuItem>
+                        {helpEnabled && (
+                          <DropdownMenuItem asChild>
+                            <Link to="/ajuda" className="flex items-center gap-2 cursor-pointer">
+                              <LifeBuoy className="w-4 h-4" /> Ajuda
+                            </Link>
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem asChild>
+                          <Link to="/denuncias/nova" className="flex items-center gap-2 cursor-pointer text-destructive">
+                            <AlertTriangle className="w-4 h-4" /> Fazer denúncia
+                          </Link>
+                        </DropdownMenuItem>
+                        {isPlatformAdmin && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem asChild>
+                              <Link to="/admin" className="flex items-center gap-2 cursor-pointer text-accent">
+                                <Shield className="w-4 h-4" /> Administração
+                              </Link>
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={handleSignOut} className="flex items-center gap-2 cursor-pointer text-destructive">
+                          <LogOut className="w-4 h-4" /> Sair
                         </DropdownMenuItem>
                       </>
                     )}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={handleSignOut} className="flex items-center gap-2 cursor-pointer text-destructive">
-                      <LogOut className="w-4 h-4" /> Sair
-                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </>
@@ -323,9 +332,9 @@ export default function Layout({ children, currentPageName }) {
             aria-label="Menu principal"
             className="lg:hidden border-t border-border/70 bg-background/95 backdrop-blur-xl px-4 py-3 space-y-1 safe-px"
           >
-            {v4PersonaEnabled ? (
-              <PersonaMobileNav onNavigate={() => setMobileOpen(false)} />
-            ) : (
+            {places && <PlaceMobileNav onNavigate={() => setMobileOpen(false)} />}
+            {!places && v4PersonaEnabled && <PersonaMobileNav onNavigate={() => setMobileOpen(false)} />}
+            {!v4PersonaEnabled && (
               [...NAV_ITEMS, ...MOBILE_MENU_EXTRA_ITEMS].filter((item) => !item.auth || isAuthenticated).map(({ label, icon: Icon, to }) => (
                 <Link
                   key={to}
@@ -380,7 +389,8 @@ export default function Layout({ children, currentPageName }) {
           V4 (2026-08-03): PersonaBottomTabBar é o contextual por persona.
           Se a flag V4_PERSONA_ENABLED estiver OFF, renderiza o BottomTabBar
           legacy. */}
-      {v4PersonaEnabled ? <PersonaBottomTabBar /> : <BottomTabBar />}
+      {places && <PlaceBottomBar />}
+      {!places && (v4PersonaEnabled ? <PersonaBottomTabBar /> : <BottomTabBar />)}
 
       {/* Rodapé com links legais. TASK-051: links exigidos pelo Guia
           de Implementação Legal v2 (10/07/2026) §5. TASK-401: agora

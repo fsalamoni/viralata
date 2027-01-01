@@ -19,6 +19,8 @@ import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { useActivePersona } from '@/core/hooks/useActivePersona';
 import { personaHome } from '@/core/domain/personas';
+import { GoToMyPlace } from '@/components/nav/PlaceNav';
+import { usePlacesEnabled } from '@/core/hooks/usePlaces';
 import PetCard from '@/modules/pets/components/PetCard';
 import { useAvailablePets, useAvailablePetsCount } from '@/modules/pets/hooks/usePets';
 import { useUpcomingPublicExhibitions } from '@/modules/shelter/hooks/usePublicExhibitions';
@@ -209,6 +211,8 @@ function Landing() {
 
 export default function Home() {
   const { isAuthenticated, isLoadingAuth, userProfile } = useAuth();
+  const places = usePlacesEnabled();
   if (isLoadingAuth) return <PageSkeleton />;
-  return isAuthenticated && userProfile ? <GoToMyHome /> : <Landing />;
+  if (!isAuthenticated || !userProfile) return <Landing />;
+  return places ? <GoToMyPlace fallback={<PageSkeleton />} /> : <GoToMyHome />;
 }
