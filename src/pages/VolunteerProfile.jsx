@@ -7,6 +7,7 @@ import { useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Building2, Heart, HeartHandshake } from 'lucide-react';
 import { toast } from 'sonner';
+import RoleIntro from '@/components/RoleIntro';
 import { Button } from '@/components/ui/button';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -159,6 +160,7 @@ export default function VolunteerProfile() {
           ? 'Sua agenda, as escalas abertas e suas tarefas nos abrigos.'
           : 'Escolha um abrigo e diga como quer ajudar.'}
       />
+      {enabled && isVolunteer && <RoleIntro id="voluntario" />}
 
       {!enabled && (
         <EmptyState

@@ -13,6 +13,8 @@ test('quem cuida do financeiro registra uma receita e o público vê o total', a
 
   const areas = iva.getByRole('navigation', { name: 'Áreas do painel' });
   await expect(areas.getByRole('link')).toHaveText(['Início', 'Equipe', 'Comunicação', 'Financeiro', 'Ajustes']);
+  // Na primeira visita, o guia da função vem antes. Dispensado, não volta.
+  await iva.getByRole('button', { name: 'Entendi' }).click();
   // O menu é uma linha só: o conteúdo começa na metade de cima da tela.
   const heading = await iva.getByRole('heading', { name: 'Para resolver hoje' }).boundingBox();
   expect(heading.y).toBeLessThan(iva.viewportSize().height / 2);

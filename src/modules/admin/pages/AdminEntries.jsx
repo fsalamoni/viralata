@@ -1,5 +1,6 @@
 /** Admin › Acessos com justificativa: cada entrada em abrigo, comunidade ou perfil de outra pessoa (flag `admin_entry_v1`). */
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import FlagOff from '@/components/FlagOff';
 import { EmptyState } from '@/components/ui/empty-state';
 import { KeyRound } from 'lucide-react';
 import { useAdminEntryEnabled, useEntryLogs } from '@/core/hooks/useAdminEntry';
@@ -51,7 +52,7 @@ export function EntryLogList({ kind, id }) {
 }
 
 export default function AdminEntries() {
-  if (!useAdminEntryEnabled()) return <Navigate to="/admin" replace />;
+  if (!useAdminEntryEnabled()) return <FlagOff to="/admin" />;
   return (
     <AdminPage title="Acessos com justificativa" description="Cada vez que a administração entrou em um abrigo, comunidade ou perfil que não é dela, e por quê. Este registro não pode ser mudado nem apagado.">
       <EntryLogList />

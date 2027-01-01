@@ -7,6 +7,7 @@ import Seo from '@/components/Seo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { VIEW_AS, setViewAs } from '@/core/lib/viewAs';
 import { useFeatureFlags } from '@/core/lib/FeatureFlagsContext';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { AUDIT_ACTION_LABELS, formatAuditDate } from '@/core/services/auditService';
@@ -66,6 +67,22 @@ export default function AdminHome() {
               </ul>
             </section>
           ))}
+          <section className="space-y-2">
+            <div>
+              <h2 className="font-bold text-foreground">Ver o site como outra pessoa</h2>
+              <p className="text-sm text-muted-foreground">Confira menus e telas de cada função, só nesta aba. Você volta quando quiser.</p>
+            </div>
+            <ul className="grid gap-2 sm:grid-cols-3">
+              {Object.entries(VIEW_AS).map(([key, { label, hint }]) => (
+                <li key={key}>
+                  <button type="button" onClick={() => setViewAs(key)} className="h-full min-h-16 w-full rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-primary/50">
+                    <span className="block text-sm font-bold text-foreground">{label}</span>
+                    <span className="block text-xs text-muted-foreground">{hint}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
           {overview.data?.recent.length > 0 && (
             <section className="space-y-2">
               <div className="flex items-center justify-between gap-2">

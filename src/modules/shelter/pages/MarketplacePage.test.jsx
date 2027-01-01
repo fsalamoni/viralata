@@ -7,7 +7,7 @@ import React from 'react';
 const market = vi.hoisted(() => ({ on: true, products: [] }));
 const loaded = (data) => ({ data, isSuccess: true, isLoading: false, isPending: false, error: null });
 
-vi.mock('@/core/lib/FeatureFlagsContext', () => ({ useFeatureFlag: () => market.on }));
+vi.mock('@/core/lib/FeatureFlagsContext', () => ({ useFeatureFlags: () => ({ isLoading: false }), useFeatureFlag: () => market.on }));
 vi.mock('@/core/lib/FirebaseAuthContext', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('@/modules/shelter/hooks/useShelterStore', () => ({
   useMarket: () => loaded(market.products),

@@ -1,5 +1,6 @@
 /** Mercado (`/mercado`): produtos de todas as lojas publicadas. Atrás de `PLATFORM_MARKETPLACE_V1`. */
-import { Navigate } from 'react-router-dom';
+
+import FlagOff from '@/components/FlagOff';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
@@ -14,7 +15,7 @@ export default function MarketplacePage() {
   const wrapperClass = useArenaPageClasses('arena-page mx-auto max-w-6xl px-5 py-6 pb-12 space-y-6');
   const market = useMarket(enabled);
 
-  if (!enabled) return <Navigate to="/organizacoes" replace />;
+  if (!enabled) return <FlagOff to="/organizacoes" />;
   return (
     <div className={wrapperClass}>
       <header>

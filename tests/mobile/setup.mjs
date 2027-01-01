@@ -5,8 +5,7 @@
 import { createServer } from 'vite';
 import { initializeApp } from 'firebase/app';
 import {
-  connectFirestoreEmulator, doc, initializeFirestore, serverTimestamp, setDoc, setLogLevel, terminate,
-} from 'firebase/firestore';
+  connectFirestoreEmulator, doc, initializeFirestore, serverTimestamp, setDoc, setLogLevel, terminate, updateDoc } from 'firebase/firestore';
 import { API_KEY, PEOPLE, PROJECT } from './people.mjs';
 
 async function signUp({ email, name }) {
@@ -55,9 +54,11 @@ export default async function setup() {
       lgpd_consent: true, lgpd_consent_at: now, profile_completed: true, created_at: now,
     });
   }
-  // Mais de um roteiro usa a conta da administração ao mesmo tempo: ela já chega com os termos aceitos.
-  const zoe = PEOPLE.zoe.session.localId;
-  for (const term of terms) await put(`users/${zoe}/terms_acceptances/${term.terms_type}`, { ...term, user_uid: zoe, accepted_at: now });
+  // Mais de um roteiro usa a conta da administração ao mesmo tempo, e quem só olha as páginas não para nos termos.
+  for (const who of ['zoe', 'alba', 'saulo', 'rosa']) {
+    const uid = PEOPLE[who].session.localId;
+    for (const term of terms) await put(`users/${uid}/terms_acceptances/${term.terms_type}`, { ...term, user_uid: uid, accepted_at: now });
+  }
   const dona = PEOPLE.dona.session.localId;
   await put('clubs/abrigo-sol', {
     id: 'abrigo-sol', name: 'Abrigo Sol', description: 'Cuidamos de cães e gatos em Porto Alegre.', city: 'Porto Alegre', state: 'RS',
@@ -118,6 +119,22 @@ export default async function setup() {
   });
   await put(`club_members/lar-verde_${cleo}`, { club_id: 'lar-verde', user_id: cleo, user_name: PEOPLE.cleo.name, role: 'admin', joined_at: now });
   await put(`club_members/lar-verde_${beto}`, { club_id: 'lar-verde', user_id: beto, user_name: PEOPLE.beto.name, role: 'member', joined_at: now });
+  // Rosa cuida de um abrigo e de uma comunidade e é voluntária; Saulo só cuida das contas e não adota.
+  const rosa = PEOPLE.rosa.session.localId;
+  const saulo = PEOPLE.saulo.session.localId;
+  await updateDoc(doc(db, `users/${saulo}`), { adoption_enabled: false });
+  await put('clubs/casa-ipe', {
+    id: 'casa-ipe', name: 'Casa Ipê', description: 'Abrigo de cães idosos.', city: 'Canoas', state: 'RS',
+    created_by: rosa, directory_status: 'active', member_count: 2, created_at: now,
+  });
+  await put(`club_members/casa-ipe_${rosa}`, { club_id: 'casa-ipe', user_id: rosa, user_name: PEOPLE.rosa.name, role: 'admin', joined_at: now });
+  await put(`club_members/casa-ipe_${saulo}`, {
+    club_id: 'casa-ipe', user_id: saulo, user_name: PEOPLE.saulo.name, role: 'member', permissions: { finance: true }, joined_at: now,
+  });
+  await put('communities/roda-ipe', {
+    id: 'roda-ipe', name: 'Roda do Ipê', description: 'Quem leva os idosos para passear.', city: 'Canoas', state: 'RS',
+    kind: 'community', visibility: 'public', owner_id: rosa, member_count: 1, created_at: now, updated_at: now,
+  });
   // Cuida de um abrigo e de uma comunidade: troca de lugar pelo seletor.
   const ravi = PEOPLE.ravi.session.localId;
   await put('clubs/patas-rio', {
@@ -142,6 +159,11 @@ export default async function setup() {
   await put(`clubs/abrigo-sol/volunteers/${lia}`, {
     shelter_club_id: 'abrigo-sol', volunteer_uid: lia, volunteer_name: PEOPLE.lia.name, status: 'active',
     background_check_status: 'not_required', joined_at: '2026-12-01T12:00:00.000Z', ...help, ...term,
+  });
+  await put(`users/${rosa}/volunteer_profile/main`, { ...help, ...term, signature_text: PEOPLE.rosa.name });
+  await put(`clubs/casa-ipe/volunteers/${rosa}`, {
+    shelter_club_id: 'casa-ipe', volunteer_uid: rosa, volunteer_name: PEOPLE.rosa.name, status: 'active',
+    background_check_status: 'not_required', joined_at: '2026-12-01T12:00:00.000Z', ...help, ...term, signature_text: PEOPLE.rosa.name,
   });
   const pet = (name, more) => ({
     name, title: name, species: 'dog', size: 'medium', age_group: 'adult', gender: 'female', status: 'available', vaccinated: 'yes',

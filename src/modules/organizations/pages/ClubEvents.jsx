@@ -1,5 +1,6 @@
 import React from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import FlagOff from '@/components/FlagOff';
 import { ArrowLeft, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
@@ -14,7 +15,7 @@ export default function ClubEvents() {
   const enabled = useFeatureFlag(FEATURE_FLAG.SHELTER_EVENTS_V1);
   const { data: club } = useClub(clubId);
   const pageClass = useArenaPageClasses('arena-page mx-auto max-w-3xl space-y-6 px-5 py-6 pb-12');
-  if (!enabled) return <Navigate to={`/organizacoes/${clubId}`} replace />;
+  if (!enabled) return <FlagOff to={`/organizacoes/${clubId}`} />;
 
   return (
     <div className={pageClass}>

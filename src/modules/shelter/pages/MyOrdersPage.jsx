@@ -1,6 +1,7 @@
 /** Minhas compras (`/meus-pedidos`): o que acontece agora em cada compra, como pagar, desistir e avaliar. */
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import FlagOff from '@/components/FlagOff';
 import { ExternalLink, ShoppingBag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -140,7 +141,7 @@ export default function MyOrdersPage() {
   const wrapperClass = useArenaPageClasses('arena-page mx-auto max-w-4xl px-5 py-6 pb-12 space-y-6');
   const orders = useMyOrders(enabled ? user?.uid : null);
 
-  if (!enabled) return <Navigate to="/" replace />;
+  if (!enabled) return <FlagOff to="/" />;
   return (
     <div className={wrapperClass}>
       <header>

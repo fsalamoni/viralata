@@ -9,6 +9,7 @@ import { useAppearance } from '@/core/lib/appearanceStore';
 import { isProfileReadyFor } from '@/modules/onboarding/domain/profileCompletion';
 import { ConfirmProvider } from '@/components/ui/confirm-provider';
 import Layout from '@/components/Layout';
+import ViewAsBar from '@/components/ViewAsBar';
 import { CookieBanner } from '@/components/CookieBanner';
 import CommandPalette from '@/components/CommandPalette';
 import { Toaster } from '@/components/ui/sonner';
@@ -301,6 +302,7 @@ export default function App() {
             <CookieBanner />
             <PushBridge />
             <AppearancePreview />
+            <ViewAsBar />
             <Suspense fallback={<FullScreenSpinner />}>
               <BannedGate>
               <OnboardingGate>

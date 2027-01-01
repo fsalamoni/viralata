@@ -3,7 +3,8 @@
  * hora, só nesta aba; publicar, guardar e descartar ficam na faixa da prévia.
  */
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import FlagOff from '@/components/FlagOff';
 import { ArrowDown, ArrowUp, History, Home, Image, Palette, RotateCcw, Shapes, Type } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -260,11 +261,10 @@ const TABS = [
 
 export default function AdminAppearance() {
   const enabled = useFeatureFlag(FEATURE_FLAG.ADMIN_APPEARANCE_V1);
-  const { isLoading } = usePlatformSettings();
   const [params] = useSearchParams();
   const editor = useAppearanceEditor();
   const draft = useAppearanceDraft();
-  if (!enabled) return isLoading ? null : <Navigate to="/admin" replace />;
+  if (!enabled) return <FlagOff to="/admin" />;
   const { key, View } = TABS.find((t) => t.key === params.get('tab')) || TABS[0];
   return (
     <AdminPage title="Aparência e textos" description="Mude e veja na hora, navegando pelo site. Só vale para as outras pessoas quando você publicar.">

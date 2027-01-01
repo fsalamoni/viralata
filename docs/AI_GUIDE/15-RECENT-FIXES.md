@@ -1878,3 +1878,20 @@ Oitava etapa da revisão de tipos de usuário (flag `ADMIN_ROLES_V1`, desligada,
 **Banco:** tudo fica em `platform_settings/global.roles`, sem coleção nova. O fechamento também vale nas rules: `creationOpen(kind)` na criação de `clubs` e `communities`. Sem o campo ou com a flag desligada, a criação fica aberta como hoje. A administração cria mesmo com o cadastro fechado. O que já existe não muda.
 
 Testes: `roles.test.js`, `tests/security/roles.emulator.mjs`, `tests/mobile/shelter-delete.spec.js` (as configurações que valem para o banco inteiro ficam nesse arquivo, para não atrapalhar os outros roteiros).
+
+## §64. Ajuda por função, "ver como" e cada página conferida (2027-01-01)
+
+Nona etapa da revisão de tipos de usuário (flag `ROLE_GUIDES_V1`, desligada). O "ver como" fica em `/admin` e depende de `ADMIN_HUB_V1`.
+
+**Com a flag ligada:**
+- A Ajuda separa os assuntos por função (`/ajuda?funcao=<id>`), com as funções da pessoa primeiro. Guias em `src/core/domain/guides.js`.
+- `RoleIntro` mostra três passos na primeira visita. Dispensado, fica guardado no aparelho (`viralata:intro:<uid>:<id>`) e continua na Ajuda. Em telas com abas, só na primeira aba.
+
+**Ver como** (`src/core/lib/viewAs.js`): a administração confere o site como visitante, adotante ou equipe, só na aba atual. Só reduz o que aparece; a conta e as rules continuam as mesmas, e o que for feito vale de verdade. `updateUserProfile` grava a partir do perfil real, nunca do reduzido.
+
+**Corrigido para todos, sem flag:**
+- Link direto para página com recurso ligado (`/ajuda`, `/mercado`) levava o visitante a outra página, porque os recursos chegam do banco depois da primeira tela. Página atrás de flag deve sair com `<FlagOff to="..." />`, nunca com `<Navigate>` direto.
+- As páginas legais mostram que estão carregando, e o topo não mostra "Entrar" antes de reconhecer a conta.
+- O termo de voluntariado não estoura mais a largura do celular.
+
+Testes: `guides.test.js`, `FlagOff.test.jsx`, `tests/mobile/role-guides.spec.js` e `tests/mobile/every-page.spec.js`, que abre cada página com cada função no celular e no computador (título, carregamento, destino, rolagem lateral e erros). **Página nova entra na lista desse arquivo.**

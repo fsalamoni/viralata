@@ -5,7 +5,8 @@
  * justificado (flag `admin_entry_v1`); conversas e ouvidoria, nunca.
  */
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import FlagOff from '@/components/FlagOff';
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { AuditLogTable } from '@/components/AuditLogTable';
 import { Button } from '@/components/ui/button';
@@ -234,7 +235,7 @@ export default function AdminRecord() {
   const kind = useLocation().pathname.split('/')[2];
   const on = useFeatureFlag(FEATURE_FLAG.ADMIN_HUB_V1);
   // A chave remonta a tela ao passar da ficha de um tipo para a de outro.
-  return on ? <Record key={`${kind}:${id}`} id={id} list={`/admin/${kind}`} {...KINDS[kind]} /> : <Navigate to={`/admin/${kind}`} replace />;
+  return on ? <Record key={`${kind}:${id}`} id={id} list={`/admin/${kind}`} {...KINDS[kind]} /> : <FlagOff to={`/admin/${kind}`} />;
 }
 
 function Record({ id, list, back, about, useList, name, actions, body }) {

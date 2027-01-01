@@ -1,5 +1,6 @@
 /** Meus acessos › Comunidade. */
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import FlagOff from '@/components/FlagOff';
 import { Users } from 'lucide-react';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { PERSONA_TYPE } from '@/core/domain/personas';
@@ -20,7 +21,7 @@ export default function CommunityEntry() {
   const enter = useEnterGroup(PERSONA_TYPE.COMMUNITY_STAFF);
   const mine = useMyCommunities({ enabled });
   const join = useJoinCommunityByCode();
-  if (!enabled) return <Navigate to="/comunidade" replace />;
+  if (!enabled) return <FlagOff to="/comunidade" />;
 
   const open = async (id) => {
     await enter(id).catch(() => {});

@@ -1,5 +1,6 @@
 /** Meus acessos › Abrigo. O link de convite da equipe chega aqui com `?codigo=`. */
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import FlagOff from '@/components/FlagOff';
 import { Building2 } from 'lucide-react';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { PERSONA_TYPE } from '@/core/domain/personas';
@@ -23,7 +24,7 @@ export default function ShelterEntry() {
   const { data: invites = [] } = useMyClubInvites();
   const join = useJoinClub();
   const code = useSearchParams()[0].get('codigo') || '';
-  if (!enabled) return <Navigate to="/organizacoes" replace />;
+  if (!enabled) return <FlagOff to="/organizacoes" />;
 
   const open = async (id) => {
     await enter(id).catch(() => {});
