@@ -131,6 +131,9 @@ export const FEATURE_FLAG = Object.freeze({
   /** Cargos prontos para os abrigos e quem pode criar abrigo e comunidade. Ver core/domain/roles.js. */
   ADMIN_ROLES_V1: 'admin_roles_v1',
 
+  /** Ajuda separada por função e três passos na primeira visita. Ver core/domain/guides.js. */
+  ROLE_GUIDES_V1: 'role_guides_v1',
+
   // ─── V4 · PERSONAS (separa plataforma em 6 acessos dedicados) ─────────
   // D-PERSONA-FLAG-GRADUAL (2026-08-03): cada flag = 1 sub-fase.
   // Default OFF em todas — owner liga quando estiver pronto.
@@ -245,6 +248,10 @@ export const FEATURE_FLAG_META = Object.freeze({
     label: 'Aparência e textos',
     description: 'A administração muda cores, cantos, logo, ordem da página inicial e os principais textos, vê o resultado antes e volta a uma versão anterior. Depende do painel da administração novo. Desligado, o site usa a aparência original.',
   },
+  [FEATURE_FLAG.ROLE_GUIDES_V1]: {
+    label: 'Guia de cada função',
+    description: 'A Ajuda fica separada por função (adotar, ser voluntário, equipe de abrigo, comunidade), e cada função mostra três passos na primeira visita.',
+  },
   [FEATURE_FLAG.ADMIN_ROLES_V1]: {
     label: 'Funções e permissões',
     description: 'O abrigo dá um cargo pronto à pessoa em um toque, e a administração edita esses cargos e diz se qualquer conta pode criar abrigo e comunidade. Depende do painel da administração novo.',
@@ -336,6 +343,7 @@ export const DEFAULT_FEATURE_FLAGS = Object.freeze({
   [FEATURE_FLAG.ADMIN_ENTRY_V1]: false,
   [FEATURE_FLAG.ADMIN_APPEARANCE_V1]: false,
   [FEATURE_FLAG.ADMIN_ROLES_V1]: false,
+  [FEATURE_FLAG.ROLE_GUIDES_V1]: false,
 
   // ─── V4 PERSONAS — TODAS default OFF (D-PERSONA-FLAG-GRADUAL) ────────
   [FEATURE_FLAG.V4_PERSONA_ENABLED]: false,

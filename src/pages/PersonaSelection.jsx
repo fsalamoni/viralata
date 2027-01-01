@@ -7,7 +7,8 @@
  * O admin master não aparece aqui: fica no menu de acessos.
  */
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import FlagOff from '@/components/FlagOff';
 import { AlertCircle, HandHeart, Heart, Home, Loader2, PawPrint, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -55,7 +56,7 @@ export function PersonaSelection() {
   const [adoptsToo, setAdoptsToo] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  if (!enabled) return <Navigate to="/feed" replace />;
+  if (!enabled) return <FlagOff to="/feed" />;
   if (isLoading || !userProfile) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center" role="status">

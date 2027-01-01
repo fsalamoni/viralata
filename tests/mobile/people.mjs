@@ -41,6 +41,10 @@ export const PEOPLE = {
   davi: { email: 'davi@example.org', name: 'Davi Mota' },
   cleo: { email: 'cleo@example.org', name: 'Cleo Assis' },
   beto: { email: 'beto@example.org', name: 'Beto Nery' },
+  // Só olham: `every-page.spec.js` abre todas as páginas com cada uma.
+  alba: { email: 'alba@example.org', name: 'Alba Reis' },
+  saulo: { email: 'saulo@example.org', name: 'Saulo Pires' },
+  rosa: { email: 'rosa@example.org', name: 'Rosa Telles' },
   // Conta recém-criada: ainda não respondeu nada.
   nina: { email: 'nina@example.org', name: 'Nina Sá', fresh: true },
   // Administra a plataforma: o e-mail é trocado no setup pelo que o app reconhece.

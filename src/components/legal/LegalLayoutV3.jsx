@@ -22,6 +22,7 @@ import Seo from '@/components/Seo';
 import { LegalMeta, readingTime } from './LegalMeta';
 import { LegalToc, extractHeadings } from './LegalToc';
 import { LegalFloatingActions } from './LegalFloatingActions';
+import { Skeleton } from '@/components/ui/skeleton';
 import { MarkdownContent } from '@/components/ui/markdown-content';
 import { cn } from '@/core/lib/utils';
 import { useUiPreferences } from '@/core/hooks/useUiPreferences';
@@ -181,7 +182,7 @@ export function LegalLayoutV3({
               {markdown && markdown.trim() ? (
                 <MarkdownContent>{markdown}</MarkdownContent>
               ) : (
-                fallback
+                fallback ?? <div aria-busy="true" className="space-y-3"><Skeleton className="h-5 w-1/2" /><Skeleton className="h-64 w-full" /></div>
               )}
             </div>
           </article>

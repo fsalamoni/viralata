@@ -70,7 +70,7 @@ const MOBILE_MENU_EXTRA_ITEMS = [
 export default function Layout({ children, currentPageName }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, userProfile, isAuthenticated, isPlatformAdmin, signOut } = useAuth();
+  const { user, userProfile, isAuthenticated, isLoadingAuth, isPlatformAdmin, signOut } = useAuth();
   const { settings } = usePlatformSettings();
   const t = useSiteText();
   // V4 (2026-08-03): flag global V4 personas
@@ -311,7 +311,7 @@ export default function Layout({ children, currentPageName }) {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </>
-            ) : (
+            ) : !isLoadingAuth && (
               <Button asChild size="sm">
                 <Link to="/login">Entrar</Link>
               </Button>

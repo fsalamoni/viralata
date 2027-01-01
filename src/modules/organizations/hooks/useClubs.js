@@ -22,12 +22,12 @@ export function useClubs() {
 }
 
 export function useMyClubs(options = {}) {
-  const { user } = useAuth();
+  const { user, viewAs } = useAuth();
   const { enabled = true } = options;
   return useQuery({
     queryKey: ['my-clubs', user?.uid],
     queryFn: () => (user?.uid ? listMyClubs(user.uid) : Promise.resolve([])),
-    enabled: enabled && !!user?.uid,
+    enabled: enabled && !!user?.uid && viewAs !== 'adotante',
   });
 }
 
@@ -36,11 +36,11 @@ export function useClub(id) {
 }
 
 export function useMyMembership(clubId) {
-  const { user } = useAuth();
+  const { user, viewAs } = useAuth();
   return useMembershipWithEntry('club', clubId, useQuery({
     queryKey: ['club-membership', clubId, user?.uid],
     queryFn: () => getMembership(clubId, user?.uid),
-    enabled: !!clubId && !!user?.uid,
+    enabled: !!clubId && !!user?.uid && viewAs !== 'adotante',
   }));
 }
 

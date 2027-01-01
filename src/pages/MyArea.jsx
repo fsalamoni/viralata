@@ -9,6 +9,7 @@ import {
   Bell, Building2, ChevronRight, Heart, HeartHandshake, Home, LifeBuoy, ListTodo, LogOut, MessageCircle, PawPrint, Pencil, Plus,
   Radar, Settings, Shield, ShoppingBag, Users,
 } from 'lucide-react';
+import RoleIntro from '@/components/RoleIntro';
 import { Seo } from '@/components/Seo';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -164,6 +165,8 @@ export default function MyArea() {
           <Link to="/onboarding?edit=1"><Pencil className="h-4 w-4" aria-hidden="true" />Editar perfil</Link>
         </Button>
       </header>
+
+      {adopts && clubs.data?.length === 0 && <RoleIntro id="adotar" />}
 
       <Group id="precisa" title="Precisa de você">
         {invites.map((invite) => (

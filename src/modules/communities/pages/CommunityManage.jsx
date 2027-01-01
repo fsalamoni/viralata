@@ -1,7 +1,9 @@
 /** Gestão da comunidade (/comunidade/:id/gestao, flag `manage_area_v1`): só para quem administra. */
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import FlagOff from '@/components/FlagOff';
 import { CalendarDays, Lock, Settings, Ticket, Users } from 'lucide-react';
 import ErrorState from '@/components/ErrorState';
+import RoleIntro from '@/components/RoleIntro';
 import ManageBar from '@/components/nav/ManageBar';
 import Seo from '@/components/Seo';
 import { Button } from '@/components/ui/button';
@@ -35,7 +37,7 @@ export default function CommunityManage() {
   const membership = useMyCommunityMembership(communityId);
   const publicTo = `/comunidade/${communityId}`;
 
-  if (!on) return <Navigate to={`${publicTo}?tab=config`} replace />;
+  if (!on) return <FlagOff to={`${publicTo}?tab=config`} />;
   if (community.isLoading || membership.isLoading) {
     return <div className={page} aria-busy="true"><Skeleton className="h-14 rounded-xl" /><Skeleton className="mt-4 h-48 rounded-2xl" /></div>;
   }
@@ -69,6 +71,7 @@ export default function CommunityManage() {
     <div className={page} data-testid="community-manage-page">
       <Seo title={`Gestão: ${community.data.name}`} />
       <ManageBar of="da comunidade" role={(membership.data?.via_entry && 'Você entrou como administração da Viralata') || (access.isOwner ? 'Você criou e administra' : 'Você administra')} publicTo={publicTo} />
+      {!membership.data?.via_entry && tab === TABS[0] && <RoleIntro id="comunidade-gestao" className="mb-4" />}
       <h1 className="break-words text-2xl font-extrabold leading-tight text-foreground sm:text-3xl">{community.data.name}</h1>
       <div className="mb-4 mt-3 border-b border-border pb-2">
         <AdminNav label="Áreas da gestão" activeKey={tab.key} items={TABS.map(({ key, label, icon }) => ({ key, to: key, label, icon }))} />

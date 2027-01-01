@@ -3,7 +3,8 @@
  * que os abrigos dão em um toque e quem pode criar abrigo e comunidade.
  */
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import FlagOff from '@/components/FlagOff';
 import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -70,13 +71,13 @@ const OPEN = [
 
 export default function AdminRoles() {
   const enabled = useFeatureFlag(FEATURE_FLAG.ADMIN_ROLES_V1);
-  const { settings, isLoading } = usePlatformSettings();
+  const { settings } = usePlatformSettings();
   const { user } = useAuth();
   const [form, setForm] = useState(settings.roles);
   const [saving, setSaving] = useState(false);
   const saved = JSON.stringify(settings.roles);
   useEffect(() => { setForm(JSON.parse(saved)); }, [saved]);
-  if (!enabled) return isLoading ? null : <Navigate to="/admin" replace />;
+  if (!enabled) return <FlagOff to="/admin" />;
 
   const changed = JSON.stringify(form) !== saved;
   const incomplete = form.presets.some((p) => !p.label.trim() || !p.permissions.length);

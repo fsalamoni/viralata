@@ -4,7 +4,8 @@
  * Mudou um caminho no app? Atualizar aqui também.
  */
 import React, { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import FlagOff from '@/components/FlagOff';
 import { ArrowRight, ChevronDown, LifeBuoy, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,13 @@ import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useMyClubs } from '@/modules/organizations/hooks/useClubs';
 import { useSiteText } from '@/core/lib/appearanceStore';
+import { GUIDES, ROLE_HELP_SECTIONS, guideOf, myGuides } from '@/core/domain/guides';
+import { useAdoption } from '@/core/hooks/useAdoption';
+import { usePlacesEnabled } from '@/core/hooks/usePlaces';
+import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { useMyCommunities } from '@/modules/communities/hooks/useCommunities';
+import { useMyPets } from '@/modules/pets/hooks/usePets';
+import { useUserVolunteerRosters } from '@/modules/shelter/hooks/useVolunteerProfile';
 
 const normalize = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -162,6 +170,12 @@ export const HELP_SECTIONS = [
   },
 ];
 
+/** Com o seletor de lugares, não existe mais "trocar de acesso". */
+const ONE_ACCOUNT = {
+  a: 'Não. A mesma conta serve para tudo. No alto da tela você escolhe onde está: na sua área ou no abrigo de que cuida.',
+  to: '/perfil', cta: 'Minha área',
+};
+
 /** Passos do abrigo. `tab` abre a aba certa no painel de quem já tem abrigo. */
 export const SHELTER_STEPS = [
   { title: 'Cadastre o abrigo', text: 'Nome, cidade e uma foto bastam para começar. O resto pode vir depois.' },
@@ -174,10 +188,10 @@ export const SHELTER_STEPS = [
   { title: 'Preste contas', text: 'Registre entradas e saídas. Transparência traz mais doações.', tab: 'finance', cta: 'Prestação de contas' },
 ];
 
-export function searchHelp(term) {
+export function searchHelp(term, all = HELP_SECTIONS) {
   const words = normalize(term).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return HELP_SECTIONS;
-  return HELP_SECTIONS
+  if (words.length === 0) return all;
+  return all
     .map((s) => ({ ...s, items: s.items.filter((i) => words.every((w) => normalize(`${s.title} ${i.q} ${i.a}`).includes(w))) }))
     .filter((s) => s.items.length > 0);
 }
@@ -188,12 +202,19 @@ export default function Help() {
   const enabled = useFeatureFlag(FEATURE_FLAG.HELP_CENTER_V1);
   const { data: clubs = [] } = useMyClubs();
   const [term, setTerm] = useState('');
+  const [params] = useSearchParams();
+  const guides = useFeatureFlag(FEATURE_FLAG.ROLE_GUIDES_V1);
+  const places = usePlacesEnabled();
   const pageClass = useArenaPageClasses('arena-page mx-auto max-w-3xl space-y-8 px-5 py-6 pb-12');
-  if (!enabled) return <Navigate to="/" replace />;
+  if (!enabled) return <FlagOff to="/" />;
 
-  const sections = searchHelp(term);
   const searching = term.trim() !== '';
   const clubId = clubs[0]?.id;
+  // Uma função escolhida mostra só o que interessa a ela; a busca procura em tudo.
+  const guide = guides && !searching ? guideOf(params.get('funcao')) : null;
+  const all = (guides ? [...HELP_SECTIONS.slice(0, -1), ...ROLE_HELP_SECTIONS, HELP_SECTIONS.at(-1)] : HELP_SECTIONS)
+    .map((s) => (places && s.id === 'comecar' ? { ...s, items: s.items.map((i) => (i.to === '/acesso' ? { ...i, ...ONE_ACCOUNT } : i)) } : s));
+  const sections = searchHelp(term, guide ? all.filter((s) => guide.sections.includes(s.id)) : all);
 
   return (
     <div className={pageClass}>
@@ -213,14 +234,17 @@ export default function Help() {
             className="pl-9"
           />
         </div>
-        {!searching && (
+        {!searching && guides && <GuidePicker current={guide?.id} />}
+        {!searching && !guide && (
           <nav className="flex flex-wrap gap-2" aria-label="Assuntos">
-            {[...HELP_SECTIONS, { id: 'abrigo', title: 'Guia do abrigo' }].map((s) => (
+            {[...all, { id: 'abrigo', title: 'Guia do abrigo' }].map((s) => (
               <Button key={s.id} asChild size="sm" variant="outline"><a href={`#${s.id}`}>{s.title}</a></Button>
             ))}
           </nav>
         )}
       </header>
+
+      {guide && <Guide guide={guide} clubId={clubId} />}
 
       {sections.length === 0 && (
         <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground" role="status">
@@ -249,26 +273,84 @@ export default function Help() {
         </section>
       ))}
 
-      {!searching && (
+      {!searching && (!guide || guide.id === 'abrigo') && (
         <section id="abrigo" className="scroll-mt-24 space-y-3">
           <h2 className="text-lg font-bold text-foreground">Guia do abrigo</h2>
           <p className="text-sm text-muted-foreground">Do cadastro à primeira adoção, nesta ordem.</p>
           <ol className="space-y-3">
             {SHELTER_STEPS.map((step, index) => (
-              <li key={step.title} className="flex gap-3 rounded-xl border border-border bg-card p-4">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary" aria-hidden="true">{index + 1}</span>
-                <div className="min-w-0 space-y-2">
-                  <h3 className="font-semibold text-foreground">{step.title}</h3>
-                  <p className="text-sm text-muted-foreground">{step.text}</p>
-                  {!step.tab && !clubId && canCreate.clubs && <GoTo to="/organizacoes/criar">Cadastrar abrigo</GoTo>}
-                  {step.tab && clubId && <GoTo to={`/organizacoes/${clubId}/admin?tab=${step.tab}`}>{step.cta}</GoTo>}
-                </div>
-              </li>
+              <Step key={step.title} index={index} title={step.title} text={step.text}>
+                {!step.tab && !clubId && canCreate.clubs && <GoTo to="/organizacoes/criar">Cadastrar abrigo</GoTo>}
+                {step.tab && clubId && <GoTo to={`/organizacoes/${clubId}/admin?tab=${step.tab}`}>{step.cta}</GoTo>}
+              </Step>
             ))}
           </ol>
         </section>
       )}
     </div>
+  );
+}
+
+/** As funções da pessoa vêm antes das outras. */
+function GuidePicker({ current }) {
+  const { user } = useAuth();
+  const { adopts } = useAdoption();
+  const { data: clubs } = useMyClubs();
+  const { data: communities } = useMyCommunities();
+  const { data: pets = [] } = useMyPets(user?.uid);
+  const { data: rosters = [] } = useUserVolunteerRosters(user?.uid);
+  const mine = user ? myGuides({
+    adopts, clubs, communities, volunteers: rosters.some((r) => r.status !== 'left'), hasPets: pets.some((p) => (p?.owner_type || 'user') === 'user'),
+  }) : [];
+  const groups = [
+    [mine.length ? 'Suas funções' : 'O que você quer fazer?', mine.length ? mine : GUIDES],
+    ['O que mais dá para fazer', mine.length ? GUIDES.filter((g) => !mine.includes(g)) : []],
+  ].filter(([, items]) => items.length);
+  return (
+    <nav aria-label="Ajuda por função" className="space-y-3 rounded-2xl border border-border bg-card p-4">
+      {groups.map(([title, items]) => (
+        <div key={title} className="space-y-2">
+          <h2 className="text-sm font-bold text-foreground">{title}</h2>
+          <div className="flex flex-wrap gap-2">
+            {items.map((g) => (
+              <Button key={g.id} asChild size="sm" variant={g.id === current ? 'default' : 'outline'}>
+                <Link to={`?funcao=${g.id}`} aria-current={g.id === current ? 'true' : undefined}>{g.label}</Link>
+              </Button>
+            ))}
+          </div>
+        </div>
+      ))}
+      {current && <Link to="/ajuda" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">Ver a ajuda inteira</Link>}
+    </nav>
+  );
+}
+
+function Guide({ guide, clubId }) {
+  const { data: communities = [] } = useMyCommunities();
+  const ids = { clubId, communityId: communities.find((c) => c.my_role === 'admin')?.id };
+  return (
+    <section aria-labelledby="guia" className="space-y-3" data-testid="role-guide">
+      <h2 id="guia" className="text-lg font-bold text-foreground">{guide.label}</h2>
+      <p className="text-sm text-muted-foreground">{guide.about}</p>
+      {guide.steps.length > 0 && (
+        <ol className="space-y-3">
+          {guide.steps.map(({ title, text, to, cta }, index) => <Step key={title} index={index} title={title} text={text}>{to?.(ids) && <GoTo to={to(ids)}>{cta}</GoTo>}</Step>)}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function Step({ index, title, text, children }) {
+  return (
+    <li className="flex gap-3 rounded-xl border border-border bg-card p-4">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary" aria-hidden="true">{index + 1}</span>
+      <div className="min-w-0 space-y-2">
+        <h3 className="font-semibold text-foreground">{title}</h3>
+        <p className="text-sm text-muted-foreground">{text}</p>
+        {children}
+      </div>
+    </li>
   );
 }
 

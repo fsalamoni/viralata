@@ -37,12 +37,12 @@ export function useCommunities() {
  * persona `community_staff` na V4.
  */
 export function useMyCommunities(options = {}) {
-  const { user } = useAuth();
+  const { user, viewAs } = useAuth();
   const { enabled = true } = options;
   return useQuery({
     queryKey: ['my-communities', user?.uid],
     queryFn: () => (user?.uid ? listMyCommunities(user.uid) : Promise.resolve([])),
-    enabled: enabled && !!user?.uid,
+    enabled: enabled && !!user?.uid && viewAs !== 'adotante',
   });
 }
 
@@ -76,11 +76,11 @@ export const useUpdateCommunity = (id) => useCommunityAction((data, user) => upd
 export const useDeleteCommunity = () => useCommunityAction(deleteCommunity);
 
 export function useMyCommunityMembership(communityId) {
-  const { user } = useAuth();
+  const { user, viewAs } = useAuth();
   return useMembershipWithEntry('community', communityId, useQuery({
     queryKey: ['communityMembership', communityId, user?.uid],
     queryFn: () => getCommunityMembership(communityId, user?.uid),
-    enabled: !!communityId && !!user?.uid,
+    enabled: !!communityId && !!user?.uid && viewAs !== 'adotante',
   }));
 }
 

@@ -7,6 +7,7 @@ import {
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, googleProvider, db, firebaseDisabledReason } from '@/core/config/firebase';
 import { logger } from '@/core/lib/logger';
+import { applyViewAs, readViewAs } from '@/core/lib/viewAs';
 import { savePublicProfile } from '@/core/services/publicProfileService';
 import { createAuditLog } from '@/core/services/auditService';
 import { publishMyMemberships } from '@/modules/organizations/services/clubStaffService';
@@ -177,7 +178,7 @@ export const AuthProvider = ({ children }) => {
     setUserProfile({ ...nextProfile, profile_completed: normalizedUpdates.profile_completed });
   };
 
-  const value = {
+  const value = applyViewAs({
     user,
     userProfile,
     isAuthenticated,
@@ -195,7 +196,7 @@ export const AuthProvider = ({ children }) => {
     // passado deixa de bloquear (o doc é saneado no próximo unban/admin).
     isBanned: userProfile?.banned === true
       && (!userProfile?.banned_until || new Date(userProfile.banned_until) > new Date()),
-  };
+  }, readViewAs());
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

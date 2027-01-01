@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ErrorState';
 import { Button } from '@/components/ui/button';
 import RouteErrorBoundary from '@/components/RouteErrorBoundary';
+import RoleIntro from '@/components/RoleIntro';
 import ManageBar from '@/components/nav/ManageBar';
 import Seo from '@/components/Seo';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
@@ -212,6 +213,8 @@ export default function OrganizationAdminPanel() {
         of="do abrigo" publicTo={`/organizacoes/${orgId}`}
         role={membership?.via_entry ? ENTRY_ROLE : shelterRole({ ...club, my_role: membership?.role, my_permissions: membership?.permissions }, user?.uid).summary}
       />
+      {/* Quem administra já tem os primeiros passos do abrigo na aba Início. */}
+      {membership?.role === 'member' && tab.key === 'overview' && <RoleIntro id="equipe" className="mb-4" />}
       <header className="flex items-center gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary text-base font-extrabold text-primary-foreground sm:h-14 sm:w-14 sm:text-xl" aria-hidden="true">
           {club.logo_url ? <img src={club.logo_url} alt="" className="h-full w-full object-cover" /> : initials}
