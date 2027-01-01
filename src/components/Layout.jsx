@@ -11,6 +11,7 @@ import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import NotificationsMenu from '@/modules/notifications/components/NotificationsMenu';
 import { Button } from '@/components/ui/button';
 import SwUpdateBanner from '@/components/SwUpdateBanner';
+import AdminEntryBar from '@/components/AdminEntryBar';
 import OfflineBanner from '@/components/OfflineBanner';
 import RouteErrorBoundary from '@/components/RouteErrorBoundary';
 import LegalFooter, { useLegalFooterHeight } from '@/components/LegalFooter';
@@ -373,6 +374,7 @@ export default function Layout({ children, currentPageName }) {
         style={mainPaddingBottom}
       >
         <OfflineBanner />
+        <AdminEntryBar />
         <RouteErrorBoundary path={location.pathname}>{children}</RouteErrorBoundary>
       </main>
 

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { SHELTER_FEATURE_FLAG as F } from '@/modules/shelter/domain/constants';
 import { ADMIN_MENU, resolveTab, visibleMenu } from './adminTabs';
 
-const ALL = { admin: true, animals: true, feed: true, donations: true, finance: true, team: true, chat: true, volunteers: true };
+const ALL = { admin: true, ombud: true, animals: true, feed: true, donations: true, finance: true, team: true, chat: true, volunteers: true };
 const keys = (menu) => menu.flatMap((g) => g.tabs.map((t) => t.key));
 const full = visibleMenu(ALL, () => true);
 

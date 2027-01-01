@@ -16,8 +16,9 @@ export function communityAccess(community, membership, uid) {
   return {
     isOwner,
     isAdmin,
-    isMember: isOwner || Boolean(membership),
-    canPost: can(COMMUNITY_PERMISSION.FEED),
+    isMember: isOwner || Boolean(membership && !membership.via_entry),
+    // Com acesso da administração dá para cuidar, não para falar pela comunidade.
+    canPost: !membership?.via_entry && can(COMMUNITY_PERMISSION.FEED),
     canEvents: can(COMMUNITY_PERMISSION.EVENTS),
   };
 }

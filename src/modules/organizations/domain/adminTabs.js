@@ -83,7 +83,7 @@ export const ADMIN_MENU = [
       { key: 'exhibitions', label: 'Feiras de adoção', icon: CalendarHeart, needs: 'animals', flags: [F.SHELTER_EXHIBITIONS] },
       { key: 'events', label: 'Eventos', icon: CalendarDays },
       { key: 'announcements', label: 'Comunicados', icon: Megaphone, needs: 'admin', flags: [F.SHELTER_ANNOUNCEMENTS_V1] },
-      { key: 'ombud', label: 'Ouvidoria', icon: MessageSquareWarning, needs: 'admin', flags: [F.SHELTER_OMBUD_V1] },
+      { key: 'ombud', label: 'Ouvidoria', icon: MessageSquareWarning, needs: 'ombud', flags: [F.SHELTER_OMBUD_V1] },
     ],
   },
   {

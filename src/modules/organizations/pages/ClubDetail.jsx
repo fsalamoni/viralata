@@ -94,7 +94,9 @@ export default function ClubDetail() {
     queryFn: () => getClub(orgId),
     enabled: Boolean(orgId),
   });
-  const { data: membership, isLoading: loadingMembership } = useMyMembership(orgId);
+  const { data: found, isLoading: loadingMembership } = useMyMembership(orgId);
+  // Acesso da administração vale no painel: aqui ela vê a página como visitante.
+  const membership = found?.via_entry ? null : found;
   const { data: myRequests = [] } = useMyJoinRequests();
   const { data: myInvites = [] } = useMyClubInvites();
   const requestToJoin = useRequestToJoinClub();

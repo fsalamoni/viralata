@@ -75,4 +75,12 @@ describe('lugares', () => {
     expect(placeHome(places, 'personal', undefined, off)).toBe('/perfil');
     expect(placeHome(places.slice(0, 1), null, undefined, off)).toBe('/perfil');
   });
+
+  it('na gestão de um lugar alheio, a administração continua no lugar dela', () => {
+    const admin = buildPlaces({ uid: 'u1', isPlatformAdmin: true });
+    expect(placeOf(admin, '/organizacoes/x/admin').type).toBe('admin');
+    expect(placeOf(admin, '/comunidade/x/gestao').type).toBe('admin');
+    expect(placeOf(admin, '/organizacoes/x').type).toBe('personal');
+    expect(placeOf(buildPlaces({ uid: 'u1' }), '/organizacoes/x/admin').type).toBe('personal');
+  });
 });
