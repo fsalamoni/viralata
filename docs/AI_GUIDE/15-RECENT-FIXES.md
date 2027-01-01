@@ -1774,3 +1774,16 @@ Segunda etapa da revisão de tipos de usuário. Quem vinha só cuidar de um abri
 - Flag `ADOPTION_OPTIONAL_V1`, desligada; depende de `PLACES_V1`.
 
 Código: `src/core/hooks/useAdoption.js`, `src/components/AdoptionSwitch.jsx`. Testes: `src/core/domain/places.test.js`, `tests/mobile/entry.spec.js`.
+
+---
+
+## §58. Minha área organizada por função (2027-01-01)
+
+Terceira etapa da revisão de tipos de usuário. `/perfil` era uma lista de atalhos que não dizia em que abrigos e comunidades a pessoa estava nem o que podia fazer em cada um.
+
+- **Grupos**: Precisa de você (convites de equipe com aceitar e recusar, propostas de lar temporário, tarefas), Você (adoção, pets, voluntariado, conversas, compras), Meus abrigos, Minhas comunidades e Conta.
+- **Cada abrigo e comunidade** mostra o papel em uma linha, separa "Abrir gestão" de "Ver página" e, no abrigo, lista o que a permissão da pessoa libera. As frases saem de `accessSummary` e `MEMBER_PERMISSIONS`, as mesmas da aba Equipe.
+- `listMyCommunities` passa a devolver `my_permissions`.
+- Flag `MY_AREA_V1`, desligada; depende de `PLACES_V1`. Sem ela, `/perfil` fica como antes.
+
+Código: `src/pages/MyArea.jsx`, `src/core/domain/myArea.js`. Testes: `src/core/domain/myArea.test.js`, `tests/mobile/{places,entry}.spec.js`.

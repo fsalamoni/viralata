@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useAdoption } from '@/core/hooks/useAdoption';
+import { usePlacesEnabled } from '@/core/hooks/usePlaces';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { personName } from '@/core/utils/person';
@@ -26,6 +27,7 @@ import { useMyApplications } from '@/modules/shelter/hooks/useAdoptionApplicatio
 import { useMyFosters } from '@/modules/shelter/hooks/useFosters';
 import { useMyShelterTasks } from '@/modules/shelter/hooks/useShelterTasks';
 import { useUserVolunteerRosters } from '@/modules/shelter/hooks/useVolunteerProfile';
+import MyArea from './MyArea';
 
 /** Âncoras de quando o perfil tinha abas. Continuam em avisos e links antigos. */
 const MOVED = {
@@ -52,6 +54,14 @@ function Shortcut({ to, icon: Icon, title, detail }) {
 }
 
 export default function Profile() {
+  const places = usePlacesEnabled();
+  const myArea = useFeatureFlag(FEATURE_FLAG.MY_AREA_V1);
+  const { hash } = useLocation();
+  if (MOVED[hash]) return <Navigate to={MOVED[hash]} replace />;
+  return places && myArea ? <MyArea /> : <ProfileClassic />;
+}
+
+function ProfileClassic() {
   const { user, userProfile, signOut } = useAuth();
   const { adopts } = useAdoption();
   const { hash } = useLocation();
@@ -69,8 +79,6 @@ export default function Profile() {
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
   }, [hash, placements.length, tasks.length]);
-
-  if (MOVED[hash]) return <Navigate to={MOVED[hash]} replace />;
 
   const openRequests = applications.filter((a) => !isTerminal(a.status)).length;
   const proposals = placements.filter((p) => p.status === 'pending').length;

@@ -42,6 +42,7 @@ test('conta nova pela porta do abrigo, sem adoção, e liga depois', async ({ pa
   await expect(page).toHaveURL(/\/perfil$/);
   await expect(bar(page)).toHaveText(['Abrigos', 'Comunidades', 'Eventos', 'Conversas', 'Minha área']);
   await expect(page.getByRole('link', { name: /Radar de pets/ })).toHaveCount(0);
+  await expect(page.getByText('Você não faz parte da equipe de nenhum abrigo.')).toBeVisible();
   await shot(page, 'perfil');
 
   await page.goto('/feed');
