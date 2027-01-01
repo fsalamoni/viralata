@@ -13,6 +13,7 @@ import { AUDIT_ACTION_LABELS, formatAuditDate } from '@/core/services/auditServi
 import { plural } from '@/core/utils/plural';
 import { usePendingVerifications, useVerificationEnabled } from '@/modules/organizations/hooks/useVerification';
 import { useAdminOverview } from '../hooks/useAdmin';
+import AdminHome from './AdminHome';
 
 const GROUPS = [
   ['Dia a dia', [
@@ -36,6 +37,10 @@ const GROUPS = [
 ];
 
 export default function AdminDashboard() {
+  return useFeatureFlag(FEATURE_FLAG.ADMIN_HUB_V1) ? <AdminHome /> : <ClassicDashboard />;
+}
+
+function ClassicDashboard() {
   const wrapperClass = useArenaPageClasses('arena-page mx-auto max-w-5xl space-y-6 px-4 py-6 pb-12');
   const { data: overview, isLoading, isError, refetch } = useAdminOverview();
   const sealsOn = useVerificationEnabled();

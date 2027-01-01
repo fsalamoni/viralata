@@ -2,26 +2,26 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Building2, Search } from 'lucide-react';
-import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FilterChipsRow } from '@/components/ui/filter-chips-row';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { FEATURE_FLAG } from '@/core/featureFlags';
+import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { plural } from '@/core/utils/plural';
-import { CLUB_DIRECTORY_STATUS, CLUB_DIRECTORY_STATUS_LABELS, sortCommunities } from '@/modules/communities/domain/directory';
+import { CLUB_DIRECTORY_STATUS_LABELS } from '@/modules/communities/domain/directory';
 import { useAdminCommunities } from '@/modules/communities/hooks/useCommunities';
 import VerifiedBadge from '@/modules/organizations/components/VerifiedBadge';
-import { useAdminClubs, useAdminUpdateClub } from '../hooks/useAdmin';
-import VerificationRequests, { RevokeVerification } from '../components/VerificationRequests';
+import { useAdminClubs } from '../hooks/useAdmin';
 import AdminPage from '../components/AdminPage';
-
-const SELECT = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm sm:w-auto';
+import ClubControls from '../components/ClubControls';
+import VerificationRequests from '../components/VerificationRequests';
 
 export default function AdminOrganizations() {
   const { data: clubs = [], isLoading, isError, refetch } = useAdminClubs();
   const { data: communities = [] } = useAdminCommunities();
-  const update = useAdminUpdateClub();
+  const hub = useFeatureFlag(FEATURE_FLAG.ADMIN_HUB_V1);
   const [params] = useSearchParams();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState(params.get('situacao') || 'all');
@@ -30,15 +30,6 @@ export default function AdminOrganizations() {
   const found = clubs
     .filter((club) => status === 'all' || club.directory_status === status)
     .filter((club) => !term || [club.name, club.city, club.state, club.community_name].filter(Boolean).join(' ').toLowerCase().includes(term));
-
-  async function save(club, updates, message) {
-    try {
-      await update.mutateAsync({ clubId: club.id, updates });
-      toast.success(message);
-    } catch (err) {
-      toast.error(err?.message || 'Não foi possível salvar. Tente de novo.');
-    }
-  }
 
   return (
     <AdminPage title="Abrigos" description="Escolha quem aparece na lista pública e quem fica em destaque.">
@@ -70,7 +61,7 @@ export default function AdminOrganizations() {
                 : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Building2 className="h-6 w-6" aria-hidden="true" /></span>}
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link to={`/organizacoes/${club.id}`} className="font-bold text-foreground underline-offset-4 hover:underline">{club.name}</Link>
+                  <Link to={`${hub ? '/admin' : ''}/organizacoes/${club.id}`} className="font-bold text-foreground underline-offset-4 hover:underline">{club.name}</Link>
                   <VerifiedBadge club={club} compact />
                   {club.featured && <Badge variant="secondary">Em destaque</Badge>}
                 </div>
@@ -79,31 +70,7 @@ export default function AdminOrganizations() {
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <select
-                className={SELECT} aria-label={`Situação de ${club.name}`} value={club.directory_status} disabled={update.isPending}
-                onChange={(e) => save(club, { directory_status: e.target.value }, 'Situação salva.')}
-              >
-                {Object.values(CLUB_DIRECTORY_STATUS).map((v) => <option key={v} value={v}>{CLUB_DIRECTORY_STATUS_LABELS[v]}</option>)}
-              </select>
-              <select
-                className={`${SELECT} sm:max-w-[14rem]`} aria-label={`Comunidade de ${club.name}`} value={club.community_id || ''} disabled={update.isPending}
-                onChange={(e) => {
-                  const community = communities.find((c) => c.id === e.target.value);
-                  save(club, { community_id: community?.id || null, community_name: community?.name || null }, 'Comunidade salva.');
-                }}
-              >
-                <option value="">Sem comunidade</option>
-                {sortCommunities(communities).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <Button
-                variant="outline" className="flex-1 sm:flex-none" disabled={update.isPending}
-                onClick={() => save(club, { featured: !club.featured }, club.featured ? 'Saiu do destaque.' : 'Agora está em destaque.')}
-              >
-                {club.featured ? 'Tirar do destaque' : 'Destacar'}
-              </Button>
-              <RevokeVerification club={club} />
-            </div>
+            <ClubControls club={club} communities={communities} />
           </li>
         ))}
       </ul>

@@ -119,6 +119,9 @@ export const FEATURE_FLAG = Object.freeze({
   /** Gestão separada das páginas públicas. Depende de PLACES_V1. Ver components/nav/ManageBar.jsx. */
   MANAGE_AREA_V1: 'manage_area_v1',
 
+  /** Painel da administração por assunto, com busca, fila única e fichas. Ver modules/admin/domain/adminMap.js. */
+  ADMIN_HUB_V1: 'admin_hub_v1',
+
   // ─── V4 · PERSONAS (separa plataforma em 6 acessos dedicados) ─────────
   // D-PERSONA-FLAG-GRADUAL (2026-08-03): cada flag = 1 sub-fase.
   // Default OFF em todas — owner liga quando estiver pronto.
@@ -221,6 +224,10 @@ export const FEATURE_FLAG_META = Object.freeze({
     label: 'Gestão separada da página pública',
     description: 'A comunidade ganha uma tela só de gestão, e toda tela interna abre com uma faixa que diz o papel da pessoa e leva à página pública. Depende de Lugares.',
   },
+  [FEATURE_FLAG.ADMIN_HUB_V1]: {
+    label: 'Painel da administração novo',
+    description: 'Uma busca para achar qualquer pessoa, abrigo, comunidade ou ajuste, uma fila só com o que espera decisão, e uma ficha para cada pessoa e lugar. Só a administração vê a mudança.',
+  },
   [FEATURE_FLAG.EVENT_ACTIONS_V1]: {
     label: 'Eventos: como chegar e agenda',
     description: 'Rota no mapa e botão de adicionar à agenda nos eventos e nas feiras de adoção.',
@@ -304,6 +311,7 @@ export const DEFAULT_FEATURE_FLAGS = Object.freeze({
   [FEATURE_FLAG.ADOPTION_OPTIONAL_V1]: false,
   [FEATURE_FLAG.MY_AREA_V1]: false,
   [FEATURE_FLAG.MANAGE_AREA_V1]: false,
+  [FEATURE_FLAG.ADMIN_HUB_V1]: false,
 
   // ─── V4 PERSONAS — TODAS default OFF (D-PERSONA-FLAG-GRADUAL) ────────
   [FEATURE_FLAG.V4_PERSONA_ENABLED]: false,

@@ -31,7 +31,7 @@ test('denunciar, a administração resolver e acompanhar', async ({ browser }) =
   const zoe = await browser.newPage();
   await signIn(zoe, 'zoe');
   await zoe.goto('/admin/denuncias');
-  await acceptTerms(zoe);
+  await zoe.getByRole('button', { name: 'Só os essenciais' }).click();
   await expect(zoe.getByRole('listitem').filter({ hasText: 'Anúncio de Mel' })).toContainText('Golpe ou fraude');
   const report = zoe.getByRole('listitem').filter({ hasText: code });
   await expect(report).toContainText('Cachorro amarrado no sol');

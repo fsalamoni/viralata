@@ -25,9 +25,11 @@ async function appFacts() {
   const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
   const { DEFAULT_FEATURE_FLAGS } = await vite.ssrLoadModule('/src/core/featureFlags.js');
   const { PLATFORM_OWNER_EMAIL } = await vite.ssrLoadModule('/src/modules/admin/services/adminUsersService.js');
+  const { CURRENT_TERMS_VERSION, MANDATORY_TERMS_FOR_SIGNUP } = await vite.ssrLoadModule('/src/modules/shelter/domain/legal/terms.js');
+  const terms = MANDATORY_TERMS_FOR_SIGNUP.map((type) => ({ terms_type: type, terms_version: CURRENT_TERMS_VERSION[type] }));
   await vite.close();
   const flags = Object.fromEntries(Object.keys(DEFAULT_FEATURE_FLAGS).map((key) => [key, true]));
-  return { flags, ownerEmail: PLATFORM_OWNER_EMAIL };
+  return { flags, ownerEmail: PLATFORM_OWNER_EMAIL, terms };
 }
 
 export default async function setup() {
@@ -37,7 +39,7 @@ export default async function setup() {
   const put = (path, data) => setDoc(doc(db, path), data);
   const now = serverTimestamp();
 
-  const { flags, ownerEmail } = await appFacts();
+  const { flags, ownerEmail, terms } = await appFacts();
   PEOPLE.zoe.email = ownerEmail;
   await put('platform_settings/global', { feature_flags: flags, feature_flags_version: 999 });
   for (const person of Object.values(PEOPLE)) {
@@ -53,6 +55,9 @@ export default async function setup() {
       lgpd_consent: true, lgpd_consent_at: now, profile_completed: true, created_at: now,
     });
   }
+  // Mais de um roteiro usa a conta da administração ao mesmo tempo: ela já chega com os termos aceitos.
+  const zoe = PEOPLE.zoe.session.localId;
+  for (const term of terms) await put(`users/${zoe}/terms_acceptances/${term.terms_type}`, { ...term, user_uid: zoe, accepted_at: now });
   const dona = PEOPLE.dona.session.localId;
   await put('clubs/abrigo-sol', {
     id: 'abrigo-sol', name: 'Abrigo Sol', description: 'Cuidamos de cães e gatos em Porto Alegre.', city: 'Porto Alegre', state: 'RS',
