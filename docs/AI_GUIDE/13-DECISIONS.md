@@ -1070,6 +1070,15 @@ Helper compartilhado em `firestore.rules`.
 > o documento completo. Quando a V4 iniciar, estas decisões
 > devem ser marcadas como `ATIVA` e aplicadas.
 
+### D-PLACES (2027-01-01, pedido do dono; flag `PLACES_V1`)
+
+Conta única com funções que se somam. A navegação se organiza por **lugar**
+(Minha área, abrigo, comunidade, Administração), lido do endereço da página.
+Com a flag ligada, ficam sem efeito: D-PERSONA-ONE-AT-A-TIME,
+D-PERSONA-SWITCH-NO-CONFIRM, D-PERSONA-SWITCHER-*, D-PERSONA-MULTI-CLUB,
+D-PERSONA-FEED-EXCLUSIVE-ADOPTER e D-SHELTER-SWITCH-ADMIN-ONLY. Quem autoriza
+continua sendo o vínculo e as regras do banco. Detalhe em 15-RECENT-FIXES §56.
+
 ### D-PERSONA-MULTI (Q1, Q3, Q5, Q6)
 
 User pode ter **múltiplas personas** mas apenas **uma ativa por

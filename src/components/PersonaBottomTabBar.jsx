@@ -28,10 +28,8 @@ import { useMyMembership } from '@/modules/organizations/hooks/useClubs';
 import { useBottomBarHeightVar } from '@/core/hooks/useBottomBarHeightVar';
 import { cn } from '@/core/lib/utils';
 
-export function PersonaBottomTabBar() {
-  const enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
-  const { user, isAuthenticated } = useAuth();
-  const { active, isLoading } = useActivePersona();
+/** A barra em si: recebe os itens e respeita a preferência de exibição (fixa, some ao rolar, escondida). */
+export function TabBar({ items, place }) {
   const [uiPrefs] = useUiPreferences();
   const location = useLocation();
   const navRef = useBottomBarHeightVar();
@@ -39,18 +37,6 @@ export function PersonaBottomTabBar() {
   const [visible, setVisible] = useState(true);
 
   const mode = uiPrefs?.bottomTabBarMode || BOTTOM_TAB_MODES.FIXED;
-
-  // Items por persona — da fonte única personaCapabilities. Em rotas gateway
-  // (ex.: /entrar/abrigo) o usuário ainda não entrou em um escopo: sem
-  // navegação escopada na barra inferior (mantém a paridade com a topbar).
-  const isGateway = isPersonaGatewayPath(location.pathname);
-  // Na equipe de um abrigo, só o que a pessoa pode abrir (tudo enquanto carrega).
-  const { data: membership } = useMyMembership(active?.type === PERSONA_TYPE.SHELTER_STAFF ? active.scopeId : null);
-  const items = React.useMemo(
-    () => (isGateway ? [] : getPersonaCapabilities(active).bottomNav || [])
-      .filter((item) => !item.needs || !membership || hasClubPermission(null, membership, item.needs)),
-    [active, isGateway, membership],
-  );
 
   // Autohide
   useEffect(() => {
@@ -70,12 +56,7 @@ export function PersonaBottomTabBar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [mode]);
 
-  // Gating
-  if (!enabled) return null;
-  if (!isAuthenticated || !user) return null;
-  if (mode === BOTTOM_TAB_MODES.HIDDEN) return null;
-  if (isLoading) return null;
-  if (items.length === 0) return null;
+  if (mode === BOTTOM_TAB_MODES.HIDDEN || items.length === 0) return null;
 
   const isAutohide = mode === BOTTOM_TAB_MODES.AUTOHIDE;
   const activeIndex = activeNavIndex(items, location);
@@ -85,7 +66,7 @@ export function PersonaBottomTabBar() {
       ref={navRef}
       aria-label="Navegação inferior (mobile)"
       data-bottom-tab-mode={mode}
-      data-persona={active.type}
+      data-persona={place}
       className={cn(
         'safe-pb fixed inset-x-0 bottom-0 z-30 flex items-end justify-around border-t border-border bg-card/95 px-2 pt-2 backdrop-blur-xl md:hidden',
         isAutohide && cn(
@@ -128,6 +109,28 @@ export function PersonaBottomTabBar() {
       })}
     </nav>
   );
+}
+
+export function PersonaBottomTabBar() {
+  const enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
+  const { user, isAuthenticated } = useAuth();
+  const { active, isLoading } = useActivePersona();
+  const location = useLocation();
+
+  // Items por persona — da fonte única personaCapabilities. Em rotas gateway
+  // (ex.: /entrar/abrigo) o usuário ainda não entrou em um escopo: sem
+  // navegação escopada na barra inferior (mantém a paridade com a topbar).
+  const isGateway = isPersonaGatewayPath(location.pathname);
+  // Na equipe de um abrigo, só o que a pessoa pode abrir (tudo enquanto carrega).
+  const { data: membership } = useMyMembership(active?.type === PERSONA_TYPE.SHELTER_STAFF ? active.scopeId : null);
+  const items = React.useMemo(
+    () => (isGateway ? [] : getPersonaCapabilities(active).bottomNav || [])
+      .filter((item) => !item.needs || !membership || hasClubPermission(null, membership, item.needs)),
+    [active, isGateway, membership],
+  );
+
+  if (!enabled || !isAuthenticated || !user || isLoading) return null;
+  return <TabBar items={items} place={active.type} />;
 }
 
 export default PersonaBottomTabBar;

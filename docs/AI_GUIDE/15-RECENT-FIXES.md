@@ -1743,3 +1743,19 @@ Excluir um abrigo ou um animal não apaga as subcoleções (contratos, entrevist
 - Em aberto: apagar as subcoleções que sobram depende de rotina no servidor e do prazo de guarda (LGPD).
 
 Testes: `tests/security/club-members.emulator.mjs`, `tests/mobile/shelter-delete.spec.js`.
+
+---
+
+## §56. Lugares: um seletor só e menus por função (2027-01-01)
+
+Primeira das nove etapas da revisão de tipos de usuário. A equipe de abrigo não tinha como sair do painel (o seletor sumia e `/` a devolvia), abrir uma página trocava o acesso ativo sem avisar, e havia três seletores diferentes.
+
+- **Modelo**: uma conta, funções que se somam, e **lugares**: Minha área, cada abrigo em que a pessoa tem tarefa, cada comunidade que administra e Administração. O lugar sai do endereço da página (`src/core/domain/places.js`). Não há acesso ativo para guardar nem para divergir da tela.
+- **Seletor** "Onde você está" (`components/nav/PlaceSwitcher.jsx`), para quem tem mais de um lugar, inclusive dentro do abrigo. Substitui `PersonaSwitcher`, `ShelterPicker` e `VolunteerShelterPicker`.
+- **Menus** (`components/nav/PlaceNav.jsx`): barra de baixo com até cinco itens por lugar, também para quem não entrou. No abrigo, só o que a permissão da pessoa abre, e o "Mural" é o de dentro do painel. Menu da conta só com o que a pessoa usa, com o tema dentro dele.
+- `PersonaGate` deixa de trocar o acesso sozinho. O painel do abrigo continua conferindo o vínculo, e as regras do banco não mudaram.
+- `/` volta ao último lugar aberto no aparelho.
+- Flag `PLACES_V1`, desligada; depende de `V4_PERSONA_ENABLED`. Com ela desligada, tudo fica como antes.
+- Ainda não muda: participar de comunidade sem administrar não é lugar; adoção opcional, página Minha área e separação da gestão da comunidade são as próximas etapas.
+
+Testes: `src/core/domain/places.test.js`, `tests/mobile/places.spec.js`.

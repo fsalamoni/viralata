@@ -1,5 +1,6 @@
 # PERSONA_CAPABILITIES — Segmentação de Funcionalidades por Persona
 
+> **Com a flag `PLACES_V1` ligada, vale `src/core/domain/places.js`** (13-DECISIONS §16, D-PLACES).
 > **Status**: BLUEPRINT DE SEGMENTAÇÃO (guia para implementação)
 > **Data**: 2026-08-04 · **Autor**: Claude · **Solicitante**: fsalamoni@gmail.com
 > **Base**: rotas e componentes REAIS do `main` (App.jsx, Layout.jsx,

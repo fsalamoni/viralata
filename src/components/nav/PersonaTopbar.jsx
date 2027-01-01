@@ -38,19 +38,9 @@ const UNIVERSAL_MOBILE_ITEMS = [
   { label: 'Preferências', to: '/preferencias', icon: Settings },
 ];
 
-/** Nav do header (desktop) segmentada por persona. */
-export function PersonaTopbarNav() {
-  const { active } = useActivePersona();
+/** Menu do topo no computador. */
+export function NavRow({ items }) {
   const location = useLocation();
-  const marketItem = useMarketplaceNavItem(active?.type);
-  // Em rotas gateway (ex.: /entrar/abrigo) o usuário ainda não entrou em um
-  // escopo — não mostra a navegação escopada (Painel/Pets/Mural).
-  const baseItems = isPersonaGatewayPath(location.pathname)
-    ? []
-    : getPersonaCapabilities(active).topbarNav || [];
-  const items = marketItem && !isPersonaGatewayPath(location.pathname)
-    ? [...baseItems, marketItem]
-    : baseItems;
   const activeIndex = activeNavIndex(items, location);
 
   return (
@@ -74,6 +64,50 @@ export function PersonaTopbarNav() {
       })}
     </nav>
   );
+}
+
+/** Menu do botão de três linhas, no celular. */
+export function NavList({ items, onNavigate }) {
+  const location = useLocation();
+  const activeIndex = activeNavIndex(items, location);
+  return (
+    <>
+      {items.map(({ label, to, icon: Icon }, index) => {
+        const isActive = index === activeIndex;
+        return (
+          <Link
+            key={`${to}-${label}`}
+            to={to}
+            onClick={onNavigate}
+            aria-current={isActive ? 'page' : undefined}
+            className={cn(
+              'flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition-colors',
+              isActive ? 'bg-primary text-primary-foreground' : 'text-foreground/80 hover:bg-secondary/70',
+            )}
+          >
+            {Icon ? <Icon className="w-4 h-4" /> : null}
+            {label}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
+/** Nav do header (desktop) segmentada por persona. */
+export function PersonaTopbarNav() {
+  const { active } = useActivePersona();
+  const location = useLocation();
+  const marketItem = useMarketplaceNavItem(active?.type);
+  // Em rotas gateway (ex.: /entrar/abrigo) o usuário ainda não entrou em um
+  // escopo — não mostra a navegação escopada (Painel/Pets/Mural).
+  const baseItems = isPersonaGatewayPath(location.pathname)
+    ? []
+    : getPersonaCapabilities(active).topbarNav || [];
+  const items = marketItem && !isPersonaGatewayPath(location.pathname)
+    ? [...baseItems, marketItem]
+    : baseItems;
+  return <NavRow items={items} />;
 }
 
 /** CTAs do header (ex.: "Cadastrar pet" só para o Doador). No celular ficam na barra de baixo: no topo, o menu saía da tela. */
@@ -108,29 +142,7 @@ export function PersonaMobileNav({ onNavigate }) {
     ...UNIVERSAL_MOBILE_ITEMS,
     ...(helpEnabled ? [{ label: 'Ajuda', to: '/ajuda', icon: LifeBuoy }] : []),
   ];
-  const activeIndex = activeNavIndex(items, location);
-  return (
-    <>
-      {items.map(({ label, to, icon: Icon }, index) => {
-        const isActive = index === activeIndex;
-        return (
-          <Link
-            key={`${to}-${label}`}
-            to={to}
-            onClick={onNavigate}
-            aria-current={isActive ? 'page' : undefined}
-            className={cn(
-              'flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition-colors',
-              isActive ? 'bg-primary text-primary-foreground' : 'text-foreground/80 hover:bg-secondary/70',
-            )}
-          >
-            {Icon ? <Icon className="w-4 h-4" /> : null}
-            {label}
-          </Link>
-        );
-      })}
-    </>
-  );
+  return <NavList items={items} onNavigate={onNavigate} />;
 }
 
 export default PersonaTopbarNav;
