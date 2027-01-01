@@ -1842,3 +1842,23 @@ Sexta etapa da revisão de tipos de usuário. Antes, as rules deixavam quem tem 
 Antes de ligar a flag: a Política de Privacidade precisa contar que a administração pode entrar, em que casos e com registro.
 
 Testes: `tests/security/admin-entry.emulator.mjs` (sem acesso, com acesso, vencido, encerrado), `adminEntryService.test.js`, `tests/mobile/admin-entry.spec.js`.
+
+## §62. Aparência e textos editáveis pela administração (2027-01-01)
+
+Sétima etapa da revisão de tipos de usuário (flag `ADMIN_APPEARANCE_V1`, desligada, depende de `ADMIN_HUB_V1`). Desligada, o site fica exatamente com as cores e os textos do código.
+
+**O que dá para mudar em `/admin/aparencia`:** cores dos temas claro e escuro e das faixas escuras, cantos, letra dos títulos, logo, foto e ordem das seções da página inicial, e os textos de 8 grupos de páginas.
+
+**Como funciona:**
+- `src/core/domain/appearance.js`: opções, `normalizeAppearance` (descarta tudo o que não conhece) e `appearanceCss`, que troca as variáveis de `index.css`. Cor sem contraste com o texto é ajustada nos dois temas. Os padrões ficam repetidos em `THEME`; `appearance.test.js` falha se `index.css` mudar sozinho.
+- `src/core/domain/siteTexts.js`: lista dos textos. Para tornar mais um editável, incluir ali e usar `useSiteText()` na tela: `t('pagina.chave')`.
+- `src/core/lib/appearanceStore.js`: fica fora do React. A publicada é guardada no aparelho, para o site não abrir com as cores antigas; a prévia vale só na aba de quem edita.
+- Canto novo fora da escala do Tailwind precisa multiplicar por `--round`: `rounded-[calc(22px*var(--round))]`.
+
+**Banco:** a aparência no ar é `platform_settings/global.appearance`, documento que o site já lia ao abrir. `appearance_versions/draft` é o rascunho; os outros documentos da coleção são as publicações, que não mudam nem se apagam. Publicar grava tudo em um lote e registra em auditoria.
+
+Os três textos que já eram editáveis em Configurações continuam valendo como original quando o campo novo está vazio. Com a flag ligada, Configurações mostra só os limites.
+
+Ainda não mudam por aqui: o ícone do aplicativo instalado, os textos dos avisos automáticos e os documentos legais.
+
+Testes: `appearance.test.js`, `appearanceStore.test.jsx`, `tests/security/appearance.emulator.mjs`, `tests/mobile/appearance.spec.js`.

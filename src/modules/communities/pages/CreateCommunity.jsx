@@ -9,8 +9,10 @@ import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { run } from '@/modules/shelter/components/operations/shared';
 import CommunityForm from '../components/CommunityForm';
 import { useCreateCommunity } from '../hooks/useCommunities';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 export default function CreateCommunity() {
+  const t = useSiteText();
   const navigate = useNavigate();
   const { state } = useLocation();
   const create = useCreateCommunity();
@@ -32,8 +34,8 @@ export default function CreateCommunity() {
         <Button asChild variant="ghost" size="sm" className="-ml-2 text-muted-foreground">
           <Link to="/comunidade"><ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" /> Todas as comunidades</Link>
         </Button>
-        <h1 className="mt-1 text-2xl font-extrabold text-foreground sm:text-3xl">Criar comunidade</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Um lugar para avisos, conversas e eventos de uma cidade, um bairro ou uma causa. Dá para mudar tudo depois.</p>
+        <h1 className="mt-1 text-2xl font-extrabold text-foreground sm:text-3xl">{t('comunidades.criar')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t('comunidades.criar_frase')}</p>
       </header>
       <section className="rounded-2xl border border-border bg-card p-4 sm:p-6">
         <CommunityForm saving={create.isPending} submitLabel="Criar comunidade" onSubmit={submit} />

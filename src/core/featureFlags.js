@@ -125,6 +125,9 @@ export const FEATURE_FLAG = Object.freeze({
   /** Entrada em abrigo, comunidade ou perfil alheio com justificativa registrada. Ver core/services/adminEntryService.js. */
   ADMIN_ENTRY_V1: 'admin_entry_v1',
 
+  /** Cores, forma, logo, página inicial e textos mudados pela administração, com prévia e histórico. Ver core/domain/appearance.js. */
+  ADMIN_APPEARANCE_V1: 'admin_appearance_v1',
+
   // ─── V4 · PERSONAS (separa plataforma em 6 acessos dedicados) ─────────
   // D-PERSONA-FLAG-GRADUAL (2026-08-03): cada flag = 1 sub-fase.
   // Default OFF em todas — owner liga quando estiver pronto.
@@ -235,6 +238,10 @@ export const FEATURE_FLAG_META = Object.freeze({
     label: 'Entrar com justificativa',
     description: 'Na ficha, a administração entra na gestão de um abrigo ou comunidade, ou vê os dados de uma pessoa, por 60 minutos e com o motivo registrado. Depende do painel da administração novo.',
   },
+  [FEATURE_FLAG.ADMIN_APPEARANCE_V1]: {
+    label: 'Aparência e textos',
+    description: 'A administração muda cores, cantos, logo, ordem da página inicial e os principais textos, vê o resultado antes e volta a uma versão anterior. Depende do painel da administração novo. Desligado, o site usa a aparência original.',
+  },
   [FEATURE_FLAG.EVENT_ACTIONS_V1]: {
     label: 'Eventos: como chegar e agenda',
     description: 'Rota no mapa e botão de adicionar à agenda nos eventos e nas feiras de adoção.',
@@ -320,6 +327,7 @@ export const DEFAULT_FEATURE_FLAGS = Object.freeze({
   [FEATURE_FLAG.MANAGE_AREA_V1]: false,
   [FEATURE_FLAG.ADMIN_HUB_V1]: false,
   [FEATURE_FLAG.ADMIN_ENTRY_V1]: false,
+  [FEATURE_FLAG.ADMIN_APPEARANCE_V1]: false,
 
   // ─── V4 PERSONAS — TODAS default OFF (D-PERSONA-FLAG-GRADUAL) ────────
   [FEATURE_FLAG.V4_PERSONA_ENABLED]: false,

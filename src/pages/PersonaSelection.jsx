@@ -24,6 +24,7 @@ import { enablePersona } from '@/core/services/personaService';
 import { isBasicProfileComplete } from '@/modules/onboarding/domain/profileCompletion';
 import { cn } from '@/core/lib/utils';
 import { logger } from '@/core/lib/logger';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 const ICON = {
   [PERSONA_TYPE.ADOPTER]: Heart,
@@ -43,6 +44,7 @@ const HOME = {
 };
 
 export function PersonaSelection() {
+  const t = useSiteText();
   const enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_SELECTION);
   const navigate = useNavigate();
   const location = useLocation();
@@ -100,8 +102,8 @@ export function PersonaSelection() {
   return (
     <form onSubmit={confirm} className="mx-auto max-w-lg space-y-5 px-5 py-6 sm:py-10" data-testid="persona-selection">
       <header className="text-center">
-        <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">O que você quer fazer?</h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">Dá para mudar ou somar outros acessos depois.</p>
+        <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">{t('acesso.titulo')}</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t('acesso.frase')}</p>
       </header>
 
       {denied && (

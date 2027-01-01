@@ -23,6 +23,7 @@ import { PawPrint, Building2, Users, Plus, MessageCircle, User } from 'lucide-re
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { usePlatformSettings } from '@/core/lib/FeatureFlagsContext';
 import { useUiPreferences, BOTTOM_TAB_MODES } from '@/core/hooks/useUiPreferences';
+import { useSiteText } from '@/core/lib/appearanceStore';
 import { useBottomBarHeightVar } from '@/core/hooks/useBottomBarHeightVar';
 import { cn } from '@/core/lib/utils';
 
@@ -71,6 +72,7 @@ export default function BottomTabBar() {
   const { settings } = usePlatformSettings();
   const [uiPrefs] = useUiPreferences();
   const navRef = useBottomBarHeightVar();
+  const t = useSiteText();
   const lastScrollY = useRef(0);
   const [visible, setVisible] = useState(true);
 
@@ -80,7 +82,7 @@ export default function BottomTabBar() {
     { label: 'Pets', icon: PawPrint, to: '/feed' },
     { label: 'Abrigos', icon: Building2, to: '/organizacoes' },
     { label: 'Comunidade', icon: Users, to: '/comunidade' },
-    { label: settings.ui_labels.mobile_create_pet_cta, icon: Plus, to: '/pets/new', center: true },
+    { label: t('pets.botao_celular', settings.ui_labels.mobile_create_pet_cta), icon: Plus, to: '/pets/new', center: true },
     { label: 'Conversas', icon: MessageCircle, to: '/chat' },
     { label: 'Perfil', icon: User, to: '/perfil' },
   ];

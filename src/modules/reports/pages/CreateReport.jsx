@@ -12,6 +12,7 @@ import ReportForm from '../components/ReportForm';
 import ReportReceipt from '../components/ReportReceipt';
 import { reportTitle } from '../domain/report';
 import { useMyReports } from '../hooks/useReports';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 const HOME = '/denuncias/nova';
 
@@ -75,6 +76,7 @@ function MyReports({ reports }) {
 }
 
 export default function CreateReport() {
+  const t = useSiteText();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -100,9 +102,9 @@ export default function CreateReport() {
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 pb-12">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-foreground">Denunciar maus-tratos</h1>
+        <h1 className="text-2xl font-bold text-foreground">{t('denuncia.titulo')}</h1>
         <p className="text-sm text-muted-foreground">
-          Conte o que viu. No fim, você recebe um documento pronto para levar à delegacia.{' '}
+          {t('denuncia.frase')}{' '}
           <Link to="/legislacao" className="text-foreground underline underline-offset-4 hover:text-primary">O que diz a lei</Link>
         </p>
       </header>

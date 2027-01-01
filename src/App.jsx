@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '@/core/lib/FirebaseAuthContext';
 import { FeatureFlagsProvider, useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { hasAnsweredAdoption, useAdoption } from '@/core/hooks/useAdoption';
 import { FEATURE_FLAG } from '@/core/featureFlags';
+import { useAppearance } from '@/core/lib/appearanceStore';
 import { isProfileReadyFor } from '@/modules/onboarding/domain/profileCompletion';
 import { ConfirmProvider } from '@/components/ui/confirm-provider';
 import Layout from '@/components/Layout';
@@ -107,6 +108,8 @@ const AdoptionWizard = lazy(() => import('@/pages/AdoptionWizard'));
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
 const AdminDashboard = lazy(() => import('@/modules/admin/pages/AdminDashboard'));
+const AdminAppearance = lazy(() => import('@/modules/admin/pages/AdminAppearance'));
+const AppearancePreviewBar = lazy(() => import('@/modules/admin/components/AppearancePreviewBar'));
 const AdminEntries = lazy(() => import('@/modules/admin/pages/AdminEntries'));
 const AdminRecord = lazy(() => import('@/modules/admin/pages/AdminRecord'));
 const AdminPets = lazy(() => import('@/modules/admin/pages/AdminPets'));
@@ -245,6 +248,12 @@ function FullScreenSpinner() {
   );
 }
 
+/** Só quem está mudando a aparência carrega a faixa da prévia. */
+function AppearancePreview() {
+  const { preview } = useAppearance();
+  return preview ? <Suspense fallback={null}><AppearancePreviewBar /></Suspense> : null;
+}
+
 function withLayout(pageName, Component) {
   return (
     // ErrorBoundary: falhas isoladas por rota — não derruba app inteiro.
@@ -290,6 +299,7 @@ export default function App() {
                 feature flag dentro do componente. */}
             <CookieBanner />
             <PushBridge />
+            <AppearancePreview />
             <Suspense fallback={<FullScreenSpinner />}>
               <BannedGate>
               <OnboardingGate>
@@ -540,6 +550,10 @@ export default function App() {
                 <Route
                   path="/admin/auditoria"
                   element={<AdminRoute>{withLayout('AdminAuditLog', AdminAuditLog)}</AdminRoute>}
+                />
+                <Route
+                  path="/admin/aparencia"
+                  element={<AdminRoute>{withLayout('AdminAppearance', AdminAppearance)}</AdminRoute>}
                 />
                 <Route
                   path="/admin/acessos"

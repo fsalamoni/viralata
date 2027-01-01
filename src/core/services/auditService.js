@@ -85,6 +85,7 @@ export const AUDIT_ACTION_LABELS = {
   abuse_report_created: 'Denúncia de maus-tratos registrada',
   platform_feature_flag_changed: 'Recurso ligado ou desligado',
   platform_settings_updated: 'Configurações da plataforma alteradas',
+  platform_appearance_published: 'Aparência e textos publicados',
   community_created: 'Comunidade criada',
   community_updated: 'Comunidade atualizada',
   community_deleted: 'Comunidade excluída',

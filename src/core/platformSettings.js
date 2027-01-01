@@ -1,3 +1,4 @@
+import { EMPTY_APPEARANCE, normalizeAppearance } from '@/core/domain/appearance';
 import { DEFAULT_FEATURE_FLAGS, normalizeFeatureFlags } from '@/core/featureFlags';
 
 export const PLATFORM_SETTINGS_DEFAULTS = Object.freeze({
@@ -13,6 +14,7 @@ export const PLATFORM_SETTINGS_DEFAULTS = Object.freeze({
     notifications_dropdown_limit: 30,
     admin_notifications_limit: 200,
   },
+  appearance: EMPTY_APPEARANCE,
 });
 const DEFAULT_TEXT_LIMIT = 240;
 
@@ -73,5 +75,6 @@ export function normalizePlatformSettings(raw) {
     ui_labels: normalizeTextMap(source.ui_labels, PLATFORM_SETTINGS_DEFAULTS.ui_labels, UI_LABEL_LIMITS),
     ui_text: normalizeTextMap(source.ui_text, PLATFORM_SETTINGS_DEFAULTS.ui_text, UI_TEXT_LIMITS),
     operational_limits: normalizeOperationalLimits(source.operational_limits),
+    appearance: normalizeAppearance(source.appearance),
   };
 }

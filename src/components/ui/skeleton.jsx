@@ -27,8 +27,8 @@ function Skeleton({ className, ...props }) {
 
 function SkeletonPetCard({ className }) {
   return (
-    <div className={cn('flex flex-col gap-3 rounded-[22px] border border-border bg-card p-4', className)}>
-      <Skeleton className="aspect-[1.3] w-full rounded-[14px]" />
+    <div className={cn('flex flex-col gap-3 rounded-[calc(22px*var(--round))] border border-border bg-card p-4', className)}>
+      <Skeleton className="aspect-[1.3] w-full rounded-[calc(14px*var(--round))]" />
       <Skeleton className="h-4 w-2/3" />
       <div className="flex gap-1">
         <Skeleton className="h-5 w-14 rounded-full" />
@@ -44,7 +44,7 @@ function SkeletonPetCard({ className }) {
 
 function SkeletonSwipeCard({ className }) {
   return (
-    <div className={cn('relative aspect-[3/4] w-full overflow-hidden rounded-[28px] border border-border bg-muted', className)}>
+    <div className={cn('relative aspect-[3/4] w-full overflow-hidden rounded-[calc(28px*var(--round))] border border-border bg-muted', className)}>
       <Skeleton className="absolute inset-0 h-full w-full rounded-none" />
       <div className="absolute inset-x-0 bottom-0 space-y-2 p-5">
         <Skeleton className="h-5 w-1/2 bg-foreground/20" />

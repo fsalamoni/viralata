@@ -24,7 +24,7 @@ function PetRow({ pet }) {
     <li>
       <Link
         to={waiting > 0 ? `/pets/${pet.id}?tab=interests` : `/pets/${pet.id}`}
-        className="flex items-center gap-3.5 rounded-[20px] border border-border bg-card p-3.5 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center gap-3.5 rounded-[calc(20px*var(--round))] border border-border bg-card p-3.5 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-secondary text-muted-foreground">
           {photo
@@ -68,7 +68,7 @@ export default function MyPets() {
         }
       />
       {isLoading ? (
-        <div className="space-y-3.5">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[92px] rounded-[20px]" />)}</div>
+        <div className="space-y-3.5">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[92px] rounded-[calc(20px*var(--round))]" />)}</div>
       ) : isError ? (
         <ErrorState title="Não foi possível carregar seus pets" description="Eles continuam salvos. Confira a internet e tente de novo." onRetry={refetch} />
       ) : pets.length === 0 ? (

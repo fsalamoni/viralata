@@ -17,6 +17,7 @@ import { parseTimestamp } from '@/core/utils/timestamp';
 import { useUpcomingCommunityEvents } from '@/modules/communities/hooks/useCommunities';
 import { useAvailableEvents, useMyClubs } from '@/modules/organizations/hooks/useClubs';
 import { useUpcomingPublicExhibitions } from '@/modules/shelter/hooks/usePublicExhibitions';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 const TYPES = [
   { value: 'feiras', label: 'Feiras de adoção', kind: 'Feira de adoção' },
@@ -72,6 +73,7 @@ function jsonLd(rows) {
 }
 
 export default function EventsUnified() {
+  const t = useSiteText();
   const [params, setParams] = useSearchParams();
   const fairs = useUpcomingPublicExhibitions();
   const community = useUpcomingCommunityEvents();
@@ -107,8 +109,8 @@ export default function EventsUnified() {
       {rows.length > 0 && <script type="application/ld+json">{jsonLd(rows)}</script>}
 
       <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">Eventos</h1>
-        <p className="mt-1 text-muted-foreground">Feiras de adoção e encontros de quem cuida de animais.</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{t('eventos.titulo')}</h1>
+        <p className="mt-1 text-muted-foreground">{t('eventos.frase')}</p>
       </header>
 
       {(types.length > 1 || cities.length > 1) && (

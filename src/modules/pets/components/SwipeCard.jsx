@@ -67,7 +67,7 @@ export function SwipeCard({ pet, isTop, onSwipeRight, onSwipeLeft, onTap, onInfo
       onPointerLeave={isTop ? onPointerLeave : undefined}
       onPointerCancel={isTop ? onPointerUp : undefined}
       className={cn(
-        'absolute inset-0 select-none rounded-[28px] overflow-hidden border border-border bg-card shadow-[0_30px_60px_-28px_hsl(20_40%_15%/0.45)]',
+        'absolute inset-0 select-none rounded-[calc(28px*var(--round))] overflow-hidden border border-border bg-card shadow-[0_30px_60px_-28px_hsl(20_40%_15%/0.45)]',
         isTop ? 'touch-none cursor-grab active:cursor-grabbing' : 'pointer-events-none',
       )}
       style={{
@@ -94,7 +94,7 @@ export function SwipeCard({ pet, isTop, onSwipeRight, onSwipeLeft, onTap, onInfo
 
       {/* Overlay CURTIR (verde success) */}
       <div
-        className="absolute right-4 top-4 rounded-[10px] border-[3px] border-success px-3 py-1 font-extrabold text-white transition-opacity"
+        className="absolute right-4 top-4 rounded-[calc(10px*var(--round))] border-[3px] border-success px-3 py-1 font-extrabold text-white transition-opacity"
         style={{ opacity: likeOpacity, transform: 'rotate(-14deg)' }}
         aria-hidden="true"
       >
@@ -103,7 +103,7 @@ export function SwipeCard({ pet, isTop, onSwipeRight, onSwipeLeft, onTap, onInfo
 
       {/* Overlay PASSAR (vermelho destructive) */}
       <div
-        className="absolute left-4 top-4 rounded-[10px] border-[3px] border-destructive px-3 py-1 font-extrabold text-white transition-opacity"
+        className="absolute left-4 top-4 rounded-[calc(10px*var(--round))] border-[3px] border-destructive px-3 py-1 font-extrabold text-white transition-opacity"
         style={{ opacity: passOpacity, transform: 'rotate(14deg)' }}
         aria-hidden="true"
       >

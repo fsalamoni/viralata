@@ -22,7 +22,7 @@ export const Input = React.forwardRef(({ className, type, ...props }, ref) => (
     ref={ref}
     className={cn(
       // DS_V2 spec §3.4 — Input
-      'flex h-[46px] w-full rounded-[12px] border border-input bg-background px-[14px] py-2',
+      'flex h-[46px] w-full rounded-[calc(12px*var(--round))] border border-input bg-background px-[14px] py-2',
       'text-sm font-medium leading-relaxed',
       'placeholder:text-muted-foreground placeholder:font-normal',
       'ring-offset-background',
@@ -45,7 +45,7 @@ export const Textarea = React.forwardRef(({ className, ...props }, ref) => (
     ref={ref}
     className={cn(
       // DS_V2 spec §3.4 — Textarea
-      'flex min-h-[80px] w-full rounded-[12px] border border-input bg-background px-[14px] py-3',
+      'flex min-h-[80px] w-full rounded-[calc(12px*var(--round))] border border-input bg-background px-[14px] py-3',
       'text-sm leading-relaxed',
       'placeholder:text-muted-foreground',
       'ring-offset-background',

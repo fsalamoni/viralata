@@ -12,11 +12,14 @@ import {
 import EventCard from '@/components/EventCard';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import BrandMark from '@/components/BrandMark';
 import Seo from '@/components/Seo';
 import PersonaEntryGrid from '@/components/PersonaEntryGrid';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { useAppearance, usePreviewPage, useSiteText } from '@/core/lib/appearanceStore';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
+import { cn } from '@/core/lib/utils';
 import { useActivePersona } from '@/core/hooks/useActivePersona';
 import { personaHome } from '@/core/domain/personas';
 import { GoToMyPlace } from '@/components/nav/PlaceNav';
@@ -31,12 +34,7 @@ const SPECIES = [
   { value: 'rabbit', label: 'Coelhos', icon: Rabbit },
 ];
 
-const STEPS = [
-  { icon: PawPrint, title: 'Encontre', desc: 'Veja os pets disponíveis e filtre por espécie, porte, idade e cidade.' },
-  { icon: ClipboardList, title: 'Peça para adotar', desc: 'Preencha o pedido e assine o termo pelo próprio site.' },
-  { icon: MessageCircle, title: 'Converse', desc: 'O abrigo ou responsável analisa, conversa com você e combina a entrega.' },
-  { icon: Heart, title: 'Leve para casa', desc: 'Depois da entrega, você conta ao abrigo como está a adaptação.' },
-];
+const STEP_ICONS = [PawPrint, ClipboardList, MessageCircle, Heart];
 
 const FOOTER_LINKS = [
   { to: '/termos', label: 'Termos de uso' },
@@ -82,11 +80,12 @@ function SectionTitle({ title, to, action }) {
 }
 
 function PetsWaiting() {
+  const t = useSiteText();
   const { data: pets = [], isLoading } = useAvailablePets({ limitCount: 8 });
   if (!isLoading && pets.length === 0) return null;
   return (
     <section className="space-y-4" data-testid="home-pets">
-      <SectionTitle title="Esperando por um lar" to="/feed" action="Ver todos" />
+      <SectionTitle title={t('home.pets')} to="/feed" action="Ver todos" />
       <div className="grid grid-cols-2 gap-3 max-lg:[&>*:nth-child(n+5)]:hidden sm:gap-4 lg:grid-cols-4">
         {isLoading
           ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-64 w-full rounded-3xl" />)
@@ -97,11 +96,12 @@ function PetsWaiting() {
 }
 
 function NextFairs() {
+  const t = useSiteText();
   const { data: fairs = [] } = useUpcomingPublicExhibitions();
   if (fairs.length === 0) return null;
   return (
     <section className="space-y-4" data-testid="home-exhibitions">
-      <SectionTitle title="Próximas feiras de adoção" to="/eventos" action="Ver agenda" />
+      <SectionTitle title={t('home.feiras')} to="/eventos" action="Ver agenda" />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {fairs.slice(0, 3).map((f) => (
           <EventCard key={f.id} to={`/vitrines/${f.id}`} title={f.title} start={f.datetime_start} end={f.datetime_end} place={f.location} by={f.shelter_name} />
@@ -111,7 +111,33 @@ function NextFairs() {
   );
 }
 
+function HowItWorks() {
+  const t = useSiteText();
+  return (
+    <section className="space-y-6">
+      <SectionTitle title={t('home.passos')} />
+      <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {STEP_ICONS.map((Icon, i) => (
+          <li key={i} className="arena-panel flex gap-4 rounded-2xl p-5 sm:block">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h3 className="font-bold text-foreground sm:mt-3">{i + 1}. {t(`home.passo${i + 1}`)}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t(`home.passo${i + 1}_frase`)}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+const SECTIONS = { pets: PetsWaiting, entries: PersonaEntryGrid, fairs: NextFairs, steps: HowItWorks };
+
 function Landing() {
+  const t = useSiteText();
+  const { home, images } = useAppearance().appearance;
   const help = useFeatureFlag(FEATURE_FLAG.HELP_CENTER_V1);
   const { data: petCount = 0 } = useAvailablePetsCount();
 
@@ -125,9 +151,11 @@ function Landing() {
 
       <header className="flex h-16 items-center justify-between gap-3">
         <span className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-white">
-            <PawPrint className="h-5 w-5" aria-hidden="true" />
-          </span>
+          <BrandMark className="h-9 w-9">
+            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-white">
+              <PawPrint className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </BrandMark>
           <span className="text-lg font-bold text-primary">Viralata</span>
         </span>
         <nav className="flex items-center gap-1" aria-label="Principal">
@@ -138,63 +166,45 @@ function Landing() {
       </header>
 
       <main className="space-y-12 pb-10 pt-2 sm:space-y-16">
-        <section className="arena-panel-strong rounded-3xl p-6 sm:p-10">
-          <h1 className="max-w-2xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            Adoção responsável começa aqui.
-          </h1>
-          <p className="mt-4 max-w-xl text-base text-white/90 sm:text-lg">
-            Conheça pets que precisam de uma família, peça para adotar e converse com quem cuida deles. É gratuito.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button asChild size="lg">
-              <Link to="/feed">
-                <PawPrint className="mr-1.5 h-5 w-5" aria-hidden="true" />
-                {petCount > 1 ? `Ver ${petCount.toLocaleString('pt-BR')} pets para adoção` : 'Ver pets para adoção'}
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="ghost" className="text-white hover:bg-white/15 hover:text-white">
-              <Link to="/organizacoes">
-                <Building2 className="mr-1.5 h-5 w-5" aria-hidden="true" />
-                Conhecer abrigos
-              </Link>
-            </Button>
+        <section className={cn('arena-panel-strong rounded-3xl p-6 sm:p-10', images.home && 'grid items-center gap-6 lg:grid-cols-[1.2fr_1fr] lg:gap-10')}>
+          <div>
+            <h1 className="max-w-2xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+              {t('home.titulo')}
+            </h1>
+            <p className="mt-4 max-w-xl text-base text-white/90 sm:text-lg">
+              {t('home.frase')}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Button asChild size="lg">
+                <Link to="/feed">
+                  <PawPrint className="mr-1.5 h-5 w-5" aria-hidden="true" />
+                  {t('home.botao_pets', petCount > 1 ? `Ver ${petCount.toLocaleString('pt-BR')} pets para adoção` : undefined)}
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="ghost" className="text-white hover:bg-white/15 hover:text-white">
+                <Link to="/organizacoes">
+                  <Building2 className="mr-1.5 h-5 w-5" aria-hidden="true" />
+                  {t('home.botao_abrigos')}
+                </Link>
+              </Button>
+            </div>
+            <nav className="mt-6 flex flex-wrap gap-2" aria-label="Pets por espécie">
+              {SPECIES.map(({ value, label, icon: Icon }) => (
+                <Link
+                  key={value}
+                  to={`/feed?species=${value}`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 text-sm font-medium text-white transition-colors hover:bg-white/20"
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {label}
+                </Link>
+              ))}
+            </nav>
           </div>
-          <nav className="mt-6 flex flex-wrap gap-2" aria-label="Pets por espécie">
-            {SPECIES.map(({ value, label, icon: Icon }) => (
-              <Link
-                key={value}
-                to={`/feed?species=${value}`}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 text-sm font-medium text-white transition-colors hover:bg-white/20"
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                {label}
-              </Link>
-            ))}
-          </nav>
+          {images.home && <img src={images.home} alt="" className="h-48 w-full rounded-2xl object-cover sm:h-64 lg:h-full lg:max-h-96" />}
         </section>
 
-        <PetsWaiting />
-
-        <PersonaEntryGrid />
-
-        <NextFairs />
-
-        <section className="space-y-6">
-          <SectionTitle title="Como funciona a adoção" />
-          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map(({ icon: Icon, title, desc }, i) => (
-              <li key={title} className="arena-panel flex gap-4 rounded-2xl p-5 sm:block">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="font-bold text-foreground sm:mt-3">{i + 1}. {title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{desc}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
+        {home.order.filter((key) => !home.hidden.includes(key)).map((key) => { const Section = SECTIONS[key]; return <Section key={key} />; })}
       </main>
 
       <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border py-6 text-sm text-muted-foreground">
@@ -212,7 +222,8 @@ function Landing() {
 export default function Home() {
   const { isAuthenticated, isLoadingAuth, userProfile } = useAuth();
   const places = usePlacesEnabled();
+  const previewing = usePreviewPage();
   if (isLoadingAuth) return <PageSkeleton />;
-  if (!isAuthenticated || !userProfile) return <Landing />;
+  if (previewing || !isAuthenticated || !userProfile) return <Landing />;
   return places ? <GoToMyPlace fallback={<PageSkeleton />} /> : <GoToMyHome />;
 }

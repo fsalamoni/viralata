@@ -13,8 +13,10 @@ import { plural } from '@/core/utils/plural';
 import { normalizeText } from '@/modules/shelter/domain/search';
 import { QueryState } from '@/modules/shelter/components/operations/shared';
 import { useCommunities, useMyCommunities } from '../hooks/useCommunities';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 export default function CommunitiesDirectory() {
+  const t = useSiteText();
   const page = useArenaPageClasses('arena-page mx-auto w-full max-w-5xl space-y-6 px-4 py-6 pb-12 sm:px-6');
   const query = useCommunities();
   const { data: mine = [] } = useMyCommunities();
@@ -33,8 +35,8 @@ export default function CommunitiesDirectory() {
       <Seo title="Comunidades" description="Grupos de proteção animal por cidade e por causa: avisos, conversas e eventos." />
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">Comunidades</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Grupos por cidade ou por causa, com avisos, conversas e eventos.</p>
+          <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">{t('comunidades.titulo')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('comunidades.frase')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {createButton}

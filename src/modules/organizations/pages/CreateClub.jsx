@@ -12,6 +12,7 @@ import { createAuditLog } from '@/core/services/auditService';
 import PageHero from '@/components/PageHero';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import SingleAcceptanceDialog from '@/modules/shelter/components/legal/SingleAcceptanceDialog';
+import { useSiteText } from '@/core/lib/appearanceStore';
 import {
   SHELTER_ONBOARDING_TERMS_TEXT,
   SHELTER_ONBOARDING_TERMS_VERSION,
@@ -33,6 +34,7 @@ const INITIAL = {
 };
 
 export default function CreateClub() {
+  const t = useSiteText();
   const navigate = useNavigate();
   const { isAuthenticated, user, userProfile } = useAuth();
   const createClub = useCreateClub();
@@ -107,8 +109,8 @@ export default function CreateClub() {
     <div className={useArenaPageClasses('arena-page mx-auto max-w-3xl space-y-6 px-5 py-6 pb-12')}>
       <PageHero
         eyebrow="Novo abrigo"
-        title="Cadastrar abrigo"
-        description="Você será o administrador do abrigo e poderá convidar sua equipe por meio de um código exclusivo."
+        title={t('abrigos.cadastrar')}
+        description={t('abrigos.cadastrar_frase')}
         actions={
           <Button asChild variant="ghost" size="sm">
             <Link to="/organizacoes"><ArrowLeft className="mr-1.5 h-4 w-4" /> Voltar para abrigos</Link>

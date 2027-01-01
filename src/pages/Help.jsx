@@ -14,6 +14,7 @@ import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useMyClubs } from '@/modules/organizations/hooks/useClubs';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 const normalize = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -181,6 +182,7 @@ export function searchHelp(term) {
 }
 
 export default function Help() {
+  const t = useSiteText();
   const enabled = useFeatureFlag(FEATURE_FLAG.HELP_CENTER_V1);
   const { data: clubs = [] } = useMyClubs();
   const [term, setTerm] = useState('');
@@ -196,7 +198,7 @@ export default function Help() {
       <Seo title="Ajuda — Viralata" description="Como adotar, ser lar temporário, ajudar um abrigo e cuidar da sua conta na Viralata." />
       <header className="space-y-4">
         <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <LifeBuoy className="h-6 w-6 text-primary" aria-hidden="true" /> Como podemos ajudar?
+          <LifeBuoy className="h-6 w-6 text-primary" aria-hidden="true" /> {t('ajuda.titulo')}
         </h1>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />

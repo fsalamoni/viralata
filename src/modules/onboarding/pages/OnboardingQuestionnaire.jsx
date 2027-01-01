@@ -233,7 +233,7 @@ function Questions({ profile }) {
       </div>
 
       <form
-        className="arena-panel rounded-[24px] px-6 py-[26px]"
+        className="arena-panel rounded-[calc(24px*var(--round))] px-6 py-[26px]"
         onSubmit={(e) => { e.preventDefault(); if (isLast) finish(); else next(); }}
       >
         <h2 className="mb-1 text-[17px] font-bold text-foreground">{step.title}</h2>
