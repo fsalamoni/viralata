@@ -6,12 +6,14 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { AdoptionSwitch } from '@/components/AdoptionSwitch';
 import { AppearanceSettings } from '@/components/AppearanceSettings';
 import { Seo } from '@/components/Seo';
 import { Button } from '@/components/ui/button';
 import { confirmDialog } from '@/components/ui/confirm-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { useAdoption } from '@/core/hooks/useAdoption';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { downloadDataExport, exportMyData } from '@/core/services/dataExportService';
 import { deleteMyAccount } from '@/core/services/deleteAccountService';
@@ -146,6 +148,7 @@ function Account({ user, signOut }) {
 
 export default function Preferences() {
   const { user, signOut } = useAuth();
+  const { optional } = useAdoption();
   const { hash } = useLocation();
 
   useEffect(() => {
@@ -160,6 +163,11 @@ export default function Preferences() {
       </Link>
       <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Preferências e conta</h1>
       <Notices uid={user?.uid} />
+      {optional && (
+        <Section id="adocao" title="Adoção" description="Desligada, o menu fica sem feed, favoritos e radar. Seus pedidos já enviados continuam valendo.">
+          <AdoptionSwitch />
+        </Section>
+      )}
       <Section id="aparencia" title="Aparência"><AppearanceSettings /></Section>
       <Account user={user} signOut={signOut} />
     </div>

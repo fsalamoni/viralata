@@ -1079,6 +1079,13 @@ D-PERSONA-SWITCH-NO-CONFIRM, D-PERSONA-SWITCHER-*, D-PERSONA-MULTI-CLUB,
 D-PERSONA-FEED-EXCLUSIVE-ADOPTER e D-SHELTER-SWITCH-ADMIN-ONLY. Quem autoriza
 continua sendo o vínculo e as regras do banco. Detalhe em 15-RECENT-FIXES §56.
 
+### D-ADOPTION-OPTIONAL (2027-01-01, pedido do dono; flag `ADOPTION_OPTIONAL_V1`)
+
+Adotar é uma função que a conta pode não ter. Fica em
+`users/{uid}.adoption_enabled`: sem o campo, está ligada, então nenhuma conta
+antiga muda nem precisa de migração. É preferência de uso, não permissão: as
+páginas públicas de pets continuam públicas. Detalhe em 15-RECENT-FIXES §57.
+
 ### D-PERSONA-MULTI (Q1, Q3, Q5, Q6)
 
 User pode ter **múltiplas personas** mas apenas **uma ativa por

@@ -5,17 +5,20 @@
 import { Heart } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useAdoption } from '@/core/hooks/useAdoption';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { cn } from '@/core/lib/utils';
 import { useFavoriteIds, useToggleFavorite } from '../hooks/useFavorites';
 
 export function PetFavoriteButton({ petId, className }) {
   const { user } = useAuth();
+  const { adopts } = useAdoption();
   const navigate = useNavigate();
   const location = useLocation();
   const { data: ids = [], isLoading } = useFavoriteIds();
   const { mutate } = useToggleFavorite();
   const favorited = ids.includes(petId);
+  if (!adopts) return null;
 
   const toggle = () => {
     if (!user?.uid) {

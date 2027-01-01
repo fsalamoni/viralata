@@ -3,6 +3,7 @@
  *
  * Primeira tela de quem acabou de criar a conta (D-PERSONA-FIRST-ACCESS-FORCED)
  * e também onde se troca de acesso. "Adotar" já vem marcado para quem é novo.
+ * Com a adoção opcional, quem escolhe outra função diz também se quer ver pets.
  * O admin master não aparece aqui: fica no menu de acessos.
  */
 import { useState } from 'react';
@@ -10,8 +11,10 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, HandHeart, Heart, Home, Loader2, PawPrint, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useActivePersona } from '@/core/hooks/useActivePersona';
+import { useAdoption } from '@/core/hooks/useAdoption';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import {
@@ -45,7 +48,9 @@ export function PersonaSelection() {
   const location = useLocation();
   const { user, userProfile } = useAuth();
   const { active, setActive, isLoading } = useActivePersona();
+  const { optional, adopts, setAdopts } = useAdoption();
   const [picked, setPicked] = useState(null);
+  const [adoptsToo, setAdoptsToo] = useState(null);
   const [saving, setSaving] = useState(false);
 
   if (!enabled) return <Navigate to="/feed" replace />;
@@ -59,23 +64,32 @@ export function PersonaSelection() {
   }
 
   const isNew = !isBasicProfileComplete(userProfile);
+  const from = location.state?.from;
   const denied = location.state?.reason === 'persona_mismatch' && location.state?.from;
   // Barrado num painel: já deixa marcado o acesso que leva ao código de convite.
   const wanted = denied
     && (String(denied.pathname || denied).startsWith('/comunidade') ? PERSONA_TYPE.COMMUNITY_STAFF : PERSONA_TYPE.SHELTER_STAFF);
-  const selected = picked || wanted || (PUBLIC_PERSONAS.includes(active.type) ? active.type : PERSONA_TYPE.ADOPTER);
+  // Veio pela porta de uma função na página inicial: já fica marcada.
+  const door = PUBLIC_PERSONAS.find((type) => HOME[type] === from?.pathname);
+  const selected = picked || wanted || door || (PUBLIC_PERSONAS.includes(active.type) ? active.type : PERSONA_TYPE.ADOPTER);
+
+  // Quem chega para cuidar de um abrigo começa sem adoção; as outras contas ficam como estão.
+  const wantsPets = selected === PERSONA_TYPE.ADOPTER
+    || (adoptsToo ?? (isNew && selected === PERSONA_TYPE.SHELTER_STAFF ? false : adopts));
 
   async function confirm(e) {
     e.preventDefault();
     setSaving(true);
     try {
+      if (optional && (isNew || wantsPets !== adopts)) await setAdopts(wantsPets);
       // Abrigo e comunidade são ligados na tela seguinte, depois de escolher
       // qual: sem o id, `enablePersona` recusa.
       if (SELF_SERVICE_PERSONAS.includes(selected)) {
         await enablePersona(user.uid, selected);
         await setActive(selected);
       }
-      navigate(HOME[selected], { replace: true, state: { personaChosen: true } });
+      // Volta com o código de convite que veio no endereço.
+      navigate(door === selected ? `${from.pathname}${from.search || ''}` : HOME[selected], { replace: true, state: { personaChosen: true } });
     } catch (err) {
       logger.error('[PersonaSelection]', err);
       toast.error('Não foi possível abrir esse acesso. Tente de novo.');
@@ -124,6 +138,16 @@ export function PersonaSelection() {
           );
         })}
       </div>
+
+      {optional && selected !== PERSONA_TYPE.ADOPTER && (
+        <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-2xl border border-border bg-card px-3.5 py-2.5">
+          <span>
+            <span className="block text-sm font-bold text-foreground">Também quero ver e adotar pets</span>
+            <span className="block text-[13px] leading-snug text-muted-foreground">Dá para ligar ou desligar depois, em Preferências.</span>
+          </span>
+          <Switch checked={wantsPets} onCheckedChange={setAdoptsToo} aria-label="Também quero ver e adotar pets" />
+        </label>
+      )}
 
       <div className="flex gap-2.5">
         {!isNew && (

@@ -11,6 +11,7 @@ import { Seo } from '@/components/Seo';
 import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { FEATURE_FLAG } from '@/core/featureFlags';
+import { useAdoption } from '@/core/hooks/useAdoption';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { personName } from '@/core/utils/person';
@@ -52,6 +53,7 @@ function Shortcut({ to, icon: Icon, title, detail }) {
 
 export default function Profile() {
   const { user, userProfile, signOut } = useAuth();
+  const { adopts } = useAdoption();
   const { hash } = useLocation();
   const navigate = useNavigate();
   const storeEnabled = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_STORE_V1);
@@ -109,12 +111,14 @@ export default function Profile() {
 
       <nav aria-label="Atalhos da sua conta">
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
-          <Shortcut
+          {(adopts || applications.length > 0) && <Shortcut
             to="/meu-painel" icon={Heart} title="Minhas adoções"
             detail={openRequests ? plural(openRequests, 'pedido em andamento', 'pedidos em andamento') : 'Seus pedidos e os pets que você guardou.'}
-          />
+          />}
           <Shortcut to="/meus-pets" icon={PawPrint} title="Meus pets" detail="Os que você cadastrou para adoção." />
-          <Shortcut to="/radar" icon={Radar} title="Radar de pets" detail="Avisa quando aparece um pet do jeito que você procura." />
+          {adopts
+            ? <Shortcut to="/radar" icon={Radar} title="Radar de pets" detail="Avisa quando aparece um pet do jeito que você procura." />
+            : <Shortcut to="/preferencias#adocao" icon={Heart} title="Quero adotar também" detail="A adoção está desligada na sua conta. Ligue quando quiser." />}
           {isVolunteer
             ? <Shortcut to="/perfil/voluntario" icon={HeartHandshake} title="Meu voluntariado" detail="Sua agenda, escalas abertas e tarefas." />
             : <Shortcut to="/voluntarios" icon={HeartHandshake} title="Ser voluntário" detail="Ajude um abrigo com passeios, transporte e eventos." />}

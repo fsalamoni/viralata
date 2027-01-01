@@ -43,6 +43,10 @@ export default async function setup() {
   for (const person of Object.values(PEOPLE)) {
     const account = await signUp(person);
     person.session = account;
+    if (person.fresh) {
+      await put(`users/${account.localId}`, { uid: account.localId, email: person.email, role: 'user', created_at: now });
+      continue;
+    }
     await put(`users/${account.localId}`, {
       uid: account.localId, email: person.email, full_name: person.name, platform_name: person.name, role: person.role || 'user',
       city: 'Porto Alegre', state: 'RS', housing_type: 'house_with_yard', daily_walks: 'long', budget_level: 'moderate',

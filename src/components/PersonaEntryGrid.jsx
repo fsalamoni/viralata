@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom';
 import { Users, Home, HeartHandshake, PawPrint, ArrowRight } from 'lucide-react';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
+import { useAdoption } from '@/core/hooks/useAdoption';
 import { PERSONA_TYPE, PERSONA_TAGLINE } from '@/core/domain/personas';
 
 const ENTRIES = [
@@ -24,6 +25,7 @@ const ENTRIES = [
 
 export default function PersonaEntryGrid() {
   const enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
+  const { optional } = useAdoption();
   if (!enabled) return null;
 
   return (
@@ -31,7 +33,9 @@ export default function PersonaEntryGrid() {
       <div>
         <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">O que mais você quer fazer?</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Escolha por onde começar. Dá para somar outros acessos depois.
+          {optional
+            ? 'Não precisa adotar para participar. Comece por uma função e some outras depois, na mesma conta.'
+            : 'Escolha por onde começar. Dá para somar outros acessos depois.'}
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

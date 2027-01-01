@@ -12,7 +12,10 @@
  */
 import React from 'react';
 import { useParams } from 'react-router-dom';
+import { AdoptionOff } from '@/components/AdoptionSwitch';
 import PersonaGate from '@/components/guards/PersonaGate';
+import Layout from '@/components/Layout';
+import { useAdoption } from '@/core/hooks/useAdoption';
 import { PERSONA_TYPE } from '@/core/domain/personas';
 
 /** Exige persona `shelter_staff` do abrigo da rota (ou platform_admin). */
@@ -32,9 +35,14 @@ export function ShelterAdminGate({ children }) {
 // Conteúdo público NÃO é gated (continua acessível por link). Com a flag
 // V4 OFF, todos são passthrough; platform_admin tem override.
 
+/** Com a adoção desligada na conta, explica e oferece ligar. */
+export function AdoptionGate({ children }) {
+  return useAdoption().adopts ? children : <Layout currentPageName="AdoptionOff"><AdoptionOff /></Layout>;
+}
+
 /** Ferramentas exclusivas do Adotante (feed, radar, busca, interesses). */
 export function AdopterGate({ children }) {
-  return <PersonaGate require={[PERSONA_TYPE.ADOPTER]}>{children}</PersonaGate>;
+  return <PersonaGate require={[PERSONA_TYPE.ADOPTER]}><AdoptionGate>{children}</AdoptionGate></PersonaGate>;
 }
 
 /** Ferramentas exclusivas do Doador (meus pets, dashboard do doador). */
@@ -49,5 +57,5 @@ export function PetManageGate({ children }) {
 
 export default {
   ShelterAdminGate,
-  AdopterGate, DonorGate, PetManageGate,
+  AdoptionGate, AdopterGate, DonorGate, PetManageGate,
 };

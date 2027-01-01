@@ -16,6 +16,7 @@ import {
   UsersRound, PawPrint, Bird, Rabbit, Ban, Wallet, MapPin,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAdoption } from '@/core/hooks/useAdoption';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { getReturnTo } from '@/core/lib/returnTo';
 import { logger } from '@/core/lib/logger';
@@ -126,13 +127,14 @@ function Questions({ profile }) {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const isEdit = searchParams.get('edit') === '1';
-  const returnTo = getReturnTo(location);
+  const { adopts } = useAdoption();
+  const returnTo = getReturnTo(location, adopts ? '/feed' : '/perfil');
   const [isNew] = useState(() => !isBasicProfileComplete(profile));
 
   // As etapas são escolhidas uma vez: salvar muda o perfil e elas sumiriam.
   const [steps] = useState(() => (isEdit
-    ? EDIT_STEPS
-    : missingSteps(profile, { home: needsHomeQuestions(returnTo) })));
+    ? EDIT_STEPS.filter((id) => adopts || id === 'about')
+    : missingSteps(profile, { home: adopts && needsHomeQuestions(returnTo) })));
   const [index, setIndex] = useState(0);
   const [saving, setSaving] = useState(false);
   const [answers, setAnswers] = useState(() => initialAnswers(profile));
