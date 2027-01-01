@@ -1909,3 +1909,13 @@ Aba "Avisos" em Aparência e textos (flag `ADMIN_APPEARANCE_V1`, desligada), com
 **Aviso novo entra no catálogo**, não no meio do serviço. Os testes `siteTexts.test.js` e `functions/noticeTexts.test.js` conferem que toda chave citada existe.
 
 Três textos originais mudaram de redação para caberem em um campo só: remédio do dia, documento vencendo e saída do voluntário.
+
+## §66. Cartas do feed na ordem certa (2027-01-01)
+
+**Sintoma:** em Pets, a foto aparecia atrás da carta arrastada e sumia quando a carta seguinte assentava, ficando só a cor de fundo.
+
+**Causa:** em `SwipeDeck`, cada carta de trás tem `transform` (escala e deslocamento), então vira um contexto de empilhamento próprio, e o `zIndex` posto dentro dela (em `SwipeCard`) não valia contra as vizinhas. A terceira carta cobria a segunda. Quem arrastava via a foto do pet errado; ao soltar, entrava o pet certo, às vezes sem foto.
+
+**Correção:** o `zIndex` fica no elemento que tem o `transform` e vem da ordem da lista, com `isolate` no baralho. A carta que sai voa por cima da próxima, para a direita ao curtir e para a esquerda ao passar (o lado vem do `custom` do `AnimatePresence`).
+
+Teste: `SwipeDeck.test.jsx`.

@@ -73,7 +73,6 @@ export function SwipeCard({ pet, isTop, onSwipeRight, onSwipeLeft, onTap, onInfo
       style={{
         transform: `translateX(${dx}px) rotate(${rotation}deg)`,
         transition: drag.isDragging || reduceMotion ? 'none' : 'transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1)',
-        zIndex: isTop ? 3 : 1,
       }}
       role="group"
       aria-label={`Pet ${pet?.name || pet?.title || ''}`}
