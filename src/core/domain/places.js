@@ -10,7 +10,7 @@
  */
 import {
   AlertTriangle, Building2, Calendar, CalendarDays, ClipboardList, HandCoins, HandHeart, Home, ListTodo, LogIn, MessageCircle,
-  MessageSquare, PawPrint, Settings, Shield, ShoppingBag, User, Users, Wallet,
+  MessageSquare, PawPrint, Settings, Shield, ShoppingBag, Ticket, User, Users, Wallet,
 } from 'lucide-react';
 import { PERSONA_TYPE, parsePersonaKey } from '@/core/domain/personas';
 import { hasAnyClubPermission, hasClubPermission } from '@/modules/organizations/domain/permissions';
@@ -33,10 +33,11 @@ const ADMIN = Object.freeze({
  * Onde a pessoa pode estar. Só entra na lista o que ela de fato administra ou
  * onde tem tarefa: participar de uma comunidade não é um lugar de gestão.
  *
- * @param {{ uid?: string, clubs?: Array, communities?: Array, isPlatformAdmin?: boolean }} who
+ * @param {{ uid?: string, clubs?: Array, communities?: Array, isPlatformAdmin?: boolean, manageArea?: boolean }} who
  *   `clubs` e `communities` como vêm de `listMyClubs` e `listMyCommunities`.
+ *   `manageArea`: a comunidade tem tela de gestão própria (flag `manage_area_v1`).
  */
-export function buildPlaces({ uid, clubs = [], communities = [], isPlatformAdmin = false } = {}) {
+export function buildPlaces({ uid, clubs = [], communities = [], isPlatformAdmin = false, manageArea = false } = {}) {
   const shelters = clubs.map((club) => {
     const membership = { user_id: uid, role: club.my_role, permissions: club.my_permissions };
     return hasAnyClubPermission(club, membership, uid) && {
@@ -55,7 +56,7 @@ export function buildPlaces({ uid, clubs = [], communities = [], isPlatformAdmin
     id: c.id,
     name: c.name || 'Comunidade',
     role: 'Comunidade, administração',
-    to: `/comunidade/${c.id}`,
+    to: `/comunidade/${c.id}${manageArea ? '/gestao' : ''}`,
   }));
   const byName = (a, b) => a.name.localeCompare(b.name, 'pt-BR');
   return [PERSONAL, ...shelters.sort(byName), ...groups.sort(byName), ...(isPlatformAdmin ? [ADMIN] : [])];
@@ -68,6 +69,9 @@ export function placeOf(places, pathname = '') {
   if (area === 'admin') key = PLACE.ADMIN;
   else if (area === 'organizacoes' && (sub === 'admin' || sub === 'eventos')) key = `${PLACE.SHELTER}:${id}`;
   else if (area === 'comunidade' && id) key = `${PLACE.COMMUNITY}:${id}`;
+  const place = places.find((p) => p.key === key);
+  // Com gestão própria, a página da comunidade é pública como a do abrigo.
+  if (place?.type === PLACE.COMMUNITY && place.to.endsWith('/gestao') && sub !== 'gestao') key = PLACE.PERSONAL;
   return places.find((p) => p.key === key) || places[0] || PERSONAL;
 }
 
@@ -120,6 +124,14 @@ export function placeBar(place, { signedIn = true, adopts = true } = {}) {
     ];
   }
   if (type === PLACE.COMMUNITY) {
+    if (place.to.endsWith('/gestao')) {
+      return [
+        { label: 'Pessoas', icon: Users, to: place.to },
+        { label: 'Eventos', icon: CalendarDays, to: `${place.to}?tab=eventos` },
+        { label: 'Convites', icon: Ticket, to: `${place.to}?tab=convites` },
+        { label: 'Dados', icon: Settings, to: `${place.to}?tab=dados` },
+      ];
+    }
     const page = `/comunidade/${id}`;
     return [
       { label: 'Mural', icon: MessageSquare, to: page },

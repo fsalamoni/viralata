@@ -21,7 +21,7 @@ import {
 const PAGE = 30;
 const { ADMIN, MEMBER } = COMMUNITY_ROLE;
 
-export default function PeopleTab({ community, access, joinButton }) {
+export default function PeopleTab({ community, access, readOnly, joinButton }) {
   const { user } = useAuth();
   // Nome e foto só aparecem para quem entrou na conta (regras do banco).
   if (!user?.uid) {
@@ -32,16 +32,16 @@ export default function PeopleTab({ community, access, joinButton }) {
       />
     );
   }
-  return <People community={community} access={access} />;
+  return <People community={community} access={access} canManage={access.isAdmin && !readOnly} />;
 }
 
-function People({ community, access }) {
+function People({ community, access, canManage }) {
   const query = useCommunityMembers(community.id);
   const [shown, setShown] = useState(PAGE);
   const { team, participants } = communityPeople(community, query.data);
   const list = (people) => (
     <ul className="grid gap-3 sm:grid-cols-2">
-      {people.map((p) => <Person key={p.user_id} person={p} community={community} canManage={access.isAdmin} />)}
+      {people.map((p) => <Person key={p.user_id} person={p} community={community} canManage={canManage} />)}
     </ul>
   );
 

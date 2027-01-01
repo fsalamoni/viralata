@@ -17,17 +17,25 @@ export function usePlacesEnabled() {
   return Boolean(personas && places);
 }
 
+/** Gestão em telas próprias, separadas das públicas (flag `manage_area_v1`). */
+export function useManageArea() {
+  const places = usePlacesEnabled();
+  const manage = useFeatureFlag(FEATURE_FLAG.MANAGE_AREA_V1);
+  return Boolean(places && manage);
+}
+
 /** @param {{ enabled?: boolean }} [options] desligado, não consulta nada. */
 export function usePlaces({ enabled = true } = {}) {
   const { pathname } = useLocation();
   const { user, isPlatformAdmin, isLoadingAuth } = useAuth();
   const uid = user?.uid;
+  const manageArea = useManageArea();
   const on = Boolean(enabled && uid);
   const { data: clubs, isLoading: loadingClubs } = useMyClubs({ enabled: on });
   const { data: communities, isLoading: loadingCommunities } = useMyCommunities({ enabled: on });
   const places = useMemo(
-    () => buildPlaces({ uid, clubs, communities, isPlatformAdmin }),
-    [uid, clubs, communities, isPlatformAdmin],
+    () => buildPlaces({ uid, clubs, communities, isPlatformAdmin, manageArea }),
+    [uid, clubs, communities, isPlatformAdmin, manageArea],
   );
   return {
     places,

@@ -34,6 +34,17 @@ describe('lugares', () => {
     expect(at('/perfil')).toBe('personal');
   });
 
+  it('com gestão própria, a página da comunidade é pública', () => {
+    const split = buildPlaces({ uid: 'u', clubs, communities, manageArea: true });
+    const at = (path) => placeOf(split, path).key;
+    expect(at('/comunidade/c1')).toBe('personal');
+    expect(at('/comunidade/c1/eventos/1')).toBe('personal');
+    expect(at('/comunidade/c1/gestao')).toBe('community:c1');
+    expect(at('/comunidade/c2/gestao')).toBe('personal');
+    expect(placeHome(split, 'community:c1')).toBe('/comunidade/c1/gestao');
+    expect(labels(placeBar(split[3]))).toEqual(['Pessoas', 'Eventos', 'Convites', 'Dados']);
+  });
+
   it('a barra tem até cinco itens e respeita as permissões do abrigo', () => {
     const [mine, sol, lua, turma] = places;
     for (const place of places) expect(placeBar(place).length).toBeLessThanOrEqual(5);

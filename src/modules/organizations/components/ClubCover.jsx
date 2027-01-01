@@ -2,6 +2,7 @@ import React from 'react';
 import { Calendar, Users, PawPrint, MapPin, Settings } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import VerifiedBadge from './VerifiedBadge';
+import { useManageArea } from '@/core/hooks/usePlaces';
 import { parseTimestamp } from '@/core/utils/timestamp';
 
 /**
@@ -27,6 +28,7 @@ import { parseTimestamp } from '@/core/utils/timestamp';
  *                 [ localização + chips — movidos 1 ponto abaixo ]
  */
 export default function ClubCover({ club, stats, isAdmin }) {
+  const manageArea = useManageArea();
   if (!club) return null;
 
   const location = [club.city, club.state].filter(Boolean).join(' / ');
@@ -54,7 +56,7 @@ export default function ClubCover({ club, stats, isAdmin }) {
               className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/20 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/30"
             >
               <Settings className="h-3.5 w-3.5" />
-              Painel
+              {manageArea ? 'Abrir gestão' : 'Painel'}
             </Link>
           </div>
         )}

@@ -3,9 +3,11 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 let access;
+let manageArea;
 let query;
 vi.mock('@/core/lib/FirebaseAuthContext', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('@/core/lib/FeatureFlagsContext', () => ({ useFeatureFlag: () => true }));
+vi.mock('@/core/hooks/usePlaces', () => ({ useManageArea: () => manageArea }));
 vi.mock('@/core/hooks/useStaffPersonaView', () => ({ useIsStaffPersonaActive: () => false }));
 vi.mock('@/components/ui/confirm-provider', () => ({ useConfirm: () => vi.fn() }));
 vi.mock('@/modules/partners/components/PartnerBanner', () => ({ default: () => null }));
@@ -24,7 +26,7 @@ const { default: CommunityDetail } = await import('./CommunityDetail');
 
 const show = (search = '') => render(
   <MemoryRouter initialEntries={[`/comunidade/c1${search}`]}>
-    <Routes><Route path="/comunidade/:communityId" element={<CommunityDetail />} /></Routes>
+    <Routes><Route path="/comunidade/:communityId" element={<CommunityDetail />} /><Route path="/comunidade/:communityId/gestao" element={<p>gestão</p>} /></Routes>
   </MemoryRouter>,
 );
 const button = (name) => screen.queryByRole('button', { name });
@@ -32,6 +34,7 @@ const button = (name) => screen.queryByRole('button', { name });
 describe('CommunityDetail', () => {
   beforeEach(() => {
     access = {};
+    manageArea = false;
     query = { data: { id: 'c1', name: 'Amigos de Santos', description: '</script><b>oi</b>', member_count: 3 } };
   });
 
@@ -61,6 +64,17 @@ describe('CommunityDetail', () => {
     access = { isMember: true, isAdmin: true };
     show(`?tab=${tab}`);
     expect(screen.getByText(text)).toBeTruthy();
+  });
+
+  it('com gestão própria, quem administra é levado a ela e a página fica sem configurações', () => {
+    manageArea = true;
+    access = { isMember: true, isAdmin: true };
+    const { unmount } = show();
+    expect(screen.queryByRole('tab', { name: 'Configurações' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Abrir gestão' }).getAttribute('href')).toBe('/comunidade/c1/gestao');
+    unmount();
+    show('?tab=config');
+    expect(screen.getByText('gestão')).toBeTruthy();
   });
 
   it('o texto da comunidade não fecha a tag dos dados para buscadores', () => {

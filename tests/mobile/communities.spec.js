@@ -11,8 +11,8 @@ test('criar a comunidade, publicar, receber gente e excluir', async ({ browser }
   await rita.getByLabel('Cidade (opcional)').fill('Porto Alegre');
   await rita.getByRole('button', { name: 'Criar comunidade' }).click();
   await expect(rita.getByRole('heading', { name: 'Amigos da Restinga' })).toBeVisible();
-  // As cinco abas cabem na tela do celular.
-  for (const name of ['Mural', 'Conversas', 'Eventos', 'Pessoas', 'Configurações']) {
+  // As abas cabem na tela do celular.
+  for (const name of ['Mural', 'Conversas', 'Eventos', 'Pessoas']) {
     await expect(rita.getByRole('tab', { name })).toBeInViewport({ ratio: 1 });
   }
   await rita.getByRole('button', { name: 'Nova publicação' }).click();
@@ -49,7 +49,14 @@ test('criar a comunidade, publicar, receber gente e excluir', async ({ browser }
   await rita.getByRole('button', { name: 'Responder' }).click();
   await expect(rita.getByText('Eu levo!')).toBeVisible();
 
-  await rita.getByRole('tab', { name: 'Configurações' }).click();
+  // Cuidar da comunidade é em outra tela, e quem só participa não entra nela.
+  const manage = rita.url().split('?')[0] + '/gestao';
+  await tito.goto(manage);
+  await expect(tito.getByText('Só quem administra abre a gestão')).toBeVisible();
+  await tito.getByRole('link', { name: 'Ver a página da comunidade' }).click();
+  await rita.getByRole('link', { name: 'Abrir gestão' }).click();
+  await expect(rita.getByRole('button', { name: /^Opções de Tito/ })).toBeVisible();
+  await rita.getByRole('navigation', { name: 'Áreas da gestão' }).getByRole('link', { name: 'Dados' }).click();
   await rita.getByRole('button', { name: 'Excluir comunidade' }).click();
   await rita.getByRole('alertdialog').or(rita.getByRole('dialog')).getByRole('button', { name: 'Excluir comunidade' }).click();
   await expect(rita).toHaveURL(/\/comunidade$/);

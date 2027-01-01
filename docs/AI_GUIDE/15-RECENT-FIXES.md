@@ -1787,3 +1787,18 @@ Terceira etapa da revisão de tipos de usuário. `/perfil` era uma lista de atal
 - Flag `MY_AREA_V1`, desligada; depende de `PLACES_V1`. Sem ela, `/perfil` fica como antes.
 
 Código: `src/pages/MyArea.jsx`, `src/core/domain/myArea.js`. Testes: `src/core/domain/myArea.test.js`, `tests/mobile/{places,entry}.spec.js`.
+
+---
+
+## §59. Gestão separada das páginas públicas (2027-01-01)
+
+Quarta etapa da revisão de tipos de usuário. A comunidade misturava na mesma página o que todo mundo vê e o que só a administração usa, e nenhuma tela interna dizia que era interna.
+
+- **Gestão da comunidade** em `/comunidade/:id/gestao`: Pessoas, Eventos, Convites e Dados. Só quem administra entra; as regras do banco já barravam o resto e não mudaram.
+- **Página da comunidade** fica igual para todos. Quem administra vê só o botão "Abrir gestão". Quem tem a tarefa de publicar ou marcar eventos continua fazendo isso ali.
+- **Faixa de gestão** (`ManageBar`) no painel do abrigo, na gestão da comunidade e nas telas da administração: diz o papel da pessoa e leva à página pública.
+- No seletor de lugares, a página pública da comunidade passa a contar como "Minha área", como já era com o abrigo.
+- `?tab=config` leva à gestão. Com a flag desligada, `/gestao` volta para `?tab=config`.
+- Flag `MANAGE_AREA_V1`, desligada; depende de `PLACES_V1`.
+
+Código: `src/components/nav/ManageBar.jsx`, `src/modules/communities/pages/CommunityManage.jsx`, `src/core/domain/places.js`. Testes: `CommunityManage.test.jsx`, `CommunityDetail.test.jsx`, `places.test.js`, `tests/mobile/places.spec.js`.

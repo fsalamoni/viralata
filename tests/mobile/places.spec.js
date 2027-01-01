@@ -27,6 +27,8 @@ test('quem cuida de um abrigo e de uma comunidade troca de lugar', async ({ page
     await page.getByRole('menuitem', { name }).click();
   };
   await expect(switcher).toHaveText('Patas do Rio');
+  await expect(page.getByTestId('manage-bar')).toContainText('Responsável pelo abrigo, pode tudo');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/gestao-abrigo.png` });
   await expect(bar(page)).toHaveText(['Início', 'Animais', 'Pedidos', 'Mural', 'Tarefas']);
   await noSideScroll(page);
 
@@ -62,11 +64,28 @@ test('quem cuida de um abrigo e de uma comunidade troca de lugar', async ({ page
   await expect(switcher).toHaveText('Minha área');
 
   await go(/Vizinhos do Rio/);
-  await expect(bar(page)).toHaveText(['Mural', 'Conversas', 'Eventos', 'Pessoas', 'Ajustes']);
+  // A gestão da comunidade é uma tela própria, com a página pública a um toque.
+  await expect(page).toHaveURL(/vizinhos-rio\/gestao$/);
+  await expect(bar(page)).toHaveText(['Pessoas', 'Eventos', 'Convites', 'Dados']);
+  await expect(page.getByTestId('manage-bar')).toContainText('Gestão da comunidade');
+  await expect(page.getByRole('heading', { name: 'Quem cuida' })).toBeVisible();
+  await expectReadable(page);
+  await noSideScroll(page);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/gestao-comunidade.png`, fullPage: true });
+  await bar(page).filter({ hasText: 'Convites' }).click();
+  await expect(page.getByRole('heading', { name: 'Link da página' })).toBeVisible();
+  await page.getByRole('link', { name: 'Ver página pública' }).click();
+  await expect(page).toHaveURL(/\/comunidade\/vizinhos-rio$/);
+  await expect(switcher).toHaveText('Minha área');
+  await expect(page.getByRole('tab', { name: 'Configurações' })).toHaveCount(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/comunidade-publica.png` });
+  // Link antigo das configurações cai na gestão.
+  await page.goto('/comunidade/vizinhos-rio?tab=config');
+  await expect(page).toHaveURL(/vizinhos-rio\/gestao\?tab=dados$/);
 
   // A página inicial volta ao último lugar aberto.
   await page.goto('/');
-  await expect(page).toHaveURL(/\/comunidade\/vizinhos-rio$/);
+  await expect(page).toHaveURL(/\/comunidade\/vizinhos-rio\/gestao$/);
 
   // Trocar não grava nada escondido: abrir o feed é só abrir o feed.
   await page.goto('/feed');
