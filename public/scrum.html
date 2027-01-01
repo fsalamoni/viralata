@@ -387,7 +387,7 @@
 {
   "$schema": "./SCRUM_TASKS.schema.md",
   "version": "1.1.0",
-  "generatedAt": "2026-12-31T12:15:43.636Z",
+  "generatedAt": "2027-01-01T12:15:50.543Z",
   "project": "viralata",
   "currentSprint": {
     "id": "SPRINT-2026-W42",
@@ -19657,7 +19657,7 @@
     {
       "type": "bug",
       "category": "infra",
-      "status": "ready",
+      "status": "done",
       "owner": "unassigned",
       "branch": null,
       "flag": null,
@@ -19665,7 +19665,7 @@
       "pr": null,
       "blockedBy": [],
       "createdAt": "2026-12-30",
-      "updatedAt": "2026-12-30",
+      "updatedAt": "2027-01-01T00:20:00",
       "tags": [
         "projeto-2026-q4",
         "E3",
@@ -20296,7 +20296,7 @@
     {
       "type": "bug",
       "category": "ui",
-      "status": "in_review",
+      "status": "done",
       "owner": "claude",
       "branch": "claude/project-thread-g5o0eu",
       "flag": null,
@@ -20304,7 +20304,7 @@
       "pr": 300,
       "blockedBy": [],
       "createdAt": "2026-12-31",
-      "updatedAt": "2026-12-31T23:30:00",
+      "updatedAt": "2026-12-31T23:45:00",
       "tags": [
         "projeto-2026-q4",
         "varredura-ux"
@@ -20317,6 +20317,415 @@
       ],
       "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §49",
       "description": "Critério: achar um abrigo, aceitar ou recusar o convite da equipe, ser voluntário, acompanhar todos os pedidos de adoção numa página, escolher os avisos e excluir a conta, no celular e no computador."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 301,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T23:55:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1008",
+      "priority": "high",
+      "title": "Tarefas da equipe, conversas e documentos do abrigo",
+      "relatedTasks": [
+        "TASK-1007"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §50",
+      "description": "Critério: criar e concluir uma tarefa, conversar com pessoas, grupos e abrigos numa lista só, e publicar um documento que o público consegue ler, no celular e no computador."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 302,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T23:58:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1009",
+      "priority": "high",
+      "title": "Doações confirmadas na campanha, sair da equipe, textos simples e limpeza do código",
+      "relatedTasks": [
+        "TASK-1008"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §51",
+      "description": "Critério: quem doa envia o comprovante e sabe se chegou; o abrigo confirma com um toque e o valor entra na campanha e na prestação de contas; qualquer pessoa sai da equipe sozinha; nenhuma palavra técnica na tela."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 303,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T23:58:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1010",
+      "priority": "high",
+      "title": "Tema escuro legível, avisos do sino, falha de internet e abertura mais leve",
+      "relatedTasks": [
+        "TASK-1009"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §52",
+      "description": "Critério: toda tela é legível no claro e no escuro, com qualquer cor escolhida pelo abrigo; falha de internet nunca parece lista vazia; o sino funciona pelo teclado e mostra a mensagem inteira; a lista de pets abre sem baixar a biblioteca de animação."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": "CHAT_BLOCK_V1",
+      "worktree": null,
+      "pr": 304,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T23:58:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1011",
+      "priority": "medium",
+      "title": "Bloquear uma pessoa nas conversas",
+      "relatedTasks": [
+        "TASK-1010"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §53",
+      "description": "Critério: quem bloqueia para de receber mensagens daquela pessoa, a regra do banco recusa a tentativa e desbloquear reabre a conversa. Nasce atrás da flag CHAT_BLOCK_V1, desligada."
+    },
+    {
+      "type": "fix",
+      "category": "backend",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "account_leftovers_v1",
+      "worktree": null,
+      "pr": 305,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T23:58:00",
+      "tags": [
+        "projeto-2026-q4",
+        "servidor"
+      ],
+      "id": "TASK-1012",
+      "priority": "medium",
+      "title": "Radar por estado, prévia de link, feira com os pets e exclusão de conta",
+      "relatedTasks": [
+        "TASK-949"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §54",
+      "description": "Critério: o radar só avisa do estado da pessoa, toda página pública tem prévia própria, a feira mostra os animais escolhidos e a rotina de exclusão de conta fica pronta e desligada."
+    },
+    {
+      "type": "bug",
+      "category": "security",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-g5o0eu",
+      "flag": null,
+      "worktree": null,
+      "pr": 306,
+      "blockedBy": [],
+      "createdAt": "2026-12-31",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "projeto-2026-q4",
+        "varredura-ux"
+      ],
+      "id": "TASK-1013",
+      "priority": "high",
+      "title": "Abrigo ou animal excluído não volta para outra conta",
+      "relatedTasks": [
+        "TASK-1011"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §55",
+      "description": "Critério: a regra do banco recusa recriar o id de um abrigo ou animal excluído por outra conta; criar continua funcionando; excluir abrigo com animais para adoção é recusado com orientação."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "PLACES_V1",
+      "worktree": null,
+      "pr": 307,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "usuarios-e-acessos"
+      ],
+      "id": "TASK-1014",
+      "priority": "high",
+      "title": "Lugares: um seletor só e menus por função",
+      "relatedTasks": [],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §56",
+      "description": "Critério: quem trabalha num abrigo vai à Minha área e volta em dois toques; abrir uma página não troca o acesso; a barra de baixo tem até cinco itens e respeita as permissões."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "ADOPTION_OPTIONAL_V1",
+      "worktree": null,
+      "pr": 308,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "usuarios-e-acessos"
+      ],
+      "id": "TASK-1015",
+      "priority": "high",
+      "title": "Entrada por função e adoção opcional",
+      "relatedTasks": [
+        "TASK-1014"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §57",
+      "description": "Critério: quem entra para cuidar de um abrigo não vê feed nem responde sobre a própria casa; liga a adoção quando quiser; contas atuais não mudam."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "MY_AREA_V1",
+      "worktree": null,
+      "pr": 309,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "usuarios-e-acessos"
+      ],
+      "id": "TASK-1016",
+      "priority": "high",
+      "title": "Minha área organizada por função",
+      "relatedTasks": [
+        "TASK-1015"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §58",
+      "description": "Critério: em /perfil a pessoa vê o que precisa dela, o que é dela e, em cada abrigo e comunidade, o papel e o que ele permite, com a gestão separada da página pública."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "MANAGE_AREA_V1",
+      "worktree": null,
+      "pr": 310,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "usuarios-e-acessos"
+      ],
+      "id": "TASK-1017",
+      "priority": "high",
+      "title": "Gestão separada das páginas públicas",
+      "relatedTasks": [
+        "TASK-1016"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §59",
+      "description": "Critério: a gestão da comunidade tem tela própria, a página pública é igual para todos e toda tela interna diz o papel da pessoa e leva à página pública."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "ADMIN_HUB_V1",
+      "worktree": null,
+      "pr": 311,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "usuarios-e-acessos"
+      ],
+      "id": "TASK-1018",
+      "priority": "high",
+      "title": "Painel da administração com busca, fila e fichas",
+      "relatedTasks": [
+        "TASK-1017"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §60",
+      "description": "Critério: a administração acha qualquer pessoa, lugar ou ajuste em uma busca, vê em uma fila o que espera decisão e abre uma ficha com tudo o que está ligado a cada um."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "ADMIN_ENTRY_V1",
+      "worktree": null,
+      "pr": 312,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "usuarios-e-acessos"
+      ],
+      "id": "TASK-1019",
+      "priority": "high",
+      "title": "Entrada da administração com justificativa registrada",
+      "relatedTasks": [
+        "TASK-1018"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §61",
+      "description": "Critério: a administração só entra na gestão ou nos dados de quem não é dela com motivo registrado, por 60 minutos, e conversas e ouvidoria nunca abrem."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "ADMIN_APPEARANCE_V1",
+      "worktree": null,
+      "pr": 313,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "usuarios-e-acessos"
+      ],
+      "id": "TASK-1020",
+      "priority": "high",
+      "title": "Aparência e textos editáveis pela administração",
+      "relatedTasks": [
+        "TASK-1019"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §62",
+      "description": "Critério: a administração muda cores, forma, logo, página inicial e textos, vê a prévia no site, publica, e volta a uma versão anterior; nenhuma cor deixa o texto ilegível."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "ADMIN_ROLES_V1",
+      "worktree": null,
+      "pr": 314,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "usuarios-e-acessos"
+      ],
+      "id": "TASK-1021",
+      "priority": "high",
+      "title": "Funções, cargos prontos e quem pode criar",
+      "relatedTasks": [
+        "TASK-1020"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §63",
+      "description": "Critério: um abrigo dá um cargo pronto a alguém em um toque; a administração edita cargos, nomes e descrições das funções, e abre ou fecha o cadastro de abrigos e comunidades, também nas rules."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "done",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "ROLE_GUIDES_V1",
+      "worktree": null,
+      "pr": 315,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "usuarios-e-acessos"
+      ],
+      "id": "TASK-1022",
+      "priority": "high",
+      "title": "Ajuda por função, ver como e cada página conferida",
+      "relatedTasks": [
+        "TASK-1021"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §64",
+      "description": "Critério: cada página abre certa com cada função, no celular e no computador; a Ajuda responde por função; a administração vê o site como outra pessoa e volta em um toque."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "in_review",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "ADMIN_APPEARANCE_V1",
+      "worktree": null,
+      "pr": 316,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "usuarios-e-acessos"
+      ],
+      "id": "TASK-1023",
+      "priority": "high",
+      "title": "Textos dos avisos automáticos editáveis no painel",
+      "relatedTasks": [
+        "TASK-1022"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §65",
+      "description": "Critério: a administração troca título e texto de cada aviso automático, do site e do servidor, com rascunho, publicação e histórico; sem mudança, sai o original."
+    },
+    {
+      "type": "bug",
+      "category": "ui",
+      "status": "in_review",
+      "owner": "claude",
+      "branch": "claude/project-thread-040l0a",
+      "worktree": null,
+      "pr": null,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T01:45:00",
+      "tags": [
+        "pets"
+      ],
+      "id": "TASK-1024",
+      "priority": "high",
+      "title": "Cartas do feed: a foto que aparecia atrás não era a do próximo pet",
+      "relatedTasks": [],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §66",
+      "description": "Critério: ao arrastar ou passar uma carta, atrás dela está sempre o próximo pet, com a foto dele."
     }
   ],
   "definitionOfDone": [
@@ -20581,7 +20990,7 @@
       "feat/ds-v2-motion-2026-07-16",
       "feat/ds-v2-audit-2026-07-16"
     ],
-    "mainCommit": "87adccbf6447382367ba8dedae48c88fcbfb2cac",
+    "mainCommit": "71f08e33dfffa38b779607b056d23f1e424cbbd2",
     "ciRun": "https://github.com/fsalamoni/viralata/actions/runs/29161968679",
     "deployStatus": "rodando — run #221 disparado",
     "smokeTest": "25/25 rotas (10 públicas + 15 admin) — todas passaram",
@@ -20626,7 +21035,7 @@
       "Ativar flag (TASK-113 a TASK-116)": 4
     },
     "dedup": "2026-07-11 14:34 — removed 58 duplicate IDs (race condition com sessão Mavis paralela).",
-    "lastUpdate": "2026-12-31T12:15:43.644Z — via sync.cjs (Regra B §B.1)",
+    "lastUpdate": "2027-01-01T12:15:50.550Z — via sync.cjs (Regra B §B.1)",
     "regraAAnalysis": "2026-07-11 20:10 — orquestrador com 3 passes paralelos (SHELTER, CORE+Community+Admin, cross-cutting) + 4ª re-avaliação independente. 72 tasks granulares adicionadas cobrindo gaps da Regra A (5 eixos por feature: UX, papéis, regras, integrações, pós-deploy).",
     "fourthEyeReview": "2026-07-11 20:14 — Re-avaliação independente (4 olhos) concluída. Comparação entre meu dependency map (síntese de 3 passes paralelos: SHELTER, CORE+Community+Admin, cross-cutting) e os findings do Verifier/General: 3 gaps reais identificados que meu map não cobriu (TASK-193/194/195 — defeitos bloqueantes do pacote legal v2 commit a66e030). Adicionados como critical. Mapeamento: TASK-193 = TODO(JURÍDICO) em textos; TASK-194 = audit_log missing; TASK-195 = smoke test missing. 4 olhos comparativo confirma que o General cobriu navegação (1.5 eixos, 11 findings) e o Verifier cobriu legal v2 (14 checks, FAIL) — ambos complementam meu map. Adicionei tarefas correspondentes. Confiança no map: 95%.",
     "semanticEvents": [
