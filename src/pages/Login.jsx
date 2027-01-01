@@ -14,6 +14,8 @@ import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { isInAppBrowser } from '@/core/lib/inAppBrowser';
 import { usePlacesEnabled } from '@/core/hooks/usePlaces';
 import { getReturnTo } from '@/core/lib/returnTo';
+import BrandMark from '@/components/BrandMark';
+import { usePreviewPage, useSiteText } from '@/core/lib/appearanceStore';
 
 const BENEFICIOS = [
   { icon: Heart, title: 'Adotar', desc: 'Veja pets compatíveis com a sua casa e rotina e acompanhe cada pedido.' },
@@ -48,6 +50,8 @@ function Aviso({ tone = 'warning', children }) {
 }
 
 export default function Login() {
+  const t = useSiteText();
+  const previewing = usePreviewPage();
   const {
     signInWithGoogle, isAuthenticated, isLoadingAuth, authError,
     isAuthAvailable, authUnavailableReason,
@@ -59,8 +63,8 @@ export default function Login() {
 
   useEffect(() => {
     // Cadastro que falta é cobrado pelo OnboardingGate (App.jsx).
-    if (isAuthenticated) navigate(from, { replace: true });
-  }, [isAuthenticated, navigate, from]);
+    if (isAuthenticated && !previewing) navigate(from, { replace: true });
+  }, [isAuthenticated, previewing, navigate, from]);
 
   const entrar = async () => {
     setBusy(true);
@@ -95,12 +99,14 @@ export default function Login() {
       </section>
 
       <section className="arena-section-card flex flex-col justify-center rounded-3xl p-6 text-center sm:p-10" data-testid="login-card">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-          <PawPrint className="h-6 w-6" aria-hidden="true" />
-        </span>
-        <h1 className="mt-4 text-2xl font-semibold text-foreground">Entrar no Viralata</h1>
+        <BrandMark className="mx-auto h-14 w-14">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+            <PawPrint className="h-6 w-6" aria-hidden="true" />
+          </span>
+        </BrandMark>
+        <h1 className="mt-4 text-2xl font-semibold text-foreground">{t('entrar.titulo')}</h1>
         <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-          Use sua conta Google. Se for a primeira vez, a conta é criada na hora, sem custo.
+          {t('entrar.frase')}
         </p>
 
         {isInAppBrowser() && (

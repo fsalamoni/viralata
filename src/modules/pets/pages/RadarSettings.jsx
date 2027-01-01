@@ -10,8 +10,10 @@ import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { useMyRadar, useSetRadarActive } from '../hooks/usePets';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 export default function RadarSettings() {
+  const t = useSiteText();
   const { user, userProfile } = useAuth();
   const { data: radar, isLoading, isError, refetch } = useMyRadar(user?.uid);
   const setActive = useSetRadarActive();
@@ -28,7 +30,7 @@ export default function RadarSettings() {
 
   return (
     <div className={wrapperClass}>
-      <PageHero title="Radar de pets" description="Um aviso no sino quando entrar, no seu estado, um pet que combina com você." />
+      <PageHero title={t('radar.titulo')} description={t('radar.frase')} />
 
       {isLoading && <Skeleton className="h-24 w-full rounded-2xl" />}
       {isError && <ErrorState title="Não foi possível carregar o radar" onRetry={refetch} />}

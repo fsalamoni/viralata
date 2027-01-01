@@ -25,9 +25,12 @@ export default {
   theme: {
     extend: {
       borderRadius: {
-        lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        '3xl': 'calc(1.5rem * var(--round))',
+        '2xl': 'calc(1rem * var(--round))',
+        xl: 'calc(0.75rem * var(--round))',
+        lg: 'calc(var(--radius) * var(--round))',
+        md: 'calc(var(--radius) * var(--round) - 2px)',
+        sm: 'calc(var(--radius) * var(--round) - 4px)',
       },
       colors: {
         ...BRAND_PALETTE,

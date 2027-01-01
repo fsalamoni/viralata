@@ -3,14 +3,14 @@
  * fila do que espera decisão e grupos dos recursos.
  */
 import {
-  AlertTriangle, BarChart3, Bell, Building2, Database, KeyRound, Megaphone, PawPrint, ScrollText, SlidersHorizontal, ToggleRight, Users, UsersRound,
+  AlertTriangle, BarChart3, Bell, Building2, Database, KeyRound, Megaphone, Palette, PawPrint, ScrollText, SlidersHorizontal, ToggleRight, Users, UsersRound,
 } from 'lucide-react';
 import { FEATURE_FLAG, FEATURE_FLAG_META } from '@/core/featureFlags';
 import { parseTimestamp } from '@/core/utils/timestamp';
 import { reportTitle } from '@/modules/reports/domain/report';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 
-/** `words`: outros nomes pelos quais alguém procura a tela. `flag`: só aparece com o recurso ligado. */
+/** `words`: outros nomes pelos quais alguém procura a tela. `flag`: só aparece com o recurso ligado; `not`, com ele desligado. */
 export const ADMIN_SECTIONS = Object.freeze([
   ['Pessoas e lugares', 'Quem usa a plataforma. Abra a ficha para ver tudo o que está ligado a cada um.', [
     { to: '/admin/usuarios', icon: Users, label: 'Pessoas', hint: 'Contas, suspensões e quem administra', count: 'users', words: 'usuários contas banir suspender administradores' },
@@ -26,7 +26,9 @@ export const ADMIN_SECTIONS = Object.freeze([
     { to: '/admin/parceiros', icon: Megaphone, label: 'Parceiros', hint: 'Quem anuncia e os banners', words: 'anúncios patrocínio publicidade' },
   ]],
   ['Como a plataforma funciona', 'Mudanças aqui valem para todo mundo na hora.', [
-    { to: '/admin/configuracoes', icon: SlidersHorizontal, label: 'Textos e limites', hint: 'Frases do site e quantidades', words: 'configurações botão frase' },
+    { to: '/admin/aparencia', icon: Palette, label: 'Aparência e textos', hint: 'Cores, logo, página inicial e frases, com prévia', flag: FEATURE_FLAG.ADMIN_APPEARANCE_V1, words: 'tema layout design fonte imagem botão frase título cor' },
+    { to: '/admin/configuracoes', icon: SlidersHorizontal, label: 'Textos e limites', hint: 'Frases do site e quantidades', not: FEATURE_FLAG.ADMIN_APPEARANCE_V1, words: 'configurações botão frase' },
+    { to: '/admin/configuracoes', icon: SlidersHorizontal, label: 'Limites', hint: 'Quantidades que aparecem nas telas', flag: FEATURE_FLAG.ADMIN_APPEARANCE_V1, words: 'configurações avisos' },
     { to: '/admin/flags', icon: ToggleRight, label: 'Recursos', hint: 'Ligar e desligar, por assunto', words: 'flags funcionalidades novidades' },
   ]],
   ['Acompanhamento', 'O que aconteceu e quanto a plataforma cresceu.', [
@@ -36,6 +38,9 @@ export const ADMIN_SECTIONS = Object.freeze([
     { to: '/admin/mock-data', icon: Database, label: 'Dados de demonstração', hint: 'Colocar e tirar exemplos', flag: FEATURE_FLAG.MOCK_DATA_PANEL, words: 'mock teste' },
   ]],
 ]);
+
+/** Está no painel com os recursos ligados agora? */
+export const isOpen = (link, flags) => (!link.flag || Boolean(flags?.[link.flag])) && !(link.not && flags?.[link.not]);
 
 const fold = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const placeOf = (x) => [x.city, x.state].filter(Boolean).join(' / ');
@@ -59,7 +64,7 @@ export function searchAdmin(term, { users = [], clubs = [], communities = [], fl
   const words = fold(term).split(/\s+/).filter(Boolean);
   if (words.join('').length < 2) return [];
   const match = (...texts) => { const text = fold(texts.join(' ')); return words.every((w) => text.includes(w)); };
-  const screens = ADMIN_SECTIONS.flatMap(([, , links]) => links).filter((l) => !l.flag || flags[l.flag]);
+  const screens = ADMIN_SECTIONS.flatMap(([, , links]) => links).filter((l) => isOpen(l, flags));
   const groups = [
     ['Telas', screens.filter((l) => match(l.label, l.hint, l.words)).map((l) => ({ key: l.to, to: l.to, label: l.label, hint: l.hint }))],
     ['Pessoas', users.filter((u) => match(u.full_name, u.platform_name, u.email, u.city)).map((u) => (
@@ -90,7 +95,7 @@ const S = SHELTER_FEATURE_FLAG;
 
 /** Recursos por assunto. O que não estiver aqui é ferramenta de abrigo. */
 const FLAG_GROUPS = [
-  ['Navegação e perfil', [F.V4_PERSONA_ENABLED, F.PLACES_V1, F.ADOPTION_OPTIONAL_V1, F.MY_AREA_V1, F.MANAGE_AREA_V1, F.ADMIN_HUB_V1, F.ADMIN_ENTRY_V1,
+  ['Navegação e perfil', [F.V4_PERSONA_ENABLED, F.PLACES_V1, F.ADOPTION_OPTIONAL_V1, F.MY_AREA_V1, F.MANAGE_AREA_V1, F.ADMIN_HUB_V1, F.ADMIN_ENTRY_V1, F.ADMIN_APPEARANCE_V1,
     F.V4_PERSONA_SELECTION, F.V4_PERSONA_SWITCHER, F.V4_PERSONA_DONOR, F.V4_PERSONA_SHELTER_STAFF, F.V4_PERSONA_COMMUNITY_STAFF, F.V4_PERSONA_VOLUNTEER]],
   ['Para todo mundo', [F.HELP_CENTER_V1, F.CHAT_BLOCK_V1, F.EVENT_ACTIONS_V1, F.PIX_QR_V1, F.OFFLINE_BANNER_V1, F.PLATFORM_MARKETPLACE_V1, S.SHELTER_LEGAL_TERMS_V1,
     S.SHELTER_FCM_V1, S.SHELTER_ACTIONABLE_NOTIFICATIONS_V1, S.VOLUNTEER_HOURS_PDF_V1]],
@@ -114,6 +119,7 @@ const NEEDS = {
   [F.MY_AREA_V1]: F.PLACES_V1,
   [F.MANAGE_AREA_V1]: F.PLACES_V1,
   [F.ADMIN_ENTRY_V1]: F.ADMIN_HUB_V1,
+  [F.ADMIN_APPEARANCE_V1]: F.ADMIN_HUB_V1,
 };
 
 /** Nome do recurso que precisa estar ligado antes deste e ainda não está, ou null. */

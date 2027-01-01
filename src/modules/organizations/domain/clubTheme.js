@@ -1,3 +1,7 @@
+import { readable, sanitizeHslString } from '@/core/lib/color';
+
+export { contrast, sanitizeHslString } from '@/core/lib/color';
+
 /**
  * Cores do abrigo (`clubs.theme`), em `H S% L%`, sem `hsl()`: ex. `"17 72% 40%"`.
  * Valem só nas páginas do abrigo e só no tema claro (`.club-theme` em `index.css`);
@@ -31,43 +35,6 @@ const ON_PRIMARY = '40 45% 98%';
 const ON_ACCENT = '40 30% 96%';
 const ON_HIGHLIGHT = '30 60% 18%';
 const DESTRUCTIVE = '9 62% 46%';
-
-const parts = (hsl) => String(hsl).match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [];
-
-function luminance([h, s, l]) {
-  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
-  const channel = (n) => {
-    const k = (n + h / 30) % 12;
-    const v = l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
-}
-
-/** Contraste WCAG entre duas cores `H S% L%` (1 a 21). */
-export function contrast(a, b) {
-  const [hi, lo] = [luminance(parts(a)), luminance(parts(b))].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-/** Clareia (`step` 1) ou escurece (`step` -1) a cor até ela ter contraste de leitura com todas as outras. */
-function readable(hsl, others, step, min = 4.6) {
-  const [h, s, l] = parts(hsl);
-  let color = hsl;
-  for (let light = l; light >= 0 && light <= 100; light += step) {
-    if (light !== l) color = `${h} ${s}% ${light}%`;
-    if (others.every((o) => contrast(color, o) >= min)) break;
-  }
-  return color;
-}
-
-/** Aceita só números, `%` e separadores, com matiz, saturação e luz. O resto vira `fallback`. */
-export function sanitizeHslString(raw, fallback) {
-  if (typeof raw !== 'string') return fallback;
-  const trimmed = raw.trim().slice(0, 64);
-  if (!/^[\d\s.%,-]+$/.test(trimmed) || parts(trimmed).length < 3) return fallback;
-  return trimmed;
-}
 
 /** Só os campos conhecidos, com a cor da plataforma no lugar do que falta ou é inválido. */
 export function normalizeClubThemeInput(input) {

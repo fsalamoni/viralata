@@ -23,10 +23,10 @@ import { cn } from '@/core/lib/utils';
 
 export const Card = React.forwardRef(({ className, size = 'default', interactive = false, ...props }, ref) => {
   const sizeClasses = {
-    default: 'rounded-[22px]',
-    feature: 'rounded-[22px]',
-    testimonial: 'rounded-[22px]',
-    pet: 'rounded-[22px] overflow-hidden',
+    default: 'rounded-[calc(22px*var(--round))]',
+    feature: 'rounded-[calc(22px*var(--round))]',
+    testimonial: 'rounded-[calc(22px*var(--round))]',
+    pet: 'rounded-[calc(22px*var(--round))] overflow-hidden',
   };
   const interactiveClasses = interactive
     ? 'transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_28px_70px_-26px_rgba(64,34,18,0.4)] cursor-pointer'

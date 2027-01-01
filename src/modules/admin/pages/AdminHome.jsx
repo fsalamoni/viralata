@@ -13,7 +13,7 @@ import { AUDIT_ACTION_LABELS, formatAuditDate } from '@/core/services/auditServi
 import { useAdminCommunities } from '@/modules/communities/hooks/useCommunities';
 import { usePendingVerifications, useVerificationEnabled } from '@/modules/organizations/hooks/useVerification';
 import { QueryState } from '@/modules/shelter/components/operations/shared';
-import { ADMIN_SECTIONS, buildQueue, searchAdmin } from '../domain/adminMap';
+import { ADMIN_SECTIONS, buildQueue, isOpen, searchAdmin } from '../domain/adminMap';
 import { useAdminClubs, useAdminOverview, useAdminReports, useAdminUsers } from '../hooks/useAdmin';
 
 const LIST = 'divide-y divide-border rounded-xl border border-border bg-card';
@@ -51,7 +51,7 @@ export default function AdminHome() {
                 <p className="text-sm text-muted-foreground">{about}</p>
               </div>
               <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {links.filter((l) => !l.flag || flags?.[l.flag]).map(({ to, icon: Icon, label, hint, count }) => (
+                {links.filter((l) => isOpen(l, flags)).map(({ to, icon: Icon, label, hint, count }) => (
                   <li key={to}>
                     <Link to={to} className="flex h-full min-h-16 items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/50">
                       <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />

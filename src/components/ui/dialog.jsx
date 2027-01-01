@@ -41,7 +41,7 @@ export const DialogContent = React.forwardRef(({ className, children, ariaLabel,
       className={cn(
         // DS_V2 spec §3.6 — Modal
         'fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-[480px] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto',
-        'rounded-[24px] border bg-background p-6',
+        'rounded-[calc(24px*var(--round))] border bg-background p-6',
         'shadow-[0_24px_60px_-28px_rgba(64,34,18,0.28)]',
         // Os -50% repetem o `translate` do centro: sem eles a janela entra deslizando do canto.
         'duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-1/2',

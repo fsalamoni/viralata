@@ -15,6 +15,7 @@ import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useAdoption } from '@/core/hooks/useAdoption';
 import { PERSONA_TYPE, PERSONA_TAGLINE } from '@/core/domain/personas';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 const ENTRIES = [
   { type: PERSONA_TYPE.SHELTER_STAFF, icon: Home, to: '/entrar/abrigo', title: 'Cuidar de um abrigo' },
@@ -24,6 +25,7 @@ const ENTRIES = [
 ];
 
 export default function PersonaEntryGrid() {
+  const t = useSiteText();
   const enabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
   const { optional } = useAdoption();
   if (!enabled) return null;
@@ -31,7 +33,7 @@ export default function PersonaEntryGrid() {
   return (
     <section className="space-y-4" data-testid="persona-entry-grid">
       <div>
-        <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">O que mais você quer fazer?</h2>
+        <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">{t('home.funcoes')}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {optional
             ? 'Não precisa adotar para participar. Comece por uma função e some outras depois, na mesma conta.'

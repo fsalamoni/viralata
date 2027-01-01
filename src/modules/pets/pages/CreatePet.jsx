@@ -23,6 +23,7 @@ import RescuePhotosField from '../components/RescuePhotosField';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import AdoptionFormBuilder from '../components/AdoptionFormBuilder';
 import { normalizeForm } from '../domain/adoptionForm';
+import { useSiteText } from '@/core/lib/appearanceStore';
 import {
   petDisplayName, AGE_LABEL, ENERGY_LABEL, GENDER_LABEL, SIZE_LABEL, SPECIES_LABEL as KNOWN_SPECIES_LABEL, TEMPERAMENT_LABEL,
 } from '../domain/petSummary';
@@ -148,6 +149,7 @@ function OptionChip({ active, onClick, children }) {
 }
 
 export default function CreatePet() {
+  const t = useSiteText();
   const navigate = useNavigate();
   const { petId } = useParams();
   const isEditing = Boolean(petId);
@@ -336,10 +338,10 @@ export default function CreatePet() {
     <div className={wrapperClass}>
       <PageHero
         eyebrow="Pets"
-        title={isEditing ? `Editar ${petDisplayName(existingPet, 'pet')}` : 'Cadastrar pet para adoção'}
+        title={isEditing ? `Editar ${petDisplayName(existingPet, 'pet')}` : t('pets.cadastrar')}
         description={isEditing
           ? 'Mude o que precisar e salve no fim da página.'
-          : 'Leva menos de 2 minutos. Capriche nas fotos e na descrição: elas ajudam a encontrar o lar certo.'}
+          : t('pets.cadastrar_frase')}
         actions={
           <Button type="button" variant="ghost" size="sm" onClick={() => navigate(-1)}>
             <ArrowLeft className="mr-1.5 h-4 w-4" /> Voltar
@@ -375,7 +377,7 @@ export default function CreatePet() {
       )}
 
       <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
-        <div className="space-y-10 rounded-[1.5rem] border border-border bg-card p-4 shadow-[0_24px_60px_-32px_hsl(20_40%_20%/0.4)] sm:p-6">
+        <div className="space-y-10 rounded-[calc(1.5rem*var(--round))] border border-border bg-card p-4 shadow-[0_24px_60px_-32px_hsl(20_40%_20%/0.4)] sm:p-6">
 
           {show('photos') && (
             <section>

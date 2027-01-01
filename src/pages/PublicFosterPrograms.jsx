@@ -3,11 +3,12 @@
  * funciona o lar temporário e leva à inscrição.
  */
 import { Link } from 'react-router-dom';
-import { Bell, ClipboardList, HeartHandshake, Home } from 'lucide-react';
+import { Bell, ClipboardList, HeartHandshake } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Seo } from '@/components/Seo';
 import PageHero from '@/components/PageHero';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 const STEPS = [
   { icon: ClipboardList, title: 'Inscreva-se', text: 'Leia o termo, conte sobre sua casa e escolha o abrigo que você quer ajudar.' },
@@ -16,15 +17,14 @@ const STEPS = [
 ];
 
 export default function PublicFosterPrograms() {
+  const t = useSiteText();
   const wrapperClass = useArenaPageClasses('arena-page mx-auto max-w-4xl space-y-6 px-5 py-6 pb-12');
   return (
     <div className={wrapperClass}>
       <Seo title="Lar temporário" description="Acolha um pet por um tempo, até ele encontrar uma família." />
       <PageHero
-        title="Seja lar temporário"
-        subtitle="Acolha um pet por um tempo, até ele encontrar uma família."
-        icon={Home}
-        kicker="Voluntariado"
+        title={t('lares.titulo')}
+        description={t('lares.frase')}
       />
       <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {STEPS.map(({ icon: Icon, title, text }, i) => (

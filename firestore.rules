@@ -1086,6 +1086,15 @@ service cloud.firestore {
       allow write: if isPlatformAdmin();
     }
 
+    // Aparência e textos: o rascunho (`draft`) e cada versão publicada. O que
+    // foi publicado não muda nem se apaga: é por ele que se volta atrás.
+    match /appearance_versions/{versionId} {
+      allow read: if isPlatformAdmin();
+      allow create: if isPlatformAdmin() && request.resource.data.by == request.auth.uid;
+      allow update: if isPlatformAdmin() && versionId == 'draft' && request.resource.data.by == request.auth.uid;
+      allow delete: if isPlatformAdmin() && versionId == 'draft';
+    }
+
     // ─── TASK-021: CMS de documentos legais/institucionais (Markdown) ────
     // Documentos públicos (Privacy, Terms, Legislation). Páginas usam
     // LegalDocView com fallback estático se Firestore falhar.

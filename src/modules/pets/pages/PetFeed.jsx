@@ -47,6 +47,7 @@ import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/core/lib/utils';
 import { applyFeedFilters, sortByNewest } from '../domain/feedFilters';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 // Traz a biblioteca de animação: só carrega com as cartas.
 const SwipeDeck = lazy(() => import('../components/SwipeDeck'));
@@ -95,6 +96,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function PetFeed() {
+  const t = useSiteText();
   const navigate = useNavigate();
   const { userProfile, user } = useAuth();
   const { settings } = usePlatformSettings();
@@ -246,8 +248,8 @@ export default function PetFeed() {
         description="Feed de pets disponíveis para adoção responsável perto de você."
       />
       <PageHero
-        title={`Encontre seu novo melhor amigo${firstName ? `, ${firstName}` : ''}`}
-        description={settings.ui_text.feed_hero_description}
+        title={`${t('pets.titulo')}${firstName ? `, ${firstName}` : ''}`}
+        description={t('pets.frase', settings.ui_text.feed_hero_description)}
       />
 
       {/* Espécie sempre à vista; o resto abre só para quem quer refinar. */}

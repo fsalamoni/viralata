@@ -12,7 +12,7 @@ export default function PetNotFound() {
   const navigate = useNavigate();
   return (
     <div className="mx-auto max-w-2xl px-5 py-12">
-      <section className="arena-section-card rounded-[1.75rem] border-dashed">
+      <section className="arena-section-card rounded-[calc(1.75rem*var(--round))] border-dashed">
         <div className="arena-section-card-body flex flex-col items-center gap-4 py-12 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
             <Search className="h-7 w-7 text-muted-foreground" />

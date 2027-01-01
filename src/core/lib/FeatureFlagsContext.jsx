@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_FEATURE_FLAGS } from '@/core/featureFlags';
+import { DEFAULT_FEATURE_FLAGS, FEATURE_FLAG } from '@/core/featureFlags';
 import { PLATFORM_SETTINGS_DEFAULTS } from '@/core/platformSettings';
 import { subscribePlatformSettings } from '@/core/services/platformSettingsService';
+import { setPublishedAppearance } from './appearanceStore';
 import { migrateLegacyFlags } from './FeatureFlagsContext.migration';
 
 const FeatureFlagsContext = createContext({
@@ -35,6 +36,7 @@ export function FeatureFlagsProvider({ children }) {
       setSettings({ ...settings, feature_flags: migrated });
       setFlags(migrated);
       migratedFlagsRef.current = migrated;
+      setPublishedAppearance(migrated[FEATURE_FLAG.ADMIN_APPEARANCE_V1] ? settings.appearance : null);
       setIsLoading(false);
     });
     return () => {

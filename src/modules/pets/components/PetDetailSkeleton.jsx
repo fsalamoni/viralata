@@ -25,7 +25,7 @@ export default function PetDetailSkeleton() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Coluna da foto */}
         <div className="space-y-3">
-          <Skeleton className="aspect-square w-full rounded-[2rem]" />
+          <Skeleton className="aspect-square w-full rounded-[calc(2rem*var(--round))]" />
           <div className="flex gap-2 justify-center">
             <Skeleton className="h-2 w-2 rounded-full" />
             <Skeleton className="h-2 w-2 rounded-full" />

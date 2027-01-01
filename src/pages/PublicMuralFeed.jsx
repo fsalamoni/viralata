@@ -14,10 +14,12 @@ import { useClubs } from '@/modules/organizations/hooks/useClubs';
 import MuralPost from '@/modules/shelter/components/mural/MuralPost';
 import { QueryState } from '@/modules/shelter/components/operations/shared';
 import { postDateMs, publicMuralPosts } from '@/modules/shelter/domain/engagement/mural';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 const FROM = [{ value: '', label: 'Tudo' }, { value: 'shelter', label: 'Abrigos' }, { value: 'community', label: 'Comunidades' }];
 
 export default function PublicMuralFeed() {
+  const t = useSiteText();
   const page = useArenaPageClasses('arena-page mx-auto w-full max-w-2xl space-y-5 px-4 py-6 pb-12');
   const [from, setFrom] = useState('');
   const queries = [useLatestClubPosts(), useLatestCommunityPosts(), useClubs(), useCommunities()];
@@ -35,8 +37,8 @@ export default function PublicMuralFeed() {
     <div className={page}>
       <Seo title="Mural" description="Novidades dos abrigos e das comunidades de proteção animal." />
       <header>
-        <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">Mural</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Novidades dos abrigos e das comunidades.</p>
+        <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">{t('mural.titulo')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t('mural.frase')}</p>
       </header>
       <FilterChipsRow field="origem" value={from} onChange={setFrom} options={FROM} ariaLabel="De quem" />
       <QueryState queries={queries} what="o mural">

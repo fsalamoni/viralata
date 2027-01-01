@@ -154,9 +154,8 @@ export default function VolunteerProfile() {
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-4 py-6 pb-12 sm:px-6" data-testid="volunteer-profile-page">
       <PageHero
-        icon={Heart}
         title={isVolunteer ? 'Seu voluntariado' : 'Seja voluntário'}
-        subtitle={isVolunteer
+        description={isVolunteer
           ? 'Sua agenda, as escalas abertas e suas tarefas nos abrigos.'
           : 'Escolha um abrigo e diga como quer ajudar.'}
       />

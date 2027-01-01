@@ -9,6 +9,7 @@ import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import WaysToHelp from '@/modules/shelter/components/WaysToHelp';
 import { SHELTER_FEATURE_FLAG } from '@/modules/shelter/domain/constants';
 import { useUserVolunteerRosters } from '@/modules/shelter/hooks/useVolunteerProfile';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 const STEPS = [
   ['Leia e aceite o termo', 'Vale para todos os abrigos e você só aceita uma vez.'],
@@ -29,6 +30,7 @@ const faq = (hoursPdf) => [
 ];
 
 export default function VolunteerProgram() {
+  const t = useSiteText();
   const page = useArenaPageClasses('arena-page mx-auto w-full max-w-3xl space-y-8 px-4 py-6 pb-12 sm:px-6');
   const { user } = useAuth();
   const { data: rosters = [] } = useUserVolunteerRosters(user?.uid);
@@ -42,8 +44,8 @@ export default function VolunteerProgram() {
         description="Ajude um abrigo de animais perto de você: passeios, transporte, eventos e cuidados, no dia que puder."
       />
       <header>
-        <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">Seja voluntário</h1>
-        <p className="mt-1 text-muted-foreground">Ajude um abrigo de animais perto de você, no dia e do jeito que puder.</p>
+        <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">{t('voluntarios.titulo')}</h1>
+        <p className="mt-1 text-muted-foreground">{t('voluntarios.frase')}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button asChild size="lg">
             <Link to={isVolunteer ? '/perfil/voluntario' : '/voluntarios/seja'}>

@@ -62,7 +62,7 @@ export default function PageHero({
   // Gradiente ligado — card laranja→rosa padrão da plataforma, com o título
   // DENTRO do card. `arena-panel-strong` traz o gradiente via CSS vars.
   return (
-    <section className={cn('arena-panel-strong overflow-hidden rounded-[1.25rem] p-6 sm:rounded-[2rem] sm:p-10', className)}>
+    <section className={cn('arena-panel-strong overflow-hidden rounded-[calc(1.25rem*var(--round))] p-6 sm:rounded-[calc(2rem*var(--round))] sm:p-10', className)}>
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="max-w-3xl">
           {eyebrow && (

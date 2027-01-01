@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FEATURE_FLAG, FEATURE_FLAG_META } from '@/core/featureFlags';
-import { ADMIN_SECTIONS, buildQueue, groupFlags, maskEmail, missingFor, searchAdmin } from './adminMap';
+import { ADMIN_SECTIONS, isOpen, buildQueue, groupFlags, maskEmail, missingFor, searchAdmin } from './adminMap';
 
 const users = [{ id: 'u1', full_name: 'João Conceição', email: 'joao.c@example.org', city: 'Canoas' }, { id: 'u2', email: 'z@example.org' }];
 const clubs = [{ id: 'c1', name: 'Abrigo São João', city: 'Canoas', directory_status: 'review', created_at: new Date('2026-02-01') }, { id: 'c2', name: 'Lua', directory_status: 'active' }];
@@ -44,7 +44,10 @@ describe('painel da administração', () => {
     expect(maskEmail('ana.lima@example.org')).toBe('an•••@example.org');
     expect(maskEmail('ana@x.org')).toBe('a•••@x.org');
     expect(maskEmail(undefined)).toBe('');
-    const to = ADMIN_SECTIONS.flatMap(([, , links]) => links.map((l) => l.to));
-    expect(new Set(to).size).toBe(to.length);
+    for (const flags of [{}, { [FEATURE_FLAG.ADMIN_APPEARANCE_V1]: true }]) {
+      const to = ADMIN_SECTIONS.flatMap(([, , links]) => links.filter((l) => isOpen(l, flags)).map((l) => l.to));
+      expect(new Set(to).size).toBe(to.length);
+      expect(to).toContain('/admin/configuracoes');
+    }
   });
 });

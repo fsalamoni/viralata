@@ -11,6 +11,8 @@ import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import NotificationsMenu from '@/modules/notifications/components/NotificationsMenu';
 import { Button } from '@/components/ui/button';
 import SwUpdateBanner from '@/components/SwUpdateBanner';
+import BrandMark from '@/components/BrandMark';
+import { useSiteText } from '@/core/lib/appearanceStore';
 import AdminEntryBar from '@/components/AdminEntryBar';
 import OfflineBanner from '@/components/OfflineBanner';
 import RouteErrorBoundary from '@/components/RouteErrorBoundary';
@@ -70,6 +72,7 @@ export default function Layout({ children, currentPageName }) {
   const location = useLocation();
   const { user, userProfile, isAuthenticated, isPlatformAdmin, signOut } = useAuth();
   const { settings } = usePlatformSettings();
+  const t = useSiteText();
   // V4 (2026-08-03): flag global V4 personas
   const v4PersonaEnabled = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_ENABLED);
   const places = usePlacesEnabled();
@@ -151,9 +154,11 @@ export default function Layout({ children, currentPageName }) {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 safe-px sm:px-6">
           {/* Logo */}
           <Link to="/" aria-label="Viralata, início" className="flex items-center gap-2 flex-shrink-0 group">
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-white shadow-[0_10px_24px_-12px_rgba(64,34,18,0.6)] transition-transform group-hover:-rotate-6">
-              <PawPrint className="w-5 h-5" />
-            </span>
+            <BrandMark className="h-9 w-9">
+              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,hsl(var(--primary))_0%,hsl(var(--highlight))_100%)] text-white shadow-[0_10px_24px_-12px_rgba(64,34,18,0.6)] transition-transform group-hover:-rotate-6">
+                <PawPrint className="w-5 h-5" />
+              </span>
+            </BrandMark>
             <span className="hidden text-lg font-bold text-primary sm:inline">Viralata</span>
           </Link>
 
@@ -218,7 +223,7 @@ export default function Layout({ children, currentPageName }) {
                 {v4PersonaEnabled && !places && <PersonaHeaderCTAs />}
                 {!v4PersonaEnabled && (
                   <Button asChild size="sm" className="hidden sm:inline-flex">
-                    <Link to="/pets/new">{settings.ui_labels.header_create_pet_cta}</Link>
+                    <Link to="/pets/new">{t('pets.botao_topo', settings.ui_labels.header_create_pet_cta)}</Link>
                   </Button>
                 )}
 

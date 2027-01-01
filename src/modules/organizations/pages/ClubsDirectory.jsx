@@ -18,8 +18,10 @@ import VerifiedBadge from '../components/VerifiedBadge';
 import { sortForVisitor } from '../domain/directory';
 import { JOIN_REQUEST_STATUS } from '../domain/constants';
 import { useClubs, useMyClubInvites, useMyClubs, useMyJoinRequests } from '../hooks/useClubs';
+import { useSiteText } from '@/core/lib/appearanceStore';
 
 export default function ClubsDirectory() {
+  const t = useSiteText();
   const page = useArenaPageClasses('arena-page mx-auto w-full max-w-5xl space-y-6 px-4 py-6 pb-12 sm:px-6');
   const { userProfile } = useAuth();
   const query = useClubs();
@@ -49,8 +51,8 @@ export default function ClubsDirectory() {
       <Seo title="Abrigos" description="Abrigos, ONGs e protetores de animais para adotar, doar e ser voluntário." />
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">Abrigos</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Conheça quem cuida dos animais, adote, doe ou seja voluntário.</p>
+          <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">{t('abrigos.titulo')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('abrigos.frase')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {createButton}

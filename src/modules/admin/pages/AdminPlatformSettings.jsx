@@ -1,11 +1,13 @@
 /** Admin › Configurações: textos e limites que valem para todo mundo. */
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { usePlatformSettings } from '@/core/lib/FeatureFlagsContext';
+import { FEATURE_FLAG } from '@/core/featureFlags';
+import { useFeatureFlag, usePlatformSettings } from '@/core/lib/FeatureFlagsContext';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { PLATFORM_SETTINGS_DEFAULTS } from '@/core/platformSettings';
 import { updatePlatformSettingsSection } from '@/core/services/platformSettingsService';
@@ -24,6 +26,8 @@ export default function AdminPlatformSettings() {
   const { user } = useAuth();
   const { settings, isLoading } = usePlatformSettings();
   const [form, setForm] = useState(() => pick(settings));
+  const textsElsewhere = useFeatureFlag(FEATURE_FLAG.ADMIN_APPEARANCE_V1);
+  const fields = textsElsewhere ? FIELDS.filter(([section]) => section === 'operational_limits') : FIELDS;
   const [saving, setSaving] = useState(false);
   const saved = pick(settings);
   const changed = FIELDS.filter(([, key]) => form[key] !== saved[key]);
@@ -47,9 +51,12 @@ export default function AdminPlatformSettings() {
   }
 
   return (
-    <AdminPage title="Configurações" description="Textos e limites que valem para todas as pessoas.">
+    <AdminPage
+      title={textsElsewhere ? 'Limites' : 'Configurações'}
+      description={textsElsewhere ? <>Quantidades que valem para todas as pessoas. As frases do site ficam em <Link to="/admin/aparencia?tab=textos" className="font-semibold text-primary underline underline-offset-4">Aparência e textos</Link>.</> : 'Textos e limites que valem para todas as pessoas.'}
+    >
       <form onSubmit={handleSave} className="space-y-4 rounded-xl border border-border bg-card p-4">
-        {FIELDS.map(([, key, label, { as: Field = Input, ...props }]) => (
+        {fields.map(([, key, label, { as: Field = Input, ...props }]) => (
           <div key={key} className="space-y-1.5">
             <Label htmlFor={key}>{label}</Label>
             <Field id={key} value={form[key]} onChange={(e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))} disabled={isLoading} required {...props} />
@@ -57,7 +64,7 @@ export default function AdminPlatformSettings() {
         ))}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={saving || !changed.length}>{saving ? 'Salvando…' : 'Salvar'}</Button>
-          <Button type="button" variant="outline" onClick={() => setForm(pick(PLATFORM_SETTINGS_DEFAULTS))}>Voltar aos textos originais</Button>
+          <Button type="button" variant="outline" onClick={() => { const original = pick(PLATFORM_SETTINGS_DEFAULTS); setForm((prev) => ({ ...prev, ...Object.fromEntries(fields.map(([, key]) => [key, original[key]])) })); }}>{textsElsewhere ? 'Voltar às quantidades originais' : 'Voltar aos textos originais'}</Button>
         </div>
       </form>
     </AdminPage>

@@ -18,7 +18,7 @@ export function FosterCtaCard({ clubId, clubName }) {
   if (!enabled || !clubId) return null;
 
   return (
-    <section className="arena-section-card rounded-[24px] border-accent/20 bg-accent/5" data-testid="foster-cta-card">
+    <section className="arena-section-card rounded-[calc(24px*var(--round))] border-accent/20 bg-accent/5" data-testid="foster-cta-card">
       <div className="arena-section-card-body flex flex-wrap items-center gap-4 p-5 sm:p-6">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10">
           <HomeIcon className="h-6 w-6 text-accent" />
