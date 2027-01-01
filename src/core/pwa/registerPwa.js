@@ -29,10 +29,10 @@ export function registerPwa() {
       let hadStaleSw = false;
       regs.forEach((r) => {
         const url = r.active?.scriptURL || r.installing?.scriptURL || r.waiting?.scriptURL || '';
-        // Preserva apenas sw-v139.js (versão atual).
+        // Preserva apenas sw-v140.js (versão atual).
         // - Se url for vazia (registration sem worker ainda), é stale.
-        // - Se url nao for sw-v139.js, é stale.
-        if (!url || (!url.endsWith('/sw-v139.js') && !url.endsWith('/sw-v139'))) {
+        // - Se url nao for sw-v140.js, é stale.
+        if (!url || (!url.endsWith('/sw-v140.js') && !url.endsWith('/sw-v140'))) {
           hadStaleSw = true;
           r.unregister().catch(() => {});
         }
@@ -89,8 +89,8 @@ export function registerPwa() {
   // Em dev o SW não traz benefício e pode confundir o HMR; só em produção.
   if (import.meta.env.DEV) return;
 
-  // Bumped to sw-v139.js (2027-01-01) — seletor "Onde você está" e menus por lugar. MUST match vite.config.js filename.
-  const swUrl = `${import.meta.env.BASE_URL || '/'}sw-v139.js`.replace(/\/{2,}/g, '/');
+  // Bumped to sw-v140.js (2027-01-01) — adoção opcional e entrada por função. MUST match vite.config.js filename.
+  const swUrl = `${import.meta.env.BASE_URL || '/'}sw-v140.js`.replace(/\/{2,}/g, '/');
 
   // IMPORTANTE: não recarregamos automaticamente quando o SW troca de
   // controller. O componente <SwUpdateBanner> (montado em Layout.jsx)

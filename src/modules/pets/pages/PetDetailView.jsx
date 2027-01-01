@@ -8,6 +8,7 @@ import {
   ArrowLeft, Building2, ChevronRight, Heart, MapPin, MessageCircle, ShieldCheck, UserRound,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAdoption } from '@/core/hooks/useAdoption';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { usePublicProfile } from '@/core/hooks/usePublicProfile';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
@@ -63,6 +64,7 @@ export default function PetDetailView() {
   const { petId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { adopts } = useAdoption();
   const { data: pet, isLoading } = usePet(petId);
   const isOrg = pet?.owner_type === 'organization';
   const { data: club } = useClub(isOrg ? pet.owner_id : null);
@@ -132,7 +134,11 @@ export default function PetDetailView() {
           <PetFacts pet={pet} />
 
           <div className="space-y-2.5" data-testid="pet-cta">
-            {adoptable ? (
+            {!adopts ? (
+              <p className="text-sm text-muted-foreground">
+                A adoção está desligada na sua conta. Para pedir este pet, <Link to="/preferencias#adocao" className="font-medium text-foreground underline underline-offset-2">ligue a adoção</Link>.
+              </p>
+            ) : adoptable ? (
               <>
                 {pet.status === 'in_process' && (
                   <p className="text-sm text-muted-foreground">Já existe um pedido em análise. Você pode enviar o seu também.</p>
@@ -185,7 +191,7 @@ export default function PetDetailView() {
       <PetSimilar ownerId={pet.owner_id} excludePetId={petId} shelter={isOrg} />
       <PartnerBanner position="pet_detail_inline" />
 
-      {adoptable && (
+      {adopts && adoptable && (
         <PetStickyCta
           primaryAction={{ label: 'Quero adotar', icon: Heart, onClick: adopt }}
           secondaryAction={{ label: 'Conversar com quem cuida', icon: MessageCircle, onClick: chat }}

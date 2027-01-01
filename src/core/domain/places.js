@@ -78,13 +78,16 @@ const PERSONA_PLACE = {
 /**
  * Para onde `/` leva quem já entrou: o último lugar de gestão aberto neste
  * aparelho ou, no primeiro uso, o acesso que a conta tinha antes dos lugares.
- * Se a pessoa saiu daquele abrigo, vai para os pets.
+ * Se a pessoa saiu daquele abrigo, vai para os pets. Quem não adota vai ao
+ * primeiro lugar que cuida ou à área dela.
  */
-export function placeHome(places, lastKey, savedPersona) {
+export function placeHome(places, lastKey, savedPersona, { adopts = true } = {}) {
   const { type, scopeId } = parsePersonaKey(savedPersona);
   const key = lastKey || [PERSONA_PLACE[type], scopeId].filter(Boolean).join(':');
   const place = places.find((p) => p.key === key);
-  return !place || place.type === PLACE.PERSONAL ? '/feed' : place.to;
+  if (place && place.type !== PLACE.PERSONAL) return place.to;
+  if (adopts) return '/feed';
+  return (places.find((p) => !place && p.type !== PLACE.PERSONAL) || PERSONAL).to;
 }
 
 const PETS = { label: 'Pets', icon: PawPrint, to: '/feed' };
@@ -96,7 +99,7 @@ const MINE = { label: 'Minha área', icon: User, to: '/perfil' };
 const MARKET = { label: 'Mercado', icon: ShoppingBag, to: '/mercado' };
 
 /** Barra de baixo no celular: no máximo cinco itens, os mesmos nomes do resto da tela. */
-export function placeBar(place, { signedIn = true } = {}) {
+export function placeBar(place, { signedIn = true, adopts = true } = {}) {
   const { type, id } = place;
   if (!signedIn) return [PETS, SHELTERS, COMMUNITIES, EVENTS, { label: 'Entrar', icon: LogIn, to: '/login' }];
   if (type === PLACE.SHELTER) {
@@ -135,7 +138,7 @@ export function placeBar(place, { signedIn = true } = {}) {
       { label: 'Denúncias', icon: AlertTriangle, to: '/admin/denuncias' },
     ];
   }
-  return [PETS, SHELTERS, COMMUNITIES, CHAT, MINE];
+  return adopts ? [PETS, SHELTERS, COMMUNITIES, CHAT, MINE] : [SHELTERS, COMMUNITIES, EVENTS, CHAT, MINE];
 }
 
 /**
@@ -143,8 +146,8 @@ export function placeBar(place, { signedIn = true } = {}) {
  * própria página, logo abaixo, já são esse menu. Com o seletor à vista,
  * "Minha área" já está nele.
  */
-export function placeTop(place, { signedIn = true, market = false, switcher = false } = {}) {
+export function placeTop(place, { signedIn = true, market = false, switcher = false, adopts = true } = {}) {
   if (signedIn && (place.type === PLACE.SHELTER || place.type === PLACE.COMMUNITY)) return [];
   if (signedIn && place.type === PLACE.ADMIN) return placeBar(place);
-  return [PETS, SHELTERS, COMMUNITIES, EVENTS, ...(market ? [MARKET] : []), ...(signedIn ? [CHAT] : []), ...(signedIn && !switcher ? [MINE] : [])];
+  return [...(adopts ? [PETS] : []), SHELTERS, COMMUNITIES, EVENTS, ...(market ? [MARKET] : []), ...(signedIn ? [CHAT] : []), ...(signedIn && !switcher ? [MINE] : [])];
 }

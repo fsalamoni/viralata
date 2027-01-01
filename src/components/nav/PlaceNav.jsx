@@ -6,13 +6,15 @@ import { TabBar } from '@/components/PersonaBottomTabBar';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { PLACE, placeBar, placeHome, placeTop } from '@/core/domain/places';
 import { readLastPlace, usePlaces, useRememberPlace } from '@/core/hooks/usePlaces';
+import { useAdoption } from '@/core/hooks/useAdoption';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 
 function useTopItems() {
   const { places, current, signedIn, isLoading } = usePlaces();
+  const { adopts } = useAdoption();
   const market = useFeatureFlag(FEATURE_FLAG.PLATFORM_MARKETPLACE_V1);
-  return { current, signedIn, items: isLoading ? [] : placeTop(current, { signedIn, market, switcher: places.length > 1 }) };
+  return { current, signedIn, items: isLoading ? [] : placeTop(current, { signedIn, market, adopts, switcher: places.length > 1 }) };
 }
 
 export function PlaceTopNav() {
@@ -38,15 +40,17 @@ export function PlaceMobileNav({ onNavigate }) {
 
 export function PlaceBottomBar() {
   const { current, signedIn, isLoading } = usePlaces();
+  const { adopts } = useAdoption();
   useRememberPlace(current.key, signedIn && !isLoading);
   if (isLoading) return null;
-  return <TabBar items={placeBar(current, { signedIn })} place={current.type} />;
+  return <TabBar items={placeBar(current, { signedIn, adopts })} place={current.type} />;
 }
 
 /** `/` para quem já entrou. */
 export function GoToMyPlace({ fallback }) {
   const { user, userProfile } = useAuth();
   const { places, isLoading } = usePlaces();
+  const { adopts } = useAdoption();
   if (isLoading || !userProfile) return fallback;
-  return <Navigate to={placeHome(places, readLastPlace(user.uid), userProfile.active_persona)} replace />;
+  return <Navigate to={placeHome(places, readLastPlace(user.uid), userProfile.active_persona, { adopts })} replace />;
 }

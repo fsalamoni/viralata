@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { FEATURE_FLAG } from '@/core/featureFlags';
+import { useAdoption } from '@/core/hooks/useAdoption';
 import { useColorMode } from '@/core/hooks/useColorMode';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
@@ -22,6 +23,7 @@ const THEMES = [['light', 'Claro', Sun], ['dark', 'Escuro', Moon], ['system', 'A
 export default function AccountMenuItems({ onSignOut }) {
   const { user } = useAuth();
   const { mode, setMode } = useColorMode();
+  const { adopts } = useAdoption();
   const store = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_STORE_V1);
   const help = useFeatureFlag(FEATURE_FLAG.HELP_CENTER_V1);
   const { data: pets = [] } = useMyPets(user?.uid);
@@ -30,11 +32,11 @@ export default function AccountMenuItems({ onSignOut }) {
 
   const links = [
     ['/perfil', 'Minha área', User],
-    ['/meu-painel', 'Minhas adoções', Heart],
+    adopts && ['/meu-painel', 'Minhas adoções', Heart],
     hasPets && ['/meus-pets', 'Pets que eu anunciei', PawPrint],
     volunteer?.terms_accepted_at && ['/perfil/voluntario', 'Meu voluntariado', HandHeart],
     store && ['/meus-pedidos', 'Minhas compras', ShoppingBag],
-    ['/radar', 'Radar de pets', Radar],
+    adopts && ['/radar', 'Radar de pets', Radar],
     null,
     ['/acesso', 'Adicionar uma função', Plus],
     ['/preferencias', 'Preferências', Settings],

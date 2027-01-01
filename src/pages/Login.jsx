@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { isInAppBrowser } from '@/core/lib/inAppBrowser';
+import { usePlacesEnabled } from '@/core/hooks/usePlaces';
 import { getReturnTo } from '@/core/lib/returnTo';
 
 const BENEFICIOS = [
@@ -53,7 +54,8 @@ export default function Login() {
   } = useAuth();
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
-  const from = getReturnTo(useLocation());
+  // Com os lugares, `/` leva ao último lugar da pessoa.
+  const from = getReturnTo(useLocation(), usePlacesEnabled() ? '/' : '/feed');
 
   useEffect(() => {
     // Cadastro que falta é cobrado pelo OnboardingGate (App.jsx).

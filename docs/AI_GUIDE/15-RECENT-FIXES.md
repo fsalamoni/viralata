@@ -1759,3 +1759,18 @@ Primeira das nove etapas da revisão de tipos de usuário. A equipe de abrigo n�
 - Ainda não muda: participar de comunidade sem administrar não é lugar; adoção opcional, página Minha área e separação da gestão da comunidade são as próximas etapas.
 
 Testes: `src/core/domain/places.test.js`, `tests/mobile/places.spec.js`.
+
+---
+
+## §57. Entrada por função e adoção opcional (2027-01-01)
+
+Segunda etapa da revisão de tipos de usuário. Quem vinha só cuidar de um abrigo virava adotante: feed, favoritos e radar no menu, e perguntas sobre a própria casa.
+
+- **Campo novo, aditivo**: `users/{uid}.adoption_enabled` (booleano). Sem ele, adoção ligada. As regras do banco já permitem à própria pessoa gravar.
+- **Primeiro acesso**: conta nova que chega por `/entrar/abrigo` ou `/entrar/comunidade` passa por `/acesso` com a função já marcada e a pergunta "Também quero ver e adotar pets" (desligada para abrigo, ligada para as demais). O código de convite do endereço é mantido.
+- **Sem adoção**: menus sem Pets, `/` leva ao primeiro lugar que a pessoa cuida ou à Minha área, o cadastro pede só nome e cidade, e o coração e o "Quero adotar" somem. `/feed`, `/radar` e `/quero-adotar` explicam e oferecem ligar (`AdoptionGate`).
+- **Mudar depois**: Preferências, seção Adoção. Pedidos já enviados continuam valendo e visíveis em Minha área.
+- Entrar sem destino volta a `/` (último lugar) quando os lugares estão ligados.
+- Flag `ADOPTION_OPTIONAL_V1`, desligada; depende de `PLACES_V1`.
+
+Código: `src/core/hooks/useAdoption.js`, `src/components/AdoptionSwitch.jsx`. Testes: `src/core/domain/places.test.js`, `tests/mobile/entry.spec.js`.

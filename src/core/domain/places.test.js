@@ -54,4 +54,14 @@ describe('lugares', () => {
     expect(placeHome(places, null, 'shelter_staff:saiu')).toBe('/feed');
     expect(placeHome(places, null, undefined)).toBe('/feed');
   });
+
+  it('quem não adota não vê pets no menu nem cai no feed', () => {
+    const off = { adopts: false };
+    expect(labels(placeBar(places[0], off))).toEqual(['Abrigos', 'Comunidades', 'Eventos', 'Conversas', 'Minha área']);
+    expect(labels(placeTop(places[0], off))).not.toContain('Pets');
+    expect(labels(placeBar(places[1], off))).toEqual(labels(placeBar(places[1])));
+    expect(placeHome(places, null, undefined, off)).toBe('/organizacoes/sol/admin');
+    expect(placeHome(places, 'personal', undefined, off)).toBe('/perfil');
+    expect(placeHome(places.slice(0, 1), null, undefined, off)).toBe('/perfil');
+  });
 });

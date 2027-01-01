@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from '
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/core/lib/FirebaseAuthContext';
 import { FeatureFlagsProvider, useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
+import { hasAnsweredAdoption, useAdoption } from '@/core/hooks/useAdoption';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { isProfileReadyFor } from '@/modules/onboarding/domain/profileCompletion';
 import { ConfirmProvider } from '@/components/ui/confirm-provider';
@@ -15,7 +16,7 @@ import ErrorBoundary from '@/components/ErrorBoundary.jsx';
 import PetAdminRoute from '@/components/guards/PetAdminRoute';
 import {
   ShelterAdminGate,
-  AdopterGate, DonorGate, PetManageGate,
+  AdoptionGate, AdopterGate, DonorGate, PetManageGate,
 } from '@/components/guards/PersonaRouteGates';
 
 // ─── Páginas Públicas ─────────────────────────────────────────────────────────
@@ -163,15 +164,23 @@ function OnboardingGate({ children }) {
   const location = useLocation();
   const { isAuthenticated, isLoadingAuth, isProfileComplete, userProfile } = useAuth();
   const personaSelection = useFeatureFlag(FEATURE_FLAG.V4_PERSONA_SELECTION);
+  const { optional, adopts } = useAdoption();
   const isAllowedPath = ONBOARDING_ALLOWED_PATHS.some((path) => location.pathname.startsWith(path));
   if (isLoadingAuth) return isAllowedPath ? children : <FullScreenSpinner />;
   if (!isAuthenticated) return children;
-  if (!isAllowedPath && !isProfileReadyFor(userProfile, location.pathname)) {
-    // Primeiro acesso sem destino certo: perguntar antes o que a pessoa quer
-    // fazer, para não pedir as perguntas da casa a quem veio cuidar de um abrigo.
-    const chooseFirst = personaSelection && !isProfileComplete && !userProfile?.active_persona
-      && !location.state?.personaChosen && ['/', '/feed'].includes(location.pathname);
-    return chooseFirst
+  // Primeiro acesso sem destino certo: perguntar antes o que a pessoa quer
+  // fazer, para não pedir as perguntas da casa a quem veio cuidar de um abrigo.
+  // Com a adoção opcional, quem chega pela porta do abrigo ou da comunidade
+  // também passa por aqui, com a resposta já marcada.
+  const chooseFirst = personaSelection && !isProfileComplete && !userProfile?.active_persona
+    && !hasAnsweredAdoption(userProfile) && !location.state?.personaChosen;
+  if (chooseFirst && optional && userProfile && ['/entrar/abrigo', '/entrar/comunidade'].includes(location.pathname)) {
+    return <Navigate to="/acesso" state={{ from: location }} replace />;
+  }
+  // Sem adoção, as perguntas da casa não se aplicam: bastam nome e cidade.
+  const ready = adopts ? isProfileReadyFor(userProfile, location.pathname) : isProfileComplete;
+  if (!isAllowedPath && !ready) {
+    return chooseFirst && ['/', '/feed'].includes(location.pathname)
       ? <Navigate to="/acesso" replace />
       : <Navigate to="/onboarding" state={{ from: location }} replace />;
   }
@@ -476,7 +485,7 @@ export default function App() {
                 />
                 <Route
                   path="/quero-adotar/:petId"
-                  element={<ProtectedRoute>{withLayout('AdoptionWizard', AdoptionWizard)}</ProtectedRoute>}
+                  element={<ProtectedRoute><AdoptionGate>{withLayout('AdoptionWizard', AdoptionWizard)}</AdoptionGate></ProtectedRoute>}
                 />
                 <Route path="/adoptions" element={<Navigate to="/meu-painel" replace />} />
 
