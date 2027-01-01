@@ -20168,7 +20168,7 @@
     {
       "type": "feature",
       "category": "ui",
-      "status": "in_review",
+      "status": "done",
       "owner": "claude",
       "branch": "claude/project-thread-2nx05q",
       "flag": "MANAGE_AREA_V1",
@@ -20188,6 +20188,30 @@
       ],
       "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §59",
       "description": "Critério: a gestão da comunidade tem tela própria, a página pública é igual para todos e toda tela interna diz o papel da pessoa e leva à página pública."
+    },
+    {
+      "type": "feature",
+      "category": "ui",
+      "status": "in_review",
+      "owner": "claude",
+      "branch": "claude/project-thread-2nx05q",
+      "flag": "ADMIN_HUB_V1",
+      "worktree": null,
+      "pr": 311,
+      "blockedBy": [],
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T00:20:00",
+      "tags": [
+        "usuarios-e-acessos"
+      ],
+      "id": "TASK-1018",
+      "priority": "high",
+      "title": "Painel da administração com busca, fila e fichas",
+      "relatedTasks": [
+        "TASK-1017"
+      ],
+      "evidence": "docs/AI_GUIDE/15-RECENT-FIXES.md §60",
+      "description": "Critério: a administração acha qualquer pessoa, lugar ou ajuste em uma busca, vê em uma fila o que espera decisão e abre uma ficha com tudo o que está ligado a cada um."
     }
   ],
   "definitionOfDone": [

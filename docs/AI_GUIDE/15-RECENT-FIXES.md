@@ -1802,3 +1802,20 @@ Quarta etapa da revisão de tipos de usuário. A comunidade misturava na mesma p
 - Flag `MANAGE_AREA_V1`, desligada; depende de `PLACES_V1`.
 
 Código: `src/components/nav/ManageBar.jsx`, `src/modules/communities/pages/CommunityManage.jsx`, `src/core/domain/places.js`. Testes: `CommunityManage.test.jsx`, `CommunityDetail.test.jsx`, `places.test.js`, `tests/mobile/places.spec.js`.
+
+---
+
+## §60. Painel da administração com busca, fila e fichas (2027-01-01)
+
+Quinta etapa da revisão de tipos de usuário. O painel era uma lista de telas soltas: para entender uma pessoa ou um abrigo era preciso passar por várias.
+
+- **Busca única** no topo de `/admin`: telas, pessoas, abrigos, comunidades e recursos. Ignora acento.
+- **Para resolver**: denúncias, pedidos de selo e abrigos em revisão em uma fila só, do mais antigo ao mais novo.
+- **Seções por assunto**, com uma frase do que cada uma faz.
+- **Fichas** em `/admin/usuarios/:id`, `/admin/organizacoes/:id` e `/admin/comunidades/:id`, ligadas entre si. A da pessoa junta abrigos, comunidades, voluntariado, pets, pedidos, denúncias e histórico. O e-mail aparece mascarado; conversas, ouvidoria e respostas de adoção não aparecem.
+- **Recursos** agrupados por assunto, com aviso quando falta ligar outro antes.
+- Flag `ADMIN_HUB_V1`, desligada. Com ela desligada, `/admin` é a tela de antes e as fichas voltam para a lista.
+
+Fora desta etapa: entrar na gestão de um abrigo ou comunidade e revelar o contato, que dependem de justificativa registrada. "Contas a reativar" e "erros da plataforma" não entraram na fila porque a plataforma não guarda esses dados.
+
+Código: `src/modules/admin/domain/adminMap.js`, `pages/AdminHome.jsx`, `pages/AdminRecord.jsx`, `components/{UserActions,ClubControls,CommunityControls}.jsx`. Testes: `adminMap.test.js`, `tests/mobile/admin.spec.js`.

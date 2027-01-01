@@ -107,6 +107,7 @@ const AdoptionWizard = lazy(() => import('@/pages/AdoptionWizard'));
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
 const AdminDashboard = lazy(() => import('@/modules/admin/pages/AdminDashboard'));
+const AdminRecord = lazy(() => import('@/modules/admin/pages/AdminRecord'));
 const AdminPets = lazy(() => import('@/modules/admin/pages/AdminPets'));
 const AdminReports = lazy(() => import('@/modules/admin/pages/AdminReports'));
 const AdminUsers = lazy(() => import('@/modules/admin/pages/AdminUsers'));
@@ -518,6 +519,18 @@ export default function App() {
                 <Route
                   path="/admin/comunidades"
                   element={<AdminRoute>{withLayout('AdminCommunities', AdminCommunities)}</AdminRoute>}
+                />
+                <Route
+                  path="/admin/usuarios/:id"
+                  element={<AdminRoute>{withLayout('AdminRecord', AdminRecord)}</AdminRoute>}
+                />
+                <Route
+                  path="/admin/organizacoes/:id"
+                  element={<AdminRoute>{withLayout('AdminRecord', AdminRecord)}</AdminRoute>}
+                />
+                <Route
+                  path="/admin/comunidades/:id"
+                  element={<AdminRoute>{withLayout('AdminRecord', AdminRecord)}</AdminRoute>}
                 />
                 <Route
                   path="/admin/metricas"

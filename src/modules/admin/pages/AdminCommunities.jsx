@@ -4,17 +4,17 @@ import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { confirmDialog } from '@/components/ui/confirm-provider';
 import { Skeleton } from '@/components/ui/skeleton';
+import { FEATURE_FLAG } from '@/core/featureFlags';
+import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { plural } from '@/core/utils/plural';
 import CommunityForm from '@/modules/communities/components/CommunityForm';
 import { COMMUNITY_VISIBILITY, COMMUNITY_VISIBILITY_LABELS } from '@/modules/communities/domain/constants';
 import { sortCommunities } from '@/modules/communities/domain/directory';
-import {
-  useAdminCommunities, useCreateCommunity, useDeleteCommunity, useUpdateCommunity,
-} from '@/modules/communities/hooks/useCommunities';
+import { useAdminCommunities, useCreateCommunity } from '@/modules/communities/hooks/useCommunities';
 import { run } from '@/modules/shelter/components/operations/shared';
 import AdminPage from '../components/AdminPage';
+import CommunityControls from '../components/CommunityControls';
 
 export default function AdminCommunities() {
   const { data = [], isLoading, isError, refetch } = useAdminCommunities();
@@ -44,22 +44,12 @@ export default function AdminCommunities() {
 }
 
 function Community({ community }) {
-  const [editing, setEditing] = useState(false);
-  const update = useUpdateCommunity(community.id);
-  const remove = useDeleteCommunity();
-
-  async function handleDelete() {
-    const ok = await confirmDialog({
-      title: `Excluir ${community.name}?`, description: 'O mural, as conversas e os eventos somem, e os abrigos ligados a ela ficam sem comunidade. Não dá para desfazer.', confirmLabel: 'Excluir',
-    });
-    if (ok) run(remove, community.id, 'Comunidade excluída.');
-  }
-
+  const hub = useFeatureFlag(FEATURE_FLAG.ADMIN_HUB_V1);
   return (
     <li className="space-y-3 rounded-xl border border-border bg-card p-4">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-bold text-foreground">{community.name}</h2>
+          <h2 className="font-bold text-foreground">{hub ? <Link to={`/admin/comunidades/${community.id}`} className="underline-offset-4 hover:underline">{community.name}</Link> : community.name}</h2>
           {community.featured && <Badge variant="secondary">Em destaque</Badge>}
           {community.visibility && community.visibility !== COMMUNITY_VISIBILITY.PUBLIC && (
             <Badge variant="outline">{COMMUNITY_VISIBILITY_LABELS[community.visibility]}</Badge>
@@ -69,18 +59,7 @@ function Community({ community }) {
           {[[community.city, community.state].filter(Boolean).join(' / '), plural(community.member_count || 0, 'participante')].filter(Boolean).join(' · ')}
         </p>
       </div>
-      {editing ? (
-        <CommunityForm
-          platform community={community} saving={update.isPending} submitLabel="Salvar" onCancel={() => setEditing(false)}
-          onSubmit={async (form) => { if (await run(update, form, 'Comunidade salva.')) setEditing(false); }}
-        />
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Editar</Button>
-          <Button size="sm" variant="outline" asChild><Link to={`/comunidade/${community.id}`}>Abrir</Link></Button>
-          <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={handleDelete} disabled={remove.isPending}>Excluir</Button>
-        </div>
-      )}
+      <CommunityControls community={community} />
     </li>
   );
 }
