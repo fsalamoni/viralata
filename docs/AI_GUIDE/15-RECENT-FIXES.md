@@ -1895,3 +1895,17 @@ Nona etapa da revisão de tipos de usuário (flag `ROLE_GUIDES_V1`, desligada). 
 - O termo de voluntariado não estoura mais a largura do celular.
 
 Testes: `guides.test.js`, `FlagOff.test.jsx`, `tests/mobile/role-guides.spec.js` e `tests/mobile/every-page.spec.js`, que abre cada página com cada função no celular e no computador (título, carregamento, destino, rolagem lateral e erros). **Página nova entra na lista desse arquivo.**
+
+## §65. Textos dos avisos automáticos no painel (2027-01-01)
+
+Aba "Avisos" em Aparência e textos (flag `ADMIN_APPEARANCE_V1`, desligada), com o mesmo rascunho, publicação e histórico dos outros textos. Com a flag desligada, saem os textos originais.
+
+- **Um catálogo só:** `functions/noticeTexts.json`, lido pelo site (`NOTICE_TEXTS` em `siteTexts.js`) e pelas functions (`functions/noticeTexts.js`). Fica em `functions/` porque o deploy delas só leva essa pasta.
+- **No site:** `...notice('lar.aceito', { pessoa, pet })`, de `appearanceStore.js`. Devolve título e texto publicados, nunca a prévia.
+- **No servidor:** `notice(await publishedTexts(db), chave, valores)`. Se a leitura falhar, sai o original.
+- Palavras entre chaves são trocadas no envio. O painel mostra quais valem em cada aviso e acusa as que não existem.
+- Conversas, comunicados e a mensagem escrita por uma pessoa continuam sendo só dela.
+
+**Aviso novo entra no catálogo**, não no meio do serviço. Os testes `siteTexts.test.js` e `functions/noticeTexts.test.js` conferem que toda chave citada existe.
+
+Três textos originais mudaram de redação para caberem em um campo só: remédio do dia, documento vencendo e saída do voluntário.

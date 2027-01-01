@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { normalizeAppearance } from '@/core/domain/appearance';
-import { setPreviewAppearance, setPublishedAppearance, useAppearance, useSiteText } from './appearanceStore';
+import { setPreviewAppearance, setPublishedAppearance, notice, useAppearance, useSiteText } from './appearanceStore';
 
 const blue = normalizeAppearance({ colors: { light: { primary: '210 80% 40%' } }, texts: { 'pets.titulo': 'Ache um amigo' } });
 const css = () => document.getElementById('viralata-appearance')?.textContent || '';
@@ -31,5 +31,13 @@ describe('aparência em uso', () => {
     expect(css()).toBe('');
     expect(localStorage.getItem('viralata-appearance')).toBeNull();
     expect(sessionStorage.getItem('viralata-appearance-preview')).toBeNull();
+  });
+
+  it('o aviso automático usa o texto publicado, nunca a prévia', () => {
+    const novo = (titulo) => ({ ...blue, texts: { 'aviso.adocao.novo.titulo': titulo } });
+    const values = { pessoa: 'Ana', pet: 'Mel' };
+    expect(notice('adocao.novo', values)).toEqual({ title: 'Novo pedido de adoção', message: 'Ana quer adotar Mel.' });
+    act(() => { setPublishedAppearance(novo('Oba, {pet}!')); setPreviewAppearance(novo('Rascunho')); });
+    expect(notice('adocao.novo', values).title).toBe('Oba, Mel!');
   });
 });

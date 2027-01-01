@@ -7,6 +7,7 @@ import {
   collection, query, where, orderBy, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { createAuditLog } from '@/core/services/auditService';
 import { createNotification, NOTIFICATION_TYPE } from '@/core/services/notificationService';
 import { getPetById, updatePet } from './petService';
@@ -75,8 +76,9 @@ export async function createInterest(petId, userId, actor, formAnswers = null, a
   // Notifica o dono do pet
   await createNotification({
     userId: pet.owner_id,
-    title: applicantForm ? 'Novo pedido de adoção' : 'Novo interesse em adoção',
-    message: `${actor?.displayName || 'Alguém'} ${applicantForm ? 'quer adotar' : 'gostou de'} ${pet.name || pet.title || 'seu pet'}.`,
+    ...notice(applicantForm ? 'interesse.pedido' : 'interesse.novo', {
+      pessoa: actor?.displayName || 'Alguém', pet: pet.name || pet.title || 'seu pet',
+    }),
     type: NOTIFICATION_TYPE.ADOPTION_INTEREST,
     link: `/pets/${petId}?tab=interests`,
     actor: { uid: userId, displayName: actor?.displayName },
@@ -134,17 +136,13 @@ export async function updateInterestStatus(petId, userId, status, actor, options
   }
 
   const notifType = status === 'rejected' ? NOTIFICATION_TYPE.ADOPTION_REJECTED : NOTIFICATION_TYPE.ADOPTION_MATCH;
-  const message = status === 'rejected'
-    ? 'Infelizmente seu interesse não foi selecionado desta vez.'
-    : 'Boa notícia! O responsável pelo pet quer conversar com você.';
   const notificationLink = status === 'rejected'
     ? '/feed'
     : (options.conversationId ? `/chat?c=${options.conversationId}` : '/chat');
 
   await createNotification({
     userId,
-    title: status === 'rejected' ? 'Interesse não selecionado' : 'Interesse aprovado!',
-    message,
+    ...notice(status === 'rejected' ? 'interesse.recusado' : 'interesse.aprovado'),
     type: notifType,
     link: notificationLink,
     actor: { uid: actor?.uid, displayName: actor?.displayName },

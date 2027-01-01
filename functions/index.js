@@ -38,6 +38,7 @@ const {
   runOnCommunityEventCreatedSafe,
 } = require('./communityNotifications');
 const mockData = require('./mockData');
+const { notice, publishedTexts } = require('./noticeTexts');
 
 const DATABASE_ID = 'viralata';
 const REGION = 'southamerica-east1';
@@ -61,8 +62,7 @@ async function notifyRadarMatches(pet, petId) {
     if (matchesRadar(profile, pet)) matchedUids.push(uid);
   }
   if (matchedUids.length === 0) return;
-  const title = `Novo pet no seu Radar: ${pet.title || pet.name || 'um animal'}`;
-  const message = 'Um pet compatível com o seu perfil acabou de ser cadastrado. Toque para conhecer.';
+  const { title, message } = notice(await publishedTexts(db), 'radar.novo', { pet: pet.title || pet.name || 'um animal' });
   const CHUNK = 400;
   for (let i = 0; i < matchedUids.length; i += CHUNK) {
     const batch = db.batch();
@@ -70,8 +70,8 @@ async function notifyRadarMatches(pet, petId) {
       const ref = db.collection('notifications').doc();
       batch.set(ref, {
         user_id: uid,
-        title: title.slice(0, 140),
-        message: message.slice(0, 300),
+        title,
+        message,
         type: NOTIFICATION_TYPE_PET_RADAR_MATCH,
         link: `/pets/${petId}`,
         actor_id: null,

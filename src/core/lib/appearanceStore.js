@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
 import { EMPTY_APPEARANCE, appearanceCss, normalizeAppearance } from '@/core/domain/appearance';
-import { SITE_TEXT_DEFAULT } from '@/core/domain/siteTexts';
+import { SITE_TEXT_DEFAULT, fillFields } from '@/core/domain/siteTexts';
 
 const SAVED = 'viralata-appearance';
 const PREVIEW = 'viralata-appearance-preview';
@@ -70,6 +70,16 @@ export function useAppearance() {
 export function useSiteText() {
   const { texts } = useAppearance().appearance;
   return (key, fallback = SITE_TEXT_DEFAULT[key]) => texts[key] || fallback;
+}
+
+/**
+ * Título e texto de um aviso automático. Usa só o que está publicado: a prévia de
+ * quem está editando não pode sair em aviso para outra pessoa.
+ * @returns {{ title: string, message: string }}
+ */
+export function notice(key, values = {}) {
+  const text = (part) => fillFields(state.published.texts[`aviso.${key}.${part}`] || SITE_TEXT_DEFAULT[`aviso.${key}.${part}`] || '', values);
+  return { title: text('titulo'), message: text('texto') };
 }
 
 /** Página que some para quem já entrou, aberta pela administração com `?previa=1` para ver a prévia. */

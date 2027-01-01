@@ -80,6 +80,6 @@ describe('aparência', () => {
     expect(new Set(items.map(([key]) => key)).size).toBe(items.length);
     for (const [key, , text, max] of items) expect(text.length, key).toBeLessThanOrEqual(max);
     const used = Object.values(import.meta.glob(['/src/pages/**/*.jsx', '/src/components/**/*.jsx', '/src/modules/**/pages/*.jsx'], { query: '?raw', import: 'default', eager: true })).join('\n');
-    for (const key of Object.keys(SITE_TEXT_DEFAULT)) if (!/^(home\.passo|funcao\.)/.test(key)) expect(used, key).toContain(`t('${key}'`);
+    for (const key of Object.keys(SITE_TEXT_DEFAULT)) if (!/^(aviso\.|home\.passo|funcao\.)/.test(key)) expect(used, key).toContain(`t('${key}'`);
   });
 });

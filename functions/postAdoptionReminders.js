@@ -8,6 +8,7 @@
 'use strict';
 
 const { FieldValue } = require('firebase-admin/firestore');
+const { notice, publishedTexts } = require('./noticeTexts');
 
 /** 12h UTC = 9h em Brasília. */
 const REMINDER_HOUR_UTC = 12;
@@ -26,6 +27,7 @@ async function runPostAdoptionReminders({ db, logger, now = new Date() }) {
   // Sem `where`: filtro em grupo de coleção exigiria índice novo.
   // ponytail: lê todos os acompanhamentos uma vez por dia; filtrar no banco quando passar de alguns milhares.
   const snap = await db.collectionGroup('post_adoption').get();
+  const texts = snap.docs.length ? await publishedTexts(db) : {};
   let sent = 0;
 
   for (const doc of snap.docs) {
@@ -37,8 +39,7 @@ async function runPostAdoptionReminders({ db, logger, now = new Date() }) {
     // Várias etapas atrasadas viram um aviso só, o da mais recente.
     batch.set(db.collection('notifications').doc(), {
       user_id: post.adopter_uid,
-      title: `Como ${pet} está?`,
-      message: `${due[due.length - 1].title} com você: conte ao abrigo como ${pet} está. Leva menos de um minuto.`,
+      ...notice(texts, 'depois.lembrete', { pet, etapa: due[due.length - 1].title }),
       type: 'reminder',
       link: `/adocoes/${doc.ref.path.split('/')[1]}/${doc.id}`,
       actor_id: null,

@@ -11,6 +11,7 @@ import {
   collection, deleteDoc, doc, getDocs, increment, orderBy, query, runTransaction, serverTimestamp, setDoc, updateDoc, where,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
 import { createNotification, notifyUsers } from '@/core/services/notificationService';
@@ -105,7 +106,7 @@ export async function recordDonation(clubId, { campaign, receipt, amount, ledger
   await audit('club_donation_funds_added', user, { club_id: clubId, donation_id: campaign?.id || null, receipt_id: receipt?.id || null, amount });
   if (receipt) {
     await createNotification({
-      userId: receipt.user_id, title: 'Doação confirmada', message: `O abrigo recebeu sua doação${campaign ? ` para "${campaign.title}"` : ''}. Obrigado!`, link: publicLink(clubId), actor: user,
+      userId: receipt.user_id, ...notice('doacao.confirmada', { campanha: campaign ? `"${campaign.title}"` : 'ajudar os animais' }), link: publicLink(clubId), actor: user,
     });
   }
 }
@@ -179,7 +180,7 @@ export async function createDonationReceipt(campaign, { file, amount, note }, us
   });
   await audit('club_donation_receipt_submitted', user, { donation_id: campaign.id, receipt_id: id });
   await notifyUsers(await listClubStaffIds(campaign.club_id, CLUB_PERMISSION.DONATIONS), {
-    title: 'Comprovante de doação para conferir', message: `${name} doou para "${campaign.title}".`, link: `/organizacoes/${campaign.club_id}/admin?tab=donations`, actor: user,
+    ...notice('doacao.comprovante', { pessoa: name, campanha: campaign.title }), link: `/organizacoes/${campaign.club_id}/admin?tab=donations`, actor: user,
   });
 }
 
@@ -190,7 +191,7 @@ export async function setReceiptRejected(receipt, rejected, user) {
   await audit('club_donation_receipt_status_updated', user, { receipt_id: receipt.id, status });
   if (rejected) {
     await createNotification({
-      userId: receipt.user_id, title: 'Comprovante não reconhecido', message: 'O abrigo não encontrou essa doação na conta. Fale com a equipe pela conversa.', link: publicLink(receipt.club_id), actor: user,
+      userId: receipt.user_id, ...notice('doacao.nao_reconhecida'), link: publicLink(receipt.club_id), actor: user,
     });
   }
 }

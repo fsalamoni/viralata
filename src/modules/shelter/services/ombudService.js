@@ -10,6 +10,7 @@ import {
   collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { createAuditLog } from '@/core/services/auditService';
 import { notifyUsers } from '@/core/services/notificationService';
 import { listClubStaffIds } from '@/modules/organizations/services/clubStaffService';
@@ -35,8 +36,7 @@ export async function sendReport(clubId, input) {
   // Só a administração lê a ouvidoria: 'admin_only' não é uma permissão que se dê a membro comum.
   // Sem esperar: se a conexão cair aqui, a pessoa já tem o protocolo.
   listClubStaffIds(clubId, 'admin_only').then((ids) => notifyUsers(ids, {
-    title: 'Nova mensagem na ouvidoria',
-    message: `Tipo: ${OMBUD_KIND_LABELS[value.kind]}. Abra o painel para ler e responder.`,
+    ...notice('equipe.ouvidoria', { tipo: OMBUD_KIND_LABELS[value.kind] }),
     link: `/organizacoes/${clubId}/admin?tab=ombud`,
   })).catch(() => {});
   return id;

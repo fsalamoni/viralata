@@ -19,6 +19,7 @@ import {
   query, where, orderBy, limit, serverTimestamp, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { logger } from '@/core/lib/logger';
 import { safeCreateAuditLog } from '@/core/services/auditService';
 import { notifyUsers } from '@/core/services/notificationService';
@@ -408,17 +409,11 @@ export async function joinShelterAsVolunteer(input, actor) {
   return { id: parsed.volunteer_uid, ...doc_data };
 }
 
-const OWN_STATUS_NOTICE = {
-  paused: 'pausou o voluntariado',
-  active: 'voltou ao voluntariado',
-  left: 'saiu do voluntariado',
-};
-
 /** A própria pessoa pausou, voltou ou saiu: avisa quem cuida dos voluntários. */
 async function notifyShelterOfOwnStatus(shelterClubId, volunteer, status, actor) {
+  if (!['paused', 'active', 'left'].includes(status)) return;
   await notifyUsers(await listClubStaffIds(shelterClubId, CLUB_PERMISSION.VOLUNTEERS), {
-    title: `${volunteer.volunteer_name || 'Uma pessoa'} ${OWN_STATUS_NOTICE[status]}`,
-    message: 'Confira se há escalas com essa pessoa.',
+    ...notice(`voluntario.proprio_${status}`, { pessoa: volunteer.volunteer_name || 'Uma pessoa' }),
     link: `/organizacoes/${shelterClubId}/admin?tab=roster`,
     actor,
   });

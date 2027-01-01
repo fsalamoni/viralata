@@ -9,6 +9,7 @@ import {
   collection, doc, getDoc, getDocs, limit, query, setDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { createAuditLog } from '@/core/services/auditService';
 import { createNotification } from '@/core/services/notificationService';
 import { refusalSchema, verificationSchema, verifiedIdentity } from '../domain/verification';
@@ -77,8 +78,7 @@ export async function decideVerification(clubId, reason, user, shown) {
   }).catch(() => {});
   await createNotification({
     userId: request.requested_by,
-    title: approve ? 'Abrigo verificado' : 'Selo de verificado não concedido',
-    message: approve ? `${request.club_name} agora mostra o selo de verificado.` : text,
+    ...(approve ? notice('equipe.verificado', { abrigo: request.club_name }) : notice('equipe.nao_verificado', { motivo: text })),
     link: `/organizacoes/${clubId}/admin?tab=general`,
   }).catch(() => {});
 }

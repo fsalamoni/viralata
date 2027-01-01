@@ -8,6 +8,7 @@ import {
   query, where, orderBy, limit, serverTimestamp, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { logger } from '@/core/lib/logger';
 import { safeCreateAuditLog } from '@/core/services/auditService';
 import { notifyUsers } from '@/core/services/notificationService';
@@ -139,8 +140,7 @@ export async function updateExhibition(clubId, exhibitionId, patch, actor) {
   await batch.commit();
 
   await notifyUsers(enrolled.map((p) => p.volunteer_uid), {
-    title: 'Feira mudou de data',
-    message: `${next.title} agora é ${eventWhen(next.datetime_start, next.datetime_end)}. Se não puder ir, cancele sua escala.`,
+    ...notice('feira.mudou', { feira: next.title, quando: eventWhen(next.datetime_start, next.datetime_end) }),
     link: VOLUNTEER_LINK,
     actor,
   });
@@ -164,8 +164,7 @@ export async function cancelExhibition(clubId, exhibitionId, reason, actor) {
   await batch.commit();
 
   await notifyUsers(enrolled.map((p) => p.volunteer_uid), {
-    title: 'Feira cancelada',
-    message: `O abrigo cancelou ${current.title}, que seria ${eventWhen(current.datetime_start, current.datetime_end)}.`,
+    ...notice('feira.cancelada', { feira: current.title, quando: eventWhen(current.datetime_start, current.datetime_end) }),
     link: VOLUNTEER_LINK,
     actor,
   });
@@ -311,8 +310,7 @@ export async function deleteShift(clubId, exhibitionId, shift, actor) {
   await batch.commit();
 
   await notifyUsers(enrolled.map((p) => p.volunteer_uid), {
-    title: 'Escala cancelada',
-    message: `O abrigo cancelou a escala de ${formatExhibitionDateTime(shift.start_at)}. Veja outras vagas abertas.`,
+    ...notice('feira.escala_cancelada', { quando: formatExhibitionDateTime(shift.start_at) }),
     link: VOLUNTEER_LINK,
     actor,
   });

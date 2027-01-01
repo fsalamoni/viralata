@@ -25,6 +25,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { newOwnedId } from '@/core/utils/ownedId';
 import { personName } from '@/core/utils/person';
 import { plural } from '@/core/utils/plural';
@@ -330,8 +331,7 @@ export async function joinClubByCode(code, user, profile) {
   await batch.commit();
   await publishQuietly(club.id, user.uid);
   notifyUsers(await listClubStaffIds(club.id), {
-    title: `${member.user_name} entrou na equipe de "${trimmed(club.name).slice(0, 50)}" com o código`,
-    message: 'Toque para dizer o que essa pessoa pode fazer no painel.',
+    ...notice('equipe.entrou_codigo', { pessoa: member.user_name, abrigo: trimmed(club.name).slice(0, 50) }),
     type: NOTIFICATION_TYPE.CLUB_INVITE_ACCEPTED,
     link: `/organizacoes/${club.id}/admin?tab=team`,
     actor: { uid: user.uid, displayName: member.user_name },
@@ -502,8 +502,7 @@ export async function requestToJoinClub(club, user, profile) {
 
   const adminIds = await listClubStaffIds(club.id);
   notifyUsers(adminIds, {
-    title: `${requesterName} pediu para entrar em "${trimmed(club.name).slice(0, 50)}"`,
-    message: 'Toque para aceitar ou recusar o pedido.',
+    ...notice('equipe.pedido', { pessoa: requesterName, abrigo: trimmed(club.name).slice(0, 50) }),
     type: NOTIFICATION_TYPE.CLUB_JOIN_REQUEST,
     link: `/organizacoes/${club.id}/admin?tab=team`,
     actor: { uid: user.uid, displayName: requesterName },
@@ -548,8 +547,7 @@ export async function approveJoinRequest(request, actor) {
   await publishQuietly(request.club_id, request.user_id);
   await updateDoc(doc(db, COL.clubs, request.club_id), { member_count: increment(1), updated_at: serverTimestamp() }).catch(() => {});
   notifyUsers([request.user_id], {
-    title: `Pedido aceito: você agora é da equipe de "${trimmed(request.club_name).slice(0, 50)}"`,
-    message: 'Toque para abrir o abrigo.',
+    ...notice('equipe.aceito', { abrigo: trimmed(request.club_name).slice(0, 50) }),
     type: NOTIFICATION_TYPE.CLUB_JOIN_APPROVED,
     link: `/organizacoes/${request.club_id}`,
     actor,
@@ -566,8 +564,7 @@ export async function rejectJoinRequest(request, actor) {
     updated_at: serverTimestamp(),
   });
   notifyUsers([request.user_id], {
-    title: `Seu pedido para "${trimmed(request.club_name).slice(0, 50)}" não foi aceito`,
-    message: 'Fale com o abrigo se quiser saber mais.',
+    ...notice('equipe.recusado', { abrigo: trimmed(request.club_name).slice(0, 50) }),
     type: NOTIFICATION_TYPE.CLUB_JOIN_REJECTED,
     link: `/organizacoes/${request.club_id}`,
     actor,
@@ -604,8 +601,7 @@ export async function inviteMemberToClub(club, target, inviter, profile) {
     updated_at: serverTimestamp(),
   });
   notifyUsers([target.user_id], {
-    title: `${inviterName} convidou você para a equipe de "${trimmed(club.name).slice(0, 50)}"`,
-    message: 'Toque para aceitar ou recusar o convite.',
+    ...notice('equipe.convite', { pessoa: inviterName, abrigo: trimmed(club.name).slice(0, 50) }),
     type: NOTIFICATION_TYPE.CLUB_INVITE,
     link: `/organizacoes/${club.id}`,
     actor: { uid: inviter.uid, displayName: inviterName },
@@ -660,8 +656,7 @@ export async function acceptClubInvite(invite, user, profile) {
   const me = personName(user, profile, 'Alguém');
   if (invite.invited_by) {
     notifyUsers([invite.invited_by], {
-      title: `${me} aceitou o convite e entrou em "${trimmed(invite.club_name).slice(0, 50)}"`,
-      message: 'Toque para dizer o que essa pessoa pode fazer no painel.',
+      ...notice('equipe.convite_aceito', { pessoa: me, abrigo: trimmed(invite.club_name).slice(0, 50) }),
       type: NOTIFICATION_TYPE.CLUB_INVITE_ACCEPTED,
       link: `/organizacoes/${invite.club_id}/admin?tab=team`,
       actor: { uid: user.uid, displayName: me },
@@ -791,8 +786,7 @@ export async function createClubEvent(clubId, data, user) {
       const memberIds = (await listClubMembers(clubId)).map((m) => m.user_id).filter(Boolean);
       const creatorName = data.created_by_name || user.displayName || 'Um membro';
       notifyUsers(memberIds, {
-        title: `Novo evento do abrigo: "${trimmed(data.title).slice(0, 60)}"`,
-        message: `${creatorName} criou um evento. Toque para ver e responder.`,
+        ...notice('evento.novo', { evento: trimmed(data.title).slice(0, 60), pessoa: creatorName }),
         type: NOTIFICATION_TYPE.CLUB_EVENT_PUBLISHED,
         link: `/organizacoes/${clubId}/eventos/${id}`,
         actor: { uid: user.uid, displayName: creatorName },
@@ -903,8 +897,7 @@ export async function inviteToEvent(event, target, inviter, profile) {
 
   const inviterName = personName(inviter, profile, 'Alguém');
   notifyUsers([target.user_id], {
-    title: `${inviterName} convidou você para "${trimmed(event.title).slice(0, 60)}"`,
-    message: 'Toque para ver o evento e responder: Vou, Talvez ou Não vou.',
+    ...notice('evento.convite', { pessoa: inviterName, evento: trimmed(event.title).slice(0, 60) }),
     type: NOTIFICATION_TYPE.EVENT_INVITE,
     link: `/organizacoes/${event.club_id}/eventos/${event.id}`,
     actor: { uid: inviter.uid, displayName: inviterName },

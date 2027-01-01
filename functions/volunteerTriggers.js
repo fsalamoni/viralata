@@ -44,6 +44,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const crypto = require('crypto');
 const { dueDay } = require('./dailyReminders');
+const { notice, publishedTexts } = require('./noticeTexts');
 
 if (!global.__viralataInitialized) {
   initializeApp();
@@ -121,7 +122,7 @@ async function sendToDLQ(triggerName, payload, error) {
  * por duplicata.
  *
  * @param {string} dedupKey - chave determinística (sem prefixo)
- * @param {object} payload - {type, club_id, title, body, link?, actor_id?}
+ * @param {object} payload - {type, club_id, text: [chave do aviso, valores], link?, actor_id?}
  * @param {string[]} recipientUids - uids dos destinatários
  */
 async function createNotificationForRecipients(dedupKey, payload, recipientUids) {
@@ -139,6 +140,7 @@ async function createNotificationForRecipients(dedupKey, payload, recipientUids)
   }
 
   // Cria dedup + fan-out numa transação
+  const { title, message } = notice(await publishedTexts(db), ...payload.text);
   const createdAt = new Date().toISOString();
   const createdAtMs = Date.now();
 
@@ -159,8 +161,8 @@ async function createNotificationForRecipients(dedupKey, payload, recipientUids)
         user_id: uid,
         type: payload.type,
         club_id: payload.club_id || null,
-        title: String(payload.title || '').slice(0, 140),
-        message: String(payload.body || '').slice(0, 300),
+        title,
+        message,
         link: payload.link || null,
         actor_id: payload.actor_id || null,
         actor_name: payload.actor_name || null,
@@ -217,8 +219,7 @@ async function runNotifyAdminOnNewVolunteer(event) {
     {
       type: 'volunteer_new_roster',
       club_id: clubId,
-      title: 'Novo voluntário no abrigo',
-      body: `${data.volunteer_name || 'Um voluntário'} entrou na equipe de voluntários.`,
+      text: ['voluntario.novo', { pessoa: data.volunteer_name || 'Um voluntário' }],
       link: `/organizacoes/${clubId}/admin?tab=roster`,
       actor_id: volunteerUid,
       actor_name: data.volunteer_name || null,
@@ -238,20 +239,12 @@ async function runNotifyAdminOnNewVolunteer(event) {
 // (status change only)
 // ════════════════════════════════════════════════════════════════════
 
-const STATUS_TEXT = {
-  active: 'reativou sua participação como voluntário.',
-  paused: 'pausou sua participação como voluntário.',
-  blocked: 'suspendeu sua participação como voluntário.',
-  left: 'encerrou sua participação como voluntário.',
-};
-
-/** Texto do aviso, ou null quando não há o que avisar à pessoa. */
-function statusChangeText(before, after, volunteerUid, clubName) {
-  if (!before || !after || before.status === after.status) return null;
+/** Se o abrigo mudou a situação da pessoa e ela precisa saber. */
+function shouldTellStatus(before, after, volunteerUid) {
+  if (!before || !after || before.status === after.status) return false;
   // Quem mudou foi a própria pessoa, ou os dados dela foram apagados (LGPD).
-  if (after.status_changed_by === volunteerUid || after.deleted_at) return null;
-  const text = STATUS_TEXT[after.status];
-  return text ? `${clubName || 'O abrigo'} ${text}` : null;
+  if (after.status_changed_by === volunteerUid || after.deleted_at) return false;
+  return ['active', 'paused', 'blocked', 'left'].includes(after.status);
 }
 
 async function runNotifyVolunteerOnStatusChange(event) {
@@ -260,7 +253,7 @@ async function runNotifyVolunteerOnStatusChange(event) {
   if (!after) return;
 
   const { clubId, volunteerUid } = event.params;
-  if (!statusChangeText(before, after, volunteerUid)) return;
+  if (!shouldTellStatus(before, after, volunteerUid)) return;
   const club = await db.collection('clubs').doc(clubId).get();
 
   const key = dedupId(
@@ -276,8 +269,7 @@ async function runNotifyVolunteerOnStatusChange(event) {
     {
       type: 'volunteer_status_change',
       club_id: clubId,
-      title: 'Seu voluntariado foi atualizado',
-      body: statusChangeText(before, after, volunteerUid, club.exists && club.data().name),
+      text: [`voluntario.${after.status}`, { abrigo: (club.exists && club.data().name) || 'O abrigo' }],
       link: '/perfil/voluntario',
       actor_id: null,
     },
@@ -312,15 +304,14 @@ async function runNotifyAdminOnNewParticipation(event) {
   );
 
   const day = dueDay(data.event_date);
-  const when = day ? ` em ${day.slice(8, 10)}/${day.slice(5, 7)}` : '';
+  const quando = day ? `${day.slice(8, 10)}/${day.slice(5, 7)}` : 'sem data';
 
   await createNotificationForRecipients(
     key,
     {
       type: 'volunteer_new_participation',
       club_id: clubId,
-      title: 'Nova participação registrada',
-      body: `${data.volunteer_name || 'Voluntário'}: ${data.event_label || 'atividade'}${when}.`,
+      text: ['voluntario.participacao', { pessoa: data.volunteer_name || 'Voluntário', turno: data.event_label || 'atividade', quando }],
       link: `/organizacoes/${clubId}/admin?tab=roster`,
       actor_id: data.created_by || data.volunteer_uid || null,
       actor_name: data.volunteer_name || null,
@@ -372,15 +363,7 @@ async function runNotifyOnCheckInOut(event) {
     {
       type: checkEvent === 'check_in' ? 'volunteer_check_in' : 'volunteer_check_out',
       club_id: clubId,
-      title: checkEvent === 'check_in' ? 'Check-in realizado' : 'Check-out realizado',
-      body:
-        checkEvent === 'check_in'
-          ? `${after.volunteer_name || 'Voluntário'} bateu ponto.`
-          : `${after.volunteer_name || 'Voluntário'} encerrou o turno${
-              after.hours_logged != null
-                ? ` — ${after.hours_logged}h registradas`
-                : ''
-            }.`,
+      text: [`voluntario.${checkEvent}`, { pessoa: after.volunteer_name || 'Voluntário', horas: after.hours_logged ?? 'não informadas' }],
       // Admins e voluntário recebem o mesmo aviso: página que os dois abrem.
       link: `/organizacoes/${clubId}`,
       actor_id: volunteerUid || null,
@@ -471,7 +454,7 @@ async function runNotifyOnCheckInOutSafe(event) {
 module.exports = {
   // Core (testável)
   dedupId,
-  statusChangeText,
+  shouldTellStatus,
   runNotifyAdminOnNewVolunteer,
   runNotifyVolunteerOnStatusChange,
   runNotifyAdminOnNewParticipation,

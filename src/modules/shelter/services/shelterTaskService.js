@@ -10,6 +10,7 @@ import {
   serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { createAuditLog } from '@/core/services/auditService';
 import { createNotification } from '@/core/services/notificationService';
 import {
@@ -27,7 +28,7 @@ function audit(clubId, taskId, actor, action, details = {}) {
 /** O aviso leva a "Minhas tarefas", que abre para quem não tem acesso ao painel. */
 function notifyResponsible(actor, { responsible_uid: userId, title }) {
   return createNotification({
-    userId, title: 'Uma tarefa ficou com você', message: title, link: '/perfil#tarefas', actor,
+    userId, ...notice('equipe.tarefa', { tarefa: title }), link: '/perfil#tarefas', actor,
   });
 }
 

@@ -17,6 +17,7 @@ import {
   query, where, orderBy, serverTimestamp, setDoc, updateDoc, writeBatch, limit,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { logger } from '@/core/lib/logger';
 
 /** Quem decide pedidos: responsável, administração ou quem cuida dos animais
@@ -186,8 +187,7 @@ export async function submitAdoptionApplication(input, actor) {
 
   const staffIds = await listClubStaffIds(parsed.shelter_club_id, CLUB_PERMISSION.ANIMALS);
   await notifyUsers(staffIds, {
-    title: 'Novo pedido de adoção',
-    message: `${parsed.applicant_form.full_name} quer adotar ${parsed.pet_name || 'um pet do abrigo'}.`,
+    ...notice('adocao.novo', { pessoa: parsed.applicant_form.full_name, pet: parsed.pet_name || 'um pet do abrigo' }),
     type: NOTIFICATION_TYPE.ADOPTION_INTEREST,
     link: `/organizacoes/${parsed.shelter_club_id}/admin?tab=applications`,
     actor,
@@ -393,10 +393,12 @@ export async function cancelApplication(shelterClubId, applicationId, reason, ac
   }).catch(() => {});
 
   if (isApplicant) {
+    const { title, message } = notice('adocao.retirado', {
+      pessoa: current.applicant_form?.full_name || 'A pessoa', pet: current.pet_name || 'o pet',
+    });
     await notifyUsers(await listClubStaffIds(shelterClubId, CLUB_PERMISSION.ANIMALS), {
-      title: 'Pedido de adoção retirado',
-      message: `${current.applicant_form?.full_name || 'A pessoa'} desistiu de adotar ${current.pet_name || 'o pet'}.${
-        current.status === 'approved' ? ' O pet continua como adotado: edite a situação dele para anunciar de novo.' : ''}`,
+      title,
+      message: current.status === 'approved' ? `${message} O pet continua como adotado: edite a situação dele para anunciar de novo.` : message,
       type: NOTIFICATION_TYPE.ADOPTION_REJECTED,
       link: `/organizacoes/${shelterClubId}/admin?tab=applications`,
       actor,
@@ -440,8 +442,7 @@ export async function scheduleInterview(shelterClubId, applicationId, input, act
   });
   await createNotification({
     userId: application.applicant_uid,
-    title: 'Conversa marcada com o abrigo',
-    message: `Sobre a adoção de ${application.pet_name || 'um pet'}: ${formatInterviewDate(parsed.at)}. Confirme se você pode.`,
+    ...notice('conversa.marcada', { pet: application.pet_name || 'um pet', quando: formatInterviewDate(parsed.at) }),
     type: NOTIFICATION_TYPE.ADOPTION_MATCH,
     link: `/adocoes/${shelterClubId}/${applicationId}`,
     actor,
@@ -462,12 +463,11 @@ export async function replyInterview(shelterClubId, applicationId, { confirmed, 
     interview_reply: reply || null,
     updated_at: serverTimestamp(),
   });
-  const name = application.applicant_form?.full_name || 'A pessoa';
+  const pessoa = application.applicant_form?.full_name || 'A pessoa';
   await notifyUsers(await listClubStaffIds(shelterClubId, CLUB_PERMISSION.ANIMALS), {
-    title: confirmed ? 'Conversa confirmada' : 'Pedido de outro horário',
-    message: confirmed
-      ? `${name} confirmou a conversa de ${formatInterviewDate(application.interview_at)}.`
-      : `${name} não pode nesse horário: ${reply}`,
+    ...(confirmed
+      ? notice('conversa.confirmada', { pessoa, quando: formatInterviewDate(application.interview_at) })
+      : notice('conversa.outro_horario', { pessoa, resposta: reply })),
     type: NOTIFICATION_TYPE.ADOPTION_INTEREST,
     link: `/organizacoes/${shelterClubId}/admin?tab=applications`,
     actor,
@@ -612,24 +612,17 @@ async function _recordAdoptedOnTimeline(shelterClubId, petId, actor) {
   }
 }
 
-const APPLICANT_NOTICE = {
-  under_review: ['Seu pedido está em análise', (pet) => `O abrigo começou a analisar seu pedido para adotar ${pet}.`],
-  approved: ['Pedido de adoção aprovado', (pet) => `O abrigo aprovou seu pedido para adotar ${pet}. Combine a entrega com a equipe.`],
-  rejected: ['Pedido de adoção não aprovado', (pet) => `Desta vez seu pedido para adotar ${pet} não foi aprovado.`],
-  adoption_completed: ['Adoção concluída', (pet) => `A adoção de ${pet} foi concluída. O termo assinado e as datas do acompanhamento estão no seu pedido.`],
-  cancelled: ['Pedido de adoção cancelado', (pet) => `O abrigo cancelou seu pedido para adotar ${pet}.`],
-};
+/** Situações avisadas a quem fez o pedido. Os textos são os `adocao.*` de noticeTexts.json. */
+const APPLICANT_NOTICES = ['under_review', 'approved', 'rejected', 'adoption_completed', 'cancelled'];
 
 /** Avisa quem fez o pedido sobre a mudança de status. Não interrompe a decisão. */
 async function _notifyApplicant(application, status, notes, actor) {
-  const notice = APPLICANT_NOTICE[status];
-  if (!notice) return;
-  const [title, message] = notice;
-  const text = message(application.pet_name || 'o pet');
+  if (!APPLICANT_NOTICES.includes(status)) return;
+  const { title, message } = notice(`adocao.${status}`, { pet: application.pet_name || 'o pet' });
   await createNotification({
     userId: application.applicant_uid,
     title,
-    message: notes ? `${text} Mensagem do abrigo: ${notes}` : text,
+    message: notes ? `${message} Mensagem do abrigo: ${notes}` : message,
     type: ['rejected', 'cancelled'].includes(status)
       ? NOTIFICATION_TYPE.ADOPTION_REJECTED
       : NOTIFICATION_TYPE.ADOPTION_MATCH,
