@@ -23,6 +23,7 @@ test('convite por link, acesso a voluntários e pausa', async ({ browser }) => {
 
   await nara.reload();
   await nara.locator('summary', { hasText: 'Teo Dias' }).click();
+  await nara.getByRole('button', { name: 'Ajustar ponto a ponto' }).click();
   await nara.getByRole('checkbox', { name: /^Voluntários/ }).click();
   await expect(nara.getByText('Cuida de: voluntários')).toBeVisible();
 

@@ -12,6 +12,15 @@ service cloud.firestore {
     function isPlatformAdmin() {
       return isAuth() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'platform_admin';
     }
+    // A administração pode parar de receber abrigos ou comunidades (Funções e
+    // permissões). Sem a configuração, ou com o recurso desligado, qualquer conta cria.
+    function creationOpen(kind) {
+      let path = /databases/$(database)/documents/platform_settings/global;
+      return !exists(path)
+        || get(path).data.get('feature_flags', {}).get('admin_roles_v1', false) != true
+        || get(path).data.get('roles', {}).get('open', {}).get(kind, true) != false
+        || isPlatformAdmin();
+    }
     function isClubMember(clubId) {
       return isAuth() && exists(/databases/$(database)/documents/club_members/$(clubId + '_' + request.auth.uid));
     }
@@ -1151,7 +1160,8 @@ service cloud.firestore {
       allow read: if true; // Diretório e detalhe públicos
       // Selo de um abrigo excluído não pode ser herdado por quem recriar o mesmo id.
       allow create: if isAuth() && startsWithOwnUid(clubId) && request.resource.data.created_by == request.auth.uid
-        && !exists(/databases/$(database)/documents/club_verifications/$(clubId));
+        && !exists(/databases/$(database)/documents/club_verifications/$(clubId))
+        && creationOpen('clubs');
       // `created_by` é o proprietário (dono de todas as permissões, protegido
       // contra remoção/rebaixamento — ver domain/permissions.js) e não pode
       // ser trocado por aqui, nem pela plataforma.
@@ -1908,7 +1918,7 @@ service cloud.firestore {
     match /communities/{communityId} {
       allow read: if true;
       // Destaque e posição na lista são escolha da plataforma.
-      allow create: if isAuth() && request.resource.data.owner_id == request.auth.uid
+      allow create: if isAuth() && request.resource.data.owner_id == request.auth.uid && creationOpen('communities')
         && (isPlatformAdmin()
           || (request.resource.data.get('featured', false) == false && request.resource.data.get('priority', 0) == 0));
       allow update: if isAuth() && (

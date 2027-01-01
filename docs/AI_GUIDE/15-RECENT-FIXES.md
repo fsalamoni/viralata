@@ -1862,3 +1862,19 @@ Os três textos que já eram editáveis em Configurações continuam valendo com
 Ainda não mudam por aqui: o ícone do aplicativo instalado, os textos dos avisos automáticos e os documentos legais.
 
 Testes: `appearance.test.js`, `appearanceStore.test.jsx`, `tests/security/appearance.emulator.mjs`, `tests/mobile/appearance.spec.js`.
+
+## §63. Funções, cargos prontos e quem pode criar (2027-01-01)
+
+Oitava etapa da revisão de tipos de usuário (flag `ADMIN_ROLES_V1`, desligada, depende de `ADMIN_HUB_V1`).
+
+**Em `/admin/funcoes`:** a administração edita os cargos prontos (nome, explicação e o que cada um pode), liga e desliga o cadastro de abrigos e de comunidades, e muda os nomes e as descrições das funções que aparecem na entrada do site.
+
+**No abrigo:** na aba de equipe, um toque dá o cargo. "Ajustar ponto a ponto" continua disponível.
+
+**Como funciona:**
+- `src/core/domain/roles.js`: cargos de fábrica, `normalizeRoles` e `presetOf`. O cargo **não** é gravado na pessoa: ele só marca as permissões que já existiam em `club_members`, e a tela reconhece o cargo pelas permissões. Editar um cargo depois não muda quem já o recebeu.
+- `useRoles()` devolve `presets` e `canCreate`. Página de criação nova deve usar `CreationClosed`.
+
+**Banco:** tudo fica em `platform_settings/global.roles`, sem coleção nova. O fechamento também vale nas rules: `creationOpen(kind)` na criação de `clubs` e `communities`. Sem o campo ou com a flag desligada, a criação fica aberta como hoje. A administração cria mesmo com o cadastro fechado. O que já existe não muda.
+
+Testes: `roles.test.js`, `tests/security/roles.emulator.mjs`, `tests/mobile/shelter-delete.spec.js` (as configurações que valem para o banco inteiro ficam nesse arquivo, para não atrapalhar os outros roteiros).

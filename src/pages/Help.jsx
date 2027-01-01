@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import Seo from '@/components/Seo';
 import InstallAppButton from '@/components/InstallAppButton';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
+import { useRoles } from '@/core/hooks/useRoles';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useMyClubs } from '@/modules/organizations/hooks/useClubs';
@@ -183,6 +184,7 @@ export function searchHelp(term) {
 
 export default function Help() {
   const t = useSiteText();
+  const { canCreate } = useRoles();
   const enabled = useFeatureFlag(FEATURE_FLAG.HELP_CENTER_V1);
   const { data: clubs = [] } = useMyClubs();
   const [term, setTerm] = useState('');
@@ -258,7 +260,7 @@ export default function Help() {
                 <div className="min-w-0 space-y-2">
                   <h3 className="font-semibold text-foreground">{step.title}</h3>
                   <p className="text-sm text-muted-foreground">{step.text}</p>
-                  {!step.tab && !clubId && <GoTo to="/organizacoes/criar">Cadastrar abrigo</GoTo>}
+                  {!step.tab && !clubId && canCreate.clubs && <GoTo to="/organizacoes/criar">Cadastrar abrigo</GoTo>}
                   {step.tab && clubId && <GoTo to={`/organizacoes/${clubId}/admin?tab=${step.tab}`}>{step.cta}</GoTo>}
                 </div>
               </li>
