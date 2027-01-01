@@ -13,6 +13,7 @@
 
 const { FieldValue } = require('firebase-admin/firestore');
 const { getServerFlags } = require('./serverFlags');
+const { notice, publishedTexts } = require('./noticeTexts');
 
 /** 11h UTC = 8h em Brasília (sem horário de verão desde 2019). */
 const REMINDER_HOUR_UTC = 11;
@@ -89,8 +90,7 @@ async function medication(ctx) {
     out.push({
       id: `med_${clubId}_${ctx.today}`,
       uids: await ctx.staff(clubId, caresForAnimals),
-      title: 'Medicação de hoje',
-      message: pets.size === 1 ? 'Um animal do abrigo tem remédio hoje.' : `${pets.size} animais do abrigo têm remédio hoje.`,
+      text: ['equipe.remedio', { animais: pets.size === 1 ? '1 animal' : `${pets.size} animais` }],
       link: `/organizacoes/${clubId}/admin?tab=operational:medications`,
     });
   }
@@ -116,8 +116,7 @@ async function health(ctx) {
     out.push({
       id: `vet_${doc.id}_${tomorrow}`,
       uids: await ctx.staff(clubId, caresForAnimals),
-      title: 'Consulta veterinária amanhã',
-      message: `${pet.name || pet.title || 'Um animal'} tem consulta marcada para ${shortDay(tomorrow)}.`,
+      text: ['equipe.consulta', { pet: pet.name || pet.title || 'Um animal', data: shortDay(tomorrow) }],
       link: `/pets/${petId}`,
     });
   }
@@ -142,14 +141,12 @@ async function interview(ctx) {
       out.push({
         id,
         uids: [app.applicant_uid],
-        title: 'Conversa com o abrigo',
-        message: `Sua conversa sobre a adoção de ${pet} é ${when}.`,
+        text: ['conversa.lembrete', { pet, quando: when }],
         link: `/adocoes/${clubId}/${doc.id}`,
       }, {
         id: `${id}_staff`,
         uids: await ctx.staff(clubId, caresForAnimals),
-        title: 'Conversa de adoção',
-        message: `${app.applicant_form?.full_name || 'A família'} conversa com vocês ${when}, sobre ${pet}.`,
+        text: ['conversa.lembrete_abrigo', { pessoa: app.applicant_form?.full_name || 'A família', quando: when, pet }],
         link: `/organizacoes/${clubId}/admin?tab=operational:applications`,
       });
     }
@@ -176,8 +173,7 @@ async function certificates(ctx) {
       out.push({
         id: `cert_${clubId}_${day}_${days}`,
         uids: await ctx.staff(clubId, caresForFinance),
-        title: count === 1 ? 'Documento do abrigo vencendo' : 'Documentos do abrigo vencendo',
-        message: count === 1 ? `Um documento vence ${when}. Renove a tempo.` : `${count} documentos vencem ${when}. Renove a tempo.`,
+        text: ['equipe.documento', { quando: when, documentos: count === 1 ? '1 documento' : `${count} documentos` }],
         link: `/organizacoes/${clubId}/admin?tab=settings:certificates`,
       });
     }
@@ -216,8 +212,7 @@ async function events(ctx) {
     out.push({
       id: `event_${id}`,
       uids: answers.docs.map((d) => d.data()).filter((a) => a.status === 'going').map((a) => a.user_id),
-      title: 'Seu evento está chegando',
-      message: `${event.title || 'Evento'}, ${whenText(at, now)}.`,
+      text: ['evento.lembrete', { evento: event.title || 'Evento', quando: whenText(at, now) }],
       link: isClub ? `/organizacoes/${event.club_id}/eventos/${eventId}` : `/comunidade/${event.community_id}/eventos/${eventId}`,
     });
   }
@@ -235,8 +230,7 @@ async function shifts(ctx) {
     snap.docs.map((d) => [d.id, d.data()]).filter(([, p]) => !p.check_in).forEach(([id, p]) => out.push({
       id: `shift_${id}_${p.event_date}`,
       uids: [p.volunteer_uid],
-      title: 'Seu turno está chegando',
-      message: `${p.event_label || 'Turno de voluntário'}, ${whenText(parseAt(p.event_date), ctx.now)}.`,
+      text: ['voluntario.turno', { turno: p.event_label || 'Turno de voluntário', quando: whenText(parseAt(p.event_date), ctx.now) }],
       link: '/perfil/voluntario',
     }));
   }
@@ -253,14 +247,13 @@ const REMINDERS = {
 };
 
 /** Id fixo com `create`: rodar de novo no mesmo dia não repete o aviso. */
-async function notify(db, reminder, now) {
+async function notify(db, reminder, now, texts) {
   let sent = 0;
   for (const uid of new Set(reminder.uids.filter(Boolean))) {
     try {
       await db.collection('notifications').doc(`rem_${reminder.id}_${uid}`.replace(/\//g, '-')).create({
         user_id: uid,
-        title: reminder.title,
-        message: reminder.message.slice(0, 300),
+        ...notice(texts, ...reminder.text),
         type: 'reminder',
         link: reminder.link,
         actor_id: null,
@@ -282,12 +275,13 @@ async function runDailyReminders({ db, logger, now = new Date() }) {
   if (now.getUTCHours() !== REMINDER_HOUR_UTC) return {};
   const flags = await getServerFlags(db);
   const ctx = context(db, now);
+  const texts = await publishedTexts(db);
   const result = {};
   for (const [flag, collect] of Object.entries(REMINDERS)) {
     if (flags[flag] !== true) continue;
     try {
       result[flag] = 0;
-      for (const reminder of await collect(ctx)) result[flag] += await notify(db, reminder, now);
+      for (const reminder of await collect(ctx)) result[flag] += await notify(db, reminder, now, texts);
     } catch (err) {
       logger.error('dailyReminders', { flag, err: String(err) });
     }

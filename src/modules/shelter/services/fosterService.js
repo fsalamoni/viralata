@@ -14,6 +14,7 @@ import {
   query, where, orderBy, serverTimestamp, limit,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
 import { createNotification, notifyUsers } from '@/core/services/notificationService';
@@ -71,16 +72,16 @@ export async function listMyFosterPlacements(uid) {
 
 const petLabel = (placement) => placement.pet_name || 'um pet';
 
-function notifyFoster(placement, title, message, actor) {
+function notifyFoster(placement, text, actor) {
   return createNotification({
-    userId: placement.foster_uid, title, message, link: '/perfil#lares-temporarios', actor,
+    userId: placement.foster_uid, ...text, link: '/perfil#lares-temporarios', actor,
   });
 }
 
-async function notifyShelter(placement, title, message, actor) {
+async function notifyShelter(placement, text, actor) {
   await notifyUsers(
     [placement.proposed_by_uid, ...await listClubStaffIds(placement.shelter_club_id, CLUB_PERMISSION.ANIMALS)],
-    { title, message, link: `/organizacoes/${placement.shelter_club_id}/admin?tab=foster`, actor },
+    { ...text, link: `/organizacoes/${placement.shelter_club_id}/admin?tab=foster`, actor },
   );
 }
 
@@ -158,8 +159,7 @@ export async function proposeFosterPlacement(input, actor) {
 
   await notifyFoster(
     parsed,
-    'Proposta de lar temporário',
-    `${parsed.shelter_name || 'Um abrigo'} pergunta se você pode acolher ${petLabel(parsed)}. Veja as datas e responda.`,
+    notice('lar.proposta', { abrigo: parsed.shelter_name || 'Um abrigo', pet: petLabel(parsed) }),
     actor,
   );
 
@@ -216,8 +216,7 @@ export async function acceptFosterPlacement(shelterClubId, fosterId, acceptance,
 
   await notifyShelter(
     current,
-    'Lar temporário aceito',
-    `${current.foster_profile_snapshot?.full_name || 'A pessoa'} aceitou acolher ${petLabel(current)}.`,
+    notice('lar.aceito', { pessoa: current.foster_profile_snapshot?.full_name || 'A pessoa', pet: petLabel(current) }),
     actor,
   );
 
@@ -274,8 +273,9 @@ export async function extendFosterPlacement(shelterClubId, fosterId, extension, 
 
   await notifyFoster(
     current,
-    'Prazo do lar temporário mudou',
-    `O acolhimento de ${petLabel(current)} vai até ${new Date(parsed.new_end_date).toLocaleDateString('pt-BR')}. Motivo: ${parsed.reason}`,
+    notice('lar.prazo', {
+      pet: petLabel(current), data: new Date(parsed.new_end_date).toLocaleDateString('pt-BR'), motivo: parsed.reason,
+    }),
     actor,
   );
 
@@ -341,8 +341,7 @@ export async function endFosterPlacement(shelterClubId, fosterId, endData, actor
 
   await notifyFoster(
     current,
-    'Lar temporário finalizado',
-    `O acolhimento de ${petLabel(current)} terminou. Obrigado por ajudar!`,
+    notice('lar.fim', { pet: petLabel(current) }),
     actor,
   );
 
@@ -382,15 +381,13 @@ export async function cancelFosterPlacement(shelterClubId, fosterId, reason, act
   if (actor.uid === current.foster_uid) {
     await notifyShelter(
       current,
-      'Lar temporário recusado',
-      `${current.foster_profile_snapshot?.full_name || 'A pessoa'} não pode acolher ${petLabel(current)} agora.`,
+      notice('lar.recusado', { pessoa: current.foster_profile_snapshot?.full_name || 'A pessoa', pet: petLabel(current) }),
       actor,
     );
   } else {
     await notifyFoster(
       current,
-      'Proposta de lar temporário cancelada',
-      `O abrigo cancelou a proposta para acolher ${petLabel(current)}.`,
+      notice('lar.cancelado', { pet: petLabel(current) }),
       actor,
     );
   }

@@ -3,7 +3,7 @@
  * fila do que espera decisão e grupos dos recursos.
  */
 import {
-  AlertTriangle, BarChart3, Bell, Building2, Database, KeyRound, Megaphone, Palette, PawPrint, ScrollText, SlidersHorizontal, ToggleRight, UserCog, Users, UsersRound,
+  AlertTriangle, BarChart3, Bell, Building2, Database, KeyRound, Megaphone, MessageSquareText, Palette, PawPrint, ScrollText, SlidersHorizontal, ToggleRight, UserCog, Users, UsersRound,
 } from 'lucide-react';
 import { FEATURE_FLAG, FEATURE_FLAG_META } from '@/core/featureFlags';
 import { parseTimestamp } from '@/core/utils/timestamp';
@@ -23,6 +23,7 @@ export const ADMIN_SECTIONS = Object.freeze([
   ]],
   ['Comunicação', 'O que a Viralata diz às pessoas.', [
     { to: '/admin/notificacoes', icon: Bell, label: 'Avisos', hint: 'Escrever para todos ou para um grupo', words: 'notificações mensagens' },
+    { to: '/admin/aparencia?tab=avisos', icon: MessageSquareText, label: 'Textos dos avisos', hint: 'O que chega sozinho no sino de cada pessoa', flag: FEATURE_FLAG.ADMIN_APPEARANCE_V1, words: 'notificações automáticas sino lembrete mensagem' },
     { to: '/admin/parceiros', icon: Megaphone, label: 'Parceiros', hint: 'Quem anuncia e os banners', words: 'anúncios patrocínio publicidade' },
   ]],
   ['Como a plataforma funciona', 'Mudanças aqui valem para todo mundo na hora.', [

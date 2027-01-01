@@ -6,6 +6,7 @@ import {
   doc, getDoc, setDoc, getDocs, collection, query, where, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { createAuditLog } from '@/core/services/auditService';
 import { createNotification, NOTIFICATION_TYPE } from '@/core/services/notificationService';
 
@@ -35,8 +36,7 @@ export async function createRating({ petId, ratedUid, ratedIsShelter = false, st
   // O abrigo é avaliado como abrigo: o id dele não é de uma conta que receba aviso.
   if (!ratedIsShelter) await createNotification({
     userId: ratedUid,
-    title: 'Você recebeu uma avaliação!',
-    message: `${actor.displayName || 'Alguém'} avaliou sua experiência de adoção.`,
+    ...notice('interesse.avaliacao', { pessoa: actor.displayName || 'Alguém' }),
     type: NOTIFICATION_TYPE.GENERIC,
     link: `/pet/${petId}`,
     actor,

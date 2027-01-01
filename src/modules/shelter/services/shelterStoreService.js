@@ -17,6 +17,7 @@ import {
   runTransaction, serverTimestamp, writeBatch, deleteField,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { logger } from '@/core/lib/logger';
 import { createAuditLog } from '@/core/services/auditService';
 import { createNotification, notifyUsers } from '@/core/services/notificationService';
@@ -65,9 +66,9 @@ function parse(schema, payload) {
 const actorName = (actor, fallback) => actor?.name || actor?.displayName || fallback;
 
 /** Avisa quem cuida da loja (a mesma permissão das regras: animais). */
-async function notifyStore(clubId, view, title, message, actor) {
+async function notifyStore(clubId, view, text, actor) {
   await notifyUsers(await listClubStaffIds(clubId, CLUB_PERMISSION.ANIMALS), {
-    title, message, link: `/organizacoes/${clubId}/admin?tab=store&loja=${view}`, actor,
+    ...text, link: `/organizacoes/${clubId}/admin?tab=store&loja=${view}`, actor,
   });
 }
 
@@ -248,7 +249,7 @@ export async function askQuestion(clubId, productId, actor, payload) {
     answered_at: null,
     created_at: serverTimestamp(),
   }));
-  notifyStore(clubId, 'questions', 'Pergunta sobre um produto', parsed.question, actor)
+  notifyStore(clubId, 'questions', notice('loja.pergunta', { pergunta: parsed.question }), actor)
     .catch((err) => logger.warn('[shelterStoreService] aviso de pergunta', err));
   return { id: ref.id };
 }
@@ -265,7 +266,7 @@ export async function answerQuestion(clubId, question, actor, payload) {
   });
   if (question.author_uid) {
     await createNotification({
-      userId: question.author_uid, title: 'O abrigo respondeu sua pergunta', message: parsed.answer,
+      userId: question.author_uid, ...notice('loja.resposta', { resposta: parsed.answer }),
       link: `/organizacoes/${clubId}?tab=store&produto=${question.product_id}`, actor,
     });
   }
@@ -313,7 +314,9 @@ export async function createOrder(clubId, actor, payload) {
     updated_at: now,
   }));
   createAuditLog({ action: 'store_order_created', clubId, uid: actor.uid, metadata: { orderId: ref.id, total_cents: total } }).catch(() => {});
-  notifyStore(clubId, 'orders', 'Novo pedido na loja', `${parsed.buyer_name} pediu ${parsed.items.map((it) => `${it.qty}x ${it.name}`).join(', ')}.`, actor)
+  notifyStore(clubId, 'orders', notice('loja.pedido', {
+    pessoa: parsed.buyer_name, itens: parsed.items.map((it) => `${it.qty}x ${it.name}`).join(', '),
+  }), actor)
     .catch((err) => logger.warn('[shelterStoreService] aviso de pedido', err));
   return { id: ref.id };
 }
@@ -360,20 +363,14 @@ export async function createOrdersFromCart(actor, cart, { buyer, choices }) {
 export async function cancelMyOrder(order, actor) {
   if (!db) return;
   await updateDoc(orderRef(order.club_id, order.id), { status: ORDER_STATUS.CANCELLED, updated_at: serverTimestamp() });
-  notifyStore(order.club_id, 'orders', 'Pedido cancelado', `${order.buyer_name} desistiu do pedido.`, actor)
+  notifyStore(order.club_id, 'orders', notice('loja.desistiu', { pessoa: order.buyer_name }), actor)
     .catch((err) => logger.warn('[shelterStoreService] aviso de desistência', err));
 }
 
-/** Aviso a quem comprou, a cada passo: `[título, texto]`. */
-function buyerNotice(status, delivery) {
-  const pickup = delivery === DELIVERY_METHOD.PICKUP;
-  return {
-    [ORDER_STATUS.CONFIRMED]: ['Pedido confirmado', 'confirmou seu pedido. Veja como pagar.'],
-    [ORDER_STATUS.PAID]: ['Pagamento recebido', 'recebeu o pagamento do seu pedido.'],
-    [ORDER_STATUS.SHIPPED]: pickup ? ['Pedido pronto', 'separou seu pedido. Já pode buscar.'] : ['Pedido a caminho', 'enviou seu pedido.'],
-    [ORDER_STATUS.DELIVERED]: ['Pedido concluído', 'concluiu seu pedido. Conte o que achou.'],
-    [ORDER_STATUS.CANCELLED]: ['Pedido cancelado', 'cancelou seu pedido.'],
-  }[status];
+/** Aviso a quem comprou, a cada passo. */
+function buyerNotice(status, order) {
+  const pickup = status === ORDER_STATUS.SHIPPED && order.delivery_method === DELIVERY_METHOD.PICKUP;
+  return notice(`loja.${pickup ? 'pickup' : status}`, { abrigo: order.shelter_name || 'O abrigo' });
 }
 
 /**
@@ -418,10 +415,9 @@ export async function setOrderStatus(clubId, orderId, actor, status, shippingCen
     return current;
   });
   createAuditLog({ action: 'store_order_status', clubId, uid: actor?.uid, metadata: { orderId, status } }).catch(() => {});
-  const notice = buyerNotice(status, order.delivery_method);
-  if (notice && order.status !== status && order.buyer_uid) {
+  if (status !== ORDER_STATUS.PENDING && order.status !== status && order.buyer_uid) {
     createNotification({
-      userId: order.buyer_uid, title: notice[0], message: `${order.shelter_name || 'O abrigo'} ${notice[1]}`, link: '/meus-pedidos', actor,
+      userId: order.buyer_uid, ...buyerNotice(status, order), link: '/meus-pedidos', actor,
     }).catch((err) => logger.warn('[shelterStoreService] aviso ao comprador', err));
   }
 }

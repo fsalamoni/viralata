@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import FlagOff from '@/components/FlagOff';
-import { ArrowDown, ArrowUp, History, Home, Image, Palette, RotateCcw, Shapes, Type } from 'lucide-react';
+import { ArrowDown, ArrowUp, Bell, History, Home, Image, Palette, RotateCcw, Shapes, Type } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ImageUpload } from '@/components/ui/image-upload';
@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   COLOR_FIELDS, EMPTY_APPEARANCE, FONT_OPTIONS, HOME_SECTIONS, IMAGE_FIELDS, ROUND_OPTIONS, THEME, panelTones, themeTones,
 } from '@/core/domain/appearance';
-import { SITE_TEXTS } from '@/core/domain/siteTexts';
+import { NOTICE_TEXTS, SITE_TEXTS, noticeFields, unknownFields } from '@/core/domain/siteTexts';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useColorMode } from '@/core/hooks/useColorMode';
 import { hexToHslString, hslStringToHex } from '@/core/lib/color';
@@ -177,10 +177,11 @@ function HomePage({ appearance, show }) {
 }
 
 /** Guarda o que está sendo digitado: o texto salvo perde os espaços das pontas. */
-function TextField({ id, label, original, max, value, onChange }) {
+function TextField({ id, label, original, max, value, fields, onChange }) {
   const [typed, setTyped] = useState(value);
   useEffect(() => { setTyped((now) => (now.trim() === value ? now : value)); }, [value]);
   const Field = max > 90 ? Textarea : Input;
+  const unknown = fields ? unknownFields(id, typed) : [];
   return (
     <div className="space-y-1.5">
       <div className="flex min-h-9 items-center justify-between gap-2">
@@ -189,10 +190,40 @@ function TextField({ id, label, original, max, value, onChange }) {
       </div>
       <Field
         id={id} value={typed} placeholder={original} maxLength={max} rows={Field === Textarea ? 3 : undefined}
+        aria-describedby={fields ? `${id}-campos` : undefined}
         onChange={(e) => { setTyped(e.target.value); onChange(e.target.value); }}
       />
+      {fields && (
+        <p id={`${id}-campos`} className={cn('text-xs', unknown.length ? 'font-medium text-destructive' : 'text-muted-foreground')}>
+          {unknown.length
+            ? `Este aviso não tem ${unknown.map((f) => `{${f}}`).join(', ')}. ${fields.length ? `Use só ${fields.map((f) => `{${f}}`).join(', ')}.` : 'Escreva sem chaves.'}`
+            : fields.length > 0 && `Pode usar ${fields.map((f) => `{${f}}`).join(', ')}.`}
+        </p>
+      )}
     </div>
   );
+}
+
+/** Lista de textos por assunto, um grupo aberto por vez que a pessoa escolher. */
+function TextGroups({ groups, appearance, show, originals = {} }) {
+  return groups.map(([page, path, items]) => {
+    const changed = items.filter(([key]) => appearance.texts[key]).length;
+    return (
+      <details key={page} className="rounded-xl border border-border p-4">
+        <summary className="cursor-pointer font-semibold text-foreground">{page}{changed > 0 && <span className="font-normal text-muted-foreground"> · {changed} {changed === 1 ? 'mudado' : 'mudados'}</span>}</summary>
+        <div className="mt-4 space-y-4">
+          {path && <Button asChild variant="outline" size="sm"><Link to={path}>Ver a página</Link></Button>}
+          {items.map(([key, label, original, max]) => (
+            <TextField
+              key={key} id={key} label={label} original={originals[key] || original} max={max} value={appearance.texts[key] || ''}
+              fields={path ? null : noticeFields(key)}
+              onChange={(text) => show({ ...appearance, texts: { ...appearance.texts, [key]: text } })}
+            />
+          ))}
+        </div>
+      </details>
+    );
+  });
 }
 
 function Texts({ appearance, show }) {
@@ -205,23 +236,15 @@ function Texts({ appearance, show }) {
   };
   return (
     <Box title="Textos" hint="Campo vazio usa o texto original, que aparece em cinza.">
-      {SITE_TEXTS.map(([page, path, items]) => {
-        const changed = items.filter(([key]) => appearance.texts[key]).length;
-        return (
-          <details key={page} className="rounded-xl border border-border p-4">
-            <summary className="cursor-pointer font-semibold text-foreground">{page}{changed > 0 && <span className="font-normal text-muted-foreground"> · {changed} {changed === 1 ? 'mudado' : 'mudados'}</span>}</summary>
-            <div className="mt-4 space-y-4">
-              <Button asChild variant="outline" size="sm"><Link to={path}>Ver a página</Link></Button>
-              {items.map(([key, label, original, max]) => (
-                <TextField
-                  key={key} id={key} label={label} original={earlier[key] || original} max={max} value={appearance.texts[key] || ''}
-                  onChange={(text) => show({ ...appearance, texts: { ...appearance.texts, [key]: text } })}
-                />
-              ))}
-            </div>
-          </details>
-        );
-      })}
+      <TextGroups groups={SITE_TEXTS} appearance={appearance} show={show} originals={earlier} />
+    </Box>
+  );
+}
+
+function Notices({ appearance, show }) {
+  return (
+    <Box title="Avisos automáticos" hint="O que chega no sino das pessoas. Campo vazio usa o texto original, em cinza. As palavras entre chaves, como {pet}, são trocadas pelo nome certo na hora do envio. Não aparece na prévia: vale depois de publicar.">
+      <TextGroups groups={NOTICE_TEXTS} appearance={appearance} show={show} />
     </Box>
   );
 }
@@ -256,6 +279,7 @@ const TABS = [
   ['imagens', 'Logo e imagens', Image, Images],
   ['inicio', 'Página inicial', Home, HomePage],
   ['textos', 'Textos', Type, Texts],
+  ['avisos', 'Avisos', Bell, Notices],
   ['historico', 'Histórico', History, Versions],
 ].map(([key, label, icon, View]) => ({ key, to: key, label, icon, View }));
 

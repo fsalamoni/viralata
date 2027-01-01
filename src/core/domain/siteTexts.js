@@ -1,3 +1,5 @@
+import noticeTexts from '../../../functions/noticeTexts.json';
+
 /**
  * Textos que a administração pode trocar em Aparência e textos, por página.
  * Cada item: [chave, o que é, texto padrão, tamanho máximo]. Com mais de 90
@@ -83,6 +85,28 @@ export const SITE_TEXTS = Object.freeze([
   ]],
 ]);
 
-const ALL = SITE_TEXTS.flatMap(([, , items]) => items);
+/**
+ * Avisos automáticos do sino, no mesmo formato. O catálogo mora em `functions/`
+ * porque os lembretes saem do servidor e o deploy das functions só leva essa pasta.
+ * As palavras entre chaves são trocadas na hora do envio.
+ */
+export const NOTICE_TEXTS = Object.freeze(noticeTexts.map(([group, items]) => [group, null, items.flatMap(([key, label, title, message]) => [
+  [`aviso.${key}.titulo`, label, title, 140],
+  [`aviso.${key}.texto`, `${label}, texto`, message, 300],
+])]));
+
+const FIELD = /\{(\w+)\}/g;
+/** O que dá para usar em cada aviso: os campos do título e do texto originais. */
+const NOTICE_FIELDS = Object.fromEntries(noticeTexts.flatMap(([, items]) => items.map(([key, , title, message]) => (
+  [key, [...new Set([...`${title} ${message}`.matchAll(FIELD)].map((m) => m[1]))]]
+))));
+export const noticeFields = (textKey) => NOTICE_FIELDS[textKey.replace(/^aviso\.|\.(titulo|texto)$/g, '')] || [];
+/** Palavras entre chaves que não existem nesse aviso: sumiriam no envio. */
+export const unknownFields = (textKey, text) => (
+  [...text.matchAll(FIELD)].map((m) => m[1]).filter((f) => !noticeFields(textKey).includes(f))
+);
+export const fillFields = (text, values) => text.replace(FIELD, (_, field) => values[field] ?? '');
+
+const ALL = [...SITE_TEXTS, ...NOTICE_TEXTS].flatMap(([, , items]) => items);
 export const SITE_TEXT_DEFAULT = Object.freeze(Object.fromEntries(ALL.map(([key, , text]) => [key, text])));
 export const SITE_TEXT_LIMIT = Object.freeze(Object.fromEntries(ALL.map(([key, , , max]) => [key, max])));

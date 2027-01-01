@@ -12,6 +12,7 @@ import {
   collection, deleteField, doc, getDoc, getDocs, runTransaction, setDoc, updateDoc,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { createAuditLog } from '@/core/services/auditService';
 import { createNotification, notifyUsers } from '@/core/services/notificationService';
 import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';
@@ -76,8 +77,7 @@ export async function pledge(clubId, mine, input, user) {
   } else await setDoc(ref(clubId, user.uid), { ...value, ...fresh(clubId, user), user_uid: user.uid, confirmed: {} });
   if (mine?.status !== 'active') {
     await notifyUsers(await listClubStaffIds(clubId, CLUB_PERMISSION.FINANCE), {
-      title: 'Novo padrinho ou madrinha',
-      message: `${value.name} vai ajudar todo mês${value.pet_name ? `, por ${value.pet_name}` : ''}.`,
+      ...notice('padrinho.novo', { pessoa: value.name, pet: value.pet_name || 'todos os animais' }),
       link: `/organizacoes/${clubId}/admin?tab=godparents`,
       actor: user,
     });
@@ -131,7 +131,7 @@ export async function confirmPayment(clubId, person, month, user) {
   await audit('shelter_godparent_confirmed', user, { club_id: clubId, month });
   if (person.user_uid) {
     await createNotification({
-      userId: person.user_uid, title: 'Contribuição recebida', message: `O abrigo confirmou ${monthLabel(month)}. Obrigado!`, link: publicLink(clubId), actor: user,
+      userId: person.user_uid, ...notice('padrinho.recebido', { mes: monthLabel(month) }), link: publicLink(clubId), actor: user,
     });
   }
 }

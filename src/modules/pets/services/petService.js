@@ -8,6 +8,7 @@ import {
   getCountFromServer,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { logger } from '@/core/lib/logger';
 import { newOwnedId } from '@/core/utils/ownedId';
 import { createAuditLog } from '@/core/services/auditService';
@@ -288,8 +289,7 @@ export async function completePetAdoption(petId, adoptedByUid, actor) {
   const otherUserIds = otherInterests.map((d) => d.data().user_id);
   if (otherUserIds.length > 0) {
     await notifyUsers(otherUserIds, {
-      title: 'Interesse não selecionado',
-      message: `${pet?.name || pet?.title || 'O pet'} foi adotado por outra pessoa. Há outros pets esperando por você.`,
+      ...notice('interesse.adotado', { pet: pet?.name || pet?.title || 'O pet' }),
       type: NOTIFICATION_TYPE.ADOPTION_REJECTED,
       link: '/feed',
       actor,

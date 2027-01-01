@@ -38,7 +38,7 @@ describe('lembretes diários', () => {
       'pets/p5/medications/m6': med({ status: 'paused' }),
     });
     expect(sent.map((n) => n.user_id).sort()).toEqual(['bia', 'dona']);
-    expect(sent[0]).toMatchObject({ message: '2 animais do abrigo têm remédio hoje.', type: 'reminder', read: false });
+    expect(sent[0]).toMatchObject({ message: 'Remédio hoje no abrigo: 2 animais.', type: 'reminder', read: false });
   });
 
   it('consulta veterinária avisa na véspera, menos a já feita ou a de pet sem abrigo', async () => {
@@ -87,7 +87,7 @@ describe('lembretes diários', () => {
       'clubs/c1/certificates/x4': { kind: 'state', valid_until: '2026-03-18' },
     });
     expect(sent.map((n) => n.user_id).sort()).toEqual(['dona', 'leo']);
-    expect(sent[0].message).toBe('Um documento vence em 7 dias (17/03). Renove a tempo.');
+    expect(sent[0].message).toBe('Vence em 7 dias (17/03): 1 documento. Renove a tempo.');
   });
 
   it('evento avisa quem vai, em abrigo e comunidade, uma vez por data', async () => {

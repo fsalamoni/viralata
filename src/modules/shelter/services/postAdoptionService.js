@@ -10,6 +10,7 @@ import {
   collection, deleteField, doc, getDoc, getDocs, limit, query, serverTimestamp, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/core/config/firebase';
+import { notice } from '@/core/lib/appearanceStore';
 import { logger } from '@/core/lib/logger';
 import { todayISO } from '@/core/utils/time';
 import { createAuditLog } from '@/core/services/auditService';
@@ -34,9 +35,9 @@ async function requirePost(clubId, id, actor) {
   return post;
 }
 
-async function notifyStaff(clubId, notice) {
+async function notifyStaff(clubId, text, actor) {
   const ids = await listClubStaffIds(clubId, CLUB_PERMISSION.ANIMALS);
-  await notifyUsers(ids, { type: NOTIFICATION_TYPE.GENERIC, link: shelterLink(clubId), ...notice });
+  await notifyUsers(ids, { type: NOTIFICATION_TYPE.GENERIC, link: shelterLink(clubId), ...text, actor });
 }
 
 export async function getPostAdoption(clubId, id) {
@@ -64,11 +65,11 @@ export async function submitCheckIn(clubId, id, stepIndex, input, actor) {
   });
 
   const pet = post.pet_name || 'pet';
-  await notifyStaff(clubId, {
-    title: answer.mood === 'help' ? `Ajuda com ${pet}` : `Notícias de ${pet}`,
-    message: `${post.adopter_name || 'A família'}: ${[checkInMoodLabel(answer.mood), answer.note].filter(Boolean).join('. ')}`,
-    actor,
-  });
+  await notifyStaff(clubId, notice(answer.mood === 'help' ? 'depois.ajuda' : 'depois.noticia', {
+    pet,
+    pessoa: post.adopter_name || 'A família',
+    resposta: [checkInMoodLabel(answer.mood), answer.note].filter(Boolean).join('. '),
+  }), actor);
 }
 
 /** A família pede para devolver. O pet só muda de situação quando o abrigo confirma. */
@@ -83,11 +84,9 @@ export async function requestReturn(clubId, id, reason, actor) {
     return_reason: text.slice(0, 1000),
     updated_at: serverTimestamp(),
   });
-  await notifyStaff(clubId, {
-    title: `Pedido de devolução de ${post.pet_name || 'pet'}`,
-    message: `${post.adopter_name || 'A família'} precisa devolver o pet: ${text}`,
-    actor,
-  });
+  await notifyStaff(clubId, notice('depois.devolucao', {
+    pet: post.pet_name || 'pet', pessoa: post.adopter_name || 'A família', resposta: text,
+  }), actor);
 }
 
 /** A família mudou de ideia e fica com o pet. */
@@ -98,11 +97,9 @@ export async function cancelReturnRequest(clubId, id, actor) {
     return_reason: deleteField(),
     updated_at: serverTimestamp(),
   });
-  await notifyStaff(clubId, {
-    title: `${post.pet_name || 'O pet'} vai ficar`,
-    message: `${post.adopter_name || 'A família'} desistiu da devolução.`,
-    actor,
-  });
+  await notifyStaff(clubId, notice('depois.vai_ficar', {
+    pet: post.pet_name || 'O pet', pessoa: post.adopter_name || 'A família',
+  }), actor);
 }
 
 /** Encerra a adoção no histórico do pet e registra a devolução. */
@@ -157,8 +154,7 @@ export async function confirmReturn(clubId, id, reason, actor) {
   ).catch((err) => logger.warn('postAdoptionService.confirmReturn', { msg: 'timeline', err: String(err) }));
   await createNotification({
     userId: post.adopter_uid,
-    title: `${post.pet_name || 'O pet'} voltou ao abrigo`,
-    message: 'O abrigo registrou a volta. Agradecemos o cuidado que você teve.',
+    ...notice('depois.voltou', { pet: post.pet_name || 'O pet' }),
     type: NOTIFICATION_TYPE.GENERIC,
     link: `/adocoes/${clubId}/${id}`,
     actor,

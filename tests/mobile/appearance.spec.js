@@ -53,6 +53,18 @@ test('a administração muda cores e textos, publica e volta atrás', async ({ p
   await noSideScroll(page);
   await shot(page, 'aparencia-textos');
 
+  // Aviso com uma palavra que não existe nele: o campo diz quais valem.
+  await page.goto('/admin/aparencia?tab=avisos');
+  await page.getByText('Lar temporário', { exact: true }).click();
+  const notice = page.getByRole('textbox', { name: 'Para o abrigo: aceito, texto' });
+  await notice.fill('Boa notícia: {nome} vai acolher {pet}!');
+  await expect(page.getByText('Este aviso não tem {nome}. Use só {pessoa}, {pet}.')).toBeVisible();
+  await noSideScroll(page);
+  await shot(page, 'aparencia-avisos');
+  await notice.fill('Boa notícia: {pessoa} vai acolher {pet}!');
+  await expect(page.getByText('Este aviso não tem')).toHaveCount(0);
+  await expectReadable(page);
+
   // A prévia acompanha quem edita pelo site, e só essa pessoa.
   await page.goto('/?previa=1');
   await expect(page.getByRole('heading', { name: 'Adoção responsável começa aqui.' })).toBeVisible();

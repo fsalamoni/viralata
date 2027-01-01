@@ -12,6 +12,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { notice, publishedTexts } = require('./noticeTexts.js');
 
 const NOTIFICATIONS_COLLECTION = 'notifications';
 const DEDUP_COLLECTION = 'notification_dedup';
@@ -39,8 +40,7 @@ function dedupId(prefix, ...parts) {
 async function fanOutNotification(db, {
   dedupKey,
   type,
-  title,
-  message,
+  text,
   link,
   recipientUids,
   actorId,
@@ -51,6 +51,7 @@ async function fanOutNotification(db, {
   }
 
   const dedupRef = db.collection(DEDUP_COLLECTION).doc(dedupKey);
+  const { title, message } = notice(await publishedTexts(db), ...text);
   const createdAt = new Date().toISOString();
   const createdAtMs = Date.now();
 
@@ -63,8 +64,8 @@ async function fanOutNotification(db, {
       t.set(ref, {
         user_id: uid,
         type,
-        title: String(title || '').slice(0, 140),
-        message: String(message || '').slice(0, 300),
+        title,
+        message,
         link: link || null,
         actor_id: actorId || null,
         actor_name: actorName || null,
@@ -112,15 +113,13 @@ async function runOnCommunityPostCreated(db, event) {
   if (recipients.length === 0) return { notified: 0 };
 
   const dedupKey = dedupId('com_post', communityId, event.data.id, 'post_created');
-  const title = 'Novo post no mural da comunidade';
-  const message = `${authorName || 'Um membro'} publicou: "${preview(text)}"`;
+  const words = ['comunidade.post', { pessoa: authorName || 'Um membro', texto: preview(text) }];
   const link = `/comunidade/${communityId}`;
 
   return fanOutNotification(db, {
     dedupKey,
     type: 'community_post_created',
-    title,
-    message,
+    text: words,
     link,
     recipientUids: recipients,
     actorId: authorId,
@@ -146,15 +145,13 @@ async function runOnCommunityPostLiked(db, event) {
   if (post.author_id === likerId) return { notified: 0, reason: 'self_like' };
 
   const dedupKey = dedupId('com_like', postId, likerId, 'post_liked');
-  const title = 'Seu post foi curtido';
-  const message = `Alguém curtiu seu post no mural.`;
+  const words = ['comunidade.curtida'];
   const link = `/comunidade/${post.community_id}`;
 
   return fanOutNotification(db, {
     dedupKey,
     type: 'community_post_liked',
-    title,
-    message,
+    text: words,
     link,
     recipientUids: [post.author_id].filter(Boolean),
     actorId: likerId,
@@ -193,15 +190,13 @@ async function runOnCommunityPostCommented(db, event) {
   if (recipients.size === 0) return { notified: 0 };
 
   const dedupKey = dedupId('com_comment', postId, event.data.id, 'comment_created');
-  const title = 'Novo comentário no mural';
-  const message = `${authorName || 'Um membro'} comentou: "${preview(text)}"`;
+  const words = ['comunidade.comentario', { pessoa: authorName || 'Um membro', texto: preview(text) }];
   const link = `/comunidade/${post.community_id}`;
 
   return fanOutNotification(db, {
     dedupKey,
     type: 'community_post_commented',
-    title,
-    message,
+    text: words,
     link,
     recipientUids: Array.from(recipients),
     actorId: authorId,
@@ -223,15 +218,13 @@ async function runOnCommunityEventCreated(db, event) {
   if (recipients.length === 0) return { notified: 0 };
 
   const dedupKey = dedupId('com_event', communityId, event.data.id, 'event_created');
-  const title = 'Novo evento criado na comunidade';
-  const message = `Evento: "${eventTitle || 'sem título'}"`;
+  const words = ['comunidade.evento', { evento: eventTitle || 'sem título' }];
   const link = `/comunidade/${communityId}/eventos/${event.data.id}`;
 
   return fanOutNotification(db, {
     dedupKey,
     type: 'community_event_created',
-    title,
-    message,
+    text: words,
     link,
     recipientUids: recipients,
     actorId: creatorId,
