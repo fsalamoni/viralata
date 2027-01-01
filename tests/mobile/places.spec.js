@@ -40,6 +40,18 @@ test('quem cuida de um abrigo e de uma comunidade troca de lugar', async ({ page
   await expect(switcher).toHaveText('Minha área');
   await expect(bar(page)).toHaveText(['Pets', 'Abrigos', 'Comunidades', 'Conversas', 'Minha área']);
 
+  // Cada lugar diz o papel e separa a gestão da página pública.
+  await expect(page.getByText('Responsável pelo abrigo, pode tudo')).toBeVisible();
+  await expect(page.getByText('Você criou e administra')).toBeVisible();
+  await page.getByText('O que você pode fazer aqui').click();
+  await expect(page.getByText('Pets, saúde, pedidos de adoção, lares, feiras, estoque e loja.')).toBeVisible();
+  await expectReadable(page);
+  await noSideScroll(page);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/minha-area.png`, fullPage: true });
+  await page.getByRole('link', { name: 'Abrir gestão de Patas do Rio' }).click();
+  await expect(page).toHaveURL(/patas-rio\/admin$/);
+  await go(/Minha área/);
+
   await go(/Patas do Rio/);
   await expect(page).toHaveURL(/patas-rio\/admin/);
   // O mural da barra é o de dentro do painel, e a página pública fica a um toque.

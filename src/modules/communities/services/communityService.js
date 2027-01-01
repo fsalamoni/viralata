@@ -99,7 +99,7 @@ export async function listMyCommunities(userId) {
     memberships.map(async (m) => {
       if (byId.has(m.community_id)) return;
       const community = await getCommunity(m.community_id);
-      if (community) byId.set(m.community_id, { ...community, my_role: m.role || 'member' });
+      if (community) byId.set(m.community_id, { ...community, my_role: m.role || 'member', my_permissions: m.permissions });
     }),
   );
   return Array.from(byId.values());
