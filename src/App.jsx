@@ -80,6 +80,7 @@ const ClubEvents = lazy(() => import('@/modules/organizations/pages/ClubEvents')
 // ─── Comunidades ──────────────────────────────────────────────────────────────
 const CommunitiesDirectory = lazy(() => import('@/modules/communities/pages/CommunitiesDirectory'));
 const CommunityDetail = lazy(() => import('@/modules/communities/pages/CommunityDetail'));
+const CommunityManage = lazy(() => import('@/modules/communities/pages/CommunityManage'));
 const CommunityEventDetail = lazy(() => import('@/modules/communities/pages/CommunityEventDetail'));
 
 const CreateCommunity = lazy(() => import('@/modules/communities/pages/CreateCommunity'));
@@ -395,6 +396,10 @@ export default function App() {
                 <Route
                   path="/comunidade/:communityId"
                   element={withLayout('CommunityDetail', CommunityDetail)}
+                />
+                <Route
+                  path="/comunidade/:communityId/gestao"
+                  element={<ProtectedRoute>{withLayout('CommunityManage', CommunityManage)}</ProtectedRoute>}
                 />
                 {/* TASK-334: detalhe público de evento de comunidade com RSVP. */}
                 <Route

@@ -1,5 +1,8 @@
-/** Página da comunidade: a mesma para quem visita, participa e administra. */
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+/**
+ * Página da comunidade: a mesma para quem visita, participa e administra.
+ * Com `manage_area_v1`, cuidar dela fica em CommunityManage.
+ */
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, CalendarDays, LogOut, MapPin, MessageCircle, MessageSquare, Settings, UserPlus, Users,
 } from 'lucide-react';
@@ -12,6 +15,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PERSONA_TYPE } from '@/core/domain/personas';
+import { useManageArea } from '@/core/hooks/usePlaces';
 import { useIsStaffPersonaActive } from '@/core/hooks/useStaffPersonaView';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
@@ -50,6 +54,7 @@ export default function CommunityDetail() {
   const inCommunity = useIsStaffPersonaActive(PERSONA_TYPE.COMMUNITY_STAFF);
   const { data: community, isLoading, isError, refetch } = useCommunity(communityId);
   const access = useCommunityAccess(community);
+  const manageArea = useManageArea();
   const join = useJoinCommunity(communityId);
   const leave = useRemoveCommunityMember(communityId);
 
@@ -72,10 +77,11 @@ export default function CommunityDetail() {
     );
   }
 
-  const tabs = TABS.filter((t) => access.isAdmin || !t.adminOnly);
+  const tabs = TABS.filter((t) => !t.adminOnly || (access.isAdmin && !manageArea));
   // Aceita também os links antigos no formato "content:mural".
   const asked = (params.get('tab') || '').split(':').pop();
   const wanted = OLD_TABS[asked] || asked;
+  if (manageArea && access.isAdmin && wanted === 'config') return <Navigate to={`/comunidade/${communityId}/gestao?tab=dados`} replace />;
   const active = tabs.some((t) => t.key === wanted) ? wanted : 'mural';
   const place = [community.city, community.state].filter(Boolean).join(' / ');
 
@@ -115,6 +121,9 @@ export default function CommunityDetail() {
           {community.description && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground">{community.description}</p>}
           <div className="flex flex-wrap gap-2">
             {joinButton}
+            {manageArea && access.isAdmin && (
+              <Button asChild><Link to={`/comunidade/${communityId}/gestao`}><Settings className="mr-1.5 h-4 w-4" aria-hidden="true" /> Abrir gestão</Link></Button>
+            )}
             <SocialShare path={`/comunidade/${communityId}`} title={community.name} text={`Participe da comunidade ${community.name} na Viralata.`} />
             {access.isMember && !access.isOwner && (
               <Button variant="ghost" className="text-muted-foreground" onClick={handleLeave} disabled={leave.isPending}>
@@ -138,7 +147,7 @@ export default function CommunityDetail() {
         </TabsList>
         {tabs.map(({ key, Content }) => (
           <TabsContent key={key} value={key} className="mt-0">
-            <Content community={community} access={access} joinButton={joinButton} />
+            <Content community={community} access={access} readOnly={manageArea} joinButton={joinButton} />
           </TabsContent>
         ))}
       </Tabs>

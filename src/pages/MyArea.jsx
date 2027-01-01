@@ -16,6 +16,7 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { byRole, communityRole, shelterRole } from '@/core/domain/myArea';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useAdoption } from '@/core/hooks/useAdoption';
+import { useManageArea } from '@/core/hooks/usePlaces';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { personName } from '@/core/utils/person';
@@ -113,6 +114,7 @@ function Places({ query, what, icon, role, paths, empty, add }) {
 export default function MyArea() {
   const { user, userProfile, isPlatformAdmin, signOut } = useAuth();
   const { adopts } = useAdoption();
+  const manageArea = useManageArea();
   const { hash } = useLocation();
   const navigate = useNavigate();
   const store = useFeatureFlag(SHELTER_FEATURE_FLAG.SHELTER_STORE_V1);
@@ -220,7 +222,7 @@ export default function MyArea() {
       <Group id="comunidades" title="Minhas comunidades" hint="Grupos de pessoas que você criou ou de que participa.">
         <Places
           query={communities} what="suas comunidades" icon={Users} role={communityRole}
-          paths={({ id, manages }) => ({ manageTo: manages && `/comunidade/${id}?tab=config`, publicTo: `/comunidade/${id}` })}
+          paths={({ id, manages }) => ({ manageTo: manages && `/comunidade/${id}${manageArea ? '/gestao' : '?tab=config'}`, publicTo: `/comunidade/${id}` })}
           empty="Você ainda não participa de nenhuma comunidade." add={{ to: '/entrar/comunidade', label: 'Entrar ou criar comunidade' }}
         />
       </Group>

@@ -11,10 +11,13 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ErrorState';
 import { Button } from '@/components/ui/button';
 import RouteErrorBoundary from '@/components/RouteErrorBoundary';
+import ManageBar from '@/components/nav/ManageBar';
 import Seo from '@/components/Seo';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { useFeatureFlags } from '@/core/lib/FeatureFlagsContext';
 import { PERSONA_TYPE } from '@/core/domain/personas';
+import { shelterRole } from '@/core/domain/myArea';
+import { useManageArea } from '@/core/hooks/usePlaces';
 import { useIsStaffPersonaActive } from '@/core/hooks/useStaffPersonaView';
 import { plural } from '@/core/utils/plural';
 import { cn } from '@/core/lib/utils';
@@ -78,6 +81,7 @@ export default function OrganizationAdminPanel() {
   const { data: membership, isLoading: loadingMembership, error: membershipError, refetch: refetchMembership } = useMyMembership(orgId);
   const { data: pets = [], isLoading: loadingPets } = useMyPets(orgId);
   // No acesso "Abrigo" a pessoa já está dentro do painel: sem link para a visão pública.
+  const manageArea = useManageArea();
   const inShelterPersona = useIsStaffPersonaActive(PERSONA_TYPE.SHELTER_STAFF);
 
   const isLoading = loadingClub || loadingMembership;
@@ -201,6 +205,10 @@ export default function OrganizationAdminPanel() {
     <ClubThemedScope club={club} className={PAGE} data-testid="org-admin-page">
       <Seo title={`Painel: ${club.name || 'Abrigo'}`} description={`Painel administrativo de ${club.name || 'abrigo'}.`} />
 
+      <ManageBar
+        of="do abrigo" publicTo={`/organizacoes/${orgId}`}
+        role={shelterRole({ ...club, my_role: membership?.role, my_permissions: membership?.permissions }, user?.uid).summary}
+      />
       <header className="flex items-center gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary text-base font-extrabold text-primary-foreground sm:h-14 sm:w-14 sm:text-xl" aria-hidden="true">
           {club.logo_url ? <img src={club.logo_url} alt="" className="h-full w-full object-cover" /> : initials}
@@ -211,7 +219,7 @@ export default function OrganizationAdminPanel() {
             {[location, !loadingPets && plural(pets.length, 'pet')].filter(Boolean).join(' · ') || 'Painel do abrigo'}
           </p>
         </div>
-        {!inShelterPersona && (
+        {!inShelterPersona && !manageArea && (
           <Button asChild variant="outline" size="sm" className="shrink-0">
             <Link to={`/organizacoes/${orgId}`}>
               <ExternalLink className="h-4 w-4 sm:mr-1.5" aria-hidden="true" />

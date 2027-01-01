@@ -4,6 +4,7 @@ import {
   AlertTriangle, BarChart3, Bell, Building2, CheckCircle2, ChevronRight, Database, Megaphone, PawPrint,
   ScrollText, SlidersHorizontal, ToggleRight, Users, UsersRound,
 } from 'lucide-react';
+import ManageBar from '@/components/nav/ManageBar';
 import PageHero from '@/components/PageHero';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
@@ -49,6 +50,7 @@ export default function AdminDashboard() {
 
   return (
     <div className={wrapperClass} data-testid="admin-page">
+      <ManageBar of="da plataforma" role="Só a administração da Viralata vê estas telas" />
       <PageHero title="Administração" />
 
       <section aria-labelledby="admin-pending" className="space-y-2">
