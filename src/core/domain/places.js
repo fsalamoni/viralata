@@ -70,6 +70,8 @@ export function placeOf(places, pathname = '') {
   else if (area === 'organizacoes' && (sub === 'admin' || sub === 'eventos')) key = `${PLACE.SHELTER}:${id}`;
   else if (area === 'comunidade' && id) key = `${PLACE.COMMUNITY}:${id}`;
   const place = places.find((p) => p.key === key);
+  // Gestão de um lugar que não é da pessoa só abre para a administração, com justificativa.
+  if (!place && (sub === 'admin' || sub === 'gestao')) key = PLACE.ADMIN;
   // Com gestão própria, a página da comunidade é pública como a do abrigo.
   if (place?.type === PLACE.COMMUNITY && place.to.endsWith('/gestao') && sub !== 'gestao') key = PLACE.PERSONAL;
   return places.find((p) => p.key === key) || places[0] || PERSONAL;

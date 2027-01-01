@@ -107,6 +107,7 @@ const AdoptionWizard = lazy(() => import('@/pages/AdoptionWizard'));
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
 const AdminDashboard = lazy(() => import('@/modules/admin/pages/AdminDashboard'));
+const AdminEntries = lazy(() => import('@/modules/admin/pages/AdminEntries'));
 const AdminRecord = lazy(() => import('@/modules/admin/pages/AdminRecord'));
 const AdminPets = lazy(() => import('@/modules/admin/pages/AdminPets'));
 const AdminReports = lazy(() => import('@/modules/admin/pages/AdminReports'));
@@ -539,6 +540,10 @@ export default function App() {
                 <Route
                   path="/admin/auditoria"
                   element={<AdminRoute>{withLayout('AdminAuditLog', AdminAuditLog)}</AdminRoute>}
+                />
+                <Route
+                  path="/admin/acessos"
+                  element={<AdminRoute>{withLayout('AdminEntries', AdminEntries)}</AdminRoute>}
                 />
                 <Route
                   path="/admin/notificacoes"

@@ -4,9 +4,9 @@ import { connectFirestoreEmulator, initializeFirestore, setLogLevel } from 'fire
 
 setLogLevel('silent');
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
-export const as = (uid) => {
+export const as = (uid, claims = {}) => {
   const db = initializeFirestore(initializeApp({ projectId: 'demo-viralata', apiKey: 'x' }, uid), {}, 'viralata');
-  connectFirestoreEmulator(db, host, Number(port), { mockUserToken: uid === 'root' ? 'owner' : { sub: uid, user_id: uid } });
+  connectFirestoreEmulator(db, host, Number(port), { mockUserToken: uid === 'root' ? 'owner' : { sub: uid, user_id: uid, ...claims } });
   return db;
 };
 let bad = 0;

@@ -33,11 +33,11 @@ service cloud.firestore {
     function community(communityId) {
       return get(/databases/$(database)/documents/communities/$(communityId)).data;
     }
-    // Quem administra: a plataforma, o dono (mesmo sem documento de participante)
+    // Quem administra: a plataforma com acesso aberto, o dono (mesmo sem documento de participante)
     // e quem tem o papel 'admin'.
     function canManageCommunity(communityId) {
       return isAuth() && (
-        isPlatformAdmin()
+        adminInside('community', communityId)
         || community(communityId).get('owner_id', null) == request.auth.uid
         || isCommunityAdmin(communityId)
       );
@@ -57,17 +57,36 @@ service cloud.firestore {
     // mesmo quando o doc `club_members/{clubId_uid}` ainda não foi inserido
     // (ONG legada, race condition pós-criação, etc.). Espelha o fallback
     // client-side em `domain/permissions.js::isClubOwner`.
-    function isClubOwnerOrAdmin(clubId) {
+    function isClubOwnTeam(clubId) {
       return isAuth() && (
         isClubOwnerUid(clubId, request.auth.uid)
         || isClubAdmin(clubId)
       );
     }
+    // Vale também para a administração da plataforma com acesso aberto. O que é
+    // só do abrigo (conversas, ouvidoria, assinatura) usa isClubOwnTeam.
+    function isClubOwnerOrAdmin(clubId) {
+      return isClubOwnTeam(clubId) || adminInside('club', clubId);
+    }
+    // ─── Entrada da administração em lugar que não é dela ───────────────
+    // Ser administrador da plataforma não abre a gestão de um abrigo ou de uma
+    // comunidade, nem os dados pessoais de alguém. Só com um acesso aberto:
+    // justificativa gravada em `admin_access_logs` no mesmo commit, 60 minutos,
+    // pela hora do servidor. O e-mail vem primeiro porque não custa leitura.
+    function adminSessionPath(kind, id) {
+      return /databases/$(database)/documents/admin_access_sessions/$(request.auth.uid + '_' + kind + '_' + id);
+    }
+    function adminInside(kind, id) {
+      return isPlatformOwnerAuth() && isPlatformAdmin()
+        && exists(adminSessionPath(kind, id))
+        && request.time < get(adminSessionPath(kind, id)).data.started_at + duration.value(60, 'm');
+    }
     // TASK-790: helper para shelters (aliases de isClubOwnerOrAdmin / isClubMember).
+    // Assina pelo abrigo: a administração da plataforma não entra aqui.
     // Usado em contracts (TASK-288), interviews (TASK-290) e
     // shelter_donation_receipts (TASK-790).
     function isShelterAdmin(clubId) {
-      return isClubOwnerOrAdmin(clubId);
+      return isClubOwnTeam(clubId);
     }
     function isShelterAdminOrMember(clubId) {
       return isClubMember(clubId);
@@ -111,7 +130,6 @@ service cloud.firestore {
     // name" e as regras negavam tudo. Definidas aqui para restaurar o acesso.
     function shelterCanAccess(clubId) {
       return isAuth() && (
-        isPlatformAdmin() ||
         isClubOwnerOrAdmin(clubId) ||
         canEditClubPets(clubId) ||
         hasClubPermission(clubId, 'animals')
@@ -119,7 +137,6 @@ service cloud.firestore {
     }
     function shelterCanManage(clubId) {
       return isAuth() && (
-        isPlatformAdmin() ||
         isClubOwnerOrAdmin(clubId) ||
         canEditClubPets(clubId) ||
         hasClubPermission(clubId, 'animals')
@@ -373,7 +390,7 @@ service cloud.firestore {
       // workflow). Esse snapshot é o que o abrigo vê. Isso evita ter
       // que gerenciar consent granular por abrigo aqui.
       match /adopter_profile/{profileId} {
-        allow read: if isAuth() && (isOwner(userId) || isPlatformAdmin());
+        allow read: if isOwner(userId) || adminInside('user', userId);
         allow create: if isOwner(userId) && request.resource.data.user_uid == userId;
         allow update: if isOwner(userId) && request.resource.data.user_uid == userId;
         allow delete: if isOwner(userId) || isPlatformAdmin();
@@ -391,7 +408,7 @@ service cloud.firestore {
       // negava por padrão (deny-by-default) e o onboarding do doador
       // falhava com "Missing or insufficient permissions".
       match /donor_profile/{profileId} {
-        allow read: if isAuth() && (isOwner(userId) || isPlatformAdmin());
+        allow read: if isOwner(userId) || adminInside('user', userId);
         allow create, update: if isOwner(userId);
         allow delete: if isOwner(userId) || isPlatformAdmin();
       }
@@ -436,7 +453,7 @@ service cloud.firestore {
       // Não há índices em subcoleção simples (auto-criado pelo Firestore
       // para campos `accepted_at`, `terms_type`, `terms_version`).
       match /terms_acceptances/{acceptanceId} {
-        allow read: if isAuth() && (isOwner(userId) || isPlatformAdmin());
+        allow read: if isOwner(userId) || adminInside('user', userId);
         allow create: if isOwner(userId) && request.resource.data.user_uid == userId;
         allow update: if false;
         allow delete: if isPlatformAdmin();
@@ -926,7 +943,7 @@ service cloud.firestore {
   match /clubs/{clubId}/contracts/{contractId} {
     // Leitura: abrigo (admin/member) + adotante (signatário) + platform admin
     allow read: if isAuth() && (
-      isPlatformAdmin() ||
+      adminInside('club', clubId) ||
       isShelterAdminOrMember(clubId) ||
       isContractAdopter(resource.data)
     );
@@ -970,7 +987,7 @@ service cloud.firestore {
   match /clubs/{clubId}/interviews/{interviewId} {
     // Read: abrigo (admin/member) + applicant + platform admin
     allow read: if isAuth() && (
-      isPlatformAdmin() ||
+      adminInside('club', clubId) ||
       isShelterAdminOrMember(clubId) ||
       resource.data.applicant_uid == request.auth.uid
     );
@@ -1018,6 +1035,49 @@ service cloud.firestore {
         || isPlatformAdmin()
       );
       allow update, delete: if false; // Imutável
+    }
+
+    // ─── Entrada com justificativa (ADMIN_ENTRY_V1) ─────────────────────────
+    // O registro e o acesso nascem no mesmo commit, um conferindo o outro, com a
+    // hora do servidor. O registro não se altera nem se apaga: só recebe, uma
+    // vez, a hora em que o acesso foi encerrado.
+    match /admin_access_logs/{logId} {
+      allow read: if isPlatformAdmin();
+      allow create: if isPlatformOwnerAuth() && isPlatformAdmin()
+        && request.resource.data.keys().hasOnly(['admin_uid', 'admin_name', 'target_kind', 'target_id', 'target_name',
+          'reason_category', 'reason_text', 'started_at', 'ended_at'])
+        && request.resource.data.admin_uid == request.auth.uid
+        && request.resource.data.target_kind in ['club', 'community', 'user']
+        && request.resource.data.target_id is string && request.resource.data.target_id.size() > 0
+        && request.resource.data.target_name is string && request.resource.data.target_name.size() <= 200
+        && request.resource.data.reason_category in ['support', 'correction', 'abuse', 'holder_request', 'court_order', 'security', 'other']
+        && request.resource.data.reason_text is string
+        && request.resource.data.reason_text.size() >= 20 && request.resource.data.reason_text.size() <= 500
+        && request.resource.data.started_at == request.time
+        && request.resource.data.ended_at == null
+        && getAfter(adminSessionPath(request.resource.data.target_kind, request.resource.data.target_id)).data.log_id == logId;
+      allow update: if isAuth() && resource.data.admin_uid == request.auth.uid
+        && resource.data.ended_at == null
+        && request.resource.data.ended_at == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ended_at'])
+        && !existsAfter(adminSessionPath(resource.data.target_kind, resource.data.target_id));
+      allow delete: if false;
+    }
+    match /admin_access_sessions/{sessionId} {
+      function accessLog(id) {
+        return getAfter(/databases/$(database)/documents/admin_access_logs/$(id)).data;
+      }
+      allow get: if isAuth() && sessionId.matches(request.auth.uid + '_.*');
+      allow list: if isAuth() && resource.data.admin_uid == request.auth.uid;
+      allow create, update: if isPlatformOwnerAuth()
+        && request.resource.data.keys().hasOnly(['admin_uid', 'target_kind', 'target_id', 'target_name', 'log_id', 'started_at'])
+        && request.resource.data.admin_uid == request.auth.uid
+        && sessionId == request.auth.uid + '_' + request.resource.data.target_kind + '_' + request.resource.data.target_id
+        && request.resource.data.started_at == request.time
+        && accessLog(request.resource.data.log_id).started_at == request.time
+        && accessLog(request.resource.data.log_id).target_kind == request.resource.data.target_kind
+        && accessLog(request.resource.data.log_id).target_id == request.resource.data.target_id;
+      allow delete: if isAuth() && resource.data.admin_uid == request.auth.uid;
     }
 
     // ─── Configurações da plataforma (feature flags, doc único `global`) ───────
@@ -1085,8 +1145,11 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/club_verifications/$(clubId));
       // `created_by` é o proprietário (dono de todas as permissões, protegido
       // contra remoção/rebaixamento — ver domain/permissions.js) e não pode
-      // ser trocado por um admin comum, só por um platform_admin.
-      allow update: if isPlatformAdmin() ||
+      // ser trocado por aqui, nem pela plataforma.
+      allow update: if
+        // Sem acesso aberto, a plataforma só cuida da lista pública.
+        (isPlatformAdmin() && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['directory_status', 'featured', 'community_id', 'community_name', 'updated_at'])) ||
         (isClubOwnerOrAdmin(clubId) && request.resource.data.get('created_by', resource.data.created_by) == resource.data.created_by) ||
         // Auto-ingresso: incrementar member_count é permitido a quem já é
         // membro OU a quem está criando o próprio membership no mesmo batch
@@ -1099,12 +1162,10 @@ service cloud.firestore {
       // tem acesso amplo (debug); abrigo só lê/escreve a sua própria.
       match /integrations/google_forms {
         allow read: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           hasClubPermission(clubId, 'integrations')
         );
         allow create, update: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           hasClubPermission(clubId, 'integrations')
         );
@@ -1123,7 +1184,6 @@ service cloud.firestore {
       // - delete: só platform_admin (hard delete)
       match /onboarding/{onboardingDocId} {
         allow read: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           isClubMember(clubId)
         );
@@ -1131,8 +1191,7 @@ service cloud.firestore {
           // O doc deve pertencer ao clubId da path
           request.resource.data.shelter_club_id == clubId &&
           // O criador precisa ser admin/owner do abrigo
-          (isPlatformAdmin() ||
-           isClubOwnerOrAdmin(clubId)) &&
+          (isClubOwnerOrAdmin(clubId)) &&
           // Campos obrigatórios do aceite do Termo de Adesão (LGPD)
           request.resource.data.terms_accepted_at is string &&
           request.resource.data.terms_accepted_at.size() > 0 &&
@@ -1145,7 +1204,7 @@ service cloud.firestore {
           request.resource.data.signature_role is string &&
           request.resource.data.signature_role.size() >= 2
         );
-        allow update: if isAuth() && isPlatformAdmin();
+        allow update: if adminInside('club', clubId);
         allow delete: if isAuth() && isPlatformAdmin();
       }
 
@@ -1171,7 +1230,6 @@ service cloud.firestore {
       // - delete: só platform_admin.
       match /adoption_workflow/{applicationId} {
         allow read: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'animals') ||
@@ -1215,8 +1273,7 @@ service cloud.firestore {
           request.resource.data.get('terms_accepted_at', null) == resource.data.get('terms_accepted_at', null) &&
           request.resource.data.get('terms_version', null) == resource.data.get('terms_version', null) &&
           request.resource.data.get('signature_text', null) == resource.data.get('signature_text', null) &&
-          (isPlatformAdmin() ||
-           isClubOwnerOrAdmin(clubId) ||
+          (isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
            hasClubPermission(clubId, 'animals') ||
            // Quem pediu só pode desistir. Antes podia aprovar o próprio pedido.
@@ -1249,7 +1306,6 @@ service cloud.firestore {
       // Anotações da equipe sobre cada pedido: quem pediu não lê.
       match /adoption_notes/{applicationId} {
         allow read, write: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'animals')
@@ -1259,7 +1315,6 @@ service cloud.firestore {
       // ─── Fase 6: Subcoleção `post_adoption` (plano de pós-adoção) ──
       match /post_adoption/{postAdoptionId} {
         allow read: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'animals') ||
@@ -1281,7 +1336,6 @@ service cloud.firestore {
           request.resource.data.adopter_uid == resource.data.adopter_uid &&
           request.resource.data.shelter_club_id == resource.data.shelter_club_id &&
           request.resource.data.pet_id == resource.data.pet_id && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'animals') ||
@@ -1299,7 +1353,6 @@ service cloud.firestore {
       // Multi-tenant. Cada placement = (abrigo, pet, LT) com prazo.
       match /fosters/{fosterId} {
         allow read: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'animals') ||
@@ -1310,7 +1363,6 @@ service cloud.firestore {
           && request.resource.data.shelter_club_id == clubId
           && request.resource.data.status == 'pending'
           && (
-            isPlatformAdmin() ||
             isClubOwnerOrAdmin(clubId) ||
             canEditClubPets(clubId) ||
             hasClubPermission(clubId, 'animals')
@@ -1328,7 +1380,6 @@ service cloud.firestore {
             // O abrigo gere o acolhimento, mas não aceita no lugar da pessoa.
             (!(resource.data.status == 'pending' && request.resource.data.status in ['active', 'extended', 'ended'])
               && (
-                isPlatformAdmin() ||
                 isClubOwnerOrAdmin(clubId) ||
                 canEditClubPets(clubId) ||
                 hasClubPermission(clubId, 'animals')
@@ -1352,7 +1403,6 @@ service cloud.firestore {
       // - delete: só platform_admin
       match /exhibitions/{exhibitionId} {
         allow read: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'animals') ||
@@ -1363,7 +1413,6 @@ service cloud.firestore {
           isInVolunteerRoster(clubId)
         );
         allow create: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'animals')
@@ -1372,7 +1421,6 @@ service cloud.firestore {
           && request.resource.data.organizer_uid.size() > 0
           && request.resource.data.status == 'scheduled';
         allow update: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'animals')
@@ -1385,14 +1433,12 @@ service cloud.firestore {
         // Cada escala = (vitrine, role, janela, vagas totais/preenchidas).
         match /shifts/{shiftId} {
           allow read: if isAuth() && (
-            isPlatformAdmin() ||
             isClubOwnerOrAdmin(clubId) ||
             canEditClubPets(clubId) ||
             hasClubPermission(clubId, 'animals') ||
             isInVolunteerRoster(clubId)
           );
           allow create: if isAuth() && (
-            isPlatformAdmin() ||
             isClubOwnerOrAdmin(clubId) ||
             canEditClubPets(clubId) ||
             hasClubPermission(clubId, 'animals')
@@ -1402,7 +1448,6 @@ service cloud.firestore {
             && request.resource.data.slots_total > 0
             && request.resource.data.slots_filled == 0;
           allow update: if isAuth() && (
-            isPlatformAdmin() ||
             isClubOwnerOrAdmin(clubId) ||
             canEditClubPets(clubId) ||
             hasClubPermission(clubId, 'animals')
@@ -1432,13 +1477,11 @@ service cloud.firestore {
         // service layer; rules não deduplicam (responsabilidade do service).
         match /post_event_log/{logId} {
           allow read: if isAuth() && (
-            isPlatformAdmin() ||
             isClubOwnerOrAdmin(clubId) ||
             canEditClubPets(clubId) ||
             hasClubPermission(clubId, 'animals')
           );
           allow create: if isAuth() && (
-            isPlatformAdmin() ||
             isClubOwnerOrAdmin(clubId) ||
             canEditClubPets(clubId) ||
             hasClubPermission(clubId, 'animals')
@@ -1450,7 +1493,6 @@ service cloud.firestore {
             && request.resource.data.pet_origin in ['internal', 'external']
             && request.resource.data.logged_by_uid == request.auth.uid;
           allow update: if isAuth() && (
-            isPlatformAdmin() ||
             isClubOwnerOrAdmin(clubId) ||
             canEditClubPets(clubId) ||
             hasClubPermission(clubId, 'animals')
@@ -1474,7 +1516,6 @@ service cloud.firestore {
       // - delete: só platform_admin (hard delete)
       match /volunteers/{volunteerUid} {
         allow read: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'volunteers') ||
@@ -1495,8 +1536,7 @@ service cloud.firestore {
           request.resource.data.volunteer_name.size() >= 2 &&
           request.resource.data.terms_accepted_at is string &&
           request.resource.data.terms_accepted_at.matches('^\\d{4}-\\d{2}-\\d{2}T.*') &&
-          (isPlatformAdmin() ||
-           isClubOwnerOrAdmin(clubId) ||
+          (isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
            hasClubPermission(clubId, 'volunteers') ||
            volunteerUid == request.auth.uid)
@@ -1505,8 +1545,7 @@ service cloud.firestore {
           // shelter_club_id e volunteer_uid IMUTÁVEIS
           request.resource.data.shelter_club_id == resource.data.shelter_club_id &&
           request.resource.data.volunteer_uid == resource.data.volunteer_uid &&
-          (isPlatformAdmin() ||
-           isClubOwnerOrAdmin(clubId) ||
+          (isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
            hasClubPermission(clubId, 'volunteers') ||
            // O próprio voluntário pode pausar/retomar/sair, mas não desfaz
@@ -1533,7 +1572,6 @@ service cloud.firestore {
       // - delete: abrigo OU o próprio voluntário antes do check-in
       match /volunteer_participations/{participationId} {
         allow read: if isAuth() && (
-          isPlatformAdmin() ||
           isClubOwnerOrAdmin(clubId) ||
           canEditClubPets(clubId) ||
           hasClubPermission(clubId, 'volunteers') ||
@@ -1553,8 +1591,7 @@ service cloud.firestore {
           // TASK-230: o voluntário precisa estar ativo na rostagem do abrigo
           // com background check ok antes de qualquer participação contar.
           isVolunteerInRoster(clubId, request.resource.data.volunteer_uid) &&
-          (isPlatformAdmin() ||
-           isClubOwnerOrAdmin(clubId) ||
+          (isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
            hasClubPermission(clubId, 'volunteers') ||
            hasClubPermission(clubId, 'animals') || // quem organiza a feira
@@ -1570,8 +1607,7 @@ service cloud.firestore {
           // adiada; o próprio voluntário nunca mexe nela (hasOnly abaixo).
           (request.resource.data.event_date == resource.data.event_date ||
             resource.data.get('check_in', null) == null) &&
-          (isPlatformAdmin() ||
-           isClubOwnerOrAdmin(clubId) ||
+          (isClubOwnerOrAdmin(clubId) ||
            canEditClubPets(clubId) ||
            hasClubPermission(clubId, 'volunteers') ||
            hasClubPermission(clubId, 'animals') || // quem organiza a feira
@@ -1624,13 +1660,14 @@ service cloud.firestore {
           !('permissions' in request.resource.data) &&
           (isClubOwnerUid(request.resource.data.club_id, request.auth.uid) ||
            isClubOwnerUidAfter(request.resource.data.club_id, request.auth.uid))) ||
-        isClubOwnerOrAdmin(request.resource.data.club_id) ||
-        isPlatformAdmin()
+        // Quem entrou com acesso aberto cuida da equipe, mas não se inclui nela.
+        isClubOwnTeam(request.resource.data.club_id) ||
+        (request.resource.data.user_id != request.auth.uid && isClubOwnerOrAdmin(request.resource.data.club_id))
       );
       // Proprietário é protegido: nem outro admin pode alterar seu papel/
       // permissões, nem removê-lo — só ele mesmo (saindo do clube) ou um
       // platform_admin.
-      allow update: if isPlatformAdmin() ||
+      allow update: if
         (sameClubUser() && isClubOwnerOrAdmin(resource.data.club_id) && !isClubOwnerUid(resource.data.club_id, resource.data.user_id));
       allow delete: if isAuth() && (
         resource.data.user_id == request.auth.uid ||
@@ -1662,15 +1699,14 @@ service cloud.firestore {
       allow read: if isAuth() && (
         resource == null || // conferir se já existe
         resource.data.user_id == request.auth.uid ||
-        isClubOwnerOrAdmin(resource.data.club_id) ||
-        isPlatformAdmin()
+        isClubOwnerOrAdmin(resource.data.club_id)
       );
       // Quem pede só grava `pending`; outro status exige um código válido.
       allow create: if isAuth() && request.resource.data.user_id == request.auth.uid
         && clubUserIdMatches(requestId, request.resource.data)
         && (request.resource.data.status == 'pending' ||
           isClubInviteCode(request.resource.data.club_id, request.resource.data.get('invite_code', '')));
-      allow update: if isPlatformAdmin() || (isAuth() && sameClubUser() && (
+      allow update: if (isAuth() && sameClubUser() && (
         isClubOwnerOrAdmin(resource.data.club_id) ||
         (resource.data.user_id == request.auth.uid && (
           (request.resource.data.status == 'pending' && resource.data.status != 'rejected') ||
@@ -1693,10 +1729,10 @@ service cloud.firestore {
       allow read: if isAuth() && (
         resource == null || // conferir se já existe
         resource.data.user_id == request.auth.uid ||
-        isClubOwnerOrAdmin(resource.data.club_id) ||
-        isPlatformAdmin()
+        isClubOwnerOrAdmin(resource.data.club_id)
       );
       allow create: if isAuth() && isClubOwnerOrAdmin(request.resource.data.club_id) && request.resource.data.invited_by == request.auth.uid
+        && request.resource.data.user_id != request.auth.uid
         && clubUserIdMatches(inviteId, request.resource.data);
       // O convidado só responde um convite pendente; o admin pode convidar de novo.
       allow update: if isAuth() && sameClubUser() && (
@@ -1713,22 +1749,20 @@ service cloud.firestore {
       allow read: if isAuth() && (
         (resource.data.visibility == 'public' && isClubMember(resource.data.club_id)) ||
         hasEventInvite(eventId) ||
-        isClubOwnerOrAdmin(resource.data.club_id) ||
-        isPlatformAdmin()
+        isClubOwnerOrAdmin(resource.data.club_id)
       );
       allow create: if isAuth() && isClubMember(request.resource.data.club_id) && request.resource.data.created_by == request.auth.uid;
       allow update, delete: if isAuth() && (
         resource.data.created_by == request.auth.uid ||
-        isClubOwnerOrAdmin(resource.data.club_id) ||
-        isPlatformAdmin()
+        isClubOwnerOrAdmin(resource.data.club_id)
       );
 
       match /dates/{dateId} {
-        allow read: if canSeeEvent(eventId) || isPlatformAdmin();
-        allow write: if isEventManager(eventId) || isPlatformAdmin();
+        allow read: if canSeeEvent(eventId);
+        allow write: if isEventManager(eventId);
       }
       match /date_rsvps/{rsvpId} {
-        allow read: if canSeeEvent(eventId) || isPlatformAdmin();
+        allow read: if canSeeEvent(eventId);
         // Cada pessoa responde só por si.
         allow create, update: if canSeeEvent(eventId)
           && request.resource.data.user_id == request.auth.uid
@@ -1736,7 +1770,7 @@ service cloud.firestore {
         allow delete: if isEventManager(eventId) || isPlatformAdmin();
       }
       match /messages/{messageId} {
-        allow read: if canSeeEvent(eventId) || isPlatformAdmin();
+        allow read: if canSeeEvent(eventId);
         allow create: if canSeeEvent(eventId)
           && request.resource.data.sender_id == request.auth.uid;
         allow update: if isAuth() && resource.data.sender_id == request.auth.uid;
@@ -1752,8 +1786,7 @@ service cloud.firestore {
     match /club_event_rsvps/{rsvpId} {
       allow read: if isAuth() && (
         resource.data.user_id == request.auth.uid ||
-        isClubOwnerOrAdmin(resource.data.club_id) ||
-        isPlatformAdmin()
+        isClubOwnerOrAdmin(resource.data.club_id)
       );
       allow create, update: if isAuth() && request.resource.data.user_id == request.auth.uid;
       allow delete: if isAuth() && (
@@ -1768,8 +1801,7 @@ service cloud.firestore {
         resource.data.user_id == request.auth.uid ||
         resource.data.invited_by == request.auth.uid ||
         isClubOwnerOrAdmin(resource.data.club_id) ||
-        isEventManager(resource.data.event_id) ||
-        isPlatformAdmin()
+        isEventManager(resource.data.event_id)
       );
       // Ninguém se convida para um evento privado: a pessoa responde ao que já
       // pode ver, e quem cuida do evento convida os outros.
@@ -1800,7 +1832,7 @@ service cloud.firestore {
       // organização B (o campo não está na allow-list de updateClubCampaign,
       // mas a regra precisa recusar mesmo assim para quem usa o SDK direto).
       allow update: if isAuth() && request.resource.data.club_id == resource.data.club_id && (
-        isClubOwnerOrAdmin(resource.data.club_id) || hasClubPermission(resource.data.club_id, 'donations') || isPlatformAdmin()
+        isClubOwnerOrAdmin(resource.data.club_id) || hasClubPermission(resource.data.club_id, 'donations')
       );
       allow delete: if isAuth() && (
         isClubOwnerOrAdmin(resource.data.club_id) || hasClubPermission(resource.data.club_id, 'donations') || isPlatformAdmin()
@@ -1810,14 +1842,14 @@ service cloud.firestore {
     // ─── Prestação de contas (lançamentos financeiros) de uma organização ──────
     match /club_ledger/{entryId} {
       allow read: if isAuth() && (
-        isClubOwnerOrAdmin(resource.data.club_id) || hasClubPermission(resource.data.club_id, 'finance') || isPlatformAdmin()
+        isClubOwnerOrAdmin(resource.data.club_id) || hasClubPermission(resource.data.club_id, 'finance')
       );
       allow create: if isAuth() && (
         isClubOwnerOrAdmin(request.resource.data.club_id) || hasClubPermission(request.resource.data.club_id, 'finance')
       );
       // `club_id` imutável no update — mesma razão do club_campaigns acima.
       allow update: if isAuth() && request.resource.data.club_id == resource.data.club_id && (
-        isClubOwnerOrAdmin(resource.data.club_id) || hasClubPermission(resource.data.club_id, 'finance') || isPlatformAdmin()
+        isClubOwnerOrAdmin(resource.data.club_id) || hasClubPermission(resource.data.club_id, 'finance')
       );
       allow delete: if isAuth() && (
         isClubOwnerOrAdmin(resource.data.club_id) || hasClubPermission(resource.data.club_id, 'finance') || isPlatformAdmin()
@@ -1825,12 +1857,11 @@ service cloud.firestore {
     }
 
     match /club_forum_threads/{threadId} {
-      allow read: if isClubMember(resource.data.club_id) || isPlatformAdmin();
+      allow read: if isClubMember(resource.data.club_id) || adminInside('club', resource.data.club_id);
       allow create: if isAuth() && isClubMember(request.resource.data.club_id) && request.resource.data.author_id == request.auth.uid;
       allow update: if isAuth() && (
         resource.data.author_id == request.auth.uid ||
         isClubOwnerOrAdmin(resource.data.club_id) ||
-        isPlatformAdmin() ||
         // Comentar em um tópico: qualquer membro do clube pode atualizar
         // SOMENTE os campos cosméticos de atividade (contador, última
         // atividade, participantes) — a verdade é a subcoleção de comments.
@@ -1845,7 +1876,7 @@ service cloud.firestore {
       );
 
       match /comments/{commentId} {
-        allow read: if isClubMember(resource.data.club_id) || isPlatformAdmin();
+        allow read: if isClubMember(resource.data.club_id) || adminInside('club', resource.data.club_id);
         allow create: if isAuth() && isClubMember(request.resource.data.club_id) && request.resource.data.author_id == request.auth.uid;
         allow update: if isAuth() && resource.data.author_id == request.auth.uid;
         allow delete: if isAuth() && (
@@ -1855,7 +1886,7 @@ service cloud.firestore {
         );
       }
       match /poll_votes/{voteUid} {
-        allow read: if isClubMember(resource.data.club_id) || isPlatformAdmin();
+        allow read: if isClubMember(resource.data.club_id) || adminInside('club', resource.data.club_id);
         allow create, update: if isAuth() && voteUid == request.auth.uid && isClubMember(request.resource.data.club_id);
         allow delete: if isAuth() && voteUid == request.auth.uid;
       }
@@ -1908,7 +1939,9 @@ service cloud.firestore {
         && (
           (request.resource.data.user_id == request.auth.uid && request.resource.data.role == 'member'
             && request.resource.data.keys().hasOnly(['community_id', 'user_id', 'role', 'joined_at'])) ||
-          canManageCommunity(request.resource.data.community_id)
+          // Com acesso aberto dá para incluir outra pessoa, não a si mesmo.
+          (canManageCommunity(request.resource.data.community_id)
+            && (request.resource.data.user_id != request.auth.uid || !adminInside('community', request.resource.data.community_id)))
         );
       allow update: if isAuth()
         && request.resource.data.community_id == resource.data.community_id
@@ -1917,6 +1950,7 @@ service cloud.firestore {
         (resource.data.user_id == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last_seen', 'updated_at']))
       );
       allow delete: if isAuth() && (
+        isPlatformAdmin() ||
         canManageCommunity(resource.data.community_id) ||
         resource.data.user_id == request.auth.uid
       );
@@ -1937,7 +1971,7 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes_count', 'comments_count', 'updated_at'])
       );
       allow delete: if isAuth() && (
-        request.auth.uid == resource.data.author_id ||
+        request.auth.uid == resource.data.author_id || isPlatformAdmin() ||
         canManageCommunity(resource.data.community_id)
       );
     }
@@ -1976,6 +2010,7 @@ service cloud.firestore {
       allow delete: if isAuth() && (
         request.auth.uid == resource.data.author_id
         || request.auth.uid == communityPost(resource.data.post_id).author_id
+        || isPlatformAdmin()
         || canManageCommunity(communityPost(resource.data.post_id).community_id)
       );
     }
@@ -1990,7 +2025,7 @@ service cloud.firestore {
         && (request.auth.uid == resource.data.created_by || communityCan(resource.data.community_id, 'events'))
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['community_id', 'created_by', 'created_at']);
       allow delete: if isAuth()
-        && (request.auth.uid == resource.data.created_by || communityCan(resource.data.community_id, 'events'));
+        && (request.auth.uid == resource.data.created_by || isPlatformAdmin() || communityCan(resource.data.community_id, 'events'));
     }
 
     // Presença em evento: uma resposta por pessoa ({eventId}_{uid}).
@@ -2018,7 +2053,7 @@ service cloud.firestore {
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['community_id', 'author_id', 'created_at']))
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages_count', 'updated_at'])
       );
-      allow delete: if isAuth() && (request.auth.uid == resource.data.author_id || canManageCommunity(resource.data.community_id));
+      allow delete: if isAuth() && (request.auth.uid == resource.data.author_id || isPlatformAdmin() || canManageCommunity(resource.data.community_id));
 
       // Enquete da conversa: um voto por pessoa.
       match /poll_votes/{voteUid} {
@@ -2046,6 +2081,7 @@ service cloud.firestore {
       allow delete: if isAuth() && (
         request.auth.uid == resource.data.author_id
         || request.auth.uid == forumThread(resource.data.thread_id).author_id
+        || isPlatformAdmin()
         || canManageCommunity(forumThread(resource.data.thread_id).community_id)
       );
     }
@@ -2079,7 +2115,6 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['author_name', 'author_photo']))
         || isClubOwnerOrAdmin(resource.data.club_id)
         || hasClubPermission(resource.data.club_id, 'feed')
-        || isPlatformAdmin()
         // Curtir/comentar: qualquer usuário logado pode atualizar SOMENTE os
         // contadores denormalizados (transação de like/comment incrementa
         // likes_count/comments_count). O doc de like é gated à parte.
@@ -2140,7 +2175,6 @@ service cloud.firestore {
         && (
           isClubOwnerOrAdmin(resource.data.club_id)
           || hasClubPermission(resource.data.club_id, 'donations')
-          || isPlatformAdmin()
         );
       allow delete: if isAuth() && (
         isClubOwnerOrAdmin(resource.data.club_id)
@@ -2157,7 +2191,6 @@ service cloud.firestore {
         resource.data.user_id == request.auth.uid
         || isClubOwnerOrAdmin(resource.data.club_id)
         || hasClubPermission(resource.data.club_id, 'donations')
-        || isPlatformAdmin()
       );
       // Qualquer usuário autenticado pode enviar um comprovante, desde que:
       //  - o user_id seja ele mesmo e o comprovante entre na fila (nunca já confirmado);
@@ -2173,8 +2206,7 @@ service cloud.firestore {
       // Apenas a equipe da ONG decide: situação, valor recebido e lançamento.
       allow update: if isAuth() && (
         (isClubOwnerOrAdmin(resource.data.club_id)
-         || hasClubPermission(resource.data.club_id, 'donations')
-         || isPlatformAdmin())
+         || hasClubPermission(resource.data.club_id, 'donations'))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
           ['status', 'updated_at', 'reviewed_by', 'reviewed_at', 'admin_note', 'confirmed_amount', 'entry_id']
         )
@@ -2196,7 +2228,6 @@ service cloud.firestore {
         resource == null
         || resource.data.user_id == request.auth.uid
         || isClubMember(resource.data.club_id)
-        || isPlatformAdmin()
       );
       // O usuário cria a thread para si mesmo, vinculado a uma ONG.
       // O status começa como 'open' e o user_id é o caller.
@@ -2211,13 +2242,12 @@ service cloud.firestore {
             'status', 'updated_at', 'last_message', 'last_message_at', 'last_message_at_ms', 'last_message_sender_id',
             'user_name', 'user_email', 'user_photo', 'read_at_ms'
           ]))
-        || isClubOwnerOrAdmin(resource.data.club_id)
+        || isClubOwnTeam(resource.data.club_id)
         || hasClubPermission(resource.data.club_id, 'feed')
         || hasClubPermission(resource.data.club_id, 'team')
-        || isPlatformAdmin()
       );
       allow delete: if isAuth() && (
-        isClubOwnerOrAdmin(resource.data.club_id) || isPlatformAdmin()
+        isClubOwnTeam(resource.data.club_id) || isPlatformAdmin()
       );
 
       // Mensagens da thread. As mensagens são sempre escritas pelo
@@ -2226,19 +2256,17 @@ service cloud.firestore {
         allow read: if isAuth() && (
           get(/databases/$(database)/documents/club_chat_threads/$(threadId)).data.user_id == request.auth.uid
           || isClubMember(get(/databases/$(database)/documents/club_chat_threads/$(threadId)).data.club_id)
-          || isPlatformAdmin()
         );
         // Só quem participa escreve: a pessoa dona da conversa ou a equipe da ONG.
         allow create: if isAuth() && request.resource.data.sender_id == request.auth.uid && (
           get(/databases/$(database)/documents/club_chat_threads/$(threadId)).data.user_id == request.auth.uid
           || isClubMember(get(/databases/$(database)/documents/club_chat_threads/$(threadId)).data.club_id)
-          || isPlatformAdmin()
         );
         allow update: if isAuth() && request.auth.uid == resource.data.sender_id
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'attachments', 'edited', 'deleted', 'updated_at', 'sender_name', 'sender_photo']);
         allow delete: if isAuth() && (
           request.auth.uid == resource.data.sender_id
-          || isClubOwnerOrAdmin(get(/databases/$(database)/documents/club_chat_threads/$(threadId)).data.club_id)
+          || isClubOwnTeam(get(/databases/$(database)/documents/club_chat_threads/$(threadId)).data.club_id)
           || isPlatformAdmin()
         );
       }
@@ -2255,8 +2283,7 @@ service cloud.firestore {
     // (title, bio, history, whatsapp, phone, address, privacy_map) — sem mexer
     // em role/permissions, que continuam exclusivos de admin/team.
     match /club_members/{memberId} {
-      allow update: if isPlatformAdmin()
-        || (sameClubUser() && isClubOwnerOrAdmin(resource.data.club_id)
+      allow update: if (sameClubUser() && isClubOwnerOrAdmin(resource.data.club_id)
             && !isClubOwnerUid(resource.data.club_id, resource.data.user_id))
         || (resource.data.user_id == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
@@ -2287,7 +2314,6 @@ service cloud.firestore {
     // filtro do cliente é obrigatório; docs de outros tenants negam).
     match /{path=**}/medications/{medId} {
       allow read: if isAuth() && (
-        isPlatformAdmin() ||
         (resource.data.shelter_club_id != null &&
           (isClubOwnerOrAdmin(resource.data.shelter_club_id) ||
            hasClubPermission(resource.data.shelter_club_id, 'animals')))
@@ -2302,7 +2328,7 @@ service cloud.firestore {
     // ou platform_admin. Escrita continua só pela rota tenant.
     match /{path=**}/adoption_workflow/{applicationId} {
       allow read: if isAuth() && (
-        isPlatformAdmin() ||
+        adminInside('user', resource.data.applicant_uid) ||
         resource.data.applicant_uid == request.auth.uid
       );
     }
@@ -2321,7 +2347,7 @@ service cloud.firestore {
     // contracts — /meus-contratos (adotante lê os próprios contratos).
     match /{path=**}/contracts/{contractId} {
       allow read: if isAuth() && (
-        isPlatformAdmin() ||
+        adminInside('user', resource.data.adopter_uid) ||
         resource.data.adopter_uid == request.auth.uid
       );
     }
@@ -2330,7 +2356,7 @@ service cloud.firestore {
     // voluntário) + gestão do abrigo dono do doc.
     match /{path=**}/volunteers/{volunteerUid} {
       allow read: if isAuth() && (
-        isPlatformAdmin() ||
+        adminInside('user', resource.data.volunteer_uid) ||
         resource.data.volunteer_uid == request.auth.uid ||
         (resource.data.shelter_club_id != null && (
           isClubOwnerOrAdmin(resource.data.shelter_club_id) ||
@@ -2343,7 +2369,7 @@ service cloud.firestore {
     // volunteer_participations — o próprio voluntário + gestão do abrigo.
     match /{path=**}/volunteer_participations/{participationId} {
       allow read: if isAuth() && (
-        isPlatformAdmin() ||
+        adminInside('user', resource.data.volunteer_uid) ||
         resource.data.volunteer_uid == request.auth.uid ||
         (resource.data.shelter_club_id != null && (
           isClubOwnerOrAdmin(resource.data.shelter_club_id) ||
@@ -2357,7 +2383,7 @@ service cloud.firestore {
     // próprio adotante lê seu plano.
     match /{path=**}/post_adoption/{postAdoptionId} {
       allow read: if isAuth() && (
-        isPlatformAdmin() ||
+        adminInside('user', resource.data.adopter_uid) ||
         resource.data.adopter_uid == request.auth.uid ||
         (resource.data.shelter_club_id != null && (
           isClubOwnerOrAdmin(resource.data.shelter_club_id) ||
@@ -2370,7 +2396,7 @@ service cloud.firestore {
     // fosters — histórico de LT do próprio usuário + gestão do abrigo.
     match /{path=**}/fosters/{fosterId} {
       allow read: if isAuth() && (
-        isPlatformAdmin() ||
+        adminInside('user', resource.data.foster_uid) ||
         resource.data.foster_uid == request.auth.uid ||
         (resource.data.shelter_club_id != null && (
           isClubOwnerOrAdmin(resource.data.shelter_club_id) ||
@@ -2618,8 +2644,7 @@ service cloud.firestore {
     function canManageShelterFinance(clubId) {
       return isAuth() && (
         isClubOwnerOrAdmin(clubId) ||
-        hasClubPermission(clubId, 'finance') ||
-        isPlatformAdmin()
+        hasClubPermission(clubId, 'finance')
       );
     }
     // Ano com relatório gravado está fechado: não entra, não muda e não sai nada.
@@ -2652,7 +2677,7 @@ service cloud.firestore {
           : request.resource.data.value > 0)
         && shelterYearOpen(clubId, request.resource.data.date);
       // Lançamento é imutável: correção é estorno. O app nunca atualiza.
-      allow update: if isPlatformAdmin();
+      allow update: if false;
       // Delete: apenas admin/owner, e só em ano aberto
       allow delete: if isPlatformAdmin() || (
         isClubOwnerOrAdmin(clubId)
@@ -2700,7 +2725,7 @@ service cloud.firestore {
     // ─── Documentos (SHELTER_DOCUMENTS_V1) ────────────────────────────────
     // Regras e orientações do abrigo. Rascunho, só a administração lê.
     match /clubs/{clubId}/documents/{docId} {
-      allow read: if resource.data.published == true || isClubOwnerOrAdmin(clubId) || isPlatformAdmin();
+      allow read: if resource.data.published == true || isClubOwnerOrAdmin(clubId);
       allow create, update: if isClubOwnerOrAdmin(clubId)
         && request.resource.data.keys().hasOnly(['title', 'body', 'published', 'for_adopters', 'club_id',
           'updated_by', 'updated_at_ms', 'created_at_ms'])
@@ -2737,7 +2762,7 @@ service cloud.firestore {
     // `hasOnly` garante que a conta de quem enviou nunca seja gravada.
     match /clubs/{clubId}/ombud_reports/{protocol} {
       allow get: if protocol.matches('^[A-HJ-NP-Z2-9]{16}$');
-      allow list: if isClubOwnerOrAdmin(clubId);
+      allow list: if isClubOwnTeam(clubId);
       allow create: if isAuth()
         && protocol.matches('^[A-HJ-NP-Z2-9]{16}$')
         && exists(/databases/$(database)/documents/clubs/$(clubId))
@@ -2753,7 +2778,7 @@ service cloud.firestore {
         // Hora do servidor: a lista mostra as mais novas, e data forjada empurraria as outras para fora.
         && request.resource.data.created_at == request.time;
       // A administração responde; o que foi enviado não muda.
-      allow update: if isClubOwnerOrAdmin(clubId)
+      allow update: if isClubOwnTeam(clubId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'updated_at_ms'])
         && request.resource.data.status in ['analyzing', 'closed']
         && request.resource.data.reply is string && request.resource.data.reply.size() <= 2000;
@@ -2763,7 +2788,7 @@ service cloud.firestore {
     // ─── Comunicados (SHELTER_ANNOUNCEMENTS_V1) ───────────────────────────
     // Registro do que foi enviado: só a administração, e não se altera depois.
     match /clubs/{clubId}/announcements/{announcementId} {
-      allow read: if isClubOwnerOrAdmin(clubId) || isPlatformAdmin();
+      allow read: if isClubOwnerOrAdmin(clubId);
       allow create: if isClubOwnerOrAdmin(clubId)
         && request.resource.data.club_id == clubId
         && request.resource.data.created_by == request.auth.uid
@@ -2857,13 +2882,11 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isAuth() && (
         isClubOwnerOrAdmin(clubId) ||
-        hasClubPermission(clubId, 'finance') ||
-        isPlatformAdmin()
+        hasClubPermission(clubId, 'finance')
       );
       allow update: if isAuth() && (
         isClubOwnerOrAdmin(clubId) ||
-        hasClubPermission(clubId, 'finance') ||
-        isPlatformAdmin()
+        hasClubPermission(clubId, 'finance')
       );
       allow delete: if isAuth() && (
         isClubOwnerOrAdmin(clubId) ||

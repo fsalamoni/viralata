@@ -3,7 +3,7 @@
  * fila do que espera decisão e grupos dos recursos.
  */
 import {
-  AlertTriangle, BarChart3, Bell, Building2, Database, Megaphone, PawPrint, ScrollText, SlidersHorizontal, ToggleRight, Users, UsersRound,
+  AlertTriangle, BarChart3, Bell, Building2, Database, KeyRound, Megaphone, PawPrint, ScrollText, SlidersHorizontal, ToggleRight, Users, UsersRound,
 } from 'lucide-react';
 import { FEATURE_FLAG, FEATURE_FLAG_META } from '@/core/featureFlags';
 import { parseTimestamp } from '@/core/utils/timestamp';
@@ -31,6 +31,7 @@ export const ADMIN_SECTIONS = Object.freeze([
   ]],
   ['Acompanhamento', 'O que aconteceu e quanto a plataforma cresceu.', [
     { to: '/admin/auditoria', icon: ScrollText, label: 'Histórico de ações', hint: 'Quem fez o quê, e quando', words: 'auditoria log registro' },
+    { to: '/admin/acessos', icon: KeyRound, label: 'Acessos com justificativa', hint: 'Quando a administração entrou em lugar alheio, e por quê', flag: FEATURE_FLAG.ADMIN_ENTRY_V1, words: 'justificativa registro entrada lgpd' },
     { to: '/admin/metricas', icon: BarChart3, label: 'Números', hint: 'Adoções, contas e denúncias por mês', words: 'métricas gráficos relatório' },
     { to: '/admin/mock-data', icon: Database, label: 'Dados de demonstração', hint: 'Colocar e tirar exemplos', flag: FEATURE_FLAG.MOCK_DATA_PANEL, words: 'mock teste' },
   ]],
@@ -89,7 +90,7 @@ const S = SHELTER_FEATURE_FLAG;
 
 /** Recursos por assunto. O que não estiver aqui é ferramenta de abrigo. */
 const FLAG_GROUPS = [
-  ['Navegação e perfil', [F.V4_PERSONA_ENABLED, F.PLACES_V1, F.ADOPTION_OPTIONAL_V1, F.MY_AREA_V1, F.MANAGE_AREA_V1, F.ADMIN_HUB_V1,
+  ['Navegação e perfil', [F.V4_PERSONA_ENABLED, F.PLACES_V1, F.ADOPTION_OPTIONAL_V1, F.MY_AREA_V1, F.MANAGE_AREA_V1, F.ADMIN_HUB_V1, F.ADMIN_ENTRY_V1,
     F.V4_PERSONA_SELECTION, F.V4_PERSONA_SWITCHER, F.V4_PERSONA_DONOR, F.V4_PERSONA_SHELTER_STAFF, F.V4_PERSONA_COMMUNITY_STAFF, F.V4_PERSONA_VOLUNTEER]],
   ['Para todo mundo', [F.HELP_CENTER_V1, F.CHAT_BLOCK_V1, F.EVENT_ACTIONS_V1, F.PIX_QR_V1, F.OFFLINE_BANNER_V1, F.PLATFORM_MARKETPLACE_V1, S.SHELTER_LEGAL_TERMS_V1,
     S.SHELTER_FCM_V1, S.SHELTER_ACTIONABLE_NOTIFICATIONS_V1, S.VOLUNTEER_HOURS_PDF_V1]],
@@ -112,6 +113,7 @@ const NEEDS = {
   [F.ADOPTION_OPTIONAL_V1]: F.PLACES_V1,
   [F.MY_AREA_V1]: F.PLACES_V1,
   [F.MANAGE_AREA_V1]: F.PLACES_V1,
+  [F.ADMIN_ENTRY_V1]: F.ADMIN_HUB_V1,
 };
 
 /** Nome do recurso que precisa estar ligado antes deste e ainda não está, ou null. */

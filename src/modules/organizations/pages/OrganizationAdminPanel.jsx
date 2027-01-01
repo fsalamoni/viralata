@@ -59,6 +59,7 @@ const ShelterSponsorsTab = lazy(() => import('@/modules/shelter/components/Shelt
 const ShelterCertificatesTab = lazy(() => import('@/modules/shelter/components/ShelterCertificatesTab'));
 const ShelterDocumentsTab = lazy(() => import('@/modules/shelter/components/ShelterDocumentsTab'));
 
+const ENTRY_ROLE = 'Você entrou como administração da Viralata';
 const PAGE = 'arena-page mx-auto max-w-6xl px-4 pb-24 pt-3 sm:px-6 sm:pt-6';
 
 function ContentSkeleton() {
@@ -141,12 +142,14 @@ export default function OrganizationAdminPanel() {
   const isOn = (flag) => Boolean(flags?.[flag]);
   const menu = visibleMenu({
     admin: isAdmin,
+    // Conversas e ouvidoria são só do abrigo: o acesso da administração não as abre.
+    ombud: isAdmin && !membership?.via_entry,
     animals: allowed(CLUB_PERMISSION.ANIMALS),
     feed: allowed(CLUB_PERMISSION.FEED),
     donations: allowed(CLUB_PERMISSION.DONATIONS),
     finance: allowed(CLUB_PERMISSION.FINANCE),
     team: canManageClubTeam(club, membership, user?.uid),
-    chat: canReplyInClubChat(club, membership, user?.uid),
+    chat: !membership?.via_entry && canReplyInClubChat(club, membership, user?.uid),
     volunteers: canManageVolunteers(club, membership, user?.uid),
   }, isOn);
   const { group, tab, view } = resolveTab(searchParams.get('tab'), menu);
@@ -207,7 +210,7 @@ export default function OrganizationAdminPanel() {
 
       <ManageBar
         of="do abrigo" publicTo={`/organizacoes/${orgId}`}
-        role={shelterRole({ ...club, my_role: membership?.role, my_permissions: membership?.permissions }, user?.uid).summary}
+        role={membership?.via_entry ? ENTRY_ROLE : shelterRole({ ...club, my_role: membership?.role, my_permissions: membership?.permissions }, user?.uid).summary}
       />
       <header className="flex items-center gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary text-base font-extrabold text-primary-foreground sm:h-14 sm:w-14 sm:text-xl" aria-hidden="true">

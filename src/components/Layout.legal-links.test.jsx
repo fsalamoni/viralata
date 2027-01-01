@@ -46,6 +46,10 @@ vi.mock('@/components/VolunteerShelterPicker', () => ({
   default: () => null,
 }));
 
+vi.mock('@/components/AdminEntryBar', () => ({
+  default: () => null,
+}));
+
 vi.mock('@/components/LegalFooter', () => ({
   default: () => React.createElement('footer', { 'data-testid': 'legal-footer' }),
   useLegalFooterHeight: () => 0,

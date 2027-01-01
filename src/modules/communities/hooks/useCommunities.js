@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMembershipWithEntry } from '@/core/hooks/useAdminEntry';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import { communityAccess } from '@/modules/communities/domain/permissions';
 import {
@@ -76,11 +77,11 @@ export const useDeleteCommunity = () => useCommunityAction(deleteCommunity);
 
 export function useMyCommunityMembership(communityId) {
   const { user } = useAuth();
-  return useQuery({
+  return useMembershipWithEntry('community', communityId, useQuery({
     queryKey: ['communityMembership', communityId, user?.uid],
     queryFn: () => getCommunityMembership(communityId, user?.uid),
     enabled: !!communityId && !!user?.uid,
-  });
+  }));
 }
 
 /** O que a pessoa pode fazer na comunidade (ver `communityAccess`). */

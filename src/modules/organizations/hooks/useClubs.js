@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMembershipWithEntry } from '@/core/hooks/useAdminEntry';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
 import {
   createClub, getClub, listClubs, listMyClubs, updateClub, deleteClub,
@@ -36,11 +37,11 @@ export function useClub(id) {
 
 export function useMyMembership(clubId) {
   const { user } = useAuth();
-  return useQuery({
+  return useMembershipWithEntry('club', clubId, useQuery({
     queryKey: ['club-membership', clubId, user?.uid],
     queryFn: () => getMembership(clubId, user?.uid),
     enabled: !!clubId && !!user?.uid,
-  });
+  }));
 }
 
 export function useCreateClub() {

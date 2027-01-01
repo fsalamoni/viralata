@@ -27,15 +27,16 @@ async function canDecideApplications(shelterClubId, actorUid) {
   try {
     const memberId = `${shelterClubId}_${actorUid}`;
     const memberSnap = await getDoc(doc(db, 'club_members', memberId));
-    if (!memberSnap.exists()) return false;
-    const membership = memberSnap.data();
-    return ['admin', 'owner'].includes(membership.role)
-      || hasClubPermission(null, membership, CLUB_PERMISSION.ANIMALS, actorUid);
+    const membership = memberSnap.exists() ? memberSnap.data() : null;
+    return ['admin', 'owner'].includes(membership?.role)
+      || hasClubPermission(null, membership, CLUB_PERMISSION.ANIMALS, actorUid)
+      || await hasOpenEntry('club', shelterClubId, actorUid);
   } catch (err) {
     logger.warn('canDecideApplications failed', { shelterClubId, actorUid, err: String(err) });
     return false;
   }
 }
+import { hasOpenEntry } from '@/core/services/adminEntryService';
 import { createAuditLog } from '@/core/services/auditService';
 import { createNotification, notifyUsers, NOTIFICATION_TYPE } from '@/core/services/notificationService';
 import { CLUB_PERMISSION } from '@/modules/organizations/domain/constants';

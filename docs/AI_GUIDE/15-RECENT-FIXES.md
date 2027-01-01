@@ -1819,3 +1819,26 @@ Quinta etapa da revisão de tipos de usuário. O painel era uma lista de telas s
 Fora desta etapa: entrar na gestão de um abrigo ou comunidade e revelar o contato, que dependem de justificativa registrada. "Contas a reativar" e "erros da plataforma" não entraram na fila porque a plataforma não guarda esses dados.
 
 Código: `src/modules/admin/domain/adminMap.js`, `pages/AdminHome.jsx`, `pages/AdminRecord.jsx`, `components/{UserActions,ClubControls,CommunityControls}.jsx`. Testes: `adminMap.test.js`, `tests/mobile/admin.spec.js`.
+
+---
+
+## §61. Entrada da administração com justificativa registrada (2027-01-01)
+
+Sexta etapa da revisão de tipos de usuário. Antes, as rules deixavam quem tem o papel `platform_admin` ler e mudar quase tudo dentro de qualquer abrigo, sem registro, e o painel do abrigo expulsava a administração.
+
+**Nas rules (valem desde o merge, com a flag ligada ou não):**
+- O papel `platform_admin` sozinho não abre mais a gestão de abrigo ou comunidade alheios, nem dados pessoais (perfil de adotante e de doador, aceites, pedidos, contratos, voluntariado, lar temporário).
+- `adminInside(tipo, id)`: dono da plataforma (e-mail e papel) com acesso aberto há menos de 60 minutos, pela hora do servidor.
+- O acesso (`admin_access_sessions/{uid}_{tipo}_{id}`) e o registro (`admin_access_logs/{id}`) nascem no mesmo commit, um conferindo o outro. O registro não muda nem se apaga: só recebe a hora em que o acesso foi encerrado.
+- Nunca abrem, nem com acesso: conversas com o abrigo, ouvidoria e assinatura de contrato (`isClubOwnTeam`). Com acesso, a administração também não pode se incluir na equipe nem trocar quem é responsável.
+- Sem acesso, a administração continua podendo: cuidar da lista pública (situação, destaque, comunidade e selo), moderar pets e conteúdo público, tratar denúncias e excluir. Também continua lendo o documento `users` e a equipe dos abrigos, de que as telas de contas e de avisos precisam: o e-mail mascarado na ficha é proteção da tela, não do banco.
+
+**Na tela (flag `ADMIN_ENTRY_V1`, desligada, depende de `ADMIN_HUB_V1`):**
+- Na ficha: "Entrar na gestão" ou "Ver dados da pessoa", com motivo e explicação de pelo menos 20 letras.
+- Uma faixa no alto de toda tela mostra onde há acesso aberto, quanto tempo resta e o botão de encerrar.
+- `/admin/acessos` lista todos os acessos; cada ficha mostra os dela.
+- `useMyMembership` e `useMyCommunityMembership` devolvem uma participação com `via_entry: true` enquanto o acesso vale. Quem precisar distinguir da equipe de verdade confere esse campo.
+
+Antes de ligar a flag: a Política de Privacidade precisa contar que a administração pode entrar, em que casos e com registro.
+
+Testes: `tests/security/admin-entry.emulator.mjs` (sem acesso, com acesso, vencido, encerrado), `adminEntryService.test.js`, `tests/mobile/admin-entry.spec.js`.

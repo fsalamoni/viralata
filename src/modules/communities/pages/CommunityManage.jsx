@@ -68,7 +68,7 @@ export default function CommunityManage() {
   return (
     <div className={page} data-testid="community-manage-page">
       <Seo title={`Gestão: ${community.data.name}`} />
-      <ManageBar of="da comunidade" role={access.isOwner ? 'Você criou e administra' : 'Você administra'} publicTo={publicTo} />
+      <ManageBar of="da comunidade" role={(membership.data?.via_entry && 'Você entrou como administração da Viralata') || (access.isOwner ? 'Você criou e administra' : 'Você administra')} publicTo={publicTo} />
       <h1 className="break-words text-2xl font-extrabold leading-tight text-foreground sm:text-3xl">{community.data.name}</h1>
       <div className="mb-4 mt-3 border-b border-border pb-2">
         <AdminNav label="Áreas da gestão" activeKey={tab.key} items={TABS.map(({ key, label, icon }) => ({ key, to: key, label, icon }))} />
