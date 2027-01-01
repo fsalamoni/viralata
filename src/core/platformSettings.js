@@ -1,4 +1,5 @@
 import { EMPTY_APPEARANCE, normalizeAppearance } from '@/core/domain/appearance';
+import { DEFAULT_ROLES, normalizeRoles } from '@/core/domain/roles';
 import { DEFAULT_FEATURE_FLAGS, normalizeFeatureFlags } from '@/core/featureFlags';
 
 export const PLATFORM_SETTINGS_DEFAULTS = Object.freeze({
@@ -15,6 +16,7 @@ export const PLATFORM_SETTINGS_DEFAULTS = Object.freeze({
     admin_notifications_limit: 200,
   },
   appearance: EMPTY_APPEARANCE,
+  roles: DEFAULT_ROLES,
 });
 const DEFAULT_TEXT_LIMIT = 240;
 
@@ -76,5 +78,6 @@ export function normalizePlatformSettings(raw) {
     ui_text: normalizeTextMap(source.ui_text, PLATFORM_SETTINGS_DEFAULTS.ui_text, UI_TEXT_LIMITS),
     operational_limits: normalizeOperationalLimits(source.operational_limits),
     appearance: normalizeAppearance(source.appearance),
+    roles: normalizeRoles(source.roles),
   };
 }

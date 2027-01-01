@@ -109,6 +109,15 @@ export default async function setup() {
   await put(`club_members/vila-pata_${olga}`, {
     club_id: 'vila-pata', user_id: olga, user_name: PEOPLE.olga.name, role: 'admin', joined_at: now,
   });
+  // Um abrigo com uma pessoa ainda sem cargo.
+  const cleo = PEOPLE.cleo.session.localId;
+  const beto = PEOPLE.beto.session.localId;
+  await put('clubs/lar-verde', {
+    id: 'lar-verde', name: 'Lar Verde', description: 'Abrigo de coelhos.', city: 'Canoas', state: 'RS',
+    created_by: cleo, directory_status: 'active', member_count: 2, created_at: now,
+  });
+  await put(`club_members/lar-verde_${cleo}`, { club_id: 'lar-verde', user_id: cleo, user_name: PEOPLE.cleo.name, role: 'admin', joined_at: now });
+  await put(`club_members/lar-verde_${beto}`, { club_id: 'lar-verde', user_id: beto, user_name: PEOPLE.beto.name, role: 'member', joined_at: now });
   // Cuida de um abrigo e de uma comunidade: troca de lugar pelo seletor.
   const ravi = PEOPLE.ravi.session.localId;
   await put('clubs/patas-rio', {

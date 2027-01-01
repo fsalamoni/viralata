@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import CreationClosed from '@/components/CreationClosed';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +13,7 @@ import { createAuditLog } from '@/core/services/auditService';
 import PageHero from '@/components/PageHero';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import SingleAcceptanceDialog from '@/modules/shelter/components/legal/SingleAcceptanceDialog';
+import { useRoles } from '@/core/hooks/useRoles';
 import { useSiteText } from '@/core/lib/appearanceStore';
 import {
   SHELTER_ONBOARDING_TERMS_TEXT,
@@ -33,7 +35,7 @@ const INITIAL = {
   donation_link: '',
 };
 
-export default function CreateClub() {
+function CreateClubForm() {
   const t = useSiteText();
   const navigate = useNavigate();
   const { isAuthenticated, user, userProfile } = useAuth();
@@ -239,4 +241,8 @@ export default function CreateClub() {
       />
     </div>
   );
+}
+
+export default function CreateClub() {
+  return useRoles().canCreate.clubs ? <CreateClubForm /> : <CreationClosed what="abrigos" backTo="/organizacoes" />;
 }

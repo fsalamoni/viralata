@@ -18,7 +18,7 @@ import { useAdoption } from '@/core/hooks/useAdoption';
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import {
-  PERSONA_TYPE, PERSONA_LABEL, PERSONA_TAGLINE, PUBLIC_PERSONAS, SELF_SERVICE_PERSONAS,
+  PERSONA_TYPE, PUBLIC_PERSONAS, SELF_SERVICE_PERSONAS,
 } from '@/core/domain/personas';
 import { enablePersona } from '@/core/services/personaService';
 import { isBasicProfileComplete } from '@/modules/onboarding/domain/profileCompletion';
@@ -129,8 +129,8 @@ export function PersonaSelection() {
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-bold text-foreground">{PERSONA_LABEL[type]}</span>
-                <span className="block text-[13px] leading-snug text-muted-foreground">{PERSONA_TAGLINE[type]}</span>
+                <span className="block text-[15px] font-bold text-foreground">{t(`funcao.${type}`)}</span>
+                <span className="block text-[13px] leading-snug text-muted-foreground">{t(`funcao.${type}_frase`)}</span>
               </span>
               <input
                 type="radio" name="acesso" value={type} checked={selected === type}

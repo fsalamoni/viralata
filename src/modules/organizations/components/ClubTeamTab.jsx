@@ -12,7 +12,10 @@ import { confirmDialog } from '@/components/ui/confirm-provider';
 import { ErrorState } from '@/components/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { presetOf, withPreset } from '@/core/domain/roles';
+import { useRoles } from '@/core/hooks/useRoles';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { cn } from '@/core/lib/utils';
 import { ContactLinks, PersonRow } from '@/modules/users/components/PersonRow';
 import { CLUB_ROLE } from '@/modules/organizations/domain/constants';
 import { MEMBER_PERMISSIONS, accessSummary, sortTeam } from '@/modules/organizations/domain/memberPermissions';
@@ -76,6 +79,9 @@ function TeamMember({ club, member, isMe, onEdit }) {
   const permissions = effectiveClubPermissions(club, member);
   // Administrador antigo com acesso limitado continua mostrando o que pode.
   const limited = !admin || Boolean(member.permissions);
+  const { presets } = useRoles();
+  const preset = limited ? presetOf(presets, permissions) : null;
+  const [adjusting, setAdjusting] = useState(false);
   const busy = setPermissions.isPending || setRole.isPending || removeMember.isPending;
   const name = member.user_name || 'esta pessoa';
 
@@ -108,7 +114,7 @@ function TeamMember({ club, member, isMe, onEdit }) {
     <PersonRow
       name={member.user_name}
       photoUrl={member.photo_url}
-      summary={[member.title, accessSummary({ owner, admin, permissions })].filter(Boolean).join(' · ')}
+      summary={[member.title, preset?.label, accessSummary({ owner, admin, permissions })].filter(Boolean).join(' · ')}
       badges={isMe && <Badge variant="outline">Você</Badge>}
     >
       <ContactLinks phone={member.phone} whatsapp={member.whatsapp || member.phone} email={member.user_email} />
@@ -128,7 +134,24 @@ function TeamMember({ club, member, isMe, onEdit }) {
               <span className="block text-xs text-muted-foreground">Pode tudo, inclusive mudar a equipe.</span>
             </span>
           </label>
-          {limited && (
+          {limited && presets.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Cargo de ${name}`}>
+                {presets.map((p) => (
+                  <label key={p.id} className={cn('inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 font-medium focus-within:ring-2 focus-within:ring-ring', p === preset ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground hover:bg-muted')}>
+                    <input
+                      type="radio" className="sr-only" name={`cargo-${member.id}`} checked={p === preset}
+                      onChange={() => run(() => setPermissions.mutateAsync({ member, permissions: withPreset(p, permissions) }), `${name} agora tem o cargo ${p.label}.`)}
+                    />
+                    {p.label}
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">{preset ? preset.description : 'Escolha um cargo pronto ou marque ponto a ponto.'}</p>
+              <Button type="button" size="sm" variant="ghost" aria-expanded={adjusting} onClick={() => setAdjusting((v) => !v)}>{adjusting ? 'Fechar o ajuste' : 'Ajustar ponto a ponto'}</Button>
+            </div>
+          )}
+          {limited && (presets.length === 0 || adjusting) && (
             <div className="grid gap-3 sm:grid-cols-2">
               {MEMBER_PERMISSIONS.map(({ key, label, description }) => (
                 <label key={key} className="flex min-h-[2.75rem] cursor-pointer items-start gap-3">

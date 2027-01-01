@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
+import { useRoles } from '@/core/hooks/useRoles';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { plural } from '@/core/utils/plural';
 import { normalizeText } from '@/modules/shelter/domain/search';
@@ -18,6 +19,7 @@ import { useSiteText } from '@/core/lib/appearanceStore';
 export default function CommunitiesDirectory() {
   const t = useSiteText();
   const page = useArenaPageClasses('arena-page mx-auto w-full max-w-5xl space-y-6 px-4 py-6 pb-12 sm:px-6');
+  const { canCreate } = useRoles();
   const query = useCommunities();
   const { data: mine = [] } = useMyCommunities();
   const place = usePlaceFilter();
@@ -26,7 +28,7 @@ export default function CommunitiesDirectory() {
   const filtering = Boolean(term || place.city.trim());
   const found = place.apply(query.data || [])
     .filter((c) => !term || normalizeText([c.name, c.description, c.city].filter(Boolean).join(' ')).includes(term));
-  const createButton = (
+  const createButton = canCreate.communities && (
     <Button asChild className="shrink-0"><Link to="/comunidade/criar"><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> Criar comunidade</Link></Button>
   );
 

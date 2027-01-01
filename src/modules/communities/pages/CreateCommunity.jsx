@@ -2,6 +2,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Seo from '@/components/Seo';
+import CreationClosed from '@/components/CreationClosed';
 import { Button } from '@/components/ui/button';
 import { PERSONA_TYPE } from '@/core/domain/personas';
 import { useEnterGroup } from '@/core/hooks/useEnterGroup';
@@ -9,9 +10,10 @@ import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { run } from '@/modules/shelter/components/operations/shared';
 import CommunityForm from '../components/CommunityForm';
 import { useCreateCommunity } from '../hooks/useCommunities';
+import { useRoles } from '@/core/hooks/useRoles';
 import { useSiteText } from '@/core/lib/appearanceStore';
 
-export default function CreateCommunity() {
+function CreateCommunityForm() {
   const t = useSiteText();
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -42,4 +44,8 @@ export default function CreateCommunity() {
       </section>
     </div>
   );
+}
+
+export default function CreateCommunity() {
+  return useRoles().canCreate.communities ? <CreateCommunityForm /> : <CreationClosed what="comunidades" backTo="/comunidade" />;
 }

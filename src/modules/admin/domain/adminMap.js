@@ -3,7 +3,7 @@
  * fila do que espera decisão e grupos dos recursos.
  */
 import {
-  AlertTriangle, BarChart3, Bell, Building2, Database, KeyRound, Megaphone, Palette, PawPrint, ScrollText, SlidersHorizontal, ToggleRight, Users, UsersRound,
+  AlertTriangle, BarChart3, Bell, Building2, Database, KeyRound, Megaphone, Palette, PawPrint, ScrollText, SlidersHorizontal, ToggleRight, UserCog, Users, UsersRound,
 } from 'lucide-react';
 import { FEATURE_FLAG, FEATURE_FLAG_META } from '@/core/featureFlags';
 import { parseTimestamp } from '@/core/utils/timestamp';
@@ -29,6 +29,7 @@ export const ADMIN_SECTIONS = Object.freeze([
     { to: '/admin/aparencia', icon: Palette, label: 'Aparência e textos', hint: 'Cores, logo, página inicial e frases, com prévia', flag: FEATURE_FLAG.ADMIN_APPEARANCE_V1, words: 'tema layout design fonte imagem botão frase título cor' },
     { to: '/admin/configuracoes', icon: SlidersHorizontal, label: 'Textos e limites', hint: 'Frases do site e quantidades', not: FEATURE_FLAG.ADMIN_APPEARANCE_V1, words: 'configurações botão frase' },
     { to: '/admin/configuracoes', icon: SlidersHorizontal, label: 'Limites', hint: 'Quantidades que aparecem nas telas', flag: FEATURE_FLAG.ADMIN_APPEARANCE_V1, words: 'configurações avisos' },
+    { to: '/admin/funcoes', icon: UserCog, label: 'Funções e permissões', hint: 'Cargos dos abrigos e quem pode criar', flag: FEATURE_FLAG.ADMIN_ROLES_V1, words: 'cargo papel equipe acesso criar abrigo comunidade' },
     { to: '/admin/flags', icon: ToggleRight, label: 'Recursos', hint: 'Ligar e desligar, por assunto', words: 'flags funcionalidades novidades' },
   ]],
   ['Acompanhamento', 'O que aconteceu e quanto a plataforma cresceu.', [
@@ -95,7 +96,7 @@ const S = SHELTER_FEATURE_FLAG;
 
 /** Recursos por assunto. O que não estiver aqui é ferramenta de abrigo. */
 const FLAG_GROUPS = [
-  ['Navegação e perfil', [F.V4_PERSONA_ENABLED, F.PLACES_V1, F.ADOPTION_OPTIONAL_V1, F.MY_AREA_V1, F.MANAGE_AREA_V1, F.ADMIN_HUB_V1, F.ADMIN_ENTRY_V1, F.ADMIN_APPEARANCE_V1,
+  ['Navegação e perfil', [F.V4_PERSONA_ENABLED, F.PLACES_V1, F.ADOPTION_OPTIONAL_V1, F.MY_AREA_V1, F.MANAGE_AREA_V1, F.ADMIN_HUB_V1, F.ADMIN_ENTRY_V1, F.ADMIN_APPEARANCE_V1, F.ADMIN_ROLES_V1,
     F.V4_PERSONA_SELECTION, F.V4_PERSONA_SWITCHER, F.V4_PERSONA_DONOR, F.V4_PERSONA_SHELTER_STAFF, F.V4_PERSONA_COMMUNITY_STAFF, F.V4_PERSONA_VOLUNTEER]],
   ['Para todo mundo', [F.HELP_CENTER_V1, F.CHAT_BLOCK_V1, F.EVENT_ACTIONS_V1, F.PIX_QR_V1, F.OFFLINE_BANNER_V1, F.PLATFORM_MARKETPLACE_V1, S.SHELTER_LEGAL_TERMS_V1,
     S.SHELTER_FCM_V1, S.SHELTER_ACTIONABLE_NOTIFICATIONS_V1, S.VOLUNTEER_HOURS_PDF_V1]],
@@ -120,6 +121,7 @@ const NEEDS = {
   [F.MANAGE_AREA_V1]: F.PLACES_V1,
   [F.ADMIN_ENTRY_V1]: F.ADMIN_HUB_V1,
   [F.ADMIN_APPEARANCE_V1]: F.ADMIN_HUB_V1,
+  [F.ADMIN_ROLES_V1]: F.ADMIN_HUB_V1,
 };
 
 /** Nome do recurso que precisa estar ligado antes deste e ainda não está, ou null. */

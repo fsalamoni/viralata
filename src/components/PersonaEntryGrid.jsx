@@ -14,7 +14,7 @@ import { Users, Home, HeartHandshake, PawPrint, ArrowRight } from 'lucide-react'
 import { useFeatureFlag } from '@/core/lib/FeatureFlagsContext';
 import { FEATURE_FLAG } from '@/core/featureFlags';
 import { useAdoption } from '@/core/hooks/useAdoption';
-import { PERSONA_TYPE, PERSONA_TAGLINE } from '@/core/domain/personas';
+import { PERSONA_TYPE } from '@/core/domain/personas';
 import { useSiteText } from '@/core/lib/appearanceStore';
 
 const ENTRIES = [
@@ -53,7 +53,7 @@ export default function PersonaEntryGrid() {
             </span>
             <span className="flex-1">
               <span className="block font-bold text-foreground">{title}</span>
-              <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{PERSONA_TAGLINE[type]}</span>
+              <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{t(`funcao.${type}_frase`)}</span>
             </span>
             <ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-1" aria-hidden="true" />
           </Link>

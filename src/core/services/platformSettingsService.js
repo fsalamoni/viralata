@@ -174,7 +174,7 @@ export async function setFeatureFlag(flagKey, enabled, actor, reason = null) {
   }
 }
 
-const SETTINGS_SECTIONS = ['ui_labels', 'ui_text', 'operational_limits'];
+const SETTINGS_SECTIONS = ['ui_labels', 'ui_text', 'operational_limits', 'roles'];
 
 export async function updatePlatformSettingsSection(section, value, actor) {
   if (!SETTINGS_SECTIONS.includes(section)) {

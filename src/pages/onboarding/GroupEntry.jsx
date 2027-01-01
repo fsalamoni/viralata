@@ -17,7 +17,7 @@ const place = (group) => [group.city, group.state].filter(Boolean).join(' / ');
  * @param {{ createTo: string, createLabel: string, browseTo: string, browseLabel: string }} props.links
  */
 export default function GroupEntry({
-  title, hint, icon: Icon, image, mine, mineLabel, join, onOpen, links, codeExample, initialCode = '', testId, children,
+  title, hint, icon: Icon, image, mine, mineLabel, join, onOpen, links, canCreate = true, codeExample, initialCode = '', testId, children,
 }) {
   const page = useArenaPageClasses('arena-page mx-auto w-full max-w-xl space-y-6 px-4 py-6 pb-12');
   const [code, setCode] = useState(initialCode);
@@ -79,7 +79,7 @@ export default function GroupEntry({
       {!initialCode && codeForm}
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button asChild variant="outline"><Link to={links.createTo} state={{ from: 'v4-persona' }}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> {links.createLabel}</Link></Button>
+        {canCreate && <Button asChild variant="outline"><Link to={links.createTo} state={{ from: 'v4-persona' }}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> {links.createLabel}</Link></Button>}
         <Button asChild variant="ghost"><Link to={links.browseTo}>{links.browseLabel}</Link></Button>
       </div>
     </div>

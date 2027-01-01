@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/core/lib/FirebaseAuthContext';
+import { useRoles } from '@/core/hooks/useRoles';
 import { useArenaPageClasses } from '@/core/lib/useArenaPageClasses';
 import { plural } from '@/core/utils/plural';
 import { normalizePlaceText } from '@/modules/pets/domain/geoDistance';
@@ -24,6 +25,7 @@ export default function ClubsDirectory() {
   const t = useSiteText();
   const page = useArenaPageClasses('arena-page mx-auto w-full max-w-5xl space-y-6 px-4 py-6 pb-12 sm:px-6');
   const { userProfile } = useAuth();
+  const { canCreate } = useRoles();
   const query = useClubs();
   const { data: mine = [] } = useMyClubs();
   const { data: requests = [] } = useMyJoinRequests();
@@ -35,7 +37,7 @@ export default function ClubsDirectory() {
     filterByText(place.apply(query.data || []), search, (c) => [c.name, c.city, c.state, c.community_name, c.description].join(' ')),
     normalizePlaceText(userProfile?.city),
   );
-  const createButton = (
+  const createButton = canCreate.clubs && (
     <Button asChild className="shrink-0"><Link to="/organizacoes/criar"><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> Cadastrar abrigo</Link></Button>
   );
   const statusOf = (id) => {

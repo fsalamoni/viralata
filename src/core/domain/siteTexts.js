@@ -28,6 +28,18 @@ export const SITE_TEXTS = Object.freeze([
     ['acesso.titulo', 'Pergunta de quem acabou de entrar', 'O que você quer fazer?', 60],
     ['acesso.frase', 'Explicação da pergunta', 'Dá para mudar ou somar outros acessos depois.', 160],
   ]],
+  ['Funções', '/acesso', [
+    ['funcao.adopter', 'Adotar / Ajudar', 'Adotar / Ajudar', 40],
+    ['funcao.adopter_frase', 'Adotar / Ajudar, explicação', 'Encontre seu novo melhor amigo ou apoie a causa animal', 120],
+    ['funcao.donor', 'Doar um pet', 'Doar um pet', 40],
+    ['funcao.donor_frase', 'Doar um pet, explicação', 'Encontre um lar amoroso para o pet que você cuida', 120],
+    ['funcao.shelter_staff', 'Meu abrigo', 'Meu abrigo', 40],
+    ['funcao.shelter_staff_frase', 'Meu abrigo, explicação', 'Gerencie seu abrigo, equipe, pets, finanças e mais', 120],
+    ['funcao.community_staff', 'Minha comunidade', 'Minha comunidade', 40],
+    ['funcao.community_staff_frase', 'Minha comunidade, explicação', 'Gerencie sua comunidade, mural, fórum e eventos', 120],
+    ['funcao.volunteer', 'Ser voluntário', 'Ser voluntário', 40],
+    ['funcao.volunteer_frase', 'Ser voluntário, explicação', 'Ajude abrigos com seu tempo e suas habilidades', 120],
+  ]],
   ['Pets', '/feed', [
     ['pets.titulo', 'Título (o primeiro nome da pessoa entra depois)', 'Encontre seu novo melhor amigo', 60],
     ['pets.frase', 'Explicação', 'Conheça um pet de cada vez ou veja a lista completa logo abaixo.', 320],
