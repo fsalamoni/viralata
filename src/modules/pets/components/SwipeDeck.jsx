@@ -20,6 +20,8 @@ import { useReducedMotionSafe } from '@/core/hooks/useReducedMotionSafe';
 import { cn } from '@/core/lib/utils';
 
 const MAX_VISIBLE = 3;
+// O lado vem do AnimatePresence: a carta que já saiu da lista não recebe props novas.
+const EXIT_VARIANTS = { fly: (action) => ({ x: action === 'like' ? 400 : -400, opacity: 0 }) };
 
 export function SwipeDeck({ pets, onLike, onPass, onOpenDetail, onUndo }) {
   const reduceMotion = useReducedMotionSafe();
@@ -89,19 +91,22 @@ export function SwipeDeck({ pets, onLike, onPass, onOpenDetail, onUndo }) {
         )}
       </div>
       <div
-        className="relative mx-auto h-[480px] w-full max-w-[380px]"
+        className="relative isolate mx-auto h-[480px] w-full max-w-[380px]"
         data-testid="swipe-deck"
         role="region"
         aria-label="Cartas de pets para descobrir"
       >
-        <AnimatePresence>
+        <AnimatePresence custom={lastDecision?.action}>
           {visible.map((pet, i) => (
             <motion.div
               key={pet.id}
               className="absolute inset-0"
+              // A ordem vem da lista, não da posição: a carta que sai continua por cima da próxima.
+              style={{ zIndex: pets.length - pets.indexOf(pet) }}
               initial={reduceMotion ? false : { scale: 1 - i * 0.04, y: i * 8 }}
               animate={{ scale: 1 - i * 0.04, y: i * 8 }}
-              exit={reduceMotion ? { opacity: 0 } : { x: lastDecision?.action === 'like' ? 400 : -400, opacity: 0 }}
+              variants={EXIT_VARIANTS}
+              exit={reduceMotion ? { opacity: 0 } : 'fly'}
               transition={{ duration: 0.25 }}
             >
               <SwipeCard
